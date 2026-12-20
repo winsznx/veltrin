@@ -2,6 +2,7 @@ import { assert, sleep } from "./util.ts";
 import { IRIS_URL } from "./network.ts";
 
 const POLL_MS = 2_000;
+const TIMEOUT_MS = 10_000;
 
 interface FeeQuote {
   finalityThreshold: number;
@@ -15,16 +16,28 @@ export interface IrisMessage {
   attestation: `0x${string}`;
   forwardState?: string | null;
   forwardTxHash?: `0x${string}` | null;
+  destinationMintTxHash?: string | null;
   [field: string]: unknown;
 }
 
-async function get<T>(path: string): Promise<T | undefined> {
-  const response = await fetch(`${IRIS_URL}${path}`);
-  if (response.status === 404) return undefined;
-  if (response.status === 429) {
-    await sleep(Number(response.headers.get("retry-after") ?? 5) * 1000);
-    return undefined;
+/** Circle asked us to slow down. */
+export class RateLimited extends Error {
+  readonly retryAfterMs: number;
+  constructor(retryAfterMs: number) {
+    super("Circle's attestation service is rate limiting us");
+    this.retryAfterMs = retryAfterMs;
   }
+}
+
+async function request(path: string, method: "GET" | "POST" = "GET"): Promise<Response> {
+  const response = await fetch(`${IRIS_URL}${path}`, { method, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (response.status === 429) throw new RateLimited(Number(response.headers.get("retry-after") ?? 300) * 1000);
+  return response;
+}
+
+async function get<T>(path: string): Promise<T | undefined> {
+  const response = await request(path);
+  if (response.status === 404) return undefined;
   assert(response.ok, `Iris answered ${response.status} for ${path}`);
   return (await response.json()) as T;
 }
@@ -37,6 +50,18 @@ export async function forwardFee(source: number, destination: number, threshold:
   return BigInt(fee.high);
 }
 
+/** Every CCTP message one burn transaction emitted. Empty until Circle has seen it. */
+export async function fetchMessages(domain: number, hash: string): Promise<IrisMessage[]> {
+  const body = await get<{ messages: IrisMessage[] }>(`/v2/messages/${domain}?transactionHash=${hash}`);
+  return body?.messages ?? [];
+}
+
+/** Asks Circle for a fresh attestation of a message whose old one expired. The nonce stays the same. */
+export async function reattest(nonce: string): Promise<void> {
+  const response = await request(`/v2/reattest/${nonce}`, "POST");
+  assert(response.ok, `Circle answered ${response.status} to a re-attestation request`);
+}
+
 /** Polls until `ready` accepts the message for this burn. */
 export async function waitForMessage(
   domain: number,
@@ -46,10 +71,14 @@ export async function waitForMessage(
 ): Promise<IrisMessage> {
   const deadline = performance.now() + timeoutMs;
   while (performance.now() < deadline) {
-    const body = await get<{ messages: IrisMessage[] }>(`/v2/messages/${domain}?transactionHash=${hash}`);
-    const message = body?.messages[0];
-    if (message && ready(message)) return message;
-    await sleep(POLL_MS);
+    try {
+      const [message] = await fetchMessages(domain, hash);
+      if (message && ready(message)) return message;
+      await sleep(POLL_MS);
+    } catch (error) {
+      if (!(error instanceof RateLimited)) throw error;
+      await sleep(error.retryAfterMs);
+    }
   }
   throw new Error(`no matching CCTP message for ${hash} within ${timeoutMs} ms`);
 }

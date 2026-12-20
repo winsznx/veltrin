@@ -14,7 +14,7 @@ import {
 import { sleep } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
-export const server = new rpc.Server(STELLAR.rpcUrl);
+export const server = new rpc.Server(STELLAR.rpcUrl, { timeout: 15_000 });
 
 const POLL_MS = 500;
 const VALID_FOR_SECONDS = 60;
@@ -33,7 +33,7 @@ export interface Receipt {
   instructions: number;
   confirmMs: number;
   result: unknown;
-  events: { contract: string; topics: unknown[]; data: unknown }[];
+  events: ContractEvent[];
 }
 
 export const arg = {
@@ -72,10 +72,63 @@ export async function read<T>(source: string, call: Call): Promise<T> {
 }
 
 export async function invoke(signer: Keypair, call: Call): Promise<Receipt> {
-  const transaction = await build(signer.publicKey(), call);
-  const prepared = await server.prepareTransaction(transaction);
+  return submit(await sign(signer, call));
+}
+
+async function sign(signer: Keypair, call: Call) {
+  const prepared = await server.prepareTransaction(await build(signer.publicKey(), call));
   prepared.sign(signer);
-  return submit(prepared);
+  return prepared;
+}
+
+/** The network refused the transaction outright, so it cannot land later. */
+export class SubmissionRejected extends Error {}
+
+export interface Signed {
+  hash: string;
+  /** After this moment the network will not accept the transaction. */
+  validUntil: Date;
+  send(): Promise<void>;
+}
+
+/** Signs `call` without sending it, so its hash can be saved first. */
+export async function prepare(signer: Keypair, call: Call): Promise<Signed> {
+  const transaction = await sign(signer, call);
+  return {
+    hash: Buffer.from(transaction.hash()).toString("hex"),
+    validUntil: new Date(Number(transaction.timeBounds!.maxTime) * 1000),
+    async send() {
+      const { status, errorResult } = await server.sendTransaction(transaction);
+      if (status === "ERROR" || status === "TRY_AGAIN_LATER") {
+        throw new SubmissionRejected(`${call.method} was not accepted: ${errorResult?.result.type ?? status}`);
+      }
+    },
+  };
+}
+
+/** `expired` means it can no longer land. `unknown` means this node has forgotten that far back. */
+export type Finding = "confirmed" | "failed" | "pending" | "expired" | "unknown";
+
+/** Looks a transaction up by the network's own clock, so a lagging node never reports it as lost. */
+export async function lookUp(hash: string, sentAfter: Date, validUntil: Date): Promise<Finding> {
+  const found = await server.getTransaction(hash);
+  if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return "confirmed";
+  if (found.status === rpc.Api.GetTransactionStatus.FAILED) return "failed";
+  const seconds = (moment: Date) => moment.getTime() / 1000;
+  if (Number(found.latestLedgerCloseTime) <= seconds(validUntil)) return "pending";
+  return Number(found.oldestLedgerCloseTime) < seconds(sentAfter) ? "expired" : "unknown";
+}
+
+export interface ContractEvent {
+  contract: string;
+  topics: unknown[];
+  data: unknown;
+}
+
+export async function transactionEvents(hash: string): Promise<{ ledger: number; events: ContractEvent[] } | undefined> {
+  const found = await server.getTransaction(hash);
+  if (found.status !== rpc.Api.GetTransactionStatus.SUCCESS) return undefined;
+  return { ledger: found.ledger, events: found.events.contractEventsXdr.flat().map(decodeEvent) };
 }
 
 /**
@@ -152,7 +205,7 @@ function instructionsOf(envelope: xdr.TransactionEnvelope): number {
   return ext.type === "sorobanData" ? ext.sorobanData.resources.instructions : 0;
 }
 
-function decodeEvent(event: xdr.ContractEvent) {
+function decodeEvent(event: xdr.ContractEvent): ContractEvent {
   const { topics, data } = event.body.v0;
   return {
     contract: event.contractId ? StrKey.encodeContract(event.contractId.value) : "",

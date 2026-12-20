@@ -1,5 +1,5 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import { bytesToHex, getAddress, hexToBytes, type Address, type Hex } from "viem";
+import { bytesToHex, getAddress, hexToBytes, padHex, stringToHex, type Address, type Hex } from "viem";
 import { assert } from "./util.ts";
 
 const HEADER_BYTES = 148;
@@ -17,6 +17,8 @@ export interface CctpMessage {
   amount: bigint;
   sender: Hex;
   feeExecuted: bigint;
+  /** Destination block after which the attestation is refused. Zero means never. */
+  expirationBlock: bigint;
   hookData: Hex;
 }
 
@@ -38,9 +40,13 @@ export function decodeMessage(message: Hex): CctpMessage {
     amount: BigInt(body(68)),
     sender: body(100),
     feeExecuted: BigInt(body(164)),
+    expirationBlock: BigInt(body(196)),
     hookData: bytesToHex(bytes.subarray(HEADER_BYTES + BODY_FIXED_BYTES)),
   };
 }
+
+/** Asks Circle to submit the destination mint: "cctp-forward", padded with zeros. */
+export const CIRCLE_FORWARD_HOOK: Hex = padHex(stringToHex("cctp-forward"), { size: WORD, dir: "right" });
 
 const HOOK_LENGTH_OFFSET = 28;
 
