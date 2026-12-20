@@ -31,6 +31,7 @@ Every row links to the recorded hashes, amounts and timings.
 | The vault owns its Blend collateral and debt | Passed | [G0.2](evidence/gate-zero/G0.2.json) |
 | Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint | [G0.3](evidence/gate-zero/G0.3.json) |
 | Base Sepolia to an invoice address | 11 seconds from burn to receipt with fast finality | [G0.4](evidence/gate-zero/G0.4-fast.json) |
+| The same route at standard finality | 15 minutes 27 seconds, with no Circle fee | [G0.4](evidence/gate-zero/G0.4-standard.json) |
 | A W address payment carries its ID in the event | Passed | [G0.5](evidence/gate-zero/G0.5.json) |
 | A failed burn rolls back the borrow | Passed, with the failed transaction on the ledger | [G0.6](evidence/gate-zero/G0.6.json) |
 | Any account can apply the owner's rule, and nothing else | Passed | [G0.7](evidence/gate-zero/G0.7.json) |
