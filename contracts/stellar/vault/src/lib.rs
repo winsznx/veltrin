@@ -323,10 +323,14 @@ fn collection(env: &Env, invoice: &BytesN<32>) -> Address {
         .deployed_address()
 }
 
+/// Extends this vault only. The contract code is shared by every vault, so its
+/// rent is paid once by the deployer instead of by whichever owner calls next.
 fn extend_ttl(env: &Env) {
-    env.storage()
-        .instance()
-        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.deployer().extend_ttl_for_contract_instance(
+        env.current_contract_address(),
+        TTL_THRESHOLD,
+        TTL_EXTEND_TO,
+    );
 }
 
 fn authorize_owner(env: &Env) -> Config {
