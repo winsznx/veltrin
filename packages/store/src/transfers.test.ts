@@ -56,9 +56,9 @@ test("an expired lease passes to another worker and shuts out the first", async 
   const successor = (await claim(sql, LEASE_MS))!;
   assert.equal(successor.transfer.id, stalled.transfer.id);
 
-  await assert.rejects(advance(sql, stalled, "ATTESTATION_PENDING", {}), LeaseLostError);
+  await assert.rejects(advance(sql, stalled, "ATTESTATION_PENDING"), LeaseLostError);
   await postpone(sql, stalled, 0, "late");
-  await advance(sql, successor, "ATTESTATION_PENDING", {});
+  await advance(sql, successor, "ATTESTATION_PENDING");
   assert.equal((await find(sql, successor.transfer.id))!.problem, null);
 });
 
@@ -75,7 +75,7 @@ test("a move and its history entry are written together", async () => {
 
 test("refuses a move the state machine does not allow", async () => {
   await register(sql, payout());
-  await assert.rejects(advance(sql, (await claim(sql, LEASE_MS))!, "RECONCILED", {}), /cannot move/);
+  await assert.rejects(advance(sql, (await claim(sql, LEASE_MS))!, "RECONCILED"), /cannot move/);
 });
 
 test("a postponed transfer stays away until it is due", async () => {

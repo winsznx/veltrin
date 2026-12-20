@@ -173,30 +173,31 @@ export async function claim(sql: Database, leaseMs: number): Promise<Claim | und
   return row && { transfer: toTransfer(row), token: row.lease_token as string };
 }
 
-/** Moves a claimed transfer to its next state. */
+/** Moves a claimed transfer to its next state. The lease stays held until `postpone` or expiry. */
 export async function advance(
   sql: Database,
   { transfer, token }: Claim,
   to: State,
-  patch: Patch,
+  patch: Patch = {},
   detail: Record<string, unknown> = {},
-): Promise<void> {
+): Promise<Claim> {
   if (!canMove(transfer.state, to)) throw new Error(`transfer cannot move from ${transfer.state} to ${to}`);
-  await sql.begin(async (tx) => {
+  return sql.begin(async (tx) => {
     const columns = { ...toColumns(sql, { problem: null, ...patch }), state: to };
-    const { count } = await tx`
+    const [row] = await tx<Row[]>`
       UPDATE transfers
-      SET ${tx(columns as never)}, failures = 0, state_since = clock_timestamp(),
-          next_attempt_at = now(), lease_token = NULL, lease_until = NULL
-      WHERE id = ${transfer.id} AND lease_token = ${token} AND state = ${transfer.state}`;
-    if (count === 0) throw new LeaseLostError(transfer.id);
+      SET ${tx(columns as never)}, failures = 0, state_since = clock_timestamp()
+      WHERE id = ${transfer.id} AND lease_token = ${token} AND state = ${transfer.state}
+      RETURNING *`;
+    if (!row) throw new LeaseLostError(transfer.id);
     await tx`
       INSERT INTO transfer_events (transfer_id, from_state, to_state, detail)
       VALUES (${transfer.id}, ${transfer.state}, ${to}, ${tx.json(detail as never)})`;
+    return { transfer: toTransfer(row), token };
   });
 }
 
-/** Releases the lease without moving, to look again after `delayMs`. */
+/** Releases the lease, to look again after `delayMs`. */
 export async function postpone(
   sql: Database,
   { transfer, token }: Claim,
