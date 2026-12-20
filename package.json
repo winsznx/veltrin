@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
+    "@veltrin/chains": "workspace:*",
     "viem": "2.58.14"
   },
   "devDependencies": {

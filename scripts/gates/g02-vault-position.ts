@@ -1,9 +1,10 @@
 /** G0.2: the vault itself deposits, borrows and repays, and the pool names it as the owner. */
 import { Keypair } from "@stellar/stellar-sdk";
-import { assert, record } from "./lib/evidence.ts";
-import { BLEND_POOL, STELLAR, requireEnv } from "./lib/network.ts";
-import { arg, invoke, summarize } from "./lib/stellar.ts";
-import { balanceOf, poolPosition, vaultRead } from "./lib/vault.ts";
+import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { arg, invoke, summarize } from "@veltrin/chains/stellar";
+import { balanceOf, poolPosition, vaultRead } from "@veltrin/chains/vault";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const COLLATERAL = 2_000_0000000n;
 const BORROW = 10_0000000n;

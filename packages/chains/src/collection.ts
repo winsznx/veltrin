@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
-import { assert } from "./evidence.ts";
+import { assert } from "./util.ts";
 import { arg, invoke, type Receipt } from "./stellar.ts";
 
 export interface Split {

@@ -1,12 +1,13 @@
 /** G0.3: three burns from the vault to Base Sepolia, delivered by Circle's forwarding service. */
 import { Keypair } from "@stellar/stellar-sdk";
 import { privateKeyToAccount } from "viem/accounts";
-import { base, baseUsdcBalance } from "./lib/base.ts";
-import { assert, record } from "./lib/evidence.ts";
-import { forwardFee, isAttested, waitForMessage } from "./lib/iris.ts";
-import { BASE_SEPOLIA, STELLAR, requireEnv } from "./lib/network.ts";
-import { invoke, summarize } from "./lib/stellar.ts";
-import { payoutArg, toCctpUnits, toStellarUnits } from "./lib/vault.ts";
+import { base, baseUsdcBalance } from "@veltrin/chains/base";
+import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
+import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
+import { invoke, summarize } from "@veltrin/chains/stellar";
+import { payoutArg, toCctpUnits, toStellarUnits } from "@veltrin/chains/vault";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const RUNS = 3;
 const AMOUNT = 1_0000000n;

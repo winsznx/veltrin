@@ -11,7 +11,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { sleep } from "./evidence.ts";
+import { sleep } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
 export const server = new rpc.Server(STELLAR.rpcUrl);

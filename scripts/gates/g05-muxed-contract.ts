@@ -1,9 +1,10 @@
 /** G0.5: pays a W address from a second account and reads the mux ID back from the token event. */
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { assert, record } from "./lib/evidence.ts";
-import { STELLAR, requireEnv } from "./lib/network.ts";
-import { arg, invoke, server, summarize } from "./lib/stellar.ts";
-import { balanceOf } from "./lib/vault.ts";
+import { STELLAR } from "@veltrin/chains/network";
+import { arg, invoke, server, summarize } from "@veltrin/chains/stellar";
+import { balanceOf } from "@veltrin/chains/vault";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const MUX_ID = 20_261_220_001n;
 const AMOUNT = 1_0000000n;

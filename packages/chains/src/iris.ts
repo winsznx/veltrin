@@ -1,4 +1,4 @@
-import { assert, sleep } from "./evidence.ts";
+import { assert, sleep } from "./util.ts";
 import { IRIS_URL } from "./network.ts";
 
 const POLL_MS = 2_000;

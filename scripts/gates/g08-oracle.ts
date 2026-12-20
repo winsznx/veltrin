@@ -1,8 +1,9 @@
 /** G0.8: compares the pool's collateral price with two feeds the pool does not control. */
 import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { assert, record } from "./lib/evidence.ts";
-import { BLEND_POOL, STELLAR, requireEnv } from "./lib/network.ts";
-import { arg, read } from "./lib/stellar.ts";
+import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { arg, read } from "@veltrin/chains/stellar";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
 const REDSTONE = "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3";

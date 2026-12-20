@@ -2,14 +2,15 @@
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { bytesToHex, encodeFunctionData, erc20Abi, hexToBytes, parseAbi, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { baseUsdcBalance } from "./lib/base.ts";
-import { allocate, invoiceId, openCollection, poolRepayment } from "./lib/collection.ts";
-import { assert, record } from "./lib/evidence.ts";
-import { sendPayingGasInUsdc } from "./lib/gasless.ts";
-import { isAttested, waitForMessage } from "./lib/iris.ts";
-import { BASE_SEPOLIA, BLEND_POOL, STELLAR, requireEnv } from "./lib/network.ts";
-import { arg, invoke, summarize } from "./lib/stellar.ts";
-import { balanceOf, toStellarUnits } from "./lib/vault.ts";
+import { baseUsdcBalance } from "@veltrin/chains/base";
+import { allocate, invoiceId, openCollection, poolRepayment } from "@veltrin/chains/collection";
+import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
+import { isAttested, waitForMessage } from "@veltrin/chains/iris";
+import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { arg, invoke, summarize } from "@veltrin/chains/stellar";
+import { balanceOf, toStellarUnits } from "@veltrin/chains/vault";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const AMOUNT = 1_000_000n;
 const FAST = { name: "fast", threshold: 1000, maxFee: 1_000n };

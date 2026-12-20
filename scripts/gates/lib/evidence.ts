@@ -11,9 +11,3 @@ export async function record(gate: string, observed: Record<string, unknown>): P
   await writeFile(`${DIRECTORY}${gate}.json`, `${json}\n`);
   console.log(json);
 }
-
-export function assert(condition: boolean, message: string): asserts condition {
-  if (!condition) throw new Error(message);
-}
-
-export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

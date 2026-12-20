@@ -1,10 +1,11 @@
 /** G0.7: a stranger triggers the owner's rule on an invoice receipt and nothing else. */
 import { Keypair } from "@stellar/stellar-sdk";
-import { allocate, invoiceId, openCollection, poolRepayment } from "./lib/collection.ts";
-import { assert, record } from "./lib/evidence.ts";
-import { BLEND_POOL, STELLAR, requireEnv } from "./lib/network.ts";
-import { arg, invoke, invokeUnchecked, simulate, summarize, type Call } from "./lib/stellar.ts";
-import { balanceOf, poolPosition, vaultRead } from "./lib/vault.ts";
+import { allocate, invoiceId, openCollection, poolRepayment } from "@veltrin/chains/collection";
+import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { arg, invoke, invokeUnchecked, simulate, summarize, type Call } from "@veltrin/chains/stellar";
+import { balanceOf, poolPosition, vaultRead } from "@veltrin/chains/vault";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const PAYMENT = 5_0000000n;
 const RULE = { repayBps: 5_000, reserveBps: 2_000, maxRepay: 50_0000000n };

@@ -1,8 +1,9 @@
 /** Buys a small working balance of Circle testnet USDC with Friendbot XLM on the Stellar DEX. */
 import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { STELLAR } from "@veltrin/chains/network";
+import { server, submit, summarize } from "@veltrin/chains/stellar";
+import { requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
-import { STELLAR, requireEnv } from "./lib/network.ts";
-import { server, submit, summarize } from "./lib/stellar.ts";
 
 const USDC_WANTED = "100";
 const XLM_LIMIT = "200";

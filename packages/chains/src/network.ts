@@ -6,6 +6,7 @@ export const STELLAR = {
   usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
   messenger: "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+  transmitter: "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
   forwarder: "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
 } as const;
 
@@ -17,12 +18,7 @@ export const BASE_SEPOLIA = {
   domain: 6,
   usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
   messenger: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+  transmitter: "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275",
 } as const;
 
 export const IRIS_URL = "https://iris-api-sandbox.circle.com";
-
-export function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-}

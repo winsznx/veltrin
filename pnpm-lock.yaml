@@ -11,6 +11,9 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 17.5.0
         version: 17.5.0
+      '@veltrin/chains':
+        specifier: workspace:*
+        version: link:packages/chains
       viem:
         specifier: 2.58.14
         version: 2.58.14(typescript@7.1.2)
@@ -23,6 +26,15 @@ importers:
         version: 7.1.2
 
   apps/api: {}
+
+  packages/chains:
+    dependencies:
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0
+      viem:
+        specifier: 2.58.14
+        version: 2.58.14(typescript@7.1.2)
 
 packages:
 

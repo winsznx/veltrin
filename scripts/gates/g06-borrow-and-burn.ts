@@ -1,11 +1,12 @@
 /** G0.6: borrow, approve and burn in one invocation, and prove a failed burn leaves no debt. */
 import { Keypair } from "@stellar/stellar-sdk";
 import { privateKeyToAccount } from "viem/accounts";
-import { assert, record } from "./lib/evidence.ts";
-import { forwardFee } from "./lib/iris.ts";
-import { BASE_SEPOLIA, STELLAR, requireEnv } from "./lib/network.ts";
-import { arg, invoke, invokeUnchecked, summarize, type Call } from "./lib/stellar.ts";
-import { balanceOf, payoutArg, poolPosition, toStellarUnits } from "./lib/vault.ts";
+import { forwardFee } from "@veltrin/chains/iris";
+import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
+import { arg, invoke, invokeUnchecked, summarize, type Call } from "@veltrin/chains/stellar";
+import { balanceOf, payoutArg, poolPosition, toStellarUnits } from "@veltrin/chains/vault";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { record } from "./lib/evidence.ts";
 
 const AMOUNT = 2_0000000n;
 const STANDARD_FINALITY = 2000;
