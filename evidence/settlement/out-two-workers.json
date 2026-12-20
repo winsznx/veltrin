@@ -1,17 +1,17 @@
 {
   "gate": "out-two-workers",
   "network": "testnet",
-  "recordedAt": "2026-12-20T13:25:21.153Z",
+  "recordedAt": "2026-12-20T13:36:30.055Z",
   "unit": "USDC, six decimals",
   "state": "RECONCILED",
   "speed": "standard",
-  "burn": "08f06f2a419c94a5f84681b56a4cb486158eb83c0f4b1e8c586a41544d0b13b2",
-  "mint": "0x1775502c3504facb945a89ad5c17020c463429bbe5b5fd80bd7149749b3c98ba",
+  "burn": "d5adf03a5bd6d57da1aa2d2c48c45444952332c5de56605452a98014f73c209a",
+  "mint": "0xd0c62834baa75f8aac39f6e332eb0e83bc4597d68fe38f4c5f1c099959c2edc4",
   "allocation": null,
   "burned": "1000000",
-  "delivered": "947334",
+  "delivered": "947328",
   "vaultPaid": "1000000",
-  "payeeReceived": "947334",
+  "payeeReceived": "947328",
   "timeline": [
     {
       "state": "SOURCE_SUBMITTING",
@@ -19,25 +19,25 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 3293
+      "atMs": 4621
     },
     {
       "state": "ATTESTED",
-      "atMs": 11155,
-      "fee": "52666",
-      "nonce": "0xf726e63c5fe855c7cb44ce8e68cd16e9129123d13a3aaf6ab066a406ddff5ce1",
+      "atMs": 10472,
+      "fee": "52672",
+      "nonce": "0x2a487faac4c56c1cbc6d6a35e6f2e0f541a26c3c219767e168eeaa965a6bfdf0",
       "amount": "1000000",
       "finalityExecuted": 2000
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 15183,
-      "tx": "0x1775502c3504facb945a89ad5c17020c463429bbe5b5fd80bd7149749b3c98ba",
-      "delivered": "947334"
+      "atMs": 14355,
+      "tx": "0xd0c62834baa75f8aac39f6e332eb0e83bc4597d68fe38f4c5f1c099959c2edc4",
+      "delivered": "947328"
     },
     {
       "state": "RECONCILED",
-      "atMs": 15193
+      "atMs": 14360
     }
   ]
 }

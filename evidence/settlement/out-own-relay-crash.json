@@ -1,12 +1,12 @@
 {
   "gate": "out-own-relay-crash",
   "network": "testnet",
-  "recordedAt": "2026-12-20T13:29:58.564Z",
+  "recordedAt": "2026-12-20T13:37:58.173Z",
   "unit": "USDC, six decimals",
   "state": "RECONCILED",
   "speed": "standard",
-  "burn": "dbe5d9f08dd02ad0211d22ccb2cd4fdb7bbc21df3674fec569edd6154ba73593",
-  "mint": "0x9ed8eef8169ca71ed810014453e4a2b424a136b7738cfed5b5a8388bba315cde",
+  "burn": "5801bd7e49ec7b876717ed31e9a528d8684b18ead4a5388ed889dcdf30936104",
+  "mint": "0xfdd9fa3c5aee6ffd8331fd34521c72e00a9707505b06bda9ab5320daac877f58",
   "allocation": null,
   "burned": "1000000",
   "delivered": "1000000",
@@ -19,42 +19,42 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 3137
+      "atMs": 3563
     },
     {
       "state": "ATTESTED",
-      "atMs": 8572,
+      "atMs": 12453,
       "fee": "0",
-      "nonce": "0x30ba7ce4ad91138862d6e665e223b036fafe3846c86a1ac0b7d2db13d758af0c",
+      "nonce": "0xae36ef5001a535c70da037a0a41339b6d5019806355e5a475c20acc30428142e",
       "amount": "1000000",
       "finalityExecuted": 2000
     },
     {
       "state": "DESTINATION_SUBMITTING",
-      "atMs": 9559,
+      "atMs": 13416,
       "tx": null,
       "deliveredBy": "veltrin"
     },
     {
       "state": "ATTESTED",
-      "atMs": 129505,
-      "retry": "the mint expired"
+      "atMs": 44613,
+      "retry": "the mint never appeared"
     },
     {
       "state": "DESTINATION_SUBMITTING",
-      "atMs": 130053,
+      "atMs": 45126,
       "tx": null,
       "deliveredBy": "veltrin"
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 136888,
-      "tx": "0x9ed8eef8169ca71ed810014453e4a2b424a136b7738cfed5b5a8388bba315cde",
+      "atMs": 51646,
+      "tx": "0xfdd9fa3c5aee6ffd8331fd34521c72e00a9707505b06bda9ab5320daac877f58",
       "delivered": "1000000"
     },
     {
       "state": "RECONCILED",
-      "atMs": 136896
+      "atMs": 51657
     }
   ]
 }

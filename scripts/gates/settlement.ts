@@ -3,10 +3,11 @@
  * Run one scenario by name, or all of the quick ones with no argument.
  */
 import { Keypair } from "@stellar/stellar-sdk";
-import { hexToBytes, keccak256, type Hex } from "viem";
+import { encodeFunctionData, erc20Abi, hexToBytes, keccak256, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
 import { allocate, invoiceId, openCollection } from "@veltrin/chains/collection";
+import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
 import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
 import { payCollection } from "@veltrin/chains/payment";
@@ -21,7 +22,11 @@ import { record } from "./lib/evidence.ts";
 import { startWorker, waitForState } from "./lib/worker.ts";
 
 const OUTGOING = 1_0000000n;
+const TOP_UP = 5_0000000n;
 const INCOMING = 500_000n;
+/** A payment plus the gas allowance the paymaster sets aside. */
+const PAYER_FLOOR = 1_500_000n;
+const PAYER_REFILL = 3_000_000n;
 const QUICK_MS = 6 * 60_000;
 const STANDARD_MS = 45 * 60_000;
 const OUTAGE_MS = 20_000;
@@ -31,13 +36,34 @@ const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 const baseKey = requireEnv("BASE_SECRET") as Hex;
+const basePayer = privateKeyToAccount(baseKey).address;
 /** Not the relayer, so gas never blurs what the payee received. */
-const payee = privateKeyToAccount(keccak256(baseKey)).address;
+const payeeKey = keccak256(baseKey);
+const payee = privateKeyToAccount(payeeKey).address;
 
 const sql = connect(databaseUrl);
 await migrate(sql);
 
 const vaultCash = () => vaultRead<bigint>(owner, vault, "cash");
+
+async function ensureCash(needed: bigint) {
+  if ((await vaultCash()) >= needed) return;
+  const topUp = await invoke(owner, {
+    contract: STELLAR.usdc,
+    method: "transfer",
+    args: [arg.address(owner.publicKey()), arg.address(vault), arg.i128(TOP_UP)],
+  });
+  assert(topUp.status === "SUCCESS", `${topUp.hash} failed`);
+}
+
+/** Sends what earlier runs paid out back to the paying account. */
+async function ensurePayerFunds() {
+  const held = await baseUsdcBalance(basePayer);
+  console.error(`Base payer holds ${held}`);
+  if (held >= PAYER_FLOOR) return;
+  const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [basePayer, PAYER_REFILL] });
+  await sendPayingGasInUsdc(payeeKey, [{ to: BASE_SEPOLIA.usdc, data }]);
+}
 
 /** Saves the signed burn before sending it, the same order the app uses. */
 async function payOut({ forward, send = true }: { forward: boolean; send?: boolean }) {
@@ -66,6 +92,7 @@ async function payOut({ forward, send = true }: { forward: boolean; send?: boole
 }
 
 async function receive(speed: Speed) {
+  await ensurePayerFunds();
   const invoice = invoiceId(`settlement-${speed}-${Date.now()}`);
   const { address } = await openCollection(owner, vault, invoice);
   const sourceTx = await payCollection(baseKey, INCOMING, address, speed);
@@ -109,6 +136,7 @@ async function report(scenario: string, id: string, checks: Record<string, unkno
 
 /** Proves from balances alone that one burn left the vault and one mint arrived. */
 async function trackMoney() {
+  await ensureCash(OUTGOING);
   const [cash, held] = await Promise.all([vaultCash(), baseUsdcBalance(payee)]);
   return async (id: string) => {
     const { amount, delivered } = (await find(sql, id))!;
@@ -165,6 +193,7 @@ const scenarios = {
   },
 
   async "out-never-sent"() {
+    await ensureCash(OUTGOING);
     const cash = await vaultCash();
     const worker = startWorker(databaseUrl);
     try {

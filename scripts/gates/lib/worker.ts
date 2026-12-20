@@ -10,12 +10,15 @@ import { assert, sleep } from "@veltrin/chains/util";
 const MAIN = fileURLToPath(new URL("../../../apps/worker/src/main.ts", import.meta.url));
 const WATCH_MS = 25;
 
-/** Runs the real worker as its own process, so that killing it is a real crash. */
+/** Runs the real worker as its own process, so that killing it is a real crash. It never outlives this one. */
 export function startWorker(databaseUrl: string) {
   const child = spawn(process.execPath, [MAIN], {
     env: { ...process.env, DATABASE_URL: databaseUrl },
     stdio: ["ignore", "inherit", "inherit"],
   });
+  const orphan = () => child.kill("SIGKILL");
+  process.once("exit", orphan);
+  child.once("exit", () => process.off("exit", orphan));
   const end = async (signal: "SIGKILL" | "SIGTERM") => {
     if (child.exitCode !== null || child.signalCode !== null) return;
     const exited = once(child, "exit");

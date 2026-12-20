@@ -1,13 +1,13 @@
 {
   "gate": "in-fast",
   "network": "testnet",
-  "recordedAt": "2026-12-20T13:32:03.533Z",
+  "recordedAt": "2026-12-20T13:39:18.012Z",
   "unit": "USDC, six decimals",
   "state": "RECONCILED",
   "speed": "fast",
-  "burn": "0x0e276569094d6abe54851c063596f84935dfba26503588a5e296c76777a7df95",
-  "mint": "ea82f7012b3cc43e5922703f1492279e941f1ce1e1642ceab91a9caad9f0f7f9",
-  "allocation": "6c6171031a4ad634deb2cc0540b8413e64c03ff6fdba6eaadfd431b6d7188b65",
+  "burn": "0x60e24eb82fd01d23404b32ce462791449648c91adfc883f3dfcb7c92c6a1d8fc",
+  "mint": "a1f18b1325671405682f1c3c2d1bd8e63af768b51a1081c80eca99e95000c785",
+  "allocation": "bb20611286672c288655207fca27ee7c0aec2209ad007d6035ad8d9f747fa4f2",
   "burned": "500000",
   "delivered": "499935",
   "splitStellarUnits": {
@@ -23,37 +23,37 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 841
+      "atMs": 718
     },
     {
       "state": "ATTESTED",
-      "atMs": 3981,
+      "atMs": 3985,
       "fee": "65",
-      "nonce": "0x14f43b74b63b06e4eeae798d9ddc8cbfb037108e431a85d91cd502c40f57609a",
+      "nonce": "0x98769acd5ad26f3c1eff620769eb0176147bf9d17e23d15aad35d47ac6a5e7c3",
       "amount": "500000",
       "finalityExecuted": 1000
     },
     {
       "state": "DESTINATION_SUBMITTING",
-      "atMs": 6242,
-      "tx": "ea82f7012b3cc43e5922703f1492279e941f1ce1e1642ceab91a9caad9f0f7f9",
+      "atMs": 6109,
+      "tx": "a1f18b1325671405682f1c3c2d1bd8e63af768b51a1081c80eca99e95000c785",
       "deliveredBy": "veltrin"
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 10356,
-      "tx": "ea82f7012b3cc43e5922703f1492279e941f1ce1e1642ceab91a9caad9f0f7f9",
+      "atMs": 12910,
+      "tx": "a1f18b1325671405682f1c3c2d1bd8e63af768b51a1081c80eca99e95000c785",
       "delivered": "499935"
     },
     {
       "state": "ALLOCATING",
-      "atMs": 11809,
-      "tx": "6c6171031a4ad634deb2cc0540b8413e64c03ff6fdba6eaadfd431b6d7188b65"
+      "atMs": 14214,
+      "tx": "bb20611286672c288655207fca27ee7c0aec2209ad007d6035ad8d9f747fa4f2"
     },
     {
       "state": "RECONCILED",
-      "atMs": 15975,
-      "tx": "6c6171031a4ad634deb2cc0540b8413e64c03ff6fdba6eaadfd431b6d7188b65",
+      "atMs": 17142,
+      "tx": "bb20611286672c288655207fca27ee7c0aec2209ad007d6035ad8d9f747fa4f2",
       "repaid": "2499675",
       "received": "4999350",
       "released": "1499805",
