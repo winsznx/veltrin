@@ -50,6 +50,14 @@ export async function forwardFee(source: number, destination: number, threshold:
   return BigInt(fee.high);
 }
 
+/** Circle's protocol fee for a transfer at this finality, in possibly fractional basis points. */
+export async function minimumFeeBps(source: number, destination: number, threshold: number): Promise<number> {
+  const quotes = await get<FeeQuote[]>(`/v2/burn/USDC/fees/${source}/${destination}`);
+  const quote = quotes?.find(({ finalityThreshold }) => finalityThreshold === threshold);
+  assert(quote !== undefined, "Circle quoted no fee for this route");
+  return quote.minimumFee;
+}
+
 /** Every CCTP message one burn transaction emitted. Empty until Circle has seen it. */
 export async function fetchMessages(domain: number, hash: string): Promise<IrisMessage[]> {
   const body = await get<{ messages: IrisMessage[] }>(`/v2/messages/${domain}?transactionHash=${hash}`);

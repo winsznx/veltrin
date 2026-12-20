@@ -1,53 +1,35 @@
 /** G0.4: USDC burned on Base Sepolia arrives at an invoice's C address through Circle's forwarder. */
 import { Keypair } from "@stellar/stellar-sdk";
-import { encodeFunctionData, erc20Abi, hexToBytes, parseAbi, type Hex } from "viem";
+import { hexToBytes, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
-import { contractBytes, decodeMessage, forwarderHook } from "@veltrin/chains/cctp";
+import { decodeMessage, forwarderHook } from "@veltrin/chains/cctp";
 import { allocate, invoiceId, openCollection, poolRepayment } from "@veltrin/chains/collection";
-import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
 import { isAttested, waitForMessage } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { payCollection } from "@veltrin/chains/payment";
 import { arg, invoke, summarize } from "@veltrin/chains/stellar";
 import { balanceOf, toStellarUnits } from "@veltrin/chains/vault";
 import { assert, requireEnv } from "@veltrin/chains/util";
+import { DEFAULT_INBOUND_SPEED, FINALITY, type Speed } from "@veltrin/domain/finality";
 import { record } from "./lib/evidence.ts";
 
 const AMOUNT = 1_000_000n;
-const FAST = { name: "fast", threshold: 1000, maxFee: 1_000n };
-const STANDARD = { name: "standard", threshold: 2000, maxFee: 0n };
 const TIMEOUT_MS = 45 * 60 * 1000;
 
-const speed = process.argv[2] === "standard" ? STANDARD : FAST;
+const speed: Speed = process.argv[2] === "standard" ? "standard" : DEFAULT_INBOUND_SPEED;
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 const payerKey = requireEnv("BASE_SECRET") as Hex;
 const payer = privateKeyToAccount(payerKey).address;
 
-const invoice = invoiceId(`g04-${speed.name}-${Date.now()}`);
+const invoice = invoiceId(`g04-${speed}-${Date.now()}`);
 const collection = await openCollection(owner, vault, invoice);
 const hookData = forwarderHook(collection.address);
-const forwarder = contractBytes(STELLAR.forwarder);
-const messengerAbi = parseAbi([
-  "function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)",
-]);
 
 const payerBefore = await baseUsdcBalance(payer);
-const burnHash = await sendPayingGasInUsdc(payerKey, [
-  {
-    to: BASE_SEPOLIA.usdc,
-    data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [BASE_SEPOLIA.messenger, AMOUNT] }),
-  },
-  {
-    to: BASE_SEPOLIA.messenger,
-    data: encodeFunctionData({
-      abi: messengerAbi,
-      functionName: "depositForBurnWithHook",
-      args: [AMOUNT, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, speed.maxFee, speed.threshold, hookData],
-    }),
-  },
-]);
+const burnHash = await payCollection(payerKey, AMOUNT, collection.address, speed);
 const burnedAt = performance.now();
 const gasPaid = payerBefore - (await baseUsdcBalance(payer)) - AMOUNT;
 console.error(`burned on Base: ${burnHash}`);
@@ -70,10 +52,10 @@ assert(received > 0n && received <= toStellarUnits(AMOUNT), "the collection rece
 
 const applied = await allocate(keeper, vault, invoice);
 
-await record(`G0.4-${speed.name}`, {
+await record(`G0.4-${speed}`, {
   payer,
   collection: collection.address,
-  burn: { hash: burnHash, amount: AMOUNT, finalityThreshold: speed.threshold, gasPaidInUsdc: gasPaid },
+  burn: { hash: burnHash, amount: AMOUNT, finalityThreshold: FINALITY[speed].threshold, gasPaidInUsdc: gasPaid },
   hook: { sent: hookData, inAttestedMessage: hookInMessage },
   mint: summarize(mint),
   receivedStellarUnits: received,

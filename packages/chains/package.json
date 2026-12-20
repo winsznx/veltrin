@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
+    "@veltrin/domain": "workspace:*",
     "viem": "2.58.14"
   },
   "scripts": {

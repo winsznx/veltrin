@@ -14,6 +14,12 @@ importers:
       '@veltrin/chains':
         specifier: workspace:*
         version: link:packages/chains
+      '@veltrin/domain':
+        specifier: workspace:*
+        version: link:packages/domain
+      '@veltrin/store':
+        specifier: workspace:*
+        version: link:packages/store
       viem:
         specifier: 2.58.14
         version: 2.58.14(typescript@7.1.2)
@@ -50,6 +56,9 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 17.5.0
         version: 17.5.0
+      '@veltrin/domain':
+        specifier: workspace:*
+        version: link:../domain
       viem:
         specifier: 2.58.14
         version: 2.58.14(typescript@7.1.2)
