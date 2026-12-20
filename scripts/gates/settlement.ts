@@ -226,6 +226,19 @@ const scenarios = {
     }
   },
 
+  async "in-crash-twice"() {
+    const workers = [startWorker(databaseUrl)];
+    const { id } = await receive(DEFAULT_INBOUND_SPEED);
+    for (const state of ["DESTINATION_SUBMITTING", "ALLOCATING"] as const) {
+      await waitForState(sql, id, [state], QUICK_MS);
+      await workers.at(-1)!.crash();
+      workers.push(startWorker(databaseUrl));
+    }
+    await waitForState(sql, id, ["RECONCILED"], QUICK_MS);
+    await workers.at(-1)!.stop();
+    await report("in-crash-twice", id, { crashes: 2 });
+  },
+
   "in-fast": () => receiveThroughWorker("fast", QUICK_MS),
   "in-standard": () => receiveThroughWorker("standard", STANDARD_MS),
 };
