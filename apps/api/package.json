@@ -7,5 +7,10 @@
   "scripts": {
     "start": "node src/server.ts",
     "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@veltrin/chains": "workspace:*",
+    "@veltrin/domain": "workspace:*",
+    "@veltrin/store": "workspace:*"
   }
 }

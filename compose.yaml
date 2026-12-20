@@ -20,9 +20,14 @@ services:
       retries: 10
 
   api:
-    build: apps/api
+    build: .
+    command: ["node", "apps/api/src/server.ts"]
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
+      DATABASE_URL: postgres://veltrin:${POSTGRES_PASSWORD:-veltrin}@db:5432/veltrin
       STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
@@ -32,6 +37,21 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  # Needs funded testnet keys, so it only starts with `docker compose --profile worker up`.
+  worker:
+    build: .
+    profiles: ["worker"]
+    command: ["node", "apps/worker/src/main.ts"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://veltrin:${POSTGRES_PASSWORD:-veltrin}@db:5432/veltrin
+      KEEPER_SECRET: ${KEEPER_SECRET:-}
+      BASE_SECRET: ${BASE_SECRET:-}
+    mem_limit: 256m
 
 volumes:
   db:

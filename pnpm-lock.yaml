@@ -31,7 +31,17 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
-  apps/api: {}
+  apps/api:
+    dependencies:
+      '@veltrin/chains':
+        specifier: workspace:*
+        version: link:../../packages/chains
+      '@veltrin/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@veltrin/store':
+        specifier: workspace:*
+        version: link:../../packages/store
 
   apps/worker:
     dependencies:
