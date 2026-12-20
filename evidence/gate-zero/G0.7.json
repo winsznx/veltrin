@@ -1,0 +1,88 @@
+{
+  "gate": "G0.7",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T12:07:22.228Z",
+  "vault": "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR",
+  "rule": {
+    "repayBps": 5000,
+    "reserveBps": 2000,
+    "maxRepay": "500000000"
+  },
+  "caller": "GCVERV67OLPOASM2KF4URGUVXBA3P4LKE57FZIAI77VJCJIRUJHKMEGP",
+  "collection": "CD3VHZD5PF2K3PDZHFIZZQFVYNZAUGZBDWYGHHPQI6CJ5R7KLQ6DGCAR",
+  "transactions": {
+    "setRule": {
+      "hash": "c7a226066c6b59c5352d8368adf65264e62fb5a25a2c748e9a243c5ddaf9c29b",
+      "status": "SUCCESS",
+      "ledger": 6348948,
+      "feeStroops": "3783",
+      "instructions": 680673,
+      "confirmMs": 8058
+    },
+    "openCollection": {
+      "hash": "9d8f4c6f59cbd4fb527409b716a6ee0bdfd69e5f813136f7e16d2f0c7249ed93",
+      "status": "SUCCESS",
+      "ledger": 6348950,
+      "feeStroops": "133399",
+      "instructions": 1252071,
+      "confirmMs": 2151
+    },
+    "payment": {
+      "hash": "2b9136af3c25582a4a1e00ddffda99d5b418ad5f8bb302168ff0d3d0345eae64",
+      "status": "SUCCESS",
+      "ledger": 6348951,
+      "feeStroops": "708801",
+      "instructions": 289658,
+      "confirmMs": 4559
+    },
+    "allocate": {
+      "hash": "3ba83899afa0b1dbd19c584c3bf8fa4deb8c334bbd772034695c146132157d17",
+      "status": "SUCCESS",
+      "ledger": 6348953,
+      "feeStroops": "19405",
+      "instructions": 5179443,
+      "confirmMs": 4670
+    }
+  },
+  "received": "50000000",
+  "split": {
+    "released": "15000000",
+    "repaid": "25000000",
+    "reserved": "10000000"
+  },
+  "poolRepayment": {
+    "amount": "25000000",
+    "sharesBurned": "24926038"
+  },
+  "states": {
+    "before": {
+      "debtShares": "54837289",
+      "reserve": "10000000",
+      "cash": "40000000",
+      "ownerUsdc": "1015000000",
+      "collectionUsdc": "50000000"
+    },
+    "after": {
+      "debtShares": "29911251",
+      "reserve": "20000000",
+      "cash": "40000000",
+      "ownerUsdc": "1030000000",
+      "collectionUsdc": "0"
+    }
+  },
+  "refusedForKeeper": {
+    "allocateAgain": "Error(Contract, #5)",
+    "borrow": {
+      "hash": "200da713585c0b87bcd38f480df684008e9894d9b4d5f6dd8e7a36e987d62737",
+      "status": "FAILED"
+    },
+    "withdrawCash": {
+      "hash": "f95fe188ac50fe54633d111254989358374c370cab0b23952e1aa01d9b1699aa",
+      "status": "FAILED"
+    },
+    "withdrawCollateral": {
+      "hash": "0a314c990dea0009302f24c03de914d51d8acc08c328b7d9f7b2516a3c7d211b",
+      "status": "FAILED"
+    }
+  }
+}
