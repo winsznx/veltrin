@@ -1,0 +1,64 @@
+{
+  "gate": "in-standard",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T13:54:27.918Z",
+  "unit": "USDC, six decimals",
+  "state": "RECONCILED",
+  "speed": "standard",
+  "burn": "0xe208241bc24ad6ae41da1bbe2a21e2f58b9b49352ab4cecac730a2ca2fc1f51c",
+  "mint": "1a40c5706c16c4cdea448b013418eb6d0a7316298fe149f84011f11ca3f2d432",
+  "allocation": "a54f8c495e3f094a672dee348d2745852a04155b1f9d46b0647fa350ebe2833a",
+  "burned": "500000",
+  "delivered": "500000",
+  "splitStellarUnits": {
+    "repaid": "2500000",
+    "received": "5000000",
+    "released": "1500000",
+    "reserved": "1000000"
+  },
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 1072
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 1203843,
+      "fee": "0",
+      "nonce": "0x83d5b60b0ccf97593a66befb05979f38aa008830e00ddfa4d8f794bcf5916f6f",
+      "amount": "500000",
+      "finalityExecuted": 2000
+    },
+    {
+      "state": "DESTINATION_SUBMITTING",
+      "atMs": 1207240,
+      "tx": "1a40c5706c16c4cdea448b013418eb6d0a7316298fe149f84011f11ca3f2d432",
+      "deliveredBy": "veltrin"
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 1215068,
+      "tx": "1a40c5706c16c4cdea448b013418eb6d0a7316298fe149f84011f11ca3f2d432",
+      "delivered": "500000"
+    },
+    {
+      "state": "ALLOCATING",
+      "atMs": 1216316,
+      "tx": "a54f8c495e3f094a672dee348d2745852a04155b1f9d46b0647fa350ebe2833a"
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 1221696,
+      "tx": "a54f8c495e3f094a672dee348d2745852a04155b1f9d46b0647fa350ebe2833a",
+      "repaid": "2500000",
+      "received": "5000000",
+      "released": "1500000",
+      "reserved": "1000000",
+      "allocatedBy": "veltrin"
+    }
+  ]
+}
