@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from "node:test";
 import type { Database } from "./database.ts";
 import { migrate } from "./database.ts";
 import { temporaryDatabase } from "./testing.ts";
-import { ConflictError, LeaseLostError, advance, claim, find, history, postpone, register, type NewTransfer } from "./transfers.ts";
+import { ConflictError, LeaseLostError, advance, claim, find, history, postpone, register, renew, type NewTransfer } from "./transfers.ts";
 
 const LEASE_MS = 60_000;
 
@@ -60,6 +60,20 @@ test("an expired lease passes to another worker and shuts out the first", async 
   await postpone(sql, stalled, 0, "late");
   await advance(sql, successor, "ATTESTATION_PENDING");
   assert.equal((await find(sql, successor.transfer.id))!.problem, null);
+});
+
+test("a renewed lease outlives its first term, a lost one cannot be renewed", async () => {
+  await register(sql, payout());
+  const held = (await claim(sql, 0))!;
+  await renew(sql, held, LEASE_MS);
+  assert.equal(await claim(sql, LEASE_MS), undefined);
+
+  await renew(sql, held, 0);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const successor = (await claim(sql, 0))!;
+  await renew(sql, held, LEASE_MS);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal((await claim(sql, LEASE_MS))!.transfer.id, successor.transfer.id);
 });
 
 test("a move and its history entry are written together", async () => {

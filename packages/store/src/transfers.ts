@@ -173,6 +173,13 @@ export async function claim(sql: Database, leaseMs: number): Promise<Claim | und
   return row && { transfer: toTransfer(row), token: row.lease_token as string };
 }
 
+/** Extends a lease that is still held. A lease that has already passed on stays lost. */
+export async function renew(sql: Database, { transfer, token }: Claim, leaseMs: number): Promise<void> {
+  await sql`
+    UPDATE transfers SET lease_until = now() + ${leaseMs} * interval '1 millisecond'
+    WHERE id = ${transfer.id} AND lease_token = ${token}`;
+}
+
 /** Moves a claimed transfer to its next state. The lease stays held until `postpone` or expiry. */
 export async function advance(
   sql: Database,

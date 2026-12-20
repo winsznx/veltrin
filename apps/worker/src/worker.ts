@@ -2,12 +2,13 @@ import { setTimeout as delay } from "node:timers/promises";
 import { RateLimited } from "@veltrin/chains/iris";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
-import { LeaseLostError, advance, claim, postpone, type Claim } from "@veltrin/store/transfers";
+import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
 import type { Ports } from "./ports.ts";
 import { step } from "./step.ts";
 
-/** Longer than any single step, including a relayed mint on Base. */
-const LEASE_MS = 120_000;
+/** Renewed while a step runs, so it only lapses when the worker has died. */
+const LEASE_MS = 15_000;
+const RENEW_MS = LEASE_MS / 3;
 const IDLE_MS = 500;
 const SETTLE_MS = 2_000;
 const FIRST_RETRY_MS = 2_000;
@@ -26,6 +27,9 @@ export async function workOnce(sql: Database, ports: Ports, log: Log): Promise<b
   const held = await claim(sql, LEASE_MS);
   if (!held) return false;
   const { id, state, failures } = held.transfer;
+  const heartbeat = setInterval(() => {
+    renew(sql, held, LEASE_MS).catch((error) => log("lease not renewed", { id, problem: String(error) }));
+  }, RENEW_MS);
   try {
     await takeStep(sql, ports, held, log);
   } catch (error) {
@@ -37,6 +41,8 @@ export async function workOnce(sql: Database, ports: Ports, log: Log): Promise<b
     const waitMs = error instanceof RateLimited ? error.retryAfterMs : retryDelay(failures);
     log("retry later", { id, state, problem, waitMs });
     await postpone(sql, held, waitMs, problem);
+  } finally {
+    clearInterval(heartbeat);
   }
   return true;
 }

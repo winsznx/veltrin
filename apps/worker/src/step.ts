@@ -14,7 +14,7 @@ export const FORWARD_GRACE_MS = 120 * SECOND;
 /** Our own Stellar submissions are valid for a minute from signing. */
 const SUBMISSION_VALID_MS = 60 * SECOND;
 /** When a submission has no hash to look up, how long before the unused nonce may be tried again. */
-const BLIND_RETRY_MS = 90 * SECOND;
+const BLIND_RETRY_MS = 30 * SECOND;
 
 export interface Move {
   to: State;
@@ -150,11 +150,12 @@ async function confirmDelivery(transfer: Transfer, ports: Ports, now: number): P
 
   // The nonce is unused, so sending the same message again cannot pay twice.
   const { destinationTx, stateSince } = transfer;
-  const finding = destinationTx
-    ? await chain.lookUp(destinationTx, stateSince, validUntil(stateSince))
-    : now - stateSince.getTime() > BLIND_RETRY_MS
-      ? "expired"
-      : "pending";
+  if (!destinationTx) {
+    return now - stateSince.getTime() > BLIND_RETRY_MS
+      ? { to: "ATTESTED", detail: { retry: "the mint never appeared" } }
+      : { waitMs: POLL_MS };
+  }
+  const finding = await chain.lookUp(destinationTx, stateSince, validUntil(stateSince));
   return finding === "failed" || finding === "expired"
     ? { to: "ATTESTED", detail: { retry: `the mint ${finding}` } }
     : { waitMs: POLL_MS };
