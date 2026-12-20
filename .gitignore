@@ -3,3 +3,8 @@ internal/
 .env.*
 node_modules/
 .DS_Store
+
+target/
+dist/
+.turbo/
+test_snapshots/
