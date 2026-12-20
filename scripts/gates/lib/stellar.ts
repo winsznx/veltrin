@@ -1,7 +1,9 @@
 import {
+  Address,
   BASE_FEE,
   Contract,
   Keypair,
+  Operation,
   StrKey,
   TransactionBuilder,
   nativeToScVal,
@@ -74,6 +76,44 @@ export async function invoke(signer: Keypair, call: Call): Promise<Receipt> {
   const prepared = await server.prepareTransaction(transaction);
   prepared.sign(signer);
   return submit(prepared);
+}
+
+/**
+ * Submits `call` using the resources and authorization that `rehearsal` simulated.
+ * Simulation refuses a call that would fail, so this is how a failure reaches the ledger.
+ */
+export async function invokeUnchecked(signer: Keypair, call: Call, rehearsal: Call): Promise<Receipt> {
+  const { transactionData, minResourceFee } = await simulate(signer.publicKey(), rehearsal);
+  const invocation = new xdr.InvokeContractArgs({
+    contractAddress: new Address(call.contract).toScAddress(),
+    functionName: call.method,
+    args: call.args ?? [],
+  });
+  const account = await server.getAccount(signer.publicKey());
+  const transaction = new TransactionBuilder(account, {
+    fee: (BigInt(minResourceFee) + BigInt(BASE_FEE)).toString(),
+    networkPassphrase: STELLAR.passphrase,
+  })
+    .addOperation(
+      Operation.invokeHostFunction({
+        func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation),
+        auth: [
+          new xdr.SorobanAuthorizationEntry({
+            credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+            rootInvocation: new xdr.SorobanAuthorizedInvocation({
+              function:
+                xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation),
+              subInvocations: [],
+            }),
+          }),
+        ],
+      }),
+    )
+    .setSorobanData(transactionData.build())
+    .setTimeout(VALID_FOR_SECONDS)
+    .build();
+  transaction.sign(signer);
+  return submit(transaction);
 }
 
 type Submittable = Parameters<typeof server.sendTransaction>[0];
