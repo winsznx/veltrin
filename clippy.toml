@@ -1,0 +1,2 @@
+# The CCTP burn interface is fixed by Circle and takes ten arguments.
+too-many-arguments-threshold = 10
