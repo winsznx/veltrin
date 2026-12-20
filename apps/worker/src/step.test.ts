@@ -1,0 +1,269 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { CIRCLE_FORWARD_HOOK, contractBytes, evmBytes, forwarderHook } from "@veltrin/chains/cctp";
+import { STELLAR } from "@veltrin/chains/network";
+import type { Finding } from "@veltrin/chains/stellar";
+import type { Transfer } from "@veltrin/store/transfers";
+import { concat, pad, toHex, type Address, type Hex } from "viem";
+import type { Allocation, Delivery, Ports } from "./ports.ts";
+import { FORWARD_GRACE_MS, step, type Move, type Outcome } from "./step.ts";
+
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const COLLECTION = "CARNUQQ5QCHQWAJY26NL3OB2RI7SGCZX6J437CAFSKYB6474JIQQMVPJ";
+const PAYEE: Address = "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7";
+const NONCE = pad("0x01");
+const AMOUNT = 1_000_000n;
+const ago = (ms: number) => new Date(NOW - ms);
+
+interface Fields {
+  direction: "in" | "out";
+  recipient: Hex;
+  hook: Hex;
+  amount: bigint;
+  fee: bigint;
+  expires: bigint;
+}
+
+function encode(fields: Partial<Fields> = {}): Hex {
+  const direction = fields.direction ?? "out";
+  const isIncoming = direction === "in";
+  const forwarder = contractBytes(STELLAR.forwarder);
+  const word = (value: bigint) => toHex(value, { size: 32 });
+  const uint32 = (value: number) => toHex(value, { size: 4 });
+  return concat([
+    uint32(1),
+    uint32(isIncoming ? 6 : 27),
+    uint32(isIncoming ? 27 : 6),
+    NONCE,
+    word(0n),
+    word(0n),
+    isIncoming ? forwarder : word(0n),
+    uint32(1000),
+    uint32(1000),
+    uint32(1),
+    word(0n),
+    fields.recipient ?? (isIncoming ? forwarder : evmBytes(PAYEE)),
+    word(fields.amount ?? AMOUNT),
+    isIncoming ? word(0n) : contractBytes(VAULT),
+    word(0n),
+    word(fields.fee ?? 0n),
+    word(fields.expires ?? 0n),
+    fields.hook ?? (isIncoming ? forwarderHook(COLLECTION) : "0x"),
+  ]);
+}
+
+const iris = (message: Hex, status = "complete") => ({ status, message, attestation: "0xaa" as Hex });
+
+function transfer(changes: Partial<Transfer> = {}): Transfer {
+  return {
+    id: "t",
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx: "burn",
+    sourceValidUntil: ago(0),
+    vault: VAULT,
+    recipient: PAYEE,
+    invoice: null,
+    amount: AMOUNT,
+    state: "SOURCE_SUBMITTING",
+    nonce: NONCE,
+    message: encode(),
+    attestation: "0xaa",
+    destinationTx: null,
+    delivered: null,
+    allocationTx: null,
+    allocation: null,
+    problem: null,
+    failures: 0,
+    stateSince: ago(0),
+    createdAt: ago(0),
+    ...changes,
+  };
+}
+
+const incoming = (changes: Partial<Transfer> = {}) =>
+  transfer({
+    direction: "in",
+    speed: "fast",
+    sourceDomain: 6,
+    destinationDomain: 27,
+    recipient: COLLECTION,
+    invoice: new Uint8Array(32),
+    amount: null,
+    message: encode({ direction: "in" }),
+    ...changes,
+  });
+
+interface World {
+  finding: Finding;
+  delivered: boolean;
+  deliveries: Record<string, Delivery>;
+  messages: (ReturnType<typeof iris> & { destinationMintTxHash?: string })[];
+  height: bigint;
+  funded: boolean;
+  allocation: Allocation | undefined;
+}
+
+function worldWith(changes: Partial<World> = {}) {
+  const world: World = {
+    finding: "pending",
+    delivered: false,
+    deliveries: {},
+    messages: [],
+    height: 100n,
+    funded: true,
+    allocation: undefined,
+    ...changes,
+  };
+  const reattested: string[] = [];
+  const minted: string[] = [];
+  const ports: Ports = {
+    chain: () => ({
+      height: async () => world.height,
+      lookUp: async () => world.finding,
+      isDelivered: async () => world.delivered,
+      async prepareMint(message) {
+        minted.push(message);
+        return { hash: "mint", send: async () => {} };
+      },
+      readDelivery: async (tx) => world.deliveries[tx],
+    }),
+    allocator: {
+      hasFunds: async () => world.funded,
+      prepare: async () => ({ hash: "allocation", send: async () => {} }),
+      lookUp: async () => world.finding,
+      read: async () => world.allocation,
+      findByInvoice: async () => world.allocation,
+    },
+    messages: async () => world.messages,
+    reattest: async (nonce) => void reattested.push(nonce),
+  };
+  return { ports, reattested, minted };
+}
+
+const run = (subject: Transfer, world: Partial<World> = {}) => step(subject, worldWith(world).ports, NOW);
+const isWaiting = (outcome: Outcome) => assert.ok("waitMs" in outcome, `expected to wait, got ${JSON.stringify(outcome)}`);
+const movesTo = (outcome: Outcome, to: Move["to"]): Move => {
+  assert.ok("to" in outcome, "expected a move");
+  assert.equal(outcome.to, to);
+  return outcome;
+};
+
+test("a burn is only called rejected once the chain proves it cannot land", async () => {
+  isWaiting(await run(transfer(), { finding: "pending" }));
+  movesTo(await run(transfer({ createdAt: ago(60_000) }), { finding: "pending" }), "SOURCE_UNKNOWN");
+  movesTo(await run(transfer(), { finding: "expired" }), "SOURCE_REJECTED");
+  movesTo(await run(transfer(), { finding: "failed" }), "SOURCE_REJECTED");
+});
+
+test("a burn older than the node's memory is resolved through Circle, never assumed lost", async () => {
+  const forgotten = transfer({ state: "SOURCE_UNKNOWN" });
+  isWaiting(await run(forgotten, { finding: "unknown" }));
+  movesTo(await run(forgotten, { finding: "unknown", messages: [iris(encode())] }), "ATTESTATION_PENDING");
+});
+
+test("a missing or pending attestation leaves the money in transit", async () => {
+  const waiting = transfer({ state: "ATTESTATION_PENDING", createdAt: ago(86_400_000) });
+  isWaiting(await run(waiting));
+  isWaiting(await run(waiting, { messages: [iris("0x", "pending_confirmations")] }));
+});
+
+test("a burn that differs from the recorded payment stops for a person", async () => {
+  const waiting = transfer({ state: "ATTESTATION_PENDING" });
+  const other: Address = "0x000000000000000000000000000000000000dEaD";
+  for (const message of [encode({ recipient: evmBytes(other) }), encode({ amount: 5n }), encode({ direction: "in" })]) {
+    movesTo(await run(waiting, { messages: [iris(message)] }), "ACTION_REQUIRED");
+  }
+  const toAnotherInvoice = encode({ direction: "in", hook: forwarderHook(VAULT) });
+  movesTo(
+    await run(incoming({ state: "ATTESTATION_PENDING" }), { messages: [iris(toAnotherInvoice)] }),
+    "ACTION_REQUIRED",
+  );
+  movesTo(await run(waiting, { messages: [iris(encode())] }), "ATTESTED");
+});
+
+test("Circle's forwarder gets time to deliver before we do", async () => {
+  const forwarded = { state: "ATTESTED", message: encode({ hook: CIRCLE_FORWARD_HOOK }) } as const;
+  isWaiting(await run(transfer(forwarded)));
+  const late = await run(transfer({ ...forwarded, createdAt: ago(FORWARD_GRACE_MS) }));
+  movesTo(late, "DESTINATION_SUBMITTING");
+  movesTo(await run(transfer({ state: "ATTESTED" })), "DESTINATION_SUBMITTING");
+});
+
+test("a message somebody else delivered is reconciled, not sent again", async () => {
+  const { ports, minted } = worldWith({
+    delivered: true,
+    messages: [{ ...iris(encode()), destinationMintTxHash: "theirs" }],
+    deliveries: { theirs: { tx: "theirs", recipient: PAYEE, amount: AMOUNT } },
+  });
+  for (const state of ["ATTESTED", "DESTINATION_SUBMITTING"] as const) {
+    const move = movesTo(await step(transfer({ state, destinationTx: "ours" }), ports, NOW), "DELIVERY_CONFIRMED");
+    assert.equal(move.patch?.destinationTx, "theirs");
+  }
+  assert.deepEqual(minted, []);
+});
+
+test("a used nonce without proof of the mint is not reported as delivered", async () => {
+  isWaiting(await run(transfer({ state: "ATTESTED" }), { delivered: true }));
+});
+
+test("a delivery to the wrong address or of the wrong amount stops for a person", async () => {
+  const landed = transfer({ state: "DESTINATION_SUBMITTING", destinationTx: "mint", message: encode({ fee: 100n }) });
+  const deliver = (delivery: Partial<Delivery>) =>
+    run(landed, {
+      delivered: true,
+      deliveries: { mint: { tx: "mint", recipient: PAYEE, amount: AMOUNT - 100n, ...delivery } },
+    });
+  movesTo(await deliver({}), "DELIVERY_CONFIRMED");
+  movesTo(await deliver({ recipient: VAULT }), "ACTION_REQUIRED");
+  movesTo(await deliver({ amount: AMOUNT }), "ACTION_REQUIRED");
+});
+
+test("a mint is retried only when the earlier one can no longer land", async () => {
+  const known = transfer({ state: "DESTINATION_SUBMITTING", destinationTx: "mint" });
+  isWaiting(await run(known, { finding: "pending" }));
+  isWaiting(await run(known, { finding: "unknown" }));
+  movesTo(await run(known, { finding: "expired" }), "ATTESTED");
+  movesTo(await run(known, { finding: "failed" }), "ATTESTED");
+
+  const blind = transfer({ state: "DESTINATION_SUBMITTING" });
+  isWaiting(await run(blind));
+  movesTo(await run({ ...blind, stateSince: ago(120_000) }), "ATTESTED");
+});
+
+test("an expired attestation is renewed for the same message", async () => {
+  const expired = incoming({ state: "ATTESTED", message: encode({ direction: "in", expires: 99n }) });
+  const asking = worldWith({ messages: [iris(expired.message as Hex)] });
+  isWaiting(await step(expired, asking.ports, NOW));
+  assert.deepEqual(asking.reattested, [NONCE]);
+  assert.deepEqual(asking.minted, []);
+
+  const fresh = encode({ direction: "in", expires: 500n });
+  const renewed = worldWith({ messages: [iris(fresh)] });
+  const move = movesTo(await step(expired, renewed.ports, NOW), "DESTINATION_SUBMITTING");
+  assert.equal(move.patch?.message, fresh);
+  assert.deepEqual(renewed.minted, [fresh]);
+  assert.deepEqual(renewed.reattested, []);
+});
+
+test("an incoming payment finishes only when the rule has been applied", async () => {
+  const landed = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint" });
+  const allocation = { tx: "theirs", received: 10n, repaid: 5n, reserved: 2n, released: 3n };
+  movesTo(await run(landed), "ALLOCATING");
+  isWaiting(await run(landed, { funded: false }));
+
+  const byOther = movesTo(await run(landed, { funded: false, allocation }), "RECONCILED");
+  assert.equal(byOther.patch?.allocationTx, "theirs");
+  assert.equal(byOther.detail?.allocatedBy, "somebody else");
+
+  const ours = incoming({ state: "ALLOCATING", allocationTx: "ours" });
+  movesTo(await run(ours, { finding: "confirmed", allocation }), "RECONCILED");
+  movesTo(await run(ours, { finding: "failed" }), "DELIVERY_CONFIRMED");
+});
+
+test("an outgoing payment has nothing to allocate", async () => {
+  movesTo(await run(transfer({ state: "DELIVERY_CONFIRMED" })), "RECONCILED");
+});

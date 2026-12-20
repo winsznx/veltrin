@@ -1,0 +1,222 @@
+import { CIRCLE_FORWARD_HOOK, contractBytes, decodeMessage, evmBytes, forwarderHook, type CctpMessage } from "@veltrin/chains/cctp";
+import { isAttested, type IrisMessage } from "@veltrin/chains/iris";
+import { STELLAR } from "@veltrin/chains/network";
+import type { State } from "@veltrin/domain/transfer";
+import type { Patch, Transfer } from "@veltrin/store/transfers";
+import type { Address, Hex } from "viem";
+import type { Allocation, Delivery, Ports } from "./ports.ts";
+
+const SECOND = 1_000;
+const POLL_MS = 2 * SECOND;
+const SLOW_POLL_MS = 15 * SECOND;
+/** How long Circle's own forwarder gets before we deliver the message ourselves. */
+export const FORWARD_GRACE_MS = 120 * SECOND;
+/** Our own Stellar submissions are valid for a minute from signing. */
+const SUBMISSION_VALID_MS = 60 * SECOND;
+/** When a submission has no hash to look up, how long before the unused nonce may be tried again. */
+const BLIND_RETRY_MS = 90 * SECOND;
+
+export interface Move {
+  to: State;
+  patch?: Patch;
+  detail?: Record<string, unknown>;
+  /** Runs only after the move is saved, so a crash can never hide something that was sent. */
+  send?: () => Promise<void>;
+}
+
+export interface Wait {
+  waitMs: number;
+}
+
+export type Outcome = Move | Wait;
+
+const needsAction = (problem: string): Move => ({ to: "ACTION_REQUIRED", patch: { problem }, detail: { problem } });
+
+/** Decides the next move for one transfer by reading the chains. It changes nothing itself. */
+export async function step(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
+  switch (transfer.state) {
+    case "SOURCE_SUBMITTING":
+    case "SOURCE_UNKNOWN":
+      return confirmSource(transfer, ports, now);
+    case "ATTESTATION_PENDING":
+      return awaitAttestation(transfer, ports);
+    case "ATTESTED":
+      return deliver(transfer, ports, now);
+    case "DESTINATION_SUBMITTING":
+      return confirmDelivery(transfer, ports, now);
+    case "DELIVERY_CONFIRMED":
+      return allocate(transfer, ports);
+    case "ALLOCATING":
+      return confirmAllocation(transfer, ports);
+    case "SOURCE_REJECTED":
+    case "RECONCILED":
+    case "ACTION_REQUIRED":
+      throw new Error(`transfer ${transfer.id} is settled`);
+  }
+}
+
+async function confirmSource(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
+  const { sourceTx, createdAt, sourceValidUntil } = transfer;
+  switch (await ports.chain(transfer.sourceDomain).lookUp(sourceTx, createdAt, sourceValidUntil)) {
+    case "confirmed":
+      return { to: "ATTESTATION_PENDING" };
+    case "failed":
+      return { to: "SOURCE_REJECTED", detail: { reason: "the burn failed on chain" } };
+    case "expired":
+      return { to: "SOURCE_REJECTED", detail: { reason: "the burn expired without landing" } };
+    case "unknown":
+      if ((await ports.messages(transfer)).length > 0) return { to: "ATTESTATION_PENDING" };
+      break;
+    case "pending":
+      if (now - createdAt.getTime() < SLOW_POLL_MS) return { waitMs: POLL_MS };
+  }
+  return transfer.state === "SOURCE_UNKNOWN" ? { waitMs: SLOW_POLL_MS } : { to: "SOURCE_UNKNOWN" };
+}
+
+async function awaitAttestation(transfer: Transfer, ports: Ports): Promise<Outcome> {
+  const messages = await ports.messages(transfer);
+  if (messages.length === 0 || !messages.every(isAttested)) return { waitMs: POLL_MS };
+
+  const match = messages.find((candidate) => mismatch(transfer, decodeMessage(candidate.message)) === undefined);
+  if (!match) {
+    const reason = mismatch(transfer, decodeMessage(messages[0]!.message));
+    return needsAction(`the burn does not match this payment: ${reason}`);
+  }
+  const { nonce, amount, feeExecuted, finalityExecuted } = decodeMessage(match.message);
+  return {
+    to: "ATTESTED",
+    patch: { message: match.message, attestation: match.attestation, nonce, amount },
+    detail: { nonce, amount: amount.toString(), fee: feeExecuted.toString(), finalityExecuted },
+  };
+}
+
+/** Names the first field of the burn that differs from what was recorded, if any. */
+function mismatch(transfer: Transfer, burned: CctpMessage): string | undefined {
+  if (burned.sourceDomain !== transfer.sourceDomain) return "source chain";
+  if (burned.destinationDomain !== transfer.destinationDomain) return "destination chain";
+  if (transfer.direction === "in") {
+    const forwarder = contractBytes(STELLAR.forwarder);
+    if (burned.mintRecipient !== forwarder || burned.destinationCaller !== forwarder) return "forwarder";
+    if (burned.hookData !== forwarderHook(transfer.recipient)) return "recipient";
+    return undefined;
+  }
+  if (burned.mintRecipient !== evmBytes(transfer.recipient as Address)) return "recipient";
+  if (burned.sender !== contractBytes(transfer.vault)) return "vault";
+  if (burned.amount !== transfer.amount) return "amount";
+  return undefined;
+}
+
+async function deliver(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
+  const message = decodeMessage(transfer.message as Hex);
+  const chain = ports.chain(transfer.destinationDomain);
+  if (await chain.isDelivered(message)) return recordDelivery(transfer, ports, message);
+
+  const circleDelivers = message.hookData === CIRCLE_FORWARD_HOOK;
+  if (circleDelivers && now - transfer.createdAt.getTime() < FORWARD_GRACE_MS) return { waitMs: POLL_MS };
+
+  const attested = await currentAttestation(transfer, ports);
+  if (!attested) return { waitMs: SLOW_POLL_MS };
+  const mint = await chain.prepareMint(attested.message, attested.attestation);
+  return {
+    to: "DESTINATION_SUBMITTING",
+    patch: { ...attested, destinationTx: mint.hash },
+    detail: { tx: mint.hash, deliveredBy: "veltrin" },
+    send: mint.send,
+  };
+}
+
+/** Fast attestations lapse after about a day. The burn still stands, so Circle signs the same nonce again. */
+async function currentAttestation(transfer: Transfer, ports: Ports) {
+  const height = await ports.chain(transfer.destinationDomain).height();
+  const isCurrent = (message: string) => {
+    const { expirationBlock } = decodeMessage(message as Hex);
+    return expirationBlock === 0n || expirationBlock > height;
+  };
+  const held = { message: transfer.message!, attestation: transfer.attestation! };
+  if (isCurrent(held.message)) return held;
+
+  const renewed = (await ports.messages(transfer)).find(
+    ({ message }) => decodeMessage(message).nonce === transfer.nonce && isCurrent(message),
+  );
+  if (renewed && isAttested(renewed)) return { message: renewed.message, attestation: renewed.attestation };
+  if (!renewed) await ports.reattest(transfer.nonce!);
+  return undefined;
+}
+
+async function confirmDelivery(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
+  const message = decodeMessage(transfer.message as Hex);
+  const chain = ports.chain(transfer.destinationDomain);
+  if (await chain.isDelivered(message)) return recordDelivery(transfer, ports, message);
+
+  // The nonce is unused, so sending the same message again cannot pay twice.
+  const { destinationTx, stateSince } = transfer;
+  const finding = destinationTx
+    ? await chain.lookUp(destinationTx, stateSince, validUntil(stateSince))
+    : now - stateSince.getTime() > BLIND_RETRY_MS
+      ? "expired"
+      : "pending";
+  return finding === "failed" || finding === "expired"
+    ? { to: "ATTESTED", detail: { retry: `the mint ${finding}` } }
+    : { waitMs: POLL_MS };
+}
+
+const validUntil = (signedBefore: Date) => new Date(signedBefore.getTime() + SUBMISSION_VALID_MS);
+
+/** Confirms a delivery from the chain. Circle and our own records only suggest where to look. */
+async function recordDelivery(transfer: Transfer, ports: Ports, message: CctpMessage): Promise<Outcome> {
+  const chain = ports.chain(transfer.destinationDomain);
+  const candidates = [transfer.destinationTx, ...(await ports.messages(transfer)).map(deliveredIn)];
+  let delivery: Delivery | undefined;
+  for (const tx of candidates) {
+    if (tx && (delivery = await chain.readDelivery(tx, message))) break;
+  }
+  if (!delivery) return { waitMs: POLL_MS };
+
+  if (delivery.recipient !== transfer.recipient) return needsAction(`delivered to ${delivery.recipient}`);
+  const expected = message.amount - message.feeExecuted;
+  if (delivery.amount !== expected) return needsAction(`delivered ${delivery.amount} instead of ${expected}`);
+  return {
+    to: "DELIVERY_CONFIRMED",
+    patch: { destinationTx: delivery.tx, delivered: delivery.amount },
+    detail: { tx: delivery.tx, delivered: delivery.amount.toString() },
+  };
+}
+
+const deliveredIn = ({ destinationMintTxHash, forwardTxHash }: IrisMessage) => destinationMintTxHash ?? forwardTxHash;
+
+async function allocate(transfer: Transfer, ports: Ports): Promise<Outcome> {
+  if (!transfer.invoice) return { to: "RECONCILED" };
+  const { allocator } = ports;
+
+  if (!(await allocator.hasFunds(transfer.recipient))) {
+    const done = await allocator.findByInvoice(transfer.vault, transfer.invoice, transfer.destinationTx!);
+    return done ? reconciled(done, "somebody else") : { waitMs: POLL_MS };
+  }
+  const allocation = await allocator.prepare(transfer.vault, transfer.invoice);
+  return {
+    to: "ALLOCATING",
+    patch: { allocationTx: allocation.hash },
+    detail: { tx: allocation.hash },
+    send: allocation.send,
+  };
+}
+
+async function confirmAllocation(transfer: Transfer, { allocator }: Ports): Promise<Outcome> {
+  const { allocationTx, stateSince, invoice } = transfer;
+  const finding = await allocator.lookUp(allocationTx!, stateSince, validUntil(stateSince));
+  if (finding === "confirmed") {
+    const done = await allocator.read(allocationTx!, invoice!);
+    return done ? reconciled(done, "veltrin") : needsAction(`${allocationTx} allocated nothing`);
+  }
+  // The collection is the guard here: once swept, a second allocation finds nothing to move.
+  return finding === "pending" ? { waitMs: POLL_MS } : { to: "DELIVERY_CONFIRMED", detail: { retry: `the allocation ${finding}` } };
+}
+
+function reconciled({ tx, ...amounts }: Allocation, by: string): Move {
+  const allocation = Object.fromEntries(Object.entries(amounts).map(([key, value]) => [key, value.toString()]));
+  return {
+    to: "RECONCILED",
+    patch: { allocationTx: tx, allocation },
+    detail: { tx, allocatedBy: by, ...allocation },
+  };
+}

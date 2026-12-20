@@ -1,0 +1,52 @@
+import type { CctpMessage } from "@veltrin/chains/cctp";
+import type { IrisMessage } from "@veltrin/chains/iris";
+import type { Finding } from "@veltrin/chains/stellar";
+import type { Transfer } from "@veltrin/store/transfers";
+
+export interface Delivery {
+  tx: string;
+  recipient: string;
+  /** What the recipient actually received, in CCTP units. */
+  amount: bigint;
+}
+
+export interface Submission {
+  /** Known before sending, when the chain allows that. */
+  hash: string | null;
+  send(): Promise<void>;
+}
+
+export interface Chain {
+  height(): Promise<bigint>;
+  /** `validUntil` is null when nothing limits how late the transaction can land. */
+  lookUp(tx: string, sentAfter: Date, validUntil: Date | null): Promise<Finding>;
+  isDelivered(message: CctpMessage): Promise<boolean>;
+  prepareMint(message: string, attestation: string): Promise<Submission>;
+  /** Reads what `tx` really delivered for this message, or nothing if it did not deliver it. */
+  readDelivery(tx: string, message: CctpMessage): Promise<Delivery | undefined>;
+}
+
+export interface Allocation {
+  tx: string;
+  received: bigint;
+  repaid: bigint;
+  reserved: bigint;
+  released: bigint;
+}
+
+/** Applies the owner's rule to a collection. */
+export interface Allocator {
+  hasFunds(collection: string): Promise<boolean>;
+  prepare(vault: string, invoice: Uint8Array): Promise<Submission>;
+  lookUp(tx: string, sentAfter: Date, validUntil: Date): Promise<Finding>;
+  read(tx: string, invoice: Uint8Array): Promise<Allocation | undefined>;
+  /** Finds an allocation somebody else submitted for this invoice after `afterTx`. */
+  findByInvoice(vault: string, invoice: Uint8Array, afterTx: string): Promise<Allocation | undefined>;
+}
+
+export interface Ports {
+  chain(domain: number): Chain;
+  allocator: Allocator;
+  messages(transfer: Transfer): Promise<IrisMessage[]>;
+  reattest(nonce: string): Promise<void>;
+}
