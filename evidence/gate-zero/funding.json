@@ -1,0 +1,27 @@
+{
+  "gate": "funding",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T12:00:02.542Z",
+  "purchases": [
+    {
+      "account": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "usdc": "100",
+      "hash": "d1722c8ed997f53104b7bb08da577d046f1142e69b955620efc771473e7a3c8e",
+      "status": "SUCCESS",
+      "ledger": 6348868,
+      "feeStroops": "200",
+      "instructions": 0,
+      "confirmMs": 5584
+    },
+    {
+      "account": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+      "usdc": "100",
+      "hash": "bfdf4297b76319920f9a63279b37edbfdf26b338384b988d41154fa97b26a790",
+      "status": "SUCCESS",
+      "ledger": 6348869,
+      "feeStroops": "200",
+      "instructions": 0,
+      "confirmMs": 4704
+    }
+  ]
+}

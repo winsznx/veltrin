@@ -1,0 +1,24 @@
+{
+  "name": "veltrin",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build:contracts": "stellar contract build",
+    "test:contracts": "cargo test --workspace --locked",
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm typecheck && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && pnpm test:contracts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "viem": "2.58.14"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "7.1.2"
+  }
+}
