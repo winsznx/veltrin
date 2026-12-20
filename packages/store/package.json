@@ -1,0 +1,17 @@
+{
+  "name": "@veltrin/store",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@veltrin/domain": "workspace:*",
+    "postgres": "3.4.7"
+  }
+}

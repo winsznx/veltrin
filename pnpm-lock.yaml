@@ -38,6 +38,15 @@ importers:
 
   packages/domain: {}
 
+  packages/store:
+    dependencies:
+      '@veltrin/domain':
+        specifier: workspace:*
+        version: link:../domain
+      postgres:
+        specifier: 3.4.7
+        version: 3.4.7
+
 packages:
 
   '@adraffy/ens-normalize@1.11.1':
@@ -386,6 +395,10 @@ packages:
       typescript:
         optional: true
 
+  postgres@3.4.7:
+    resolution: {integrity: sha512-Jtc2612XINuBjIl/QTWsV5UvE8UHuNblcO3vVADSrKsrc6RqGX6lOW1cEo3CM2v0XG4Nat8nI+YM7/f26VxXLw==}
+    engines: {node: '>=12'}
+
   proxy-from-env@2.1.0:
     resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
     engines: {node: '>=10'}
@@ -709,6 +722,8 @@ snapshots:
       typescript: 7.1.2
     transitivePeerDependencies:
       - zod
+
+  postgres@3.4.7: {}
 
   proxy-from-env@2.1.0: {}
 

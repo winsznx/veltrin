@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { after, before, beforeEach, test } from "node:test";
+import type { Database } from "./database.ts";
+import { migrate } from "./database.ts";
+import { temporaryDatabase } from "./testing.ts";
+import { ConflictError, LeaseLostError, advance, claim, find, history, postpone, register, type NewTransfer } from "./transfers.ts";
+
+const LEASE_MS = 60_000;
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+beforeEach(() => sql`TRUNCATE transfers, transfer_events`);
+
+const payout = (): NewTransfer => ({
+  direction: "out",
+  speed: "standard",
+  sourceDomain: 27,
+  destinationDomain: 6,
+  sourceTx: randomUUID(),
+  sourceValidUntil: null,
+  vault: "vault",
+  recipient: "recipient",
+  invoice: null,
+  amount: 1_000_000n,
+});
+
+test("recording the same burn twice keeps one transfer", async () => {
+  const input = payout();
+  const [first, second] = await Promise.all([register(sql, input), register(sql, input)]);
+  assert.equal(first.id, second.id);
+  assert.equal((await history(sql, first.id)).length, 1);
+});
+
+test("the same burn cannot be re-recorded with other terms", async () => {
+  const input = payout();
+  await register(sql, input);
+  await assert.rejects(register(sql, { ...input, amount: 2n }), ConflictError);
+  await assert.rejects(register(sql, { ...input, recipient: "someone else" }), ConflictError);
+});
+
+test("competing workers never hold the same transfer", async () => {
+  await Promise.all(Array.from({ length: 5 }, () => register(sql, payout())));
+  const claims = await Promise.all(Array.from({ length: 12 }, () => claim(sql, LEASE_MS)));
+  const held = claims.filter((entry) => entry !== undefined).map(({ transfer }) => transfer.id);
+  assert.equal(held.length, 5);
+  assert.equal(new Set(held).size, 5);
+});
+
+test("an expired lease passes to another worker and shuts out the first", async () => {
+  await register(sql, payout());
+  const stalled = (await claim(sql, 0))!;
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const successor = (await claim(sql, LEASE_MS))!;
+  assert.equal(successor.transfer.id, stalled.transfer.id);
+
+  await assert.rejects(advance(sql, stalled, "ATTESTATION_PENDING", {}), LeaseLostError);
+  await postpone(sql, stalled, 0, "late");
+  await advance(sql, successor, "ATTESTATION_PENDING", {});
+  assert.equal((await find(sql, successor.transfer.id))!.problem, null);
+});
+
+test("a move and its history entry are written together", async () => {
+  const { id } = await register(sql, payout());
+  await advance(sql, (await claim(sql, LEASE_MS))!, "ATTESTATION_PENDING", {}, { ledger: 7 });
+  const events = await history(sql, id);
+  assert.deepEqual(events.map(({ from, to }) => [from, to]), [
+    [null, "SOURCE_SUBMITTING"],
+    ["SOURCE_SUBMITTING", "ATTESTATION_PENDING"],
+  ]);
+  assert.deepEqual(events[1]!.detail, { ledger: 7 });
+});
+
+test("refuses a move the state machine does not allow", async () => {
+  await register(sql, payout());
+  await assert.rejects(advance(sql, (await claim(sql, LEASE_MS))!, "RECONCILED", {}), /cannot move/);
+});
+
+test("a postponed transfer stays away until it is due", async () => {
+  await register(sql, payout());
+  await postpone(sql, (await claim(sql, LEASE_MS))!, 60_000, "rpc down");
+  assert.equal(await claim(sql, LEASE_MS), undefined);
+});
+
+test("amounts beyond 64 bits survive the database", async () => {
+  const amount = 2n ** 127n - 1n;
+  const { id } = await register(sql, { ...payout(), amount });
+  assert.equal((await find(sql, id))!.amount, amount);
+});
+
+test("migrations apply once", async () => {
+  assert.deepEqual(await migrate(sql), []);
+});

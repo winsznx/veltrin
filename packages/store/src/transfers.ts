@@ -1,0 +1,228 @@
+import type { Speed } from "@veltrin/domain/finality";
+import { SETTLED, canMove, type State } from "@veltrin/domain/transfer";
+import type { Database } from "./database.ts";
+
+export interface NewTransfer {
+  direction: "out" | "in";
+  speed: Speed;
+  sourceDomain: number;
+  destinationDomain: number;
+  sourceTx: string;
+  sourceValidUntil: Date | null;
+  vault: string;
+  recipient: string;
+  invoice: Uint8Array | null;
+  amount: bigint | null;
+}
+
+export interface Transfer extends NewTransfer {
+  id: string;
+  state: State;
+  nonce: string | null;
+  message: string | null;
+  attestation: string | null;
+  destinationTx: string | null;
+  delivered: bigint | null;
+  allocationTx: string | null;
+  allocation: Record<string, string> | null;
+  problem: string | null;
+  failures: number;
+  stateSince: Date;
+  createdAt: Date;
+}
+
+/** What a step may change besides the state itself. */
+export type Patch = Partial<
+  Pick<
+    Transfer,
+    "amount" | "nonce" | "message" | "attestation" | "destinationTx" | "delivered" | "allocationTx" | "allocation" | "problem"
+  >
+>;
+
+export interface Claim {
+  transfer: Transfer;
+  token: string;
+}
+
+export interface TransferEvent {
+  from: State | null;
+  to: State;
+  detail: Record<string, unknown>;
+  at: Date;
+}
+
+/** Another worker took this transfer over, so this one must not write to it. */
+export class LeaseLostError extends Error {
+  constructor(id: string) {
+    super(`lease on transfer ${id} was lost`);
+    this.name = "LeaseLostError";
+  }
+}
+
+export class ConflictError extends Error {
+  constructor(sourceTx: string) {
+    super(`burn ${sourceTx} is already recorded with different terms`);
+    this.name = "ConflictError";
+  }
+}
+
+type Row = Record<string, unknown>;
+
+function toTransfer(row: Row): Transfer {
+  const units = (value: unknown) => (value === null ? null : BigInt(value as string));
+  return {
+    id: row.id as string,
+    direction: row.direction as Transfer["direction"],
+    speed: row.speed as Speed,
+    sourceDomain: row.source_domain as number,
+    destinationDomain: row.destination_domain as number,
+    sourceTx: row.source_tx as string,
+    sourceValidUntil: row.source_valid_until as Date | null,
+    vault: row.vault as string,
+    recipient: row.recipient as string,
+    invoice: row.invoice as Uint8Array | null,
+    amount: units(row.amount),
+    state: row.state as State,
+    nonce: row.nonce as string | null,
+    message: row.message as string | null,
+    attestation: row.attestation as string | null,
+    destinationTx: row.destination_tx as string | null,
+    delivered: units(row.delivered),
+    allocationTx: row.allocation_tx as string | null,
+    allocation: row.allocation as Record<string, string> | null,
+    problem: row.problem as string | null,
+    failures: row.failures as number,
+    stateSince: row.state_since as Date,
+    createdAt: row.created_at as Date,
+  };
+}
+
+const COLUMNS = {
+  amount: "amount",
+  nonce: "nonce",
+  message: "message",
+  attestation: "attestation",
+  destinationTx: "destination_tx",
+  delivered: "delivered",
+  allocationTx: "allocation_tx",
+  allocation: "allocation",
+  problem: "problem",
+} as const satisfies Record<keyof Patch, string>;
+
+function toColumns(sql: Database, patch: Patch): Row {
+  const row: Row = {};
+  for (const [key, value] of Object.entries(patch) as [keyof Patch, unknown][]) {
+    if (value === undefined) continue;
+    const isJson = key === "allocation" && value !== null;
+    row[COLUMNS[key]] = isJson ? sql.json(value as never) : typeof value === "bigint" ? value.toString() : value;
+  }
+  return row;
+}
+
+/** Records a burn once. Repeating the same request returns the first record. */
+export async function register(sql: Database, input: NewTransfer): Promise<Transfer> {
+  return sql.begin(async (tx) => {
+    const [created] = await tx<Row[]>`
+      INSERT INTO transfers ${tx({
+        direction: input.direction,
+        speed: input.speed,
+        source_domain: input.sourceDomain,
+        destination_domain: input.destinationDomain,
+        source_tx: input.sourceTx,
+        source_valid_until: input.sourceValidUntil,
+        vault: input.vault,
+        recipient: input.recipient,
+        invoice: input.invoice,
+        amount: input.amount === null ? null : input.amount.toString(),
+      } as never)}
+      ON CONFLICT (source_domain, source_tx) DO NOTHING
+      RETURNING *`;
+    if (created) {
+      await tx`INSERT INTO transfer_events (transfer_id, to_state) VALUES (${created.id as string}, 'SOURCE_SUBMITTING')`;
+      return toTransfer(created);
+    }
+
+    const [existing] = await tx<Row[]>`
+      SELECT * FROM transfers WHERE source_domain = ${input.sourceDomain} AND source_tx = ${input.sourceTx}`;
+    const transfer = toTransfer(existing!);
+    const same =
+      transfer.direction === input.direction &&
+      transfer.vault === input.vault &&
+      transfer.recipient === input.recipient &&
+      (input.amount === null || transfer.amount === input.amount);
+    if (!same) throw new ConflictError(input.sourceTx);
+    return transfer;
+  });
+}
+
+/** Leases the most overdue transfer, skipping any that another worker holds. */
+export async function claim(sql: Database, leaseMs: number): Promise<Claim | undefined> {
+  const [row] = await sql<Row[]>`
+    UPDATE transfers
+    SET lease_token = gen_random_uuid(), lease_until = now() + ${leaseMs} * interval '1 millisecond'
+    WHERE id = (
+      SELECT id FROM transfers
+      WHERE state <> ALL (${SETTLED as string[]})
+        AND next_attempt_at <= now()
+        AND (lease_until IS NULL OR lease_until < now())
+      ORDER BY next_attempt_at
+      FOR UPDATE SKIP LOCKED
+      LIMIT 1
+    )
+    RETURNING *`;
+  return row && { transfer: toTransfer(row), token: row.lease_token as string };
+}
+
+/** Moves a claimed transfer to its next state. */
+export async function advance(
+  sql: Database,
+  { transfer, token }: Claim,
+  to: State,
+  patch: Patch,
+  detail: Record<string, unknown> = {},
+): Promise<void> {
+  if (!canMove(transfer.state, to)) throw new Error(`transfer cannot move from ${transfer.state} to ${to}`);
+  await sql.begin(async (tx) => {
+    const columns = { ...toColumns(sql, { problem: null, ...patch }), state: to };
+    const { count } = await tx`
+      UPDATE transfers
+      SET ${tx(columns as never)}, failures = 0, state_since = clock_timestamp(),
+          next_attempt_at = now(), lease_token = NULL, lease_until = NULL
+      WHERE id = ${transfer.id} AND lease_token = ${token} AND state = ${transfer.state}`;
+    if (count === 0) throw new LeaseLostError(transfer.id);
+    await tx`
+      INSERT INTO transfer_events (transfer_id, from_state, to_state, detail)
+      VALUES (${transfer.id}, ${transfer.state}, ${to}, ${tx.json(detail as never)})`;
+  });
+}
+
+/** Releases the lease without moving, to look again after `delayMs`. */
+export async function postpone(
+  sql: Database,
+  { transfer, token }: Claim,
+  delayMs: number,
+  problem: string | null = null,
+): Promise<void> {
+  await sql`
+    UPDATE transfers
+    SET next_attempt_at = now() + ${delayMs} * interval '1 millisecond', problem = ${problem},
+        failures = CASE WHEN ${problem !== null} THEN failures + 1 ELSE failures END,
+        lease_token = NULL, lease_until = NULL
+    WHERE id = ${transfer.id} AND lease_token = ${token}`;
+}
+
+export async function find(sql: Database, id: string): Promise<Transfer | undefined> {
+  const [row] = await sql<Row[]>`SELECT * FROM transfers WHERE id = ${id}`;
+  return row && toTransfer(row);
+}
+
+export async function history(sql: Database, id: string): Promise<TransferEvent[]> {
+  const rows = await sql<Row[]>`
+    SELECT from_state, to_state, detail, at FROM transfer_events WHERE transfer_id = ${id} ORDER BY sequence`;
+  return rows.map((row) => ({
+    from: row.from_state as State | null,
+    to: row.to_state as State,
+    detail: row.detail as Record<string, unknown>,
+    at: row.at as Date,
+  }));
+}
