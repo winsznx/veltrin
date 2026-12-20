@@ -10,5 +10,8 @@
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
     "viem": "2.58.14"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts"
   }
 }
