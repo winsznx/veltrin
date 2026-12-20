@@ -1,0 +1,16 @@
+name: veltrin
+
+services:
+  api:
+    build: apps/api
+    restart: unless-stopped
+    environment:
+      STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
+    ports:
+      - "127.0.0.1:${API_PORT:-4000}:4000"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

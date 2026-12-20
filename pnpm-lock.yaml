@@ -22,6 +22,8 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  apps/api: {}
+
 packages:
 
   '@adraffy/ens-normalize@1.11.1':

@@ -10,7 +10,12 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["scripts"]
+  "include": [
+    "scripts",
+    "apps/*/src"
+  ]
 }
