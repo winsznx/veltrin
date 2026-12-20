@@ -1,0 +1,73 @@
+{
+  "gate": "G0.3",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T12:03:50.875Z",
+  "vault": "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR",
+  "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+  "unit": "USDC, six decimals",
+  "runs": [
+    {
+      "run": 1,
+      "burn": {
+        "hash": "daa97a126d8451517f3bbe9df219d8a1c1ceae885605616448d0d819ba6c6aad",
+        "status": "SUCCESS",
+        "ledger": 6348905,
+        "feeStroops": "16950",
+        "instructions": 3756706,
+        "confirmMs": 3906
+      },
+      "mint": {
+        "hash": "0xa9cad963a111e2e7be5b813089f6eb6e769576c3031ea59a580dac2a6d728203",
+        "block": "74231606"
+      },
+      "burnToAttestationMs": 7839,
+      "attestationToMintMs": 3372,
+      "burnToMintMs": 11211,
+      "sent": "1000000",
+      "received": "947365",
+      "fee": "52635"
+    },
+    {
+      "run": 2,
+      "burn": {
+        "hash": "e820f65f6f816f0a818aafd75dc5d17972ced08f0d60e0c808ea00367f1ed796",
+        "status": "SUCCESS",
+        "ledger": 6348908,
+        "feeStroops": "15054",
+        "instructions": 3787439,
+        "confirmMs": 1390
+      },
+      "mint": {
+        "hash": "0xcbd7b2d0048473de814452874f7e86d3dfde1fa1bb2a68edb8b307c2002c3383",
+        "block": "74231682"
+      },
+      "burnToAttestationMs": 7157,
+      "attestationToMintMs": 5829,
+      "burnToMintMs": 12986,
+      "sent": "1000000",
+      "received": "947365",
+      "fee": "52635"
+    },
+    {
+      "run": 3,
+      "burn": {
+        "hash": "983ddff01d4daddcb7faf9b685d63c9a93a5c8f78679da268c21c979025213a5",
+        "status": "SUCCESS",
+        "ledger": 6348912,
+        "feeStroops": "15054",
+        "instructions": 3787439,
+        "confirmMs": 5417
+      },
+      "mint": {
+        "hash": "0x0898870c1a81e2355c223327ff47712e08cfb7e1ae80bfc0926a902aa2dc974a",
+        "block": "74231785"
+      },
+      "burnToAttestationMs": 7761,
+      "attestationToMintMs": 5503,
+      "burnToMintMs": 13264,
+      "sent": "1000000",
+      "received": "947364",
+      "fee": "52636"
+    }
+  ]
+}
