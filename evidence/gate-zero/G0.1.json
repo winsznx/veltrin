@@ -1,0 +1,30 @@
+{
+  "gate": "G0.1",
+  "network": {
+    "rpc": "https://soroban-testnet.stellar.org",
+    "rpcVersion": "30.0.1",
+    "protocol": 30
+  },
+  "recordedAt": "2026-12-20T12:10:48.874Z",
+  "tools": {
+    "stellar": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+    "rustc": "rustc 1.94.1 (e408947bf 2026-03-25)",
+    "node": "v22.24.0",
+    "pnpm": "10.34.9",
+    "docker": "Docker version 29.10.2, build 57d3ebd"
+  },
+  "hello": {
+    "contract": "CCBTHXFT5RVG4KNAAN5OJQGBZXFZO7PGW52QD5TNX6SBUYSHRU37FURZ",
+    "wasmHash": "f52c67339a3dbdb0b70e2ed8a567f10faa023a9d0b5642ad622172cf1f926195",
+    "source": "stellar contract init template, unmodified",
+    "deployTransaction": "da792899ab89079ec47eed4530f9ff8d9beb20a13cdc8c452fdb3b04c94a45f8",
+    "read": {
+      "method": "hello",
+      "argument": "Veltrin",
+      "result": [
+        "Hello",
+        "Veltrin"
+      ]
+    }
+  }
+}

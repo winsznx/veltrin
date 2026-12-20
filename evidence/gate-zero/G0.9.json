@@ -1,0 +1,12 @@
+{
+  "gate": "G0.9",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T12:12:12Z",
+  "funding": "Friendbot XLM, Circle USDC bought with it on the Stellar testnet DEX, Base USDC delivered by the G0.3 payouts",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "reachableFrom": "the server itself; no public HTTPS route yet"
+  },
+  "webProject": "not created"
+}
