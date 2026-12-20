@@ -1,0 +1,14 @@
+.git
+.github
+internal
+evidence
+target
+contracts
+scripts
+apps/api
+compose.yaml
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
