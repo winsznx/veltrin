@@ -1,9 +1,9 @@
 {
   "gate": "G0.2",
   "network": "testnet",
-  "recordedAt": "2026-12-20T12:00:26.651Z",
+  "recordedAt": "2026-12-20T12:01:46.913Z",
   "pool": "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
-  "vault": "CDKABJOEJWY5DRPOPSV5EBDM65SHGAERVYBBMO7OYBEBHJUIJRNCFIH6",
+  "vault": "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR",
   "owner": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
   "amounts": {
     "collateralXlm": "20000000000",
@@ -12,28 +12,28 @@
   },
   "transactions": {
     "deposit": {
-      "hash": "036cf273f3bcccfe5133a4ae7b4089aa1ec6cbb340d469e88c965d81d33e6aae",
+      "hash": "33ff9b65b19e452a538be284c973c1a086c85bd47bc82b0863aca7abf9422ecd",
       "status": "SUCCESS",
-      "ledger": 6348871,
-      "feeStroops": "1182396611",
-      "instructions": 2801729,
-      "confirmMs": 6218
+      "ledger": 6348886,
+      "feeStroops": "10983299",
+      "instructions": 2786474,
+      "confirmMs": 6365
     },
     "borrow": {
-      "hash": "130ed5c77418ad4ab9d52f147baa24d4098fcd5ef2d67adff7d1354104cc5991",
+      "hash": "13d6e135b3f251259e9fb89bc9918213e1abe41df9f205db79b87f86688db27e",
       "status": "SUCCESS",
-      "ledger": 6348872,
-      "feeStroops": "1226132",
-      "instructions": 4679892,
-      "confirmMs": 2200
+      "ledger": 6348888,
+      "feeStroops": "1064405",
+      "instructions": 4682901,
+      "confirmMs": 6199
     },
     "repay": {
-      "hash": "01879b768453351bb61dcb9c908d0d3b3eecdd72561399b9960d94ed1234032e",
+      "hash": "7d5984d40e5a020b1dde8efa1c8f061ab8788a8e0bd4e4802c52f96349c212b2",
       "status": "SUCCESS",
-      "ledger": 6348873,
-      "feeStroops": "11545",
-      "instructions": 4032738,
-      "confirmMs": 2185
+      "ledger": 6348889,
+      "feeStroops": "11547",
+      "instructions": 4037938,
+      "confirmMs": 2203
     }
   },
   "poolRecord": {
@@ -42,15 +42,15 @@
       "debtShares": "0"
     },
     "afterDeposit": {
-      "collateralShares": "19991640093",
+      "collateralShares": "19991640083",
       "debtShares": "0"
     },
     "afterBorrow": {
-      "collateralShares": "19991640093",
+      "collateralShares": "19991640083",
       "debtShares": "99704157"
     },
     "afterRepay": {
-      "collateralShares": "19991640093",
+      "collateralShares": "19991640083",
       "debtShares": "59822495"
     },
     "ownerPosition": {
@@ -59,5 +59,5 @@
     }
   },
   "vaultUsdcAfterBorrow": "100000000",
-  "vaultDebt": "60000001"
+  "vaultDebt": "60000002"
 }
