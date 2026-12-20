@@ -224,6 +224,11 @@ export async function find(sql: Database, id: string): Promise<Transfer | undefi
   return row && toTransfer(row);
 }
 
+export async function listReconciled(sql: Database): Promise<Transfer[]> {
+  const rows = await sql<Row[]>`SELECT * FROM transfers WHERE state = 'RECONCILED' ORDER BY created_at`;
+  return rows.map(toTransfer);
+}
+
 export async function history(sql: Database, id: string): Promise<TransferEvent[]> {
   const rows = await sql<Row[]>`
     SELECT from_state, to_state, detail, at FROM transfer_events WHERE transfer_id = ${id} ORDER BY sequence`;

@@ -5,6 +5,7 @@ import { STELLAR } from "@veltrin/chains/network";
 import type { Finding } from "@veltrin/chains/stellar";
 import type { Transfer } from "@veltrin/store/transfers";
 import { concat, pad, toHex, type Address, type Hex } from "viem";
+import { audit } from "./audit.ts";
 import type { Allocation, Delivery, Ports } from "./ports.ts";
 import { FORWARD_GRACE_MS, step, type Move, type Outcome } from "./step.ts";
 
@@ -266,4 +267,32 @@ test("an incoming payment finishes only when the rule has been applied", async (
 
 test("an outgoing payment has nothing to allocate", async () => {
   movesTo(await run(transfer({ state: "DELIVERY_CONFIRMED" })), "RECONCILED");
+});
+
+test("the reconciler accepts a true record and names every false one", async () => {
+  const finished = incoming({
+    state: "RECONCILED",
+    destinationTx: "mint",
+    delivered: 10n,
+    allocationTx: "split",
+    allocation: { received: "10", repaid: "5", reserved: "2", released: "3" },
+  });
+  const onChain = {
+    finding: "confirmed",
+    delivered: true,
+    deliveries: { mint: { tx: "mint", recipient: COLLECTION, amount: 10n } },
+    allocation: { tx: "split", received: 10n, repaid: 5n, reserved: 2n, released: 3n },
+  } as const;
+  const check = (changes: Partial<World>) => audit(finished, worldWith({ ...onChain, ...changes }).ports);
+
+  assert.deepEqual(await check({}), { id: "t", mismatches: [], forgotten: [] });
+  assert.equal((await check({ finding: "failed" })).mismatches.length, 1);
+  assert.equal((await check({ delivered: false })).mismatches.length, 1);
+  assert.equal((await check({ deliveries: { mint: { tx: "mint", recipient: VAULT, amount: 9n } } })).mismatches.length, 2);
+  assert.equal((await check({ allocation: { ...onChain.allocation, repaid: 4n } })).mismatches.length, 2);
+  assert.deepEqual((await check({ finding: "unknown", deliveries: {}, allocation: undefined })).forgotten, [
+    "burn",
+    "mint",
+    "split",
+  ]);
 });

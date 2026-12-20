@@ -6,6 +6,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "start": "node src/main.ts",
+    "reconcile": "node src/reconcile.ts",
     "test": "node --test src/*.test.ts"
   },
   "dependencies": {
