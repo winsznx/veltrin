@@ -1,0 +1,33 @@
+{
+  "gate": "G0.8",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T12:02:54.564Z",
+  "asset": "XLM",
+  "pool": {
+    "contract": "CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE",
+    "price": "1173710",
+    "decimals": 7,
+    "timestamp": 1797764700,
+    "usd": 0.117371,
+    "ageSeconds": 3474,
+    "gapFromPoolBps": 0
+  },
+  "reflector": {
+    "contract": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+    "price": "11821262595405",
+    "decimals": 14,
+    "timestamp": 1797768000,
+    "usd": 0.11821262595405,
+    "ageSeconds": 174,
+    "gapFromPoolBps": 72
+  },
+  "redstone": {
+    "contract": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+    "price": "11810544",
+    "decimals": 8,
+    "timestamp": 1797766000,
+    "usd": 0.11810544,
+    "ageSeconds": 2174,
+    "gapFromPoolBps": 63
+  }
+}
