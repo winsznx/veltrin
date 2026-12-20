@@ -1,0 +1,54 @@
+{
+  "gate": "in-settled-by-others",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T13:31:37.945Z",
+  "unit": "USDC, six decimals",
+  "state": "RECONCILED",
+  "speed": "fast",
+  "burn": "0x58b65589902c2d7e92707f538dcb620215b9fdbb1ef6198aa79d11b006da9d55",
+  "mint": "615b66617e56d2be00e0d2c40169442a1136581894dfcb3e5dcea9aa64b7b206",
+  "allocation": "f8507211aa0a4468d0e987a26ea6a2e87e4b087bfeef391dc03cc8a1984cf781",
+  "burned": "500000",
+  "delivered": "499935",
+  "splitStellarUnits": {
+    "repaid": "2499675",
+    "received": "4999350",
+    "released": "1499805",
+    "reserved": "999870"
+  },
+  "settledBy": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 16831
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 17574,
+      "fee": "65",
+      "nonce": "0xd5a4a3ac5470923dc3b6917c14b922c05afe4a95f4600f5c3755220e65f5ecc9",
+      "amount": "500000",
+      "finalityExecuted": 1000
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 20060,
+      "tx": "615b66617e56d2be00e0d2c40169442a1136581894dfcb3e5dcea9aa64b7b206",
+      "delivered": "499935"
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 21250,
+      "tx": "f8507211aa0a4468d0e987a26ea6a2e87e4b087bfeef391dc03cc8a1984cf781",
+      "repaid": "2499675",
+      "received": "4999350",
+      "released": "1499805",
+      "reserved": "999870",
+      "allocatedBy": "somebody else"
+    }
+  ]
+}

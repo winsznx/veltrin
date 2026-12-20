@@ -1,0 +1,60 @@
+{
+  "gate": "out-own-relay-crash",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T13:29:58.564Z",
+  "unit": "USDC, six decimals",
+  "state": "RECONCILED",
+  "speed": "standard",
+  "burn": "dbe5d9f08dd02ad0211d22ccb2cd4fdb7bbc21df3674fec569edd6154ba73593",
+  "mint": "0x9ed8eef8169ca71ed810014453e4a2b424a136b7738cfed5b5a8388bba315cde",
+  "allocation": null,
+  "burned": "1000000",
+  "delivered": "1000000",
+  "vaultPaid": "1000000",
+  "payeeReceived": "1000000",
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 3137
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 8572,
+      "fee": "0",
+      "nonce": "0x30ba7ce4ad91138862d6e665e223b036fafe3846c86a1ac0b7d2db13d758af0c",
+      "amount": "1000000",
+      "finalityExecuted": 2000
+    },
+    {
+      "state": "DESTINATION_SUBMITTING",
+      "atMs": 9559,
+      "tx": null,
+      "deliveredBy": "veltrin"
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 129505,
+      "retry": "the mint expired"
+    },
+    {
+      "state": "DESTINATION_SUBMITTING",
+      "atMs": 130053,
+      "tx": null,
+      "deliveredBy": "veltrin"
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 136888,
+      "tx": "0x9ed8eef8169ca71ed810014453e4a2b424a136b7738cfed5b5a8388bba315cde",
+      "delivered": "1000000"
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 136896
+    }
+  ]
+}

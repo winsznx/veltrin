@@ -1,0 +1,29 @@
+{
+  "gate": "out-never-sent",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T13:31:05.372Z",
+  "unit": "USDC, six decimals",
+  "state": "SOURCE_REJECTED",
+  "speed": "standard",
+  "burn": "f54b1b1461bde2ecde6a812da561206b9e171fa87bbdc07d471167a3be1634eb",
+  "mint": null,
+  "allocation": null,
+  "burned": "1000000",
+  "delivered": null,
+  "vaultPaid": "0",
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "SOURCE_UNKNOWN",
+      "atMs": 15411
+    },
+    {
+      "state": "SOURCE_REJECTED",
+      "atMs": 63334,
+      "reason": "the burn expired without landing"
+    }
+  ]
+}

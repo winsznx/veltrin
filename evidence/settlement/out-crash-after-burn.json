@@ -1,0 +1,44 @@
+{
+  "gate": "out-crash-after-burn",
+  "network": "testnet",
+  "recordedAt": "2026-12-20T13:27:37.455Z",
+  "unit": "USDC, six decimals",
+  "state": "RECONCILED",
+  "speed": "standard",
+  "burn": "1f296ac72568102bac42b4415c29b3a613674cba6b8654320a4323f730e7218d",
+  "mint": "0x95ec6c3ea5e0c0000e299131f616489eeeeaf669eede5a1df55ca23bec68adfa",
+  "allocation": null,
+  "burned": "1000000",
+  "delivered": "947334",
+  "workerDownMs": 20000,
+  "vaultPaid": "1000000",
+  "payeeReceived": "947334",
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 3760
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 125005,
+      "fee": "52666",
+      "nonce": "0x134e436fdb738331764836505f44f216457b924a442b6f3ea74fae267e3d19d9",
+      "amount": "1000000",
+      "finalityExecuted": 2000
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 126440,
+      "tx": "0x95ec6c3ea5e0c0000e299131f616489eeeeaf669eede5a1df55ca23bec68adfa",
+      "delivered": "947334"
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 126445
+    }
+  ]
+}
