@@ -1,6 +1,6 @@
 import { Compass } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { createBrowserRouter, Link, Navigate, useRouteError, type RouteObject } from "react-router";
+import { Link, Navigate, useRouteError, type RouteObject } from "react-router";
 import { useSession } from "./lib/session.tsx";
 import { Landing } from "./routes/landing/landing.tsx";
 import { AppShell, type RouteHandle } from "./shell/app-shell.tsx";
@@ -58,7 +58,7 @@ function Booting(): ReactNode {
 
 const titled = (title: string, extra: Omit<RouteHandle, "title"> = {}): RouteHandle => ({ title, ...extra });
 
-const routes: RouteObject[] = [
+export const routes: RouteObject[] = [
   { path: "/", element: <Landing />, errorElement: <RouteError /> },
   { path: "/demo", element: <Demo /> },
   {
@@ -127,4 +127,3 @@ const routes: RouteObject[] = [
   },
 ];
 
-export const router = createBrowserRouter(routes);

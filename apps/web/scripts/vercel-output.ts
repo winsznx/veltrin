@@ -18,7 +18,7 @@ const config = {
     { src: "/assets/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" }, continue: true },
     { src: "/(.*)", headers, continue: true },
     { handle: "filesystem" },
-    { src: "/(.*)", dest: "/index.html" },
+    { src: "/(.*)", dest: "/app.html" },
   ],
 };
 

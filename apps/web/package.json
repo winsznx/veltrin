@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.ts",
     "preview": "vite preview",
     "test": "node --test src/**/*.test.ts",
     "output": "node scripts/vercel-output.ts"
