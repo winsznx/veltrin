@@ -1,0 +1,14 @@
+{
+  "name": "Veltrin",
+  "short_name": "Veltrin",
+  "description": "Pay a Base invoice from credit against what you hold on Stellar. Income repays the debt by your rule.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#C8125E",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
