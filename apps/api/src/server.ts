@@ -61,7 +61,7 @@ const created = (body: unknown): Reply => [201, body];
 const GET: [RegExp, Handler][] = [
   [/^\/health\/live$/, async () => ok({ live: true })],
   [
-    /^\/health\/ready$/,
+    /^\/health(?:\/ready)?$/,
     async () => {
       const readiness = await checkReadiness(RPC_URL, () => sql`SELECT 1`);
       return [readiness.ready ? 200 : 503, readiness];
