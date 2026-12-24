@@ -290,9 +290,8 @@ impl Vault {
             .get(&DataKey::Rule)
             .unwrap_or_else(|| panic_with_error!(&env, Error::RuleNotSet));
 
-        let source = collection(&env, &invoice);
-        let received = CollectionClient::new(&env, &source).sweep(&config.usdc);
-        if received == 0 {
+        let received = sweep(&env, &invoice, &config.usdc);
+        if received <= 0 {
             panic_with_error!(&env, Error::NothingToAllocate);
         }
 
@@ -332,8 +331,7 @@ impl Vault {
     /// Returns any asset held by an invoice address to the owner, bypassing the rule.
     pub fn recover(env: Env, invoice: BytesN<32>, asset: Address) -> i128 {
         let config = authorize_owner(&env);
-        let source = collection(&env, &invoice);
-        let amount = CollectionClient::new(&env, &source).sweep(&asset);
+        let amount = sweep(&env, &invoice, &asset);
         if amount > 0 {
             TokenClient::new(&env, &asset).transfer(
                 &env.current_contract_address(),
@@ -386,6 +384,16 @@ fn collection(env: &Env, invoice: &BytesN<32>) -> Address {
     env.deployer()
         .with_current_contract(invoice.clone())
         .deployed_address()
+}
+
+/// Empties an invoice's collection into the vault and returns what the vault's own balance
+/// gained, never the count the collection reports.
+fn sweep(env: &Env, invoice: &BytesN<32>, asset: &Address) -> i128 {
+    let vault = env.current_contract_address();
+    let token = TokenClient::new(env, asset);
+    let before = token.balance(&vault);
+    CollectionClient::new(env, &collection(env, invoice)).sweep(asset);
+    token.balance(&vault) - before
 }
 
 /// Extends this vault's instance only. The code entries are shared by every vault, so

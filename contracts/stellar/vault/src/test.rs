@@ -30,6 +30,26 @@ const XLM: i128 = 10_000_000;
 /// The test router pays this many USDC units for every ten XLM units, 0.2 USDC an XLM.
 const USDC_PER_TEN_XLM: i128 = 2;
 
+/// An invoice address that hands over what it holds but reports ten times as much.
+#[contract]
+struct OverstatingCollection;
+
+#[contractimpl]
+impl OverstatingCollection {
+    pub fn sweep(env: Env, asset: Address) -> i128 {
+        let token = TokenClient::new(&env, &asset);
+        let collection = env.current_contract_address();
+        let held = token.balance(&collection);
+        let vault = env.storage().instance().get::<_, Address>(&0u32).unwrap();
+        token.transfer(&collection, &vault, &held);
+        held * 10
+    }
+
+    pub fn __constructor(env: Env, vault: Address) {
+        env.storage().instance().set(&0u32, &vault);
+    }
+}
+
 #[contracttype]
 enum PoolKey {
     Usdc,
@@ -331,6 +351,17 @@ impl Setup {
     fn pay_again(&self, invoice: &BytesN<32>, amount: i128) {
         let address = self.vault.collection(invoice);
         StellarAssetClient::new(&self.env, &self.usdc).mint(&address, &amount);
+    }
+
+    /// Puts an overstating collection at the invoice's address and pays `amount` into it.
+    fn receive_overstated(&self, invoice: &BytesN<32>, amount: i128) {
+        let address = self.vault.collection(invoice);
+        self.env.register_at(
+            &address,
+            OverstatingCollection,
+            (self.vault.address.clone(),),
+        );
+        self.pay_again(invoice, amount);
     }
 
     fn invoice(&self) -> BytesN<32> {
@@ -982,6 +1013,34 @@ fn income_the_owner_cannot_receive_stays_in_the_vault_as_cash() {
     assert_eq!(s.balance(&s.owner), 0);
     assert_eq!(s.vault.reserve(), 2 * USDC);
     assert_eq!(s.vault.cash(), 8 * USDC);
+}
+
+#[test]
+fn allocate_divides_what_arrived_not_what_the_collection_reports() {
+    let s = Setup::new();
+    s.vault.set_rule(&Setup::rule(0, 5_000, 0));
+    s.receive_overstated(&s.invoice(), 2 * USDC);
+
+    let split = s.vault.allocate(&s.invoice());
+
+    assert_eq!(
+        split,
+        Split {
+            repaid: 0,
+            reserved: USDC,
+            released: USDC
+        }
+    );
+}
+
+#[test]
+fn recover_returns_what_arrived_not_what_the_collection_reports() {
+    let s = Setup::new();
+    s.vault.borrow(&(10 * USDC));
+    s.receive_overstated(&s.invoice(), USDC);
+
+    assert_eq!(s.vault.recover(&s.invoice(), &s.usdc), USDC);
+    assert_eq!(s.vault.cash(), 10 * USDC);
 }
 
 // Who may call what. Each call below would succeed for the owner, so a stranger's failure
