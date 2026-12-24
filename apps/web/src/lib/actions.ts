@@ -39,6 +39,7 @@ export function useSignedAction(): SignedAction {
         setStep("done");
         await client.invalidateQueries({ queryKey: ["vault"] });
         await client.invalidateQueries({ queryKey: ["account-vault"] });
+        await client.invalidateQueries({ queryKey: ["invoice"] });
         return relayed;
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught));
