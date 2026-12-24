@@ -51,9 +51,13 @@ owner          web app / API                 vault                 Circle       
   │                │───────────────────────────►│ borrow or sell,     │                │
   │                │                            │ deposit_for_burn    │                │
   │                │  worker: burn seen ─────────────────────────────►│ attestation    │
-  │                │  worker: receiveMessage, gas paid in USDC ───────────────────────►│ mint
+  │                │  Circle's forwarder, or the worker after 2 min ──────────────────►│ mint
   │                │  worker: mint seen, RECONCILED                    │                │
 ```
+
+The burn names any caller and asks Circle to forward the mint. The worker submits
+`receiveMessage` itself, paying gas in USDC through Circle's paymaster, only when no delivery shows
+up within two minutes.
 
 The vault does the borrow or the sale and the burn in one call (`pay_out`, `borrow_and_pay_out`,
 `sell_and_pay_out`), so a failed burn rolls back the borrow and the sale with it.
