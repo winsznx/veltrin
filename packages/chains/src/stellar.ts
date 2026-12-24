@@ -105,6 +105,20 @@ export async function buildUnsignedOperation(source: string, operation: xdr.Oper
   return { transaction: prepared.toXDR(), hash: Buffer.from(prepared.hash()).toString("hex") };
 }
 
+/**
+ * A transaction whose only job is to carry the owner's signature over `digest`. It's never sent: the
+ * API checks the signature and drops it. If anyone did send it, it would only write a data entry
+ * on the owner's own account.
+ */
+export async function buildConsent(source: string, name: string, digest: Buffer, validUntil: Date): Promise<Unsigned> {
+  const account = await server.getAccount(source);
+  const unsigned = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
+    .addOperation(Operation.manageData({ name, value: digest }))
+    .setTimebounds(0, Math.floor(validUntil.getTime() / 1000))
+    .build();
+  return { transaction: unsigned.toXDR(), hash: Buffer.from(unsigned.hash()).toString("hex") };
+}
+
 /** The hash of a transaction envelope, or null if it isn't one. */
 export function transactionHash(envelope: string): string | null {
   try {
