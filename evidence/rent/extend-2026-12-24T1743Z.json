@@ -1,0 +1,88 @@
+{
+  "gate": "extend-2026-12-24T1743Z",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T17:43:20.722Z",
+  "ledger": 6422107,
+  "renewWithinLedgers": 1036800,
+  "extendToLedgers": 1555200,
+  "entries": [
+    {
+      "entry": "vault code",
+      "liveUntilBefore": 6542769,
+      "liveUntilAfter": 7977308,
+      "daysLeft": 90
+    },
+    {
+      "entry": "collection code",
+      "liveUntilBefore": 7977013,
+      "liveUntilAfter": 7977013,
+      "daysLeft": 89
+    },
+    {
+      "entry": "first vault code",
+      "liveUntilBefore": 6945387,
+      "liveUntilAfter": 7977308,
+      "daysLeft": 90
+    },
+    {
+      "entry": "first collection code",
+      "liveUntilBefore": 6945388,
+      "liveUntilAfter": 7977308,
+      "daysLeft": 90
+    },
+    {
+      "entry": "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR",
+      "liveUntilBefore": 7904086,
+      "liveUntilAfter": 7904086,
+      "daysLeft": 85
+    },
+    {
+      "entry": "CARNUQQ5QCHQWAJY26NL3OB2RI7SGCZX6J437CAFSKYB6474JIQQMVPJ",
+      "liveUntilBefore": 6469930,
+      "liveUntilAfter": 7977308,
+      "daysLeft": 90
+    },
+    {
+      "entry": "CDLZ7OFA553D5M5675SCQQVI3BAJW7FK3ELAPE323Z23UJXIW5B5AGLU",
+      "liveUntilBefore": 6469938,
+      "liveUntilAfter": 7977308,
+      "daysLeft": 90
+    },
+    {
+      "entry": "CD3VHZD5PF2K3PDZHFIZZQFVYNZAUGZBDWYGHHPQI6CJ5R7KLQ6DGCAR",
+      "liveUntilBefore": 6469909,
+      "liveUntilAfter": 7977308,
+      "daysLeft": 90
+    },
+    {
+      "entry": "CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A",
+      "liveUntilBefore": 7977013,
+      "liveUntilAfter": 7977013,
+      "daysLeft": 89
+    },
+    {
+      "entry": "CCNIA22442EABTB7T2KPOAQIWY6HKIIUIXSI4T34OGAPDNE6CM4HL6DI",
+      "liveUntilBefore": 7977013,
+      "liveUntilAfter": 7977013,
+      "daysLeft": 89
+    }
+  ],
+  "extensions": [
+    {
+      "entries": [
+        "vault code",
+        "first vault code",
+        "first collection code",
+        "CARNUQQ5QCHQWAJY26NL3OB2RI7SGCZX6J437CAFSKYB6474JIQQMVPJ",
+        "CDLZ7OFA553D5M5675SCQQVI3BAJW7FK3ELAPE323Z23UJXIW5B5AGLU",
+        "CD3VHZD5PF2K3PDZHFIZZQFVYNZAUGZBDWYGHHPQI6CJ5R7KLQ6DGCAR"
+      ],
+      "hash": "b347886ec8072c84ad70c9e9d4b8d018759641ac2d4d736b52ac1e366a507b69",
+      "status": "SUCCESS",
+      "ledger": 6422108,
+      "feeStroops": "317746130",
+      "instructions": 0,
+      "confirmMs": 3640
+    }
+  ]
+}
