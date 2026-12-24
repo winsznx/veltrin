@@ -61,6 +61,12 @@ export function compare(left: string, right: string): number {
 
 export const isPositive = (value: string): boolean => compare(value, "0") > 0;
 
+/** A sale's cost against the oracle price. A negative cost means the sale beat the oracle, which is said as such. */
+export function saleTerms(saleCost: string, costs: string): string {
+  if (compare(saleCost, "0") < 0) return `${money(saleCost.replace(/^-/, ""))} better than the oracle price`;
+  return `costs ${money(saleCost)} in ${costs}`;
+}
+
 export function short(address: string, head = 4, tail = 4): string {
   const lead = address.startsWith("0x") ? head + 2 : head;
   return address.length <= lead + tail + 1 ? address : `${address.slice(0, lead)}…${address.slice(-tail)}`;

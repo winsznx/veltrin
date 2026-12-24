@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { amount, compare, fromUnits, money, owed, percent, short } from "./format.ts";
+import { amount, compare, fromUnits, money, owed, percent, saleTerms, short } from "./format.ts";
+
+test("a sale that beats the oracle is said plainly, never as a negative cost", () => {
+  // #given a sale that fetched 0.7684931 more than the oracle price
+  // #when its terms are written
+  const better = saleTerms("-0.7684931", "sale fees");
+  // #then it reads as a gain against the oracle
+  assert.equal(better, "0.76 better than the oracle price");
+});
+
+test("a sale below the oracle price is a cost", () => {
+  // #given a sale that fetched 0.054 less than the oracle price
+  // #when its terms are written
+  const cost = saleTerms("0.0540000", "fees and price impact");
+  // #then it reads as a cost
+  assert.equal(cost, "costs 0.05 in fees and price impact");
+});
 
 test("money truncates toward zero and groups thousands", () => {
   assert.equal(money("192.8099999"), "192.80");

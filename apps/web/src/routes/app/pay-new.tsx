@@ -21,7 +21,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { getAddress, isAddress } from "viem";
 import { api, ApiError, type Chain, type Plan, type PlanKind, type Position, type PriceCheck, type Quote } from "../../lib/api.ts";
-import { compare, money, owed, short } from "../../lib/format.ts";
+import { compare, money, owed, saleTerms, short } from "../../lib/format.ts";
 import { useChains, usePosition, useQuote } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Avatar } from "../../ui/avatar.tsx";
@@ -385,9 +385,9 @@ function planDetail(plan: Plan): string {
   const held = plan.sold ? `, keeps ${sevenDecimals(plan.collateralAfter)} ${plan.sold.symbol}` : "";
   if (plan.kind === "cash") return `${money(plan.cashUsed)} from cash, no new debt`;
   if (plan.kind === "credit") return `Keeps your ${money(plan.cashAfter)} cash and everything you hold, adds ${owed(plan.borrowed)} of debt`;
-  if (plan.kind === "sell" && plan.sold) return `Sells ${sevenDecimals(plan.sold.amount)} ${plan.sold.symbol} for about ${money(plan.sold.expected)}, costs ${money(plan.saleCost)} in fees and price impact${held}`;
+  if (plan.kind === "sell" && plan.sold) return `Sells ${sevenDecimals(plan.sold.amount)} ${plan.sold.symbol} for about ${money(plan.sold.expected)}, ${saleTerms(plan.saleCost, "fees and price impact")}${held}`;
   if (plan.kind === "sell_and_credit" && plan.sold)
-    return `Sells ${sevenDecimals(plan.sold.amount)} ${plan.sold.symbol} and borrows ${owed(plan.borrowed)}, costs ${money(plan.saleCost)} in sale fees plus interest${held}`;
+    return `Sells ${sevenDecimals(plan.sold.amount)} ${plan.sold.symbol} and borrows ${owed(plan.borrowed)}, ${saleTerms(plan.saleCost, "sale fees")}, plus interest on the loan${held}`;
   return `${money(plan.cashUsed)} from cash, ${owed(plan.borrowed)} from credit`;
 }
 
