@@ -129,7 +129,15 @@ function NextAction({ position, attention }: { position: Position; attention: Ac
 }
 
 /** The first screen after connecting: money, the next action and the loop, all above the fold. */
-export function OverviewBoard({ position, activity }: { position: Position; activity: ActivityItem[] }): ReactNode {
+export function OverviewBoard({
+  position,
+  activity,
+  activityFailed,
+}: {
+  position: Position;
+  activity: ActivityItem[];
+  activityFailed?: { error: unknown; retry: () => void };
+}): ReactNode {
   const attention = activity.find(({ state }) => state === "ACTION_REQUIRED");
   return (
     <div className="overview">
@@ -173,7 +181,11 @@ export function OverviewBoard({ position, activity }: { position: Position; acti
               </Link>
             )}
           </div>
-          {activity.length > 0 ? (
+          {activityFailed ? (
+            <div className="activity activity-empty">
+              <ErrorState title="Your activity didn't load" error={activityFailed.error} retry={activityFailed.retry} />
+            </div>
+          ) : activity.length > 0 ? (
             <div className="activity">
               {activity.slice(0, 4).map((item) => (
                 <ActivityRow key={item.id} item={item} />
@@ -237,5 +249,11 @@ export function Overview(): ReactNode {
   const activity = useActivity(vault);
   if (position.isError) return <ErrorState title="Your vault didn't load" error={position.error} retry={() => void position.refetch()} />;
   if (!position.data || activity.isPending) return <OverviewSkeleton />;
-  return <OverviewBoard position={position.data} activity={activity.data ?? []} />;
+  return (
+    <OverviewBoard
+      position={position.data}
+      activity={activity.data ?? []}
+      activityFailed={activity.isError ? { error: activity.error, retry: () => void activity.refetch() } : undefined}
+    />
+  );
 }
