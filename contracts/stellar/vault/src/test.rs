@@ -147,15 +147,39 @@ impl TestPool {
     }
 }
 
-/// Stands in for Soroswap's router at a fixed price. Like the real one, it pulls the input
-/// from `to` into the pair, which here is the router itself, so the vault must authorise that.
+/// Stands in for Soroswap's router at a fixed price. Like the real one, it reads the pair, then
+/// pulls the input from `to` into the pair, so the vault must authorise that transfer.
 #[contract]
 struct TestRouter;
 
+/// Holds the USDC side of the market. Soroswap's router reads a pair's reserves before it moves anything.
+#[contract]
+struct TestPair;
+
+#[contractimpl]
+impl TestPair {
+    pub fn get_reserves(env: Env) -> (i128, i128) {
+        (env.ledger().sequence() as i128, 0)
+    }
+
+    pub fn pay(env: Env, token: Address, to: Address, amount: i128) {
+        TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &to, &amount);
+    }
+}
+
+#[contracttype]
+enum RouterKey {
+    Pair,
+}
+
 #[contractimpl]
 impl TestRouter {
+    pub fn __constructor(env: Env, pair: Address) {
+        env.storage().instance().set(&RouterKey::Pair, &pair);
+    }
+
     pub fn router_pair_for(env: Env, _token_a: Address, _token_b: Address) -> Address {
-        env.current_contract_address()
+        env.storage().instance().get(&RouterKey::Pair).unwrap()
     }
 
     pub fn swap_exact_tokens_for_tokens(
@@ -168,11 +192,13 @@ impl TestRouter {
     ) -> Vec<i128> {
         to.require_auth();
         assert!(env.ledger().timestamp() < deadline, "deadline passed");
+        let pair: Address = env.storage().instance().get(&RouterKey::Pair).unwrap();
+        let pair_client = TestPairClient::new(&env, &pair);
+        pair_client.get_reserves();
         let out = amount_in * USDC_PER_TEN_XLM / 10;
         assert!(out >= amount_out_min, "insufficient output amount");
-        let pair = env.current_contract_address();
         TokenClient::new(&env, &path.get(0).unwrap()).transfer(&to, &pair, &amount_in);
-        TokenClient::new(&env, &path.get(1).unwrap()).transfer(&pair, &to, &out);
+        pair_client.pay(&path.get(1).unwrap(), &to, &out);
         vec![&env, amount_in, out]
     }
 }
@@ -207,6 +233,7 @@ struct Setup {
     pool: Address,
     messenger: Address,
     router: Address,
+    pair: Address,
     usdc: Address,
     xlm: Address,
     vault: VaultClient<'static>,
@@ -225,9 +252,10 @@ impl Setup {
             .address();
         let pool = env.register(TestPool, (usdc.clone(),));
         let messenger = env.register(TestMessenger, ());
-        let router = env.register(TestRouter, ());
+        let pair = env.register(TestPair, ());
+        let router = env.register(TestRouter, (pair.clone(),));
         StellarAssetClient::new(&env, &usdc).mint(&pool, &(1_000 * USDC));
-        StellarAssetClient::new(&env, &usdc).mint(&router, &(1_000 * USDC));
+        StellarAssetClient::new(&env, &usdc).mint(&pair, &(1_000 * USDC));
         StellarAssetClient::new(&env, &xlm).mint(&owner, &(1_000 * XLM));
         let collection_wasm = env.deployer().upload_contract_wasm(COLLECTION_WASM);
         let vault = env.register(
@@ -248,6 +276,7 @@ impl Setup {
             pool,
             messenger,
             router,
+            pair,
             usdc,
             xlm,
             vault,
@@ -596,7 +625,7 @@ fn sell_withdraws_collateral_and_swaps_it_for_cash() {
     assert_eq!(received, 10 * USDC);
     assert_eq!(s.vault.cash(), 10 * USDC);
     assert_eq!(s.collateral(), 50 * XLM);
-    assert_eq!(s.xlm_balance(&s.router), 50 * XLM);
+    assert_eq!(s.xlm_balance(&s.pair), 50 * XLM);
     assert_eq!(s.xlm_balance(&s.vault.address), 0);
 }
 
@@ -667,7 +696,7 @@ fn a_failed_burn_after_a_sale_keeps_the_collateral() {
 
     assert!(result.is_err());
     assert_eq!(s.collateral(), 100 * XLM);
-    assert_eq!(s.xlm_balance(&s.router), 0);
+    assert_eq!(s.xlm_balance(&s.pair), 0);
 }
 
 #[test]
