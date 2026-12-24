@@ -16,6 +16,12 @@ const landing: unknown = entry.renderLanding();
 if (typeof landing !== "string") throw new Error("renderLanding returned no HTML");
 if (!landing.includes('id="hero-claim"')) throw new Error("the prerendered landing has no hero headline");
 
+const SECTIONS = ["built-on", "how", "parties", "fund", "get-paid", "repay", "schedules", "failure", "measured", "receipts", "check"];
+const missing = SECTIONS.filter((id) => !landing.includes(`id="${id}"`));
+if (missing.length > 0) throw new Error(`the prerendered landing is missing ${missing.join(", ")}`);
+if (!landing.includes("How each payment you get splits")) throw new Error("the prerendered landing has no split card");
+if (landing.includes("\u2014")) throw new Error("the prerendered landing has an em dash");
+
 writeFileSync(`${dist}app.html`, shell);
 writeFileSync(`${dist}index.html`, shell.replace(SLOT, `<div id="root">${landing}</div>`));
 rmSync(server, { recursive: true, force: true });
