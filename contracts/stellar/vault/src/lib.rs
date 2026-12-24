@@ -1,10 +1,12 @@
 #![no_std]
-//! An owner's vault. It holds the owner's Blend position itself, pays out over
-//! CCTP, and divides incoming payments by a rule only the owner can set.
+//! An owner's vault. It holds the owner's Blend position itself, sells or borrows
+//! against it to pay out over CCTP, and divides incoming payments by a rule only the
+//! owner can set.
 
 mod blend;
 mod cctp;
 mod rule;
+mod swap;
 
 use blend::{PoolClient, Request};
 use cctp::MessengerClient;
@@ -16,6 +18,8 @@ use soroban_sdk::{
     token::TokenClient,
     vec, Address, BytesN, ContractExecutable, Env, IntoVal,
 };
+use swap::RouterClient;
+pub use swap::Sale;
 
 const DAY_IN_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
@@ -37,6 +41,7 @@ pub enum Error {
     InsufficientCash = 6,
     InsufficientReserve = 7,
     NotCctpPrecision = 8,
+    InvalidSale = 9,
 }
 
 #[contracttype]
@@ -46,6 +51,8 @@ pub struct Config {
     pub pool: Address,
     pub usdc: Address,
     pub messenger: Address,
+    /// The Soroswap router a sale goes through.
+    pub router: Address,
     pub collection_wasm: BytesN<32>,
 }
 
@@ -66,6 +73,8 @@ enum DataKey {
     Rule,
     Paused,
     Reserve,
+    /// What allocations have repaid for one invoice so far, so the rule's cap holds per invoice.
+    Repaid(BytesN<32>),
 }
 
 #[contractevent]
@@ -76,6 +85,16 @@ pub struct Allocated {
     pub repaid: i128,
     pub reserved: i128,
     pub released: i128,
+    /// The part of `released` that stayed in the vault as cash because the owner could not receive it.
+    pub kept: i128,
+}
+
+#[contractevent]
+pub struct Sold {
+    #[topic]
+    pub asset: Address,
+    pub amount: i128,
+    pub received: i128,
 }
 
 #[contractevent]
@@ -86,6 +105,7 @@ pub struct PaidOut {
     pub recipient: BytesN<32>,
     pub amount: i128,
     pub borrowed: i128,
+    pub sold: i128,
 }
 
 #[allow(dead_code)]
@@ -182,7 +202,7 @@ impl Vault {
     /// Burns cash for delivery on another chain.
     pub fn pay_out(env: Env, payout: Payout) {
         let config = authorize_owner(&env);
-        pay_out(&env, &config, &payout, 0);
+        pay_out(&env, &config, &payout, 0, 0);
     }
 
     /// Borrows and burns in one invocation, so a failed payment leaves no debt behind.
@@ -190,7 +210,27 @@ impl Vault {
         let config = authorize_owner(&env);
         require_positive(&env, borrow);
         submit(&env, &config, blend::BORROW, &config.usdc, borrow);
-        pay_out(&env, &config, &payout, borrow);
+        pay_out(&env, &config, &payout, borrow, 0);
+    }
+
+    /// Sells collateral for cash and returns the cash received, never less than `sale.min_out`.
+    pub fn sell(env: Env, sale: Sale) -> i128 {
+        let config = authorize_owner(&env);
+        sell(&env, &config, &sale)
+    }
+
+    /// Sells, borrows the rest if `borrow` is above zero, and burns, all in one invocation.
+    /// If any step fails nothing is sold, borrowed or sent.
+    pub fn sell_and_pay_out(env: Env, sale: Sale, borrow: i128, payout: Payout) {
+        let config = authorize_owner(&env);
+        if borrow < 0 {
+            panic_with_error!(&env, Error::InvalidAmount);
+        }
+        let sold = sell(&env, &config, &sale);
+        if borrow > 0 {
+            submit(&env, &config, blend::BORROW, &config.usdc, borrow);
+        }
+        pay_out(&env, &config, &payout, borrow, sold);
     }
 
     /// Sends cash, never the reserve, to the owner.
@@ -229,8 +269,15 @@ impl Vault {
         collection(&env, &invoice)
     }
 
-    /// Applies the owner's rule to whatever an invoice has collected. Anyone may
-    /// call it: the rule alone decides where the money goes.
+    /// What allocations have repaid for an invoice so far.
+    pub fn repaid(env: Env, invoice: BytesN<32>) -> i128 {
+        repaid(&env, &invoice)
+    }
+
+    /// Applies the owner's rule to whatever an invoice has collected. Anyone may call it,
+    /// and nothing they pass changes where money goes: the rule, the debt and the cap the
+    /// invoice has left decide it. Calling it after each payment or after several gives the
+    /// same total repayment for the invoice, because the cap counts what it repaid before.
     pub fn allocate(env: Env, invoice: BytesN<32>) -> Split {
         extend_ttl(&env);
         let config = config(&env);
@@ -249,16 +296,26 @@ impl Vault {
             panic_with_error!(&env, Error::NothingToAllocate);
         }
 
-        let split = rule.split(received, debt(&env, &config));
+        let repaid_before = repaid(&env, &invoice);
+        let split = rule.split(received, debt(&env, &config), repaid_before);
         if split.repaid > 0 {
             repay(&env, &config, split.repaid);
+            let key = DataKey::Repaid(invoice.clone());
+            env.storage()
+                .persistent()
+                .set(&key, &(repaid_before + split.repaid));
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
         }
         env.storage()
             .instance()
             .set(&DataKey::Reserve, &(reserve(&env) + split.reserved));
-        if split.released > 0 {
-            release(&env, &config, split.released);
-        }
+        let kept = if split.released > 0 && !try_release(&env, &config, split.released) {
+            split.released
+        } else {
+            0
+        };
 
         Allocated {
             invoice,
@@ -266,6 +323,7 @@ impl Vault {
             repaid: split.repaid,
             reserved: split.reserved,
             released: split.released,
+            kept,
         }
         .publish(&env);
         split
@@ -317,14 +375,22 @@ fn debt(env: &Env, config: &Config) -> i128 {
     reserve.debt_value(shares)
 }
 
+fn repaid(env: &Env, invoice: &BytesN<32>) -> i128 {
+    env.storage()
+        .persistent()
+        .get(&DataKey::Repaid(invoice.clone()))
+        .unwrap_or(0)
+}
+
 fn collection(env: &Env, invoice: &BytesN<32>) -> Address {
     env.deployer()
         .with_current_contract(invoice.clone())
         .deployed_address()
 }
 
-/// Extends this vault only. The contract code is shared by every vault, so its
-/// rent is paid once by the deployer instead of by whichever owner calls next.
+/// Extends this vault's instance only. The code entries are shared by every vault, so
+/// owners are not charged for them: `scripts/extend-ttl.ts` extends them, and if one
+/// lapses anyway the next call restores it and that caller pays the restore fee.
 fn extend_ttl(env: &Env) {
     env.deployer().extend_ttl_for_contract_instance(
         env.current_contract_address(),
@@ -358,6 +424,68 @@ fn release(env: &Env, config: &Config, amount: i128) {
         &config.owner,
         &amount,
     );
+}
+
+/// Pays the owner if they can receive it, as when they hold no USDC trustline, and says whether
+/// it did. If not, the amount stays in the vault as cash so income is never stuck in a collection.
+fn try_release(env: &Env, config: &Config, amount: i128) -> bool {
+    TokenClient::new(env, &config.usdc)
+        .try_transfer(&env.current_contract_address(), &config.owner, &amount)
+        .is_ok()
+}
+
+fn sell(env: &Env, config: &Config, sale: &Sale) -> i128 {
+    require_positive(env, sale.amount);
+    if sale.asset == config.usdc || sale.min_out <= 0 {
+        panic_with_error!(env, Error::InvalidSale);
+    }
+    let vault = env.current_contract_address();
+    let asset = TokenClient::new(env, &sale.asset);
+    let usdc = TokenClient::new(env, &config.usdc);
+
+    let held = asset.balance(&vault);
+    submit(
+        env,
+        config,
+        blend::WITHDRAW_COLLATERAL,
+        &sale.asset,
+        sale.amount,
+    );
+    let freed = asset.balance(&vault) - held;
+
+    let router = RouterClient::new(env, &config.router);
+    let pair = router.router_pair_for(&sale.asset, &config.usdc);
+    let cash_before = usdc.balance(&vault);
+    // This covers only the next call the vault makes, so nothing may run between it and the swap.
+    env.authorize_as_current_contract(vec![
+        env,
+        InvokerContractAuthEntry::Contract(SubContractInvocation {
+            context: ContractContext {
+                contract: sale.asset.clone(),
+                fn_name: symbol_short!("transfer"),
+                args: (vault.clone(), pair, freed).into_val(env),
+            },
+            sub_invocations: vec![env],
+        }),
+    ]);
+    router.swap_exact_tokens_for_tokens(
+        &freed,
+        &sale.min_out,
+        &vec![env, sale.asset.clone(), config.usdc.clone()],
+        &vault,
+        &(env.ledger().timestamp() + 1),
+    );
+    let received = usdc.balance(&vault) - cash_before;
+    if received < sale.min_out {
+        panic_with_error!(env, Error::InvalidSale);
+    }
+    Sold {
+        asset: sale.asset.clone(),
+        amount: freed,
+        received,
+    }
+    .publish(env);
+    received
 }
 
 fn submit(env: &Env, config: &Config, request_type: u32, asset: &Address, amount: i128) {
@@ -399,7 +527,7 @@ fn repay(env: &Env, config: &Config, amount: i128) {
     }
 }
 
-fn pay_out(env: &Env, config: &Config, payout: &Payout, borrowed: i128) {
+fn pay_out(env: &Env, config: &Config, payout: &Payout, borrowed: i128, sold: i128) {
     require_positive(env, payout.amount);
     if payout.amount % CCTP_UNIT != 0 || payout.max_fee % CCTP_UNIT != 0 {
         panic_with_error!(env, Error::NotCctpPrecision);
@@ -446,6 +574,7 @@ fn pay_out(env: &Env, config: &Config, payout: &Payout, borrowed: i128) {
         recipient: payout.recipient.clone(),
         amount: payout.amount,
         borrowed,
+        sold,
     }
     .publish(env);
 }

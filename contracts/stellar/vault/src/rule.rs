@@ -9,7 +9,7 @@ const BASIS_POINTS: i128 = 10_000;
 pub struct Rule {
     pub repay_bps: u32,
     pub reserve_bps: u32,
-    /// Most that one receipt may repay, in the settlement asset's smallest unit.
+    /// Most that one invoice may repay in total, in the settlement asset's smallest unit.
     pub max_repay: i128,
 }
 
@@ -28,10 +28,10 @@ impl Rule {
         total <= BASIS_POINTS && self.max_repay >= 0
     }
 
-    pub fn split(&self, received: i128, debt: i128) -> Split {
-        let repaid = share(received, self.repay_bps)
-            .min(self.max_repay)
-            .min(debt);
+    /// Divides `received` given the vault's `debt` and what this invoice has `repaid_before`.
+    pub fn split(&self, received: i128, debt: i128, repaid_before: i128) -> Split {
+        let cap_left = (self.max_repay - repaid_before).max(0);
+        let repaid = share(received, self.repay_bps).min(cap_left).min(debt);
         let reserved = share(received, self.reserve_bps);
         Split {
             repaid,
