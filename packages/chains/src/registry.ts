@@ -36,7 +36,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.basescan.org",
-    proof: { payout: "evidence/gate-zero/G0.3.json", income: "evidence/gate-zero/G0.4-standard.json" },
+    proof: { payout: "evidence/gate-zero/G0.3.json", income: "evidence/gate-zero/G0.4-fast.json" },
   },
   "ethereum-sepolia": {
     key: "ethereum-sepolia",
