@@ -25,10 +25,10 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
   "destination": "arbitrum-sepolia",
   "allowBorrow": true
 }'
-curl -s $API/receipts/c8508918-6d03-44c7-a6ae-649e529a4e80
+curl -s $API/receipts/3eb461d4-7746-4651-9088-f04d54e69d0d
 ```
 
-The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is that payment, paid with the mix: both chains' hashes, what was sent, what arrived and Circle's fee.
+The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is an earlier payment of 0.5 USDC to Base, paid from credit: the burn, the mint and the allocation hashes, what was sent, what arrived and Circle's fee.
 
 Quotes never move money. Paying needs the vault owner's signature in their own wallet.
 
