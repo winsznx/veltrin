@@ -17,6 +17,8 @@ const PERMIT_MODE = 0;
 const GAS_BUDGET = 2_000_000n;
 /** The paymaster rejects anything below 35,000. */
 const POST_OP_GAS = 40_000n;
+/** Ethereum Sepolia's twelve-second blocks and a busy public bundler can take minutes. */
+const RECEIPT_TIMEOUT_MS = 10 * 60_000;
 
 /** Pimlico's own gas price method, which viem's bundler schema doesn't list. */
 type PimlicoSchema = [
@@ -103,7 +105,7 @@ export async function sendPayingGasInUsdc(privateKey: Hex, calls: Call[], chain:
         contractAddress: account.authorization.address,
       });
   const operation = await bundler.sendUserOperation({ calls, ...(authorization && { authorization }) });
-  const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation });
+  const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, timeout: RECEIPT_TIMEOUT_MS });
   if (!success) throw new Error(`user operation ${operation} reverted in ${receipt.transactionHash}`);
   return receipt.transactionHash;
 }
