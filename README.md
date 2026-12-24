@@ -241,7 +241,9 @@ failed transaction can't be built from one.
   for the owner's signed transactions
 - `apps/web`: the landing and the app, in React with Vite
 - `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
-  testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`
+  testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`. Each gate starts its own
+  API and worker against testnet, so its transactions are on chain and in `evidence/`, but not in
+  the live API's history. The live API holds the demo vault's history.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): both payment sequences and the transfer state
   machine. [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): what each party could do and what stops it
 
