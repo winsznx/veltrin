@@ -1,6 +1,6 @@
 // Adapted from React Bits (https://reactbits.dev), Copyright (c) 2026 David Haz, MIT + Commons Clause. See THIRD_PARTY_NOTICES.md.
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { useReducedMotion } from "./reduced-motion.ts";
+import { useReducedMotion } from "../../lib/reduced-motion.ts";
 import "./bits.css";
 
 const DURATION = 380;

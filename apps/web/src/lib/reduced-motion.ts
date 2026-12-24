@@ -12,7 +12,7 @@ function snapshot(): boolean {
   return matchMedia(QUERY).matches;
 }
 
-/** True while the visitor asks for reduced motion. Every effect in ui/bits turns off on it. */
+/** True while the visitor asks for reduced motion. Anything that moves on its own stops on it. */
 export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, snapshot, () => false);
 }

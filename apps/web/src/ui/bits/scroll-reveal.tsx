@@ -1,6 +1,6 @@
 // Adapted from React Bits (https://reactbits.dev), Copyright (c) 2026 David Haz, MIT + Commons Clause. See THIRD_PARTY_NOTICES.md.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { useReducedMotion } from "./reduced-motion.ts";
+import { useReducedMotion } from "../../lib/reduced-motion.ts";
 
 const BASE_OPACITY = 0.2;
 /** Share of the scroll range one word takes to brighten, and the offset between neighbouring words. */
