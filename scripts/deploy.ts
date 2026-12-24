@@ -1,8 +1,10 @@
 /**
- * Deploys a vault and one collection for the owner in `.env` from the wasm this checkout builds,
- * and records both hashes, the source commit and every transaction in `evidence/deploy/`.
+ * Builds the contracts from this checkout, deploys a vault and one collection for the owner in
+ * `.env` from that wasm, and records both hashes, the source commit and every transaction in
+ * `evidence/deploy/`. It builds itself so a wasm left in `target/` by an uncommitted tree can't be
+ * deployed under a commit that doesn't build it, which once happened (see BROKEN_SALE_VAULT_WASM).
  *
- *   pnpm build:contracts && pnpm gate scripts/deploy.ts
+ *   pnpm gate scripts/deploy.ts
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -26,7 +28,7 @@ async function builtHash(file: string, expected: string): Promise<{ bytes: Buffe
   const bytes = await readFile(new URL(file, BUILT));
   const hash = createHash("sha256").update(bytes).digest("hex");
   if (hash !== expected) {
-    throw new Error(`${file} builds to ${hash}, but packages/chains/src/network.ts expects ${expected}. Build with Stellar CLI 30.0.1, or update network.ts.`);
+    throw new Error(`${file} builds to ${hash}, but packages/chains/src/network.ts expects ${expected}. Check the Stellar CLI is 30.0.1, or update network.ts.`);
   }
   return { bytes, hash };
 }
@@ -59,6 +61,7 @@ if (git("status", "--porcelain", "--", "contracts", "Cargo.toml", "Cargo.lock", 
   throw new Error("the contract sources have uncommitted changes, so no commit would match this wasm");
 }
 const commit = git("rev-parse", "HEAD");
+execFileSync("pnpm", ["build:contracts"], { stdio: "inherit" });
 
 const vaultCode = await builtHash("veltrin_vault.wasm", VAULT_WASM);
 const collectionCode = await builtHash("veltrin_collection.wasm", COLLECTION_WASM);
