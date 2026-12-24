@@ -1,0 +1,57 @@
+{
+  "gate": "arbitrum-sepolia-payout",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T18:19:13.497Z",
+  "chain": {
+    "name": "Arbitrum Sepolia",
+    "domain": 3,
+    "chainId": 421614,
+    "usdc": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "vaultWasm": "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "setup": {},
+  "payout": {
+    "plan": "sell_and_credit",
+    "transaction": {
+      "hash": "7a790b34a45ef4719eef23cd4c24fe790be902a130b95b89506e41d51e14847c",
+      "status": "SUCCESS",
+      "ledger": 6422537,
+      "feeStroops": "88228",
+      "instructions": 13295925,
+      "confirmMs": 2988
+    },
+    "sale": {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amount": "34792389",
+      "minimum": "15398440",
+      "received": "15552425",
+      "quotedOut": "15552425"
+    },
+    "borrowed": "15398440",
+    "burn": "30796880",
+    "maxFee": "796880",
+    "cashBefore": "330804",
+    "debtBefore": "0",
+    "debtAfter": "15398441",
+    "attestation": {
+      "nonce": "0x0c259f57ad7b01c046012c0c0b5d3d1b37c630ddb6568c101cc10c36b6a8635b",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "0x21ded744dcfc116763a24187bdf5cc3f06a7357cbf861980c68adc5a0092e9e7",
+      "block": "340648550",
+      "url": "https://sepolia.arbiscan.io/tx/0x21ded744dcfc116763a24187bdf5cc3f06a7357cbf861980c68adc5a0092e9e7"
+    },
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "3079688",
+    "arrived": "3000000",
+    "circleFee": "79688",
+    "heldBefore": "0",
+    "burnToAttestationMs": 5573,
+    "attestationToMintMs": 1068
+  }
+}

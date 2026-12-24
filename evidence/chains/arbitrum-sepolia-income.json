@@ -1,0 +1,70 @@
+{
+  "gate": "arbitrum-sepolia-income",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T18:19:40.077Z",
+  "chain": {
+    "name": "Arbitrum Sepolia",
+    "domain": 3,
+    "chainId": 421614,
+    "usdc": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "vaultWasm": "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "income": {
+    "invoice": "ac282c593be11a4f74eaac03ad76506753eb50b07fca142279eecf5c66137337",
+    "collection": "CDRJ7YMVSIIAUFZBVVF3PWZA7AOHXEQ3F2QWWIAITTBP54DUI5BA3737",
+    "opened": {
+      "hash": "e6e3e6e6b2d2403010b288b14948934e9dd66479c55747012243bbc9725fd9d9",
+      "status": "SUCCESS",
+      "ledger": 6422540,
+      "feeStroops": "225072",
+      "instructions": 1328034,
+      "confirmMs": 6047
+    },
+    "burn": {
+      "hash": "0xb2e9cc9c1ba04d6da61753cf409a4acd8faf47c4609a2f1e1b89f60acdbc4db2",
+      "amount": "1000000",
+      "url": "https://sepolia.arbiscan.io/tx/0xb2e9cc9c1ba04d6da61753cf409a4acd8faf47c4609a2f1e1b89f60acdbc4db2",
+      "finalityThreshold": 1000,
+      "gasPaidInUsdc": "16501"
+    },
+    "attestation": {
+      "nonce": "0xfa96c30ab85dc3d3da5295242d5996c6bb8c6bf9be426338f8badb8c57079f65",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "130e24e856bfa0c586cd93a7a3354faf1de0ae11c62a7d22cbeff45c92e4b094",
+      "status": "SUCCESS",
+      "ledger": 6422543,
+      "feeStroops": "135137",
+      "instructions": 13267256,
+      "confirmMs": 3034
+    },
+    "receivedStellarUnits": "9998700",
+    "circleFee": "130",
+    "allocation": {
+      "transaction": {
+        "hash": "1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b",
+        "status": "SUCCESS",
+        "ledger": 6422544,
+        "feeStroops": "262379",
+        "instructions": 5358797,
+        "confirmMs": 3918
+      },
+      "split": {
+        "released": "2999610",
+        "repaid": "4999350",
+        "reserved": "1999740"
+      },
+      "poolRepayment": {
+        "amount": "4999350",
+        "sharesBurned": "4984508"
+      }
+    },
+    "burnToAttestationMs": 3352,
+    "attestationToMintMs": 4319
+  }
+}
