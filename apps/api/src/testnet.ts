@@ -1,7 +1,7 @@
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
-import { BLEND_POOL, BROKEN_SALE_VAULT_WASM, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { BLEND_POOL, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
@@ -38,6 +38,8 @@ export interface VaultConfig {
   usdc: string;
   messenger: string;
   router?: string;
+  /** The code the vault deploys each invoice address with. */
+  collection_wasm: Uint8Array;
 }
 
 /** What `knownVault` reads about a contract, so it can be checked without a chain. */
@@ -48,20 +50,21 @@ export interface ContractReads {
 }
 
 /**
- * Every vault code this API serves, and whether its sale works. The other entry points are the same
- * in all three, so an older vault can still be read, funded, withdrawn from and paid out of.
+ * Every vault code this API serves, the invoice-address code it was deployed with, and whether its
+ * sale works. The other entry points are the same in all three, so an older vault can still be read,
+ * funded, withdrawn from and paid out of.
  */
-const VAULT_CODES = new Map<string, { sale: boolean }>([
-  [VAULT_WASM, { sale: true }],
-  [BROKEN_SALE_VAULT_WASM, { sale: false }],
-  [FIRST_VAULT_WASM, { sale: false }],
+const VAULT_CODES = new Map<string, { collection: string; sale: boolean }>([
+  [VAULT_WASM, { collection: COLLECTION_WASM, sale: true }],
+  [BROKEN_SALE_VAULT_WASM, { collection: COLLECTION_WASM, sale: false }],
+  [FIRST_VAULT_WASM, { collection: FIRST_COLLECTION_WASM, sale: false }],
 ]);
 
 const rpcCode = (reason: unknown): unknown => (typeof reason === "object" && reason !== null && "code" in reason ? reason.code : undefined);
 
 /**
- * Refuses anything that isn't one of the vault builds this API knows, wired to the pool, USDC and
- * Circle it expects. A vault whose code can't sell is served with no sale, so the planner refuses
+ * Refuses anything that isn't one of the vault builds this API knows, wired to the pool, USDC,
+ * Circle and invoice-address code it expects. A vault whose code can't sell is served with no sale, so the planner refuses
  * any plan that needs one. The owner is whoever the vault's own config names, so only their
  * signature counts for it.
  */
@@ -74,9 +77,12 @@ export async function knownVault(vault: string, reads: ContractReads): Promise<{
   const code = VAULT_CODES.get(wasm.value);
   if (!code) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm.value})`);
   if (config.status === "rejected") throw config.reason;
-  const { pool, usdc, messenger, router } = config.value;
+  const { pool, usdc, messenger, router, collection_wasm } = config.value;
   if (pool !== BLEND_POOL || usdc !== STELLAR.usdc || messenger !== STELLAR.messenger) {
     throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
+  }
+  if (Buffer.from(collection_wasm).toString("hex") !== code.collection) {
+    throw new RequestError(422, `${vault} opens its invoice addresses with code this API doesn't know`);
   }
   return { config: config.value, sells: code.sale && router === SOROSWAP.router };
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { BROKEN_SALE_VAULT_WASM, FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
@@ -15,6 +15,7 @@ const CONFIG: VaultConfig = {
   usdc: sellingVault.config.usdc,
   messenger: sellingVault.config.messenger,
   router: sellingVault.config.router,
+  collection_wasm: Buffer.from(sellingVault.config.collectionWasm, "hex"),
 };
 
 const reads = ({ wasm = VAULT_WASM, config = CONFIG }: { wasm?: string; config?: VaultConfig } = {}): ContractReads => ({
@@ -32,7 +33,8 @@ test("the deployed selling vault is known and can sell", async () => {
 
 test("a vault on the first code is known but can't sell", async () => {
   // #given the same wiring on the code the demo vault runs
-  const { sells } = await knownVault(VAULT, reads({ wasm: FIRST_VAULT_WASM }));
+  const config = { ...CONFIG, collection_wasm: Buffer.from(FIRST_COLLECTION_WASM, "hex") };
+  const { sells } = await knownVault(VAULT, reads({ wasm: FIRST_VAULT_WASM, config }));
 
   // #then it is served without the sale
   assert.equal(sells, false);
@@ -63,6 +65,22 @@ test("a vault wired to another pool is refused", async () => {
 
   // #then it is refused
   assert.equal((await refusal(knownVault(VAULT, reads({ config }))))[0], 422);
+});
+
+test("a vault that opens invoice addresses with other code is refused", async () => {
+  // #given the right vault code whose collection could report any amount it liked
+  const config = { ...CONFIG, collection_wasm: Buffer.alloc(32, 0xab) };
+
+  // #then it is refused
+  assert.deepEqual(await refusal(knownVault(VAULT, reads({ config }))), [422, `${VAULT} opens its invoice addresses with code this API doesn't know`]);
+});
+
+test("a vault on the first code must use the first invoice-address code", async () => {
+  // #given the demo vault's code paired with the newer collection
+  const mismatched = knownVault(VAULT, reads({ wasm: FIRST_VAULT_WASM }));
+
+  // #then it is refused
+  assert.equal((await refusal(mismatched))[0], 422);
 });
 
 test("a vault names the owner its own config holds, whoever asks about it", async () => {
