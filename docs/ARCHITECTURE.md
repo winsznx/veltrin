@@ -31,8 +31,10 @@ the owner signs every payout, and any account can finish a transfer the worker l
   relays it, serves receipts, invoices with their PDF and CSV, schedules and the chain registry.
   It holds no Stellar key and never the owner's. Its one key is the optional demo payer, a
   testnet Base key that pays checkout invoices.
-- `apps/worker`: takes transfers from Postgres under a lease, follows each one through the states
-  below, and every minute sweeps invoice addresses that hold USDC no transfer is following.
+- `apps/worker`: takes up to four transfers at once from Postgres, each under its own lease, and
+  follows each one through the states below a step at a time, so one slow mint doesn't hold up the
+  others. Its own mints on one EVM chain go out one at a time. Every minute, beside that, it sweeps
+  invoice addresses that hold USDC no transfer is following.
 - `packages/chains/src/registry.ts`: the EVM chains, each with its CCTP domain, contracts and the
   evidence file proving each direction. The planner, the pay screen, checkout, receipts and the
   landing's hub read only from here, so a chain without proof isn't offered.

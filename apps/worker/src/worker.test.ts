@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { RateLimited } from "@veltrin/chains/iris";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
+import { createInvoice } from "@veltrin/store/invoices";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { advance, claim, find, history, postpone, register } from "@veltrin/store/transfers";
 import type { Allocator, Chain, Ports } from "./ports.ts";
-import { retryDelay, workOnce } from "./worker.ts";
+import { retryDelay, run, workOnce } from "./worker.ts";
 
 let sql: Database;
 let drop: () => Promise<void>;
 before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
-beforeEach(() => sql`TRUNCATE schedule_runs, transfers, transfer_events, quotes, allocations`);
+beforeEach(() => sql`TRUNCATE schedule_runs, transfers, transfer_events, quotes, allocations, invoices CASCADE`);
 
 const unused = async (): Promise<never> => assert.fail("not expected in this test");
 const chain: Chain = { height: unused, lookUp: unused, isDelivered: unused, prepareMint: unused, readDelivery: unused };
@@ -106,4 +108,72 @@ test("retries slow down, stay bounded and never bunch up", () => {
   assert.ok(retryDelay(3, 0) > retryDelay(0, 1));
   assert.equal(retryDelay(50, 1), 300_000);
   assert.notEqual(retryDelay(4, 0.1), retryDelay(4, 0.9));
+});
+
+/** A promise that settles only when the test says so. */
+function gate(): { opened: Promise<void>; open: () => void } {
+  let open = (): void => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { opened, open };
+}
+
+/** Polls `check` until it holds, giving up after `withinMs`. */
+async function eventually(check: () => Promise<boolean>, withinMs = 5_000): Promise<boolean> {
+  for (const deadline = Date.now() + withinMs; Date.now() < deadline; await delay(10)) {
+    if (await check()) return true;
+  }
+  return false;
+}
+
+test("a transfer stuck in a slow step holds up neither another transfer nor the sweeper", async () => {
+  // #given a transfer whose step hangs, as a self-relay does while Ethereum Sepolia is slow
+  const stuck = await incoming();
+  const free = await incoming();
+  const untracked = await createInvoice(sql, {
+    id: randomUUID(),
+    vault: "vault",
+    invoice: new Uint8Array(32).fill(7),
+    collection: "untracked collection",
+    amount: 1_000_000n,
+    title: "Design work",
+    dueOn: null,
+  });
+  const hanging = gate();
+  const stuckEntered = gate();
+  let stuckLookUps = 0;
+  const lookUp: Chain["lookUp"] = async (tx) => {
+    if (tx === stuck.sourceTx) {
+      stuckLookUps++;
+      stuckEntered.open();
+      await hanging.opened;
+    }
+    return "confirmed";
+  };
+  const swept: string[] = [];
+  const prepare = async () => ({ hash: "sweep", send: async () => void swept.push(untracked.collection) });
+  const ports: Ports = {
+    ...portsWith({ chain: { lookUp }, allocator: { hasFunds: async (collection) => collection === untracked.collection, prepare } }),
+    messages: async () => [],
+  };
+
+  // #when the worker runs with room for both transfers
+  const stop = new AbortController();
+  const running = run(sql, ports, () => {}, stop.signal, { lanes: 4, sweepMs: 10 });
+  await stuckEntered.opened;
+  swept.length = 0;
+  await eventually(async () => (await find(sql, free.id))?.state === "ATTESTATION_PENDING" && swept.length > 0);
+  const whileStuck = {
+    stuck: (await find(sql, stuck.id))?.state,
+    free: (await find(sql, free.id))?.state,
+    sweptMeanwhile: swept.length > 0,
+    stuckLookUps,
+  };
+  hanging.open();
+  stop.abort();
+  await running;
+
+  // #then the other transfer and the sweeper carry on, and no second lane touches the stuck transfer
+  assert.deepEqual(whileStuck, { stuck: "SOURCE_SUBMITTING", free: "ATTESTATION_PENDING", sweptMeanwhile: true, stuckLookUps: 1 });
 });

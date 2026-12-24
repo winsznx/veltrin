@@ -15,6 +15,7 @@ const IDLE_MS = 500;
 const SETTLE_MS = 2_000;
 const FIRST_RETRY_MS = 2_000;
 const LONGEST_RETRY_MS = 5 * 60_000;
+const LANES = 4;
 
 export type Log = (event: string, detail: Record<string, unknown>) => void;
 
@@ -69,24 +70,39 @@ async function takeStep(sql: Database, ports: Ports, held: Claim, log: Log): Pro
   await postpone(sql, moved, SETTLE_MS);
 }
 
-export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal): Promise<void> {
-  let sweptAt = 0;
-  let sweepFrom: InvoiceCursor | null = null;
-  while (!signal.aborted) {
-    if (Date.now() - sweptAt >= SWEEP_MS) {
-      sweptAt = Date.now();
+export interface RunOptions {
+  /** How many transfers this worker moves at once. */
+  lanes?: number;
+  sweepMs?: number;
+}
+
+/**
+ * Moves several transfers at once, so one slow mint can't hold up the rest. Each transfer still
+ * takes one step at a time, because a lane only works on a transfer while it holds the lease.
+ * The sweeper keeps its own clock beside them.
+ */
+export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS }: RunOptions = {}): Promise<void> {
+  async function work(): Promise<void> {
+    while (!signal.aborted) {
+      let worked = false;
       try {
-        sweepFrom = (await sweepOnce(sql, ports.allocator, log, sweepFrom)).next;
+        worked = await workOnce(sql, ports, log);
+      } catch (error) {
+        log("database unavailable", { problem: String(error) });
+      }
+      if (!worked) await delay(IDLE_MS, undefined, { signal }).catch(() => undefined);
+    }
+  }
+  async function sweep(): Promise<void> {
+    let from: InvoiceCursor | null = null;
+    while (!signal.aborted) {
+      try {
+        from = (await sweepOnce(sql, ports.allocator, log, from)).next;
       } catch (error) {
         log("sweep failed", { problem: String(error) });
       }
+      await delay(sweepMs, undefined, { signal }).catch(() => undefined);
     }
-    let worked = false;
-    try {
-      worked = await workOnce(sql, ports, log);
-    } catch (error) {
-      log("database unavailable", { problem: String(error) });
-    }
-    if (!worked) await delay(IDLE_MS, undefined, { signal }).catch(() => undefined);
   }
+  await Promise.all([sweep(), ...Array.from({ length: lanes }, work)]);
 }
