@@ -503,9 +503,12 @@ fn the_owner_sets_the_rule_and_can_pause_it() {
     let s = Setup::new();
     let rule = Setup::rule(5_000, 1_000, USDC);
     s.vault.set_rule(&rule);
+    assert!(!s.vault.paused());
     s.vault.set_paused(&true);
     assert_eq!(s.vault.rule(), Some(rule));
     assert!(s.vault.paused());
+    s.vault.set_paused(&false);
+    assert!(!s.vault.paused());
 }
 
 // Collateral and credit.
@@ -526,6 +529,19 @@ fn withdraw_returns_collateral_to_the_owner() {
     assert_eq!(s.xlm_balance(&s.owner), 850 * XLM);
     assert_eq!(s.collateral(), 150 * XLM);
     assert_eq!(s.xlm_balance(&s.vault.address), 0);
+}
+
+#[test]
+fn withdraw_sends_only_what_the_pool_released() {
+    // #given a vault with collateral and 7 XLM someone sent it directly
+    let s = Setup::new();
+    s.vault.deposit(&s.xlm, &(200 * XLM));
+    StellarAssetClient::new(&s.env, &s.xlm).mint(&s.vault.address, &(7 * XLM));
+    // #when the owner withdraws 50 XLM of collateral
+    s.vault.withdraw(&s.xlm, &(50 * XLM));
+    // #then the owner gets exactly 50 and the stray 7 stay in the vault
+    assert_eq!(s.xlm_balance(&s.owner), 850 * XLM);
+    assert_eq!(s.xlm_balance(&s.vault.address), 7 * XLM);
 }
 
 #[test]
@@ -640,6 +656,19 @@ fn sell_withdraws_collateral_and_swaps_it_for_cash() {
     assert_eq!(s.collateral(), 50 * XLM);
     assert_eq!(s.xlm_balance(&s.pair), 50 * XLM);
     assert_eq!(s.xlm_balance(&s.vault.address), 0);
+}
+
+#[test]
+fn a_sale_swaps_only_what_the_pool_released() {
+    // #given a vault with collateral and 7 XLM someone sent it directly
+    let s = Setup::new();
+    s.vault.deposit(&s.xlm, &(100 * XLM));
+    StellarAssetClient::new(&s.env, &s.xlm).mint(&s.vault.address, &(7 * XLM));
+    // #when the owner sells 50 XLM of collateral
+    s.vault.sell(&s.sale(50 * XLM, 10 * USDC));
+    // #then the pair gets exactly 50 and the stray 7 stay in the vault
+    assert_eq!(s.xlm_balance(&s.pair), 50 * XLM);
+    assert_eq!(s.xlm_balance(&s.vault.address), 7 * XLM);
 }
 
 #[test]
