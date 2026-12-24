@@ -1,6 +1,6 @@
 use crate::{Collection, CollectionClient};
 use soroban_sdk::{
-    testutils::{Address as _, MockAuth, MockAuthInvoke},
+    testutils::{storage::Instance as _, Address as _, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
     Address, Env, IntoVal,
 };
@@ -50,4 +50,29 @@ fn only_the_vault_can_sweep() {
         TokenClient::new(&env, &asset).balance(&collection.address),
         250
     );
+}
+
+#[test]
+fn sweeping_nothing_moves_nothing() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (vault, asset, collection) = setup(&env);
+    collection.sweep(&asset);
+
+    assert_eq!(collection.sweep(&asset), 0);
+    assert_eq!(TokenClient::new(&env, &asset).balance(&vault), 250);
+}
+
+#[test]
+fn a_collection_keeps_its_own_instance_alive() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (_, asset, collection) = setup(&env);
+    let ttl = || env.as_contract(&collection.address, || env.storage().instance().get_ttl());
+    assert!(ttl() >= 90 * 17_280 - 1);
+
+    env.ledger()
+        .with_mut(|ledger| ledger.sequence_number += 70 * 17_280);
+    collection.sweep(&asset);
+    assert!(ttl() >= 90 * 17_280 - 1);
 }
