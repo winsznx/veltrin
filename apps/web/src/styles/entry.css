@@ -1,0 +1,64 @@
+.entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.entry-head-actions { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+
+.entry-choices { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+.entry-choice { display: grid; gap: 12px; align-content: start; justify-items: start; padding: 28px; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
+.entry-choice-main { background: var(--panel); box-shadow: none; }
+.entry-choice h2 { font-size: 26px; line-height: 1.1; letter-spacing: var(--track-head); margin-top: 6px; }
+.entry-choice p { color: var(--ink-2); font-size: 15.5px; max-width: 440px; }
+.entry-choice .btn { margin-top: 10px; }
+.entry-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--surface); box-shadow: var(--shadow-chip); color: var(--signal-ink); }
+.entry-choice:not(.entry-choice-main) .entry-icon { background: var(--sunk); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink-2); }
+.entry-icon .i { width: 22px; height: 22px; }
+.entry-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.entry-sub { font-size: 14px; }
+.entry-sub .i { width: 16px; height: 16px; }
+
+.entry-how { margin-top: 64px; }
+.entry-how > h2, .entry-uses > h2, .entry-matrix > h2 { font-size: 28px; letter-spacing: var(--track-head); margin-bottom: 20px; }
+.entry-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: step; }
+.entry-steps li { counter-increment: step; display: grid; gap: 10px; align-content: start; padding-top: 18px; border-top: 2px solid var(--ink); }
+.entry-steps li::before { content: "Step " counter(step); font-size: 13px; font-weight: 600; color: var(--signal-ink); }
+.entry-step-icon { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink-2); }
+.entry-steps h3 { font-size: 19px; line-height: 1.2; letter-spacing: -0.015em; }
+.entry-steps p { color: var(--ink-2); font-size: 15px; }
+.entry-note { margin-top: 22px; }
+
+.entry-uses { margin-top: 24px; }
+.entry-uses ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.entry-uses li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
+.entry-uses li .i { margin-top: 1px; }
+.entry-uses li.is-used .i { color: var(--done); }
+.entry-uses li.is-unused .i { color: var(--ink-3); }
+.entry-uses b { font-weight: 600; }
+.entry-uses p { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+
+.entry-matrix { margin-top: 56px; }
+.entry-matrix .table-scroll { overflow-x: auto; background: var(--surface); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--rule); padding: 4px 8px; }
+.matrix th[scope="row"] { font-weight: 600; text-align: left; padding: 12px; border-bottom: 1px solid var(--rule); color: var(--ink); white-space: nowrap; }
+.matrix tr:last-child th { border-bottom: 0; }
+.matrix td { vertical-align: middle; white-space: nowrap; color: var(--ink-2); }
+.matrix-wallet { display: inline-flex; align-items: center; gap: 10px; }
+.matrix-wallet img { border-radius: 7px; }
+.matrix-skeleton { display: grid; gap: 8px; }
+
+@media (max-width: 860px) {
+  .entry-choices { grid-template-columns: minmax(0, 1fr); }
+  .entry-steps { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+
+@media (max-width: 720px) {
+  .entry-choice { padding: 22px 20px; border-radius: 18px; }
+  .entry-choice h2 { font-size: 22px; }
+  .entry-choice .btn, .entry-head-actions .btn { width: 100%; }
+  .entry-how { margin-top: 44px; }
+  .entry-how > h2, .entry-uses > h2, .entry-matrix > h2 { font-size: 23px; }
+  .entry-matrix { margin-top: 40px; }
+  .matrix thead { display: none; }
+  .matrix, .matrix tbody, .matrix tr { display: block; }
+  .matrix tr { padding: 12px 4px; border-bottom: 1px solid var(--rule); }
+  .matrix tr:last-child { border-bottom: 0; }
+  .matrix th[scope="row"] { display: block; padding: 0 0 8px; border: 0; }
+  .matrix td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; border: 0; white-space: normal; text-align: right; }
+  .matrix td::before { content: attr(data-label); color: var(--ink-3); font-size: 13px; text-align: left; }
+}
