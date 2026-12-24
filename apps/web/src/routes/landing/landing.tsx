@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
-import { PublicNav } from "../../shell/public-shell.tsx";
+import { FooterBand, PublicNav } from "../../shell/public-shell.tsx";
+import { Grainient } from "../../ui/bits/grainient.tsx";
 import "../../styles/landing.css";
+import "../../styles/landing-story.css";
+import "../../ui/bits/bits.css";
 import { Hero } from "./hero.tsx";
-import { BuiltOnStellar, Closing, IncomeRepays, PayFromCredit, Settlement, SurvivesFailure, YourRule } from "./screens.tsx";
+import { IncomeRepays, Settlement, SurvivesFailure, YourRule } from "./screens.tsx";
+import { BuiltOn, ChainHub, Closing, InvoicesAndSchedules, LiveFromChain, SellOrBorrow, Statement } from "./story.tsx";
 
 export function Landing(): ReactNode {
   return (
@@ -13,14 +17,24 @@ export function Landing(): ReactNode {
       <PublicNav floating />
       <main id="main" tabIndex={-1}>
         <Hero />
-        <PayFromCredit />
+        <Statement />
+        <ChainHub />
+        <SellOrBorrow />
         <IncomeRepays />
         <YourRule />
+        <InvoicesAndSchedules />
         <Settlement />
         <SurvivesFailure />
-        <BuiltOnStellar />
+        <LiveFromChain />
+        <BuiltOn />
       </main>
-      <Closing />
+      <div className="finale">
+        <div className="finale-backdrop" aria-hidden="true">
+          <Grainient tone="closing" />
+        </div>
+        <Closing />
+        <FooterBand />
+      </div>
     </div>
   );
 }

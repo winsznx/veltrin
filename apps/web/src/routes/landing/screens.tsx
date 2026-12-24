@@ -3,10 +3,7 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   ChevronRight,
-  Code,
   CircleCheck,
-  Clock,
-  Coins,
   ExternalLink,
   Landmark,
   Pause,
@@ -16,22 +13,21 @@ import {
   Split,
   TrendingDown,
   Wallet,
-  Workflow,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Position } from "../../lib/api.ts";
-import { baselines, crashes, demo, incomeFee, muxed, type CrashRun, type RecordedTx } from "../../lib/evidence.ts";
-import { compare, day, money, owed, percent, short } from "../../lib/format.ts";
-import { useActivity, usePosition } from "../../lib/queries.ts";
+import { baselines, crashes, demo, incomeFee, type CrashRun, type RecordedTx } from "../../lib/evidence.ts";
+import { day, money, owed, percent, short } from "../../lib/format.ts";
+import { usePosition } from "../../lib/queries.ts";
 import { DEMO_VAULT } from "../../lib/session.tsx";
-import { FooterBand, REPO_URL } from "../../shell/public-shell.tsx";
-import { Avatar } from "../../ui/avatar.tsx";
 import { BaseTag, StellarTag } from "../../ui/brand.tsx";
 import { ErrorState, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
+import { DecryptedText } from "../../ui/bits/decrypted-text.tsx";
+import { useSeen } from "./seen.ts";
 
 function Label({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }): ReactNode {
   return (
@@ -42,10 +38,12 @@ function Label({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode
   );
 }
 
-function Proof({ tx }: { tx: RecordedTx }): ReactNode {
+/** A hash with its explorer link. Given `play`, it resolves once from scrambled characters when play turns true. */
+function Proof({ tx, play }: { tx: RecordedTx; play?: boolean }): ReactNode {
+  const text = short(tx.hash, 6, 4);
   return (
     <a className="hash link" href={tx.url} target="_blank" rel="noreferrer">
-      {short(tx.hash, 6, 4)}
+      {play === undefined ? text : <DecryptedText text={text} play={play} />}
       <ExternalLink className="i" aria-hidden="true" />
       <span className="sr-only">Open on {tx.chain}</span>
     </a>
@@ -64,119 +62,6 @@ function minus(left: string, right: string): string {
   return width > 0 ? `${text.slice(0, -width)}.${text.slice(-width)}` : text;
 }
 
-const EXAMPLE = "60";
-
-/** Screen 2. A 60 USDC payment against the demo vault as it is right now: cash first, then credit. */
-function PayReview({ position }: { position: Position }): ReactNode {
-  const fromCash = compare(position.cash, EXAMPLE) >= 0 ? EXAMPLE : position.cash;
-  const fromCredit = minus(EXAMPLE, fromCash);
-  const creditLeft = minus(position.credit, fromCredit);
-  const debtAfter = (Number(position.debt) + Number(fromCredit)).toFixed(7);
-  const recipient = "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96";
-  return (
-    <div className="review-art">
-      <div className="ra-head">
-        <span className="ra-title">
-          <b>{EXAMPLE}.00 USDC</b> to <span className="nw">{short(recipient)}</span>
-        </span>
-        <Pill tone="split">Example payment</Pill>
-      </div>
-      <div className="ra-recipient">
-        <Avatar address={recipient} size={40} />
-        <div>
-          <code>{recipient}</code>
-          <small>
-            <BaseTag label="Base Sepolia" />
-          </small>
-        </div>
-      </div>
-      <div className="ra-gauge">
-        <div className="ra-gauge-top">
-          <b>Credit used by this payment</b>
-          <span>from the demo vault's live credit</span>
-        </div>
-        <div className="bar" style={{ gridTemplateColumns: `${Math.max(Number(position.debt), 0.5)}fr ${Math.max(Number(fromCredit), 0.5)}fr ${Math.max(Number(creditLeft), 0.5)}fr` }} role="img" aria-label={`Debt now ${owed(position.debt)}, this payment ${owed(fromCredit)}, credit left ${money(creditLeft)} USDC`}>
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="bar-key">
-          <div>
-            <b>{owed(position.debt)}</b>Debt now
-          </div>
-          <div>
-            <b>+{owed(fromCredit)}</b>This payment
-          </div>
-          <div>
-            <b>{money(creditLeft)}</b>Credit left
-          </div>
-        </div>
-      </div>
-      <dl className="kv ra-rows">
-        <div>
-          <dt>
-            <Wallet className="i" aria-hidden="true" />
-            From cash
-          </dt>
-          <dd>{money(fromCash)}</dd>
-        </div>
-        <div>
-          <dt>
-            <Landmark className="i" aria-hidden="true" />
-            From credit
-          </dt>
-          <dd>{owed(fromCredit)}</dd>
-        </div>
-        <div>
-          <dt>
-            <TrendingDown className="i" aria-hidden="true" />
-            Debt after
-          </dt>
-          <dd>{owed(debtAfter)}</dd>
-        </div>
-      </dl>
-      <p className="ra-fine">
-        <Clock className="i" aria-hidden="true" />
-        Circle's fee is added in the real quote. Nothing moves until the owner signs.
-      </p>
-    </div>
-  );
-}
-
-function PayReviewSkeleton(): ReactNode {
-  return (
-    <div className="review-art" aria-busy="true">
-      <Skeleton width="70%" height={28} />
-      <Skeleton width="100%" height={68} radius={14} />
-      <Skeleton width="100%" height={110} radius={14} />
-      <Skeleton width="100%" height={96} radius={14} />
-    </div>
-  );
-}
-
-export function PayFromCredit(): ReactNode {
-  const position = usePosition(DEMO_VAULT);
-  return (
-    <section className="screen screen-pay" id="how" aria-labelledby="pay-claim">
-      <div className="split-grid">
-        <div className="screen-copy">
-          <Label icon={Coins}>Pay from credit</Label>
-          <h2 id="pay-claim">Pay a Base invoice with credit from your Stellar assets.</h2>
-          <p className="screen-line">Cash goes first and credit covers the rest. Your XLM stays where it is, and the quote shows the debt before you sign.</p>
-          <Link className="link" to="/demo">
-            Try it on the demo vault
-            <ChevronRight className="i" aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="art-panel">
-          {position.isError ? <ErrorState title="The demo vault didn't load" error={position.error} retry={() => void position.refetch()} /> : position.data ? <PayReview position={position.data} /> : <PayReviewSkeleton />}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Screen 3. The demo vault's recorded debt, across one payment from credit and one income. */
 function DebtLine(): ReactNode {
   const points = [
     { label: "Before", detail: day(demo.recordedAt), debt: demo.before.debt },
@@ -266,7 +151,7 @@ export function IncomeRepays(): ReactNode {
         <div className="screen-copy centered">
           <Label icon={ArrowDownLeft}>Income repays</Label>
           <h2 id="income-claim">Get paid and the debt pays itself down.</h2>
-          <p className="screen-line">Income that lands from Base is split by your rule as it arrives. This is the demo vault's debt across one payment out and one payment back.</p>
+          <p className="screen-line">Income that lands from Base or Arbitrum is split by your rule the moment it arrives. This is the demo vault's debt across one payment out and one payment back.</p>
         </div>
         <DebtLine />
       </div>
@@ -358,8 +243,9 @@ export function YourRule(): ReactNode {
 /** Screen 5. The recorded receipt of the demo vault's income, with every hash on its own explorer. */
 function ReceiptArt(): ReactNode {
   const { income } = demo;
+  const [ref, seen] = useSeen<HTMLElement>();
   return (
-    <article className="receipt-art" aria-label="Receipt for the demo vault's income">
+    <article ref={ref} className="receipt-art" aria-label="Receipt for the demo vault's income">
       <header>
         <span className="receipt-icon">
           <Receipt className="i" aria-hidden="true" />
@@ -414,7 +300,7 @@ function ReceiptArt(): ReactNode {
             <StellarTag />
             Split by the vault
           </span>
-          <Proof tx={income.allocation} />
+          <Proof tx={income.allocation} play={seen} />
         </li>
       </ol>
     </article>
@@ -499,199 +385,6 @@ export function SurvivesFailure(): ReactNode {
           </p>
         </div>
       </div>
-    </section>
-  );
-}
-
-/** Screen 7. One plain picture of the vault, the two chains and the 2026 releases between them. */
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  title: string[];
-  lines?: string[];
-  mono?: string;
-  tone?: "key" | "bridge";
-  center?: boolean;
-}
-
-interface Layout {
-  w: number;
-  h: number;
-  chains: { x: number; y: number; w: number; h: number; name: string; nameBelow?: boolean }[];
-  boxes: Box[];
-  out: string[];
-  back: string[];
-  links: string[];
-}
-
-const VAULT = { title: ["Your vault"], lines: ["Soroban contract, owner-only", "pays out, splits income"], mono: short(DEMO_VAULT, 4, 4), tone: "key" as const };
-const BLEND = { title: ["Blend pool"], lines: ["XLM collateral, USDC credit", "Reflector and RedStone prices"] };
-const CCTP = { title: ["Circle", "CCTP V2"], tone: "bridge" as const, center: true };
-const W_ADDRESS = { title: ["W address"], lines: ["vault plus invoice ID", "CAP-84"], mono: short(muxed.address, 4, 6) };
-
-const WIDE_DIAGRAM: Layout = {
-  w: 1000,
-  h: 440,
-  chains: [
-    { x: 20, y: 20, w: 560, h: 400, name: "Stellar, protocol 30" },
-    { x: 760, y: 20, w: 220, h: 400, name: "Base" },
-  ],
-  boxes: [
-    { ...VAULT, x: 48, y: 96, w: 250, h: 132 },
-    { ...BLEND, x: 48, y: 262, w: 250, h: 132 },
-    { title: ["Invoice collection"], lines: ["one C contract per invoice", "sweeps only to the vault"], x: 330, y: 96, w: 222, h: 132 },
-    { ...W_ADDRESS, x: 330, y: 262, w: 222, h: 132 },
-    { ...CCTP, x: 604, y: 168, w: 132, h: 104 },
-    { title: ["Recipient"], lines: ["gets USDC on Base"], x: 784, y: 96, w: 172, h: 132 },
-    { title: ["Payer"], lines: ["pays an invoice", "from any Base wallet"], x: 784, y: 262, w: 172, h: 132 },
-  ],
-  out: ["M173 96 C 173 40, 670 40, 670 168", "M736 196 C 760 196, 760 162, 784 162"],
-  back: ["M784 328 C 760 328, 760 244, 736 244", "M604 220 C 580 220, 576 162, 552 162", "M330 162 L 298 162"],
-  links: ["M173 228 L 173 262", "M330 328 C 314 328, 314 200, 298 200"],
-};
-
-const TALL_DIAGRAM: Layout = {
-  w: 380,
-  h: 966,
-  chains: [
-    { x: 12, y: 12, w: 356, h: 212, name: "Base" },
-    { x: 12, y: 388, w: 356, h: 566, name: "Stellar, protocol 30", nameBelow: true },
-  ],
-  boxes: [
-    { title: ["Recipient"], lines: ["gets USDC", "on Base"], x: 32, y: 66, w: 150, h: 138 },
-    { title: ["Payer"], lines: ["pays an invoice", "from a Base wallet"], x: 198, y: 66, w: 150, h: 138 },
-    { ...CCTP, x: 120, y: 264, w: 140, h: 84 },
-    { ...VAULT, x: 32, y: 442, w: 316, h: 132 },
-    { ...W_ADDRESS, lines: ["vault plus", "invoice ID"], x: 32, y: 606, w: 150, h: 138 },
-    { title: ["Invoice", "collection"], lines: ["one per invoice"], x: 198, y: 606, w: 150, h: 138 },
-    { ...BLEND, x: 32, y: 776, w: 316, h: 128 },
-  ],
-  out: ["M150 442 L 150 348", "M150 264 C 150 236, 107 232, 107 204"],
-  back: ["M273 204 C 273 232, 230 236, 230 264", "M230 348 C 230 384, 358 380, 358 470 L 358 660 C 358 675, 352 675, 348 675", "M265 606 L 265 574"],
-  links: ["M107 606 L 107 574", "M190 574 L 190 776"],
-};
-
-function DiagramBox({ box }: { box: Box }): ReactNode {
-  const left = box.center ? box.x + box.w / 2 : box.x + 20;
-  const anchor = box.center ? "middle" : "start";
-  const top = box.center ? box.y + box.h / 2 - (box.title.length - 1) * 13 + 6 : box.y + 34;
-  return (
-    <g>
-      <rect className={`dg-box ${box.tone ? `dg-${box.tone}` : ""}`} x={box.x} y={box.y} width={box.w} height={box.h} rx="16" />
-      {box.title.map((line, index) => (
-        <text key={line} className="dg-title" x={left} y={top + index * 24} textAnchor={anchor}>
-          {line}
-        </text>
-      ))}
-      {box.lines?.map((line, index) => (
-        <text key={line} className="dg-sub" x={left} y={top + (box.title.length - 1) * 24 + 26 + index * 22} textAnchor={anchor}>
-          {line}
-        </text>
-      ))}
-      {box.mono && (
-        <text className="dg-mono" x={left} y={box.y + box.h - 20}>
-          {box.mono}
-        </text>
-      )}
-    </g>
-  );
-}
-
-function DiagramSvg({ layout, className }: { layout: Layout; className: string }): ReactNode {
-  return (
-    <svg className={className} viewBox={`0 0 ${layout.w} ${layout.h}`} role="img" aria-label="Your vault on Stellar borrows from a Blend pool and pays out through Circle CCTP to a recipient on Base. Income from a payer on Base comes back through CCTP into a per-invoice collection contract that sweeps to the vault, or straight to the vault's W address.">
-      {layout.chains.map((chain) => (
-        <g key={chain.name}>
-          <rect className="dg-chain" x={chain.x} y={chain.y} width={chain.w} height={chain.h} rx="22" />
-          <text className="dg-chain-name" x={chain.x + 22} y={chain.nameBelow ? chain.y + chain.h - 22 : chain.y + 36}>
-            {chain.name}
-          </text>
-        </g>
-      ))}
-      {layout.links.map((d) => (
-        <path key={d} className="dg-link" d={d} />
-      ))}
-      {layout.out.map((d) => (
-        <path key={d} className="dg-out" d={d} />
-      ))}
-      {layout.back.map((d) => (
-        <path key={d} className="dg-back" d={d} />
-      ))}
-      {layout.boxes.map((box) => (
-        <DiagramBox key={box.title.join(" ")} box={box} />
-      ))}
-    </svg>
-  );
-}
-
-function Diagram(): ReactNode {
-  return (
-    <figure className="diagram">
-      <DiagramSvg layout={WIDE_DIAGRAM} className="dg-wide" />
-      <DiagramSvg layout={TALL_DIAGRAM} className="dg-tall" />
-      <figcaption className="diagram-key">
-        <span>
-          <i className="key-out" />
-          Payment out, burned on Stellar, minted on Base
-        </span>
-        <span>
-          <i className="key-back" />
-          Income back, burned on Base, split in the vault
-        </span>
-        <a className="link" href={muxed.transfer.url} target="_blank" rel="noreferrer">
-          A W address transfer on testnet
-          <ExternalLink className="i" aria-hidden="true" />
-        </a>
-      </figcaption>
-    </figure>
-  );
-}
-
-export function BuiltOnStellar(): ReactNode {
-  return (
-    <section className="screen screen-built" aria-labelledby="built-claim">
-      <div className="stack-grid wide">
-        <div className="screen-copy centered">
-          <Label icon={Workflow}>Built on Stellar's 2026 releases</Label>
-          <h2 id="built-claim">CCTP, Blend, W addresses and Soroban vaults, in one picture.</h2>
-          <p className="screen-line">Your vault is a Soroban contract. Blend lends against it, and Circle CCTP moves USDC to and from Base.</p>
-        </div>
-        <Diagram />
-      </div>
-    </section>
-  );
-}
-
-export function Closing(): ReactNode {
-  const activity = useActivity(DEMO_VAULT);
-  const settled = activity.data?.filter(({ state }) => state === "RECONCILED").length;
-  return (
-    <section className="screen screen-close" aria-labelledby="close-claim">
-      <FooterBand>
-        <div className="band-body">
-          <p className="screen-label band-label">
-            <ShieldCheck className="i" aria-hidden="true" />
-            No sign-up
-          </p>
-          <h2 id="close-claim" className="band-claim">
-            Start with the demo, no sign-up.
-          </h2>
-          <p className="band-line">
-            The demo vault is funded on testnet{settled ? ` and has settled ${settled} transfers` : ""}. Watch it, or connect your own wallet and create a vault in one transaction.
-          </p>
-          <div className="band-cta">
-            <Link className="btn btn-signal btn-lg" to="/demo">
-              Open the demo
-            </Link>
-            <a className="btn btn-quiet btn-lg" href={REPO_URL} target="_blank" rel="noreferrer">
-              <Code className="i" aria-hidden="true" />
-              Read the source
-            </a>
-          </div>
-        </div>
-      </FooterBand>
     </section>
   );
 }
