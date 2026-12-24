@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc -p apps/web/tsconfig.json",
     "verify": "pnpm typecheck && pnpm test:ts && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && pnpm test:contracts",
     "test:ts": "pnpm -r test",
+    "check:sources": "node --env-file-if-exists=.env scripts/check-sources.ts",
     "gate": "node --env-file-if-exists=.env"
   },
   "dependencies": {
