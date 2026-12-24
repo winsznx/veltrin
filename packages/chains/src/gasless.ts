@@ -9,7 +9,12 @@ const PAYMASTER = "0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966";
 /** Pimlico's public bundler, which serves every testnet in the registry. */
 const bundlerUrl = (chain: EvmChain) => `https://public.pimlico.io/v2/${chain.chainId}/rpc`;
 const PERMIT_MODE = 0;
-const GAS_BUDGET = 1_000_000n;
+/**
+ * The most the paymaster may take for gas, six decimals. It charges the real cost and returns
+ * the rest, but refuses an operation whose worst case is above this: on Ethereum Sepolia that
+ * worst case passed 1 USDC.
+ */
+const GAS_BUDGET = 2_000_000n;
 /** The paymaster rejects anything below 35,000. */
 const POST_OP_GAS = 40_000n;
 
