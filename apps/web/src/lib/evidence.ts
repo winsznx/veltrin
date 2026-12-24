@@ -16,13 +16,26 @@ import outCrashAfterBurn from "../../../../evidence/settlement/out-crash-after-b
 import outNeverSent from "../../../../evidence/settlement/out-never-sent.json";
 import outOwnRelayCrash from "../../../../evidence/settlement/out-own-relay-crash.json";
 import outTwoWorkers from "../../../../evidence/settlement/out-two-workers.json";
+import scheduled from "../../../../evidence/payments/scheduled-run.json";
+import plans from "../../../../evidence/payments/three-plans.json";
 import { fromUnits } from "./format.ts";
 
 /** A transaction recorded in the evidence, with the explorer that shows it. */
 export interface RecordedTx {
-  chain: "Stellar testnet" | "Base Sepolia";
+  chain: string;
   hash: string;
   url: string;
+}
+
+/** Explorers for the EVM chains evidence was recorded on. The same ones the API's chain registry names. */
+const EVM_EXPLORERS: Record<string, string> = {
+  "Base Sepolia": "https://sepolia.basescan.org",
+  "Ethereum Sepolia": "https://sepolia.etherscan.io",
+  "Arbitrum Sepolia": "https://sepolia.arbiscan.io",
+};
+
+export function evmTx(chain: keyof typeof EVM_EXPLORERS, hash: string): RecordedTx {
+  return { chain, hash, url: `${EVM_EXPLORERS[chain]}/tx/${hash}` };
 }
 
 export function recordedTx(hash: string): RecordedTx {
@@ -178,4 +191,57 @@ export const gates = {
     allocateAgain: split.refusedForKeeper.allocateAgain,
   },
   prices: { pool: prices.pool.usd, reflectorGapBps: prices.reflector.gapFromPoolBps, redstoneGapBps: prices.redstone.gapFromPoolBps },
+};
+
+
+export interface PlanOption {
+  kind: "sell" | "credit" | "sell_and_credit";
+  sold: { amount: string; expected: string } | null;
+  borrowed: string;
+  debtBefore: string;
+  debtAfter: string;
+  collateralBefore: string;
+  collateralAfter: string;
+  healthAfter: string | null;
+  saleCost: string;
+}
+
+/** One real 2 USDC payment to Arbitrum Sepolia, quoted three ways from the selling vault and paid with the mix. */
+export const threePlans = {
+  recipientGets: plans.recipientGetsAtLeast,
+  burn: plans.burn,
+  chosen: plans.chosen,
+  options: (["sell", "credit", "sell_and_credit"] as const).map((kind): PlanOption => {
+    const plan = plans.plans.find((candidate) => candidate.kind === kind)!;
+    return {
+      kind,
+      sold: plan.sold ? { amount: plan.sold.amount, expected: plan.sold.expected } : null,
+      borrowed: plan.borrowed,
+      debtBefore: plan.debtBefore,
+      debtAfter: plan.debtAfter,
+      collateralBefore: plan.collateralBefore,
+      collateralAfter: plan.collateralAfter,
+      healthAfter: plan.healthAfter,
+      saleCost: plan.saleCost,
+    };
+  }),
+  burnTx: recordedTx(plans.burnTx),
+  mintTx: evmTx("Arbitrum Sepolia", plans.mintTx),
+  recipientGot: plans.outcome.recipientGot,
+};
+
+/** A weekly payout's run, confirmed by the owner, quoted on the schedule's terms and paid from cash. */
+export const scheduledRun = {
+  memo: scheduled.schedule.memo,
+  amount: scheduled.schedule.amount,
+  everyDays: scheduled.schedule.everyDays,
+  maxTotal: scheduled.schedule.maxTotal,
+  funding: scheduled.schedule.funding,
+  dueOn: scheduled.run.dueOn,
+  upcoming: scheduled.upcoming,
+  recipientGot: scheduled.outcome.recipientGot,
+  burnTx: recordedTx(scheduled.burn),
+  mintTx: evmTx("Base Sepolia", scheduled.mint),
+  receipt: scheduled.receipt.path,
+  refused: scheduled.refused,
 };
