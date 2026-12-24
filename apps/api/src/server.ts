@@ -3,6 +3,7 @@ import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
 import { STELLAR } from "@veltrin/chains/network";
+import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { payInvoice } from "@veltrin/chains/payment";
 import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
@@ -94,6 +95,23 @@ const created = (body: unknown): Reply => [201, body];
 /** The random ID is what keeps a receipt private, so there is no endpoint that lists them. */
 const GET: [RegExp, Handler][] = [
   [/^\/health\/live$/, async () => ok({ live: true })],
+  [
+    /^\/chains$/,
+    async () =>
+      ok(
+        Object.values(EVM_CHAINS).map(({ key, name, domain, chainId, usdc, explorer, proof }) => ({
+          key,
+          name,
+          domain,
+          chainId,
+          usdc,
+          explorer,
+          payout: proof.payout !== null,
+          income: proof.income !== null,
+          evidence: proof,
+        })),
+      ),
+  ],
   [
     /^\/health(?:\/ready)?$/,
     async () => {
