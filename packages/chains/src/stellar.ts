@@ -81,15 +81,52 @@ async function sign(signer: Keypair, call: Call) {
   return prepared;
 }
 
+export interface Unsigned {
+  transaction: string;
+  hash: string;
+}
+
 /** Builds and simulates `call` for `source` to sign in their own wallet, valid until `validUntil`. */
-export async function buildUnsigned(source: string, call: Call, validUntil: Date): Promise<{ transaction: string; hash: string }> {
+export function buildUnsigned(source: string, call: Call, validUntil: Date): Promise<Unsigned> {
+  return buildUnsignedOperation(source, new Contract(call.contract).call(call.method, ...(call.args ?? [])), validUntil);
+}
+
+/** The same for any one operation, such as a contract deployment. Simulation throws if it would fail. */
+export async function buildUnsignedOperation(source: string, operation: xdr.Operation, validUntil: Date): Promise<Unsigned> {
   const account = await server.getAccount(source);
   const unsigned = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
-    .addOperation(new Contract(call.contract).call(call.method, ...(call.args ?? [])))
+    .addOperation(operation)
     .setTimebounds(0, Math.floor(validUntil.getTime() / 1000))
     .build();
   const prepared = await server.prepareTransaction(unsigned);
   return { transaction: prepared.toXDR(), hash: Buffer.from(prepared.hash()).toString("hex") };
+}
+
+/** The hash of a transaction envelope, or null if it isn't one. */
+export function transactionHash(envelope: string): string | null {
+  try {
+    return Buffer.from(TransactionBuilder.fromXDR(envelope, STELLAR.passphrase).hash()).toString("hex");
+  } catch {
+    return null;
+  }
+}
+
+/** Sends a transaction someone else signed and waits for the ledger's verdict. */
+export function sendSignedAndWait(envelope: string): Promise<Receipt> {
+  return submit(TransactionBuilder.fromXDR(envelope, STELLAR.passphrase));
+}
+
+/** Whether a contract instance exists at `contract` now. */
+export async function contractExists(contract: string): Promise<boolean> {
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(contract).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const { entries } = await server.getLedgerEntries(key);
+  return entries.length > 0;
 }
 
 /** Why a signed transaction is not the one that was reviewed, or null if it is. */
