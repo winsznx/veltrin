@@ -1,0 +1,55 @@
+{
+  "gate": "ethereum-sepolia-payout",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T18:18:47.572Z",
+  "chain": {
+    "name": "Ethereum Sepolia",
+    "domain": 0,
+    "chainId": 11155111,
+    "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "vaultWasm": "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "setup": {},
+  "payout": {
+    "plan": "sell",
+    "transaction": {
+      "hash": "2c22c07dafbcddee639ca0fdb1fd83b6f2e85fb59dfaa4470279810f2076bd59",
+      "status": "SUCCESS",
+      "ledger": 6422314,
+      "readBack": true
+    },
+    "sale": {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amount": "74743836",
+      "minimum": null,
+      "received": "33411174",
+      "quotedOut": null
+    },
+    "borrowed": "0",
+    "burn": "33080370",
+    "maxFee": null,
+    "cashBefore": null,
+    "debtBefore": null,
+    "debtAfter": "0",
+    "attestation": {
+      "nonce": "0x1162b71f4e5896011eabda0ea2623b446adb3b5ccfb14bf5a14475be608fa6d9",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "0x661c1a76b25bf68bc666ae2de28c4e448a255e10de0c86f632400d56d0d10916",
+      "block": "12404502",
+      "url": "https://sepolia.etherscan.io/tx/0x661c1a76b25bf68bc666ae2de28c4e448a255e10de0c86f632400d56d0d10916"
+    },
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "3308037",
+    "arrived": "3000000",
+    "circleFee": "308037",
+    "heldBefore": null,
+    "burnToAttestationMs": null,
+    "attestationToMintMs": null
+  }
+}
