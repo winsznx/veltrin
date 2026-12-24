@@ -1,0 +1,9 @@
+# Veltrin's only block in the server's Caddyfile. Caddy replaces any X-Forwarded-For a client
+# sends with the address it saw, so the API runs with TRUST_PROXY=1 behind it.
+api.veltrin.xyz {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:8640
+}
