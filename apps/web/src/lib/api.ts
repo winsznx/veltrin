@@ -151,6 +151,8 @@ export interface Schedule {
   open: string | null;
   runs: { dueOn: string; status: RunStatus; quote: string | null; transfer: string | null }[];
   upcoming: string[];
+  /** False until the vault's owner signs for it. Unconfirmed schedules aren't listed. */
+  confirmed: boolean;
   createdAt: string;
 }
 

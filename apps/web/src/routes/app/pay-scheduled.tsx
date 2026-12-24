@@ -56,6 +56,7 @@ function readDraft(draft: Draft): string | null {
 }
 
 function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): ReactNode {
+  const { sign } = useSession();
   const payouts = useChains().data?.filter(({ payout }) => payout) ?? [];
   const client = useQueryClient();
   const [draft, setDraft] = useState<Draft>({
@@ -80,7 +81,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
     if (problem) return;
     setPending(true);
     try {
-      await api.post<Schedule>("/schedules", {
+      const asked = await api.post<Schedule & { transaction: string }>("/schedules", {
         vault,
         destination: draft.destination,
         recipient: getAddress(draft.recipient.trim()),
@@ -92,6 +93,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
         memo: draft.memo.trim(),
         allowCredit: draft.allowCredit,
       });
+      await api.post<Schedule>(`/schedules/${asked.id}/confirm`, { transaction: await sign(asked.transaction) });
       await client.invalidateQueries({ queryKey: ["vault", vault, "schedules"] });
       onDone();
     } catch (caught) {
@@ -169,11 +171,12 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
           <small>Off, each run pays from cash only. You still review and sign every run.</small>
         </span>
       </label>
+      <p className="hint">Your wallet asks you to sign once to confirm the schedule is yours. Nothing is sent and nothing is paid.</p>
       {error && <InlineError>{error}</InlineError>}
       <div className="actions">
         <button type="submit" className="btn btn-signal" disabled={pending}>
           {pending ? <LoaderCircle className="i spin" aria-hidden="true" /> : <CalendarPlus className="i" aria-hidden="true" />}
-          Save schedule
+          Sign and save
         </button>
         <button type="button" className="btn btn-quiet" onClick={onDone}>
           Cancel
