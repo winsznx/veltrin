@@ -19,7 +19,7 @@ export function Start(): ReactNode {
       <section className="public-head">
         <p className="label">Get started</p>
         <h1>Pay across chains. Keep control of your assets.</h1>
-        <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia. There is no account to make and no email to give. Your wallet is the only sign-in.</p>
+        <p>Veltrin runs on Stellar testnet and pays out on Base, Arbitrum and Ethereum Sepolia. There is no account to make and no email to give. Your wallet is the only sign-in.</p>
       </section>
       <div className="entry-choices">
         <section className="entry-choice entry-choice-main">
