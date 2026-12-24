@@ -342,10 +342,10 @@ All code in this repository was written here, starting on 20 December 2026. The 
 built locally and committed in ordered slices, and the chain dates it: the owner's first testnet
 transaction was at 11:48 UTC on 20 Dec 2026, and the first vault was deployed at 12:01 UTC.
 
-The web app's motion adapts seven React Bits components, listed with their licence in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Icons are [Lucide](https://lucide.dev), under
-the ISC licence. The typeface is Switzer from Indian Type Foundry, loaded from Fontshare's API
-under the Fontshare licence. No font file is in this repository.
+Third-party code and its licences are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Icons are [Lucide](https://lucide.dev), under the ISC licence. The typeface is Switzer from Indian
+Type Foundry, loaded from Fontshare's API under the Fontshare licence. No font file is in this
+repository.
 
 Logos name the chain, asset or project they stand for, unaltered. Stellar, Base, Circle and USDC
 come from each project's brand kit. Ethereum is from ethereum.org's brand assets, Blend from its
