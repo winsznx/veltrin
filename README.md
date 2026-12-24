@@ -340,7 +340,9 @@ report.
 
 All code in this repository was written here, starting on 20 December 2026. The first tree was
 built locally and committed in ordered slices, and the chain dates it: the owner's first testnet
-transaction was at 11:48 UTC on 20 Dec 2026, and the first vault was deployed at 12:01 UTC.
+transaction was at 11:48 UTC on 20 Dec 2026, and the first vault was deployed at 12:01 UTC. [`evidence/README.md`](evidence/README.md)
+lists which script wrote each proof, when it ran, and the commit it ran from where the file records
+it.
 
 Third-party code and its licences are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 Icons are [Lucide](https://lucide.dev), under the ISC licence. The typeface is Switzer from Indian

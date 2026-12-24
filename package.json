@@ -15,6 +15,7 @@
     "test:ts": "pnpm -r test",
     "check:sources": "node --env-file-if-exists=.env scripts/check-sources.ts",
     "check:wasm": "node scripts/check-wasm.ts",
+    "evidence:index": "node scripts/evidence-index.ts",
     "gate": "node --env-file-if-exists=.env"
   },
   "dependencies": {

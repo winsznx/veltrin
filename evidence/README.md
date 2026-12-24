@@ -1,0 +1,44 @@
+# Evidence
+
+Each file here is what a run observed on Stellar testnet and the EVM testnets, written by the script named next to it. Every transaction hash in a file can be checked on a public explorer.
+
+Files recorded from 25 Dec 2026 on name the commit whose code ran (`commit`) and whether code outside `evidence/` had uncommitted changes at the time (`uncommittedChanges`). Older files don't, so for them this table gives only the commit that added the file, which came after the run. The code that produced an older file may differ from that commit's: the settlement runs, for example, were recorded on 20 Dec 2026 and the worker has changed since. On-chain timestamps are the only proof of when a run happened.
+
+G0.1 (tool versions and a first contract) and G0.9 (funding and the first health checks) were recorded by hand. No script writes them.
+
+| File | Written by | Recorded at | Commit that ran it | Commit that added it |
+|---|---|---|---|---|
+| [chains/arbitrum-sepolia-income.json](chains/arbitrum-sepolia-income.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | 2026-12-24T18:19:40.077Z | not stated | `1e4322d` |
+| [chains/arbitrum-sepolia-payout.json](chains/arbitrum-sepolia-payout.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | 2026-12-24T18:19:13.497Z | not stated | `1e4322d` |
+| [chains/ethereum-sepolia-payout.json](chains/ethereum-sepolia-payout.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | 2026-12-24T18:18:47.572Z | not stated | `6038288` |
+| [demo/fund-vault.json](demo/fund-vault.json) | [`scripts/demo/fund-vault.ts`](../scripts/demo/fund-vault.ts) | 2026-12-24T08:41:05.490Z | not stated | `7289a45` |
+| [deploy/vault-15cc1aa8b5f4.json](deploy/vault-15cc1aa8b5f4.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | 2026-12-24T17:59:35.531Z | not stated | `bd46929` |
+| [deploy/vault-d5286a90cc60.json](deploy/vault-d5286a90cc60.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | 2026-12-24T17:18:44.699Z | not stated | `ca55dd2` |
+| [gate-zero/G0.1.json](gate-zero/G0.1.json) | by hand, with the Stellar CLI and HTTP checks. No script writes it | 2026-12-20T12:10:48.874Z | not stated | `23cb675` |
+| [gate-zero/G0.2.json](gate-zero/G0.2.json) | [`scripts/gates/g02-vault-position.ts`](../scripts/gates/g02-vault-position.ts) | 2026-12-20T12:01:46.913Z | not stated | `0bdeb2c` |
+| [gate-zero/G0.3.json](gate-zero/G0.3.json) | [`scripts/gates/g03-cctp-out.ts`](../scripts/gates/g03-cctp-out.ts) | 2026-12-20T12:03:50.875Z | not stated | `a874053` |
+| [gate-zero/G0.4-fast.json](gate-zero/G0.4-fast.json) | [`scripts/gates/g04-cctp-in.ts`](../scripts/gates/g04-cctp-in.ts) | 2026-12-20T12:08:52.063Z | not stated | `5fb2880` |
+| [gate-zero/G0.4-standard.json](gate-zero/G0.4-standard.json) | [`scripts/gates/g04-cctp-in.ts`](../scripts/gates/g04-cctp-in.ts) | 2026-12-20T12:24:46.908Z | not stated | `193b824` |
+| [gate-zero/G0.5.json](gate-zero/G0.5.json) | [`scripts/gates/g05-muxed-contract.ts`](../scripts/gates/g05-muxed-contract.ts) | 2026-12-20T12:04:58.490Z | not stated | `99099b5` |
+| [gate-zero/G0.6.json](gate-zero/G0.6.json) | [`scripts/gates/g06-borrow-and-burn.ts`](../scripts/gates/g06-borrow-and-burn.ts) | 2026-12-20T12:04:35.015Z | not stated | `ca44fe0` |
+| [gate-zero/G0.7.json](gate-zero/G0.7.json) | [`scripts/gates/g07-allocate.ts`](../scripts/gates/g07-allocate.ts) | 2026-12-20T12:07:22.228Z | not stated | `978bd62` |
+| [gate-zero/G0.8.json](gate-zero/G0.8.json) | [`scripts/gates/g08-oracle.ts`](../scripts/gates/g08-oracle.ts) | 2026-12-20T12:02:54.564Z | not stated | `6ad1c15` |
+| [gate-zero/G0.9.json](gate-zero/G0.9.json) | by hand, with the Stellar CLI and HTTP checks. No script writes it | 2026-12-20T13:12:03Z | not stated | `23cb675` |
+| [gate-zero/funding.json](gate-zero/funding.json) | [`scripts/gates/fund.ts`](../scripts/gates/fund.ts) | 2026-12-20T12:00:02.542Z | not stated | `0bdeb2c` |
+| [payments/credit-limit.json](payments/credit-limit.json) | [`scripts/gates/credit-limit.ts`](../scripts/gates/credit-limit.ts) | 2026-12-24T00:56:57.673Z | not stated | `0b7d9ae` |
+| [payments/payment-from-credit.json](payments/payment-from-credit.json) | [`scripts/gates/payment.ts`](../scripts/gates/payment.ts) | 2026-12-24T00:56:05.184Z | not stated | `2301708` |
+| [payments/scheduled-run.json](payments/scheduled-run.json) | [`scripts/gates/scheduled-run.ts`](../scripts/gates/scheduled-run.ts) | 2026-12-24T18:31:34.613Z | not stated | `438b0a1` |
+| [payments/three-plans.json](payments/three-plans.json) | [`scripts/gates/three-plans.ts`](../scripts/gates/three-plans.ts) | 2026-12-24T18:36:09.098Z | not stated | `8c9407e` |
+| [refusals/vault-15cc1aa8b5f4.json](refusals/vault-15cc1aa8b5f4.json) | [`scripts/gates/refusals.ts`](../scripts/gates/refusals.ts) | 2026-12-24T18:57:29.251Z | not stated | `ccbde94` |
+| [rent/2026-12-24.json](rent/2026-12-24.json) | [`scripts/extend-ttl.ts`](../scripts/extend-ttl.ts) | 2026-12-24T00:30:23.144Z | not stated | `ecd0721` |
+| [rent/extend-2026-12-24T1743Z.json](rent/extend-2026-12-24T1743Z.json) | [`scripts/extend-ttl.ts`](../scripts/extend-ttl.ts) | 2026-12-24T17:43:20.722Z | not stated | `7588b77` |
+| [settlement/in-crash-twice.json](settlement/in-crash-twice.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:40:49.020Z | not stated | `d8524eb` |
+| [settlement/in-fast.json](settlement/in-fast.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:39:18.012Z | not stated | `0596a39` |
+| [settlement/in-settled-by-others.json](settlement/in-settled-by-others.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:38:27.256Z | not stated | `0596a39` |
+| [settlement/in-standard.json](settlement/in-standard.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:54:27.918Z | not stated | `64d754b` |
+| [settlement/out-crash-after-burn.json](settlement/out-crash-after-burn.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:37:03.009Z | not stated | `0596a39` |
+| [settlement/out-never-sent.json](settlement/out-never-sent.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:31:05.372Z | not stated | `0596a39` |
+| [settlement/out-own-relay-crash.json](settlement/out-own-relay-crash.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:37:58.173Z | not stated | `0596a39` |
+| [settlement/out-two-workers.json](settlement/out-two-workers.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | 2026-12-20T13:36:30.055Z | not stated | `0596a39` |
+
+This table is generated by `pnpm evidence:index` (`scripts/evidence-index.ts`).
