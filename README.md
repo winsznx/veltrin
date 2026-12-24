@@ -70,7 +70,7 @@ nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They
 gas, so it stays off until you put funded keys in `.env` and run
 `docker compose --profile worker up -d`.
 
-`READ_ACCOUNT` must be a funded testnet account. The API simulates its reads from it and never signs with it. A local stack starts with an empty database, so it has no receipts until it settles a payment. The receipt above is on the live API.
+None of this needs a `.env`. `READ_ACCOUNT` is the funded testnet account the API simulates its reads from, and it never signs with it. Compose defaults it to the demo vault's owner, so set it only to use your own. A local stack starts with an empty database, so it has no receipts until it settles a payment. The receipt above is on the live API.
 
 Two checks need no keys:
 

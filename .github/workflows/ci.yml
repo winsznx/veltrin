@@ -29,6 +29,11 @@ jobs:
       STELLAR_CLI_VERSION: 30.0.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The README's quick start runs both compose profiles with no .env, so they must validate bare.
+      - name: Check the compose file needs no .env
+        run: |
+          docker compose config -q
+          docker compose --profile test config -q
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

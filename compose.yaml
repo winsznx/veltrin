@@ -30,7 +30,8 @@ services:
       DATABASE_URL: postgres://veltrin:${POSTGRES_PASSWORD:-veltrin}@db:5432/veltrin
       STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
       # Any funded testnet account. The API only simulates reads with it and never signs.
-      READ_ACCOUNT: ${READ_ACCOUNT:?set READ_ACCOUNT to any funded testnet account, see the README}
+      # The default is the demo vault's owner, a public account that is funded on testnet.
+      READ_ACCOUNT: ${READ_ACCOUNT:-GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT}
       # Browser origins allowed to call the API, comma separated.
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
       # Set to 1 only behind a proxy that rewrites X-Forwarded-For, such as deploy/Caddyfile.example.
