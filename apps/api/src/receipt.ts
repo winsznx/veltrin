@@ -1,5 +1,5 @@
 import { STELLAR } from "@veltrin/chains/network";
-import { EVM_CHAINS } from "@veltrin/chains/registry";
+import { EVM_CHAINS, evmChainByDomain } from "@veltrin/chains/registry";
 import { fundsState } from "@veltrin/domain/transfer";
 import type { Transfer, TransferEvent } from "@veltrin/store/transfers";
 import { formatUnits } from "@veltrin/domain/units";
@@ -28,9 +28,12 @@ function transactionOn(domain: number, hash: string) {
 export function receiptFor(transfer: Transfer, events: TransferEvent[], paymentsInAllocation = 1) {
   const { sourceDomain, destinationDomain, sourceTx, destinationTx, allocationTx, amount, delivered } = transfer;
   const isDelivered = fundsState(transfer.state) === "delivered";
+  const evm = evmChainByDomain(transfer.direction === "out" ? destinationDomain : sourceDomain);
   return {
     id: transfer.id,
     direction: transfer.direction,
+    /** The EVM side of the payment: where a payout landed, or where income came from. */
+    chain: evm ? { key: evm.key, name: evm.name } : null,
     speed: transfer.speed,
     state: transfer.state,
     funds: fundsState(transfer.state),
