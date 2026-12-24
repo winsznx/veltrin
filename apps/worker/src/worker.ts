@@ -5,6 +5,7 @@ import type { Database } from "@veltrin/store/database";
 import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
 import type { Ports } from "./ports.ts";
 import { step } from "./step.ts";
+import { SWEEP_MS, sweepOnce } from "./sweep.ts";
 
 /** Renewed while a step runs, so it only lapses when the worker has died. */
 const LEASE_MS = 15_000;
@@ -68,7 +69,12 @@ async function takeStep(sql: Database, ports: Ports, held: Claim, log: Log): Pro
 }
 
 export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal): Promise<void> {
+  let sweptAt = 0;
   while (!signal.aborted) {
+    if (Date.now() - sweptAt >= SWEEP_MS) {
+      sweptAt = Date.now();
+      await sweepOnce(sql, ports.allocator, log).catch((error) => log("sweep failed", { problem: String(error) }));
+    }
     let worked = false;
     try {
       worked = await workOnce(sql, ports, log);

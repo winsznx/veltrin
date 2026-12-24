@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
-import { confirmDemoPayment, createInvoice, demoSpentToday, findInvoice, findInvoiceByKey, listInvoices, releaseDemoPayment, reserveDemoPayment } from "./invoices.ts";
+import { confirmDemoPayment, createInvoice, demoSpentToday, findInvoice, findInvoiceByKey, listInvoices, releaseDemoPayment, reserveDemoPayment, untrackedInvoices, type Invoice } from "./invoices.ts";
+import { register } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
 let sql: Database;
@@ -32,6 +33,37 @@ test("a vault lists only its own invoices, newest first", async () => {
   const second = await createInvoice(sql, newInvoice(other));
   const listed = await listInvoices(sql, other, 10);
   assert.deepEqual(listed.map(({ id }) => id), [second.id, first.id]);
+});
+
+test("only invoices no unsettled transfer is paying count as untracked", async () => {
+  // #given one invoice nobody is paying, one with a transfer on its way and one whose transfer settled
+  const quiet = await createInvoice(sql, newInvoice());
+  const followed = await createInvoice(sql, newInvoice());
+  const settled = await createInvoice(sql, newInvoice());
+  const paying = (invoice: Invoice) =>
+    register(sql, {
+      direction: "in",
+      speed: "fast",
+      sourceDomain: 6,
+      destinationDomain: 27,
+      sourceTx: randomUUID(),
+      sourceValidUntil: null,
+      vault: invoice.vault,
+      recipient: invoice.collection,
+      invoice: invoice.invoice,
+      amount: null,
+    });
+  await paying(followed);
+  const done = await paying(settled);
+  await sql`UPDATE transfers SET state = 'RECONCILED' WHERE id = ${done.id}`;
+
+  // #when the worker asks which addresses to watch
+  const watched = new Set((await untrackedInvoices(sql, 1_000)).map(({ id }) => id));
+
+  // #then it watches the quiet one and the settled one, and leaves the followed one to its transfer
+  assert.ok(watched.has(quiet.id));
+  assert.ok(watched.has(settled.id));
+  assert.ok(!watched.has(followed.id));
 });
 
 test("an invoice can't ask for nothing", async () => {

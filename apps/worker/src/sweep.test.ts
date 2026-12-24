@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { after, before, beforeEach, test } from "node:test";
+import type { Database } from "@veltrin/store/database";
+import { createInvoice, type Invoice } from "@veltrin/store/invoices";
+import { temporaryDatabase } from "@veltrin/store/testing";
+import { register } from "@veltrin/store/transfers";
+import type { Allocator } from "./ports.ts";
+import { sweepOnce } from "./sweep.ts";
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+beforeEach(() => sql`TRUNCATE transfers, transfer_events, invoices CASCADE`);
+
+const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const invoiceFor = (): Promise<Invoice> => {
+  const id = randomUUID();
+  return createInvoice(sql, {
+    id,
+    vault: VAULT,
+    invoice: Buffer.from(id.replaceAll("-", "").padEnd(64, "0"), "hex"),
+    collection: `C${id}`,
+    amount: 1_000_000n,
+    title: "Design work",
+    dueOn: null,
+  });
+};
+
+/** An allocator whose addresses hold money when `funded` says so, recording every allocation it sends. */
+function allocatorFor(funded: (collection: string) => boolean, refuse = new Set<string>()) {
+  const sent: string[] = [];
+  const allocator: Allocator = {
+    hasFunds: async (collection) => funded(collection),
+    prepare: async (_vault, invoice) => {
+      const key = Buffer.from(invoice).toString("hex");
+      return {
+        hash: `allocation ${key}`,
+        send: async () => {
+          if (refuse.has(key)) throw new Error("simulation failed: the rule is paused");
+          sent.push(key);
+        },
+      };
+    },
+    lookUp: async () => "unknown",
+    read: async () => undefined,
+    findByInvoice: async () => undefined,
+  };
+  return { allocator, sent };
+}
+
+const keyOf = ({ invoice }: Invoice) => Buffer.from(invoice).toString("hex");
+
+test("an address holding money nobody followed in gets the owner's rule, and an empty one is left alone", async () => {
+  // #given two invoices, only one of which was paid without Veltrin following the payment
+  const paid = await invoiceFor();
+  await invoiceFor();
+  const { allocator, sent } = allocatorFor((collection) => collection === paid.collection);
+
+  // #when the worker sweeps
+  const count = await sweepOnce(sql, allocator, () => {});
+
+  // #then it allocates the paid one only
+  assert.equal(count, 1);
+  assert.deepEqual(sent, [keyOf(paid)]);
+});
+
+test("an address a transfer is still paying is left to that transfer", async () => {
+  // #given a funded invoice whose incoming transfer the worker is already following
+  const followed = await invoiceFor();
+  await register(sql, {
+    direction: "in",
+    speed: "fast",
+    sourceDomain: 6,
+    destinationDomain: 27,
+    sourceTx: randomUUID(),
+    sourceValidUntil: null,
+    vault: followed.vault,
+    recipient: followed.collection,
+    invoice: followed.invoice,
+    amount: null,
+  });
+  const { allocator, sent } = allocatorFor(() => true);
+
+  // #when the worker sweeps
+  await sweepOnce(sql, allocator, () => {});
+
+  // #then the sweep doesn't race the transfer for it
+  assert.deepEqual(sent, []);
+});
+
+test("one address the vault refuses doesn't stop the sweep reaching the next", async () => {
+  // #given two paid invoices, the first of which the vault won't allocate yet
+  const refused = await invoiceFor();
+  const next = await invoiceFor();
+  const { allocator, sent } = allocatorFor(() => true, new Set([keyOf(refused)]));
+  const logged: string[] = [];
+
+  // #when the worker sweeps
+  const count = await sweepOnce(sql, allocator, (event) => logged.push(event));
+
+  // #then it reports the refusal and still allocates the second
+  assert.equal(count, 1);
+  assert.deepEqual(sent, [keyOf(next)]);
+  assert.ok(logged.includes("untracked payment not allocated"));
+});

@@ -1,3 +1,4 @@
+import { SETTLED } from "@veltrin/domain/transfer";
 import type { Database } from "./database.ts";
 
 export interface NewInvoice {
@@ -57,6 +58,22 @@ export async function findInvoiceByKey(sql: Database, invoice: Uint8Array): Prom
 
 export async function listInvoices(sql: Database, vault: string, limit: number): Promise<Invoice[]> {
   const rows = await sql<Row[]>`SELECT * FROM invoices WHERE vault = ${vault} ORDER BY created_at DESC LIMIT ${limit}`;
+  return rows.map(toInvoice);
+}
+
+/**
+ * Invoices whose address no unsettled transfer is paying, oldest first. Money that reaches one of
+ * them came in without Veltrin following it, so nothing else will apply the owner's rule to it.
+ */
+export async function untrackedInvoices(sql: Database, limit: number): Promise<Invoice[]> {
+  const rows = await sql<Row[]>`
+    SELECT * FROM invoices
+    WHERE NOT EXISTS (
+      SELECT 1 FROM transfers
+      WHERE transfers.recipient = invoices.collection AND transfers.state <> ALL (${[...SETTLED]})
+    )
+    ORDER BY created_at
+    LIMIT ${limit}`;
   return rows.map(toInvoice);
 }
 
