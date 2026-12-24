@@ -99,7 +99,7 @@ function exact(value: string): string {
   return money(value, Math.max(2, value.split(".")[1]?.length ?? 0));
 }
 
-function Split({ allocation }: { allocation: NonNullable<Receipt["allocation"]> }): ReactNode {
+export function Split({ allocation }: { allocation: NonNullable<Receipt["allocation"]> }): ReactNode {
   const parts = [
     { key: "repaid", label: "Repaid debt", value: fromUnits(allocation.repaid, 7), tone: 1 },
     { key: "reserved", label: "To your reserve", value: fromUnits(allocation.reserved, 7), tone: 2 },

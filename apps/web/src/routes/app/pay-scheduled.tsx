@@ -186,7 +186,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
   );
 }
 
-function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSign: boolean }): ReactNode {
+export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSign: boolean }): ReactNode {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

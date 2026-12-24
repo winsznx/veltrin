@@ -391,7 +391,7 @@ function planDetail(plan: Plan): string {
   return `${money(plan.cashUsed)} from cash, ${owed(plan.borrowed)} from credit`;
 }
 
-function PlanChoice({ plan, checked, recommended, locked, onPick }: { plan: Plan; checked: boolean; recommended: boolean; locked: boolean; onPick: () => void }): ReactNode {
+export function PlanChoice({ plan, checked, recommended, locked, onPick }: { plan: Plan; checked: boolean; recommended: boolean; locked: boolean; onPick: () => void }): ReactNode {
   const { title, icon: Icon } = PLAN[plan.kind];
   const disabled = !plan.feasible || locked;
   return (
@@ -419,7 +419,7 @@ function PlanChoice({ plan, checked, recommended, locked, onPick }: { plan: Plan
   );
 }
 
-function CreditGauge({ plan, position }: { plan: Plan; position: Position | undefined }): ReactNode {
+export function CreditGauge({ plan, position }: { plan: Plan; position: Position | undefined }): ReactNode {
   const debt = units(plan.debtBefore);
   const borrow = units(plan.borrowed);
   const left = position ? floorAt(units(position.credit) - borrow) : null;
