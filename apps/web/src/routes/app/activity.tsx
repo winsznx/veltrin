@@ -1,5 +1,100 @@
-import type { ReactNode } from "react";
+import { Receipt as ReceiptIcon, Send } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { useActivity } from "../../lib/queries.ts";
+import { useSession } from "../../lib/session.tsx";
+import { ActivityRow } from "../../ui/activity-row.tsx";
+import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
+import "../../styles/activity.css";
+
+type Filter = "all" | "out" | "in";
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "out", label: "Paid" },
+  { id: "in", label: "Got paid" },
+];
+
+function Rows(): ReactNode {
+  return (
+    <Loading label="Reading your activity">
+      <div className="activity act-list">
+        {[0, 1, 2, 3, 4].map((row) => (
+          <div key={row} className="act-sk">
+            <Skeleton width={34} height={34} radius={17} />
+            <span className="act-sk-mid">
+              <Skeleton width="46%" height={15} />
+              <Skeleton width="32%" height={12} />
+            </span>
+            <span className="act-sk-end">
+              <Skeleton width={60} height={15} />
+              <Skeleton width={86} height={22} radius={11} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
 
 export function Activity(): ReactNode {
-  return <p>Activity</p>;
+  const { vault } = useSession();
+  const activity = useActivity(vault);
+  const [filter, setFilter] = useState<Filter>("all");
+  const items = (activity.data ?? []).filter(({ direction }) => filter === "all" || direction === filter);
+  const total = activity.data?.length ?? 0;
+
+  return (
+    <div className="activity-page">
+      <section className="page-head">
+        <div>
+          <h1>Every payment, with both chains' hashes.</h1>
+          <p>Each row opens a receipt you can check on Stellar and Base yourself.</p>
+        </div>
+      </section>
+      <div className="act-toolbar">
+        <div className="segmented" role="radiogroup" aria-label="Show">
+          {FILTERS.map(({ id, label }) => (
+            <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {activity.data && <p>{total === 1 ? "1 payment" : `${total} payments`}, newest first</p>}
+      </div>
+      {activity.isError ? (
+        <div className="card">
+          <ErrorState title="Activity didn't load" error={activity.error} retry={() => void activity.refetch()} />
+        </div>
+      ) : !activity.data ? (
+        <Rows />
+      ) : items.length === 0 ? (
+        <div className="card">
+          {total === 0 ? (
+            <EmptyState
+              icon={ReceiptIcon}
+              title="No payments yet"
+              actions={
+                <Link className="btn btn-signal" to="/app/pay/new">
+                  <Send className="i" aria-hidden="true" />
+                  Pay someone
+                </Link>
+              }
+            >
+              Payments you send to Base and income that lands from Base show up here.
+            </EmptyState>
+          ) : (
+            <EmptyState icon={ReceiptIcon} title={filter === "out" ? "Nothing paid out yet" : "No income yet"}>
+              {filter === "out" ? "Payments you send to Base show up here." : "Income that lands on one of your invoices shows up here."}
+            </EmptyState>
+          )}
+        </div>
+      ) : (
+        <div className="activity act-list">
+          {items.map((item) => (
+            <ActivityRow key={item.id} item={item} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
