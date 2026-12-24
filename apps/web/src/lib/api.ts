@@ -122,6 +122,7 @@ export interface Chain {
   name: string;
   domain: number;
   chainId: number;
+  rpcUrl: string;
   usdc: string;
   explorer: string;
   payout: boolean;

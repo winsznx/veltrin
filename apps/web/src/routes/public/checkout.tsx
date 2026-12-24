@@ -1,22 +1,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Circle, CircleAlert, CircleCheck, ExternalLink, FileX, LoaderCircle, Lock, Receipt, RefreshCw, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
-import { api, ApiError, type Checkout as CheckoutCalls, type Invoice } from "../../lib/api.ts";
-import { balances, connectEvm, discoverWallets, EvmError, sendAndWait, switchToBaseSepolia, usdcUnits, type EvmWallet } from "../../lib/evm.ts";
+import { Link, useParams, useSearchParams } from "react-router";
+import { api, ApiError, type Chain, type Checkout as CheckoutCalls, type Invoice } from "../../lib/api.ts";
+import { balances, connectEvm, discoverWallets, EvmError, sendAndWait, switchTo, usdcUnits, type EvmWallet } from "../../lib/evm.ts";
 import { day, fromUnits, money, owed, short } from "../../lib/format.ts";
-import { useInvoice } from "../../lib/queries.ts";
-import { Logo } from "../../ui/brand.tsx";
-import { baseScan, CopyButton } from "../../ui/copy.tsx";
+import { useChains, useInvoice } from "../../lib/queries.ts";
+import { chainLogo, ChainTag, Logo } from "../../ui/brand.tsx";
+import { CopyButton, evmExplorer } from "../../ui/copy.tsx";
 import { DemoPayerCard, InvoiceProgress, PaymentRows } from "../../ui/invoice-parts.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { InvoicePill } from "../../ui/status.tsx";
 import "../../styles/invoices.css";
 
 type StepId = "connect" | "network" | "balance" | "approve" | "burn" | "report";
-const STEPS: { id: StepId; label: string }[] = [
-  { id: "connect", label: "Connect your Base wallet" },
-  { id: "network", label: "Switch to Base Sepolia" },
+const steps = (source: Chain): { id: StepId; label: string }[] => [
+  { id: "connect", label: "Connect your wallet" },
+  { id: "network", label: `Switch to ${source.name}` },
   { id: "balance", label: "Check your USDC and gas" },
   { id: "approve", label: "Allow Circle to move the USDC" },
   { id: "burn", label: "Send it to the vault" },
@@ -39,11 +39,11 @@ const REPORT_GAP_MS = 3_000;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Base may not have shown the burn to Veltrin's node yet, so a "not confirmed" answer is tried again. */
-async function report(id: string, sourceTx: string): Promise<string> {
+/** The source chain may not have shown the burn to Veltrin's node yet, so a "not confirmed" answer is tried again. */
+async function report(id: string, source: Chain, sourceTx: string): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const { transfer } = await api.post<{ transfer: string }>(`/invoices/${id}/payments`, { sourceTx });
+      const { transfer } = await api.post<{ transfer: string }>(`/invoices/${id}/payments`, { sourceTx, chain: source.key });
       return transfer;
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 409) || attempt >= REPORT_TRIES) throw error;
@@ -59,12 +59,13 @@ function StepIcon({ state }: { state: "waiting" | "active" | "done" | "failed" }
   return <Circle className="i" aria-hidden="true" />;
 }
 
-function Steps({ run }: { run: Run }): ReactNode {
-  const at = run.at === "done" ? STEPS.length : STEPS.findIndex(({ id }) => id === run.at);
+function Steps({ run, source }: { run: Run; source: Chain }): ReactNode {
+  const all = steps(source);
+  const at = run.at === "done" ? all.length : all.findIndex(({ id }) => id === run.at);
   const hash = (step: StepId) => (step === "approve" ? run.approve : step === "burn" ? run.burn : null);
   return (
     <ol className="steps" aria-live="polite">
-      {STEPS.map(({ id, label }, index) => {
+      {all.map(({ id, label }, index) => {
         const state = index < at ? "done" : index === at ? (run.failed ? "failed" : "active") : "waiting";
         const tx = hash(id);
         return (
@@ -72,7 +73,7 @@ function Steps({ run }: { run: Run }): ReactNode {
             <StepIcon state={state} />
             <span>{label}</span>
             {tx && (
-              <a className="hash link" href={baseScan("tx", tx)} target="_blank" rel="noreferrer">
+              <a className="hash link" href={evmExplorer(source.explorer, "tx", tx)} target="_blank" rel="noreferrer">
                 {short(tx, 4, 4)}
                 <ExternalLink className="i" aria-hidden="true" />
               </a>
@@ -91,7 +92,15 @@ function blockerFor(invoice: Invoice): string | null {
   return null;
 }
 
-function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
+const checkoutPath = (invoice: string, source: Chain) => `/invoices/${invoice}/checkout?from=${source.key}`;
+
+interface SourceChoice {
+  source: Chain;
+  sources: Chain[];
+  pick: (key: string) => void;
+}
+
+function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoice; choice: SourceChoice }): ReactNode {
   const client = useQueryClient();
   const wallets = useQuery({ queryKey: ["evm-wallets"], queryFn: () => discoverWallets(), staleTime: Infinity });
   const [run, setRun] = useState<Run | null>(null);
@@ -104,7 +113,7 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
     let current: Run = { ...state, at: "report", failed: false, error: null, burn };
     setRun(current);
     try {
-      const transfer = await report(invoice.id, burn);
+      const transfer = await report(invoice.id, source, burn);
       current = { ...current, at: "done", transfer };
       setRun(current);
       await client.invalidateQueries({ queryKey: ["invoice", invoice.id] });
@@ -120,22 +129,22 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
       const account = await connectEvm(provider);
       state = { ...state, account, at: "network" };
       setRun(state);
-      await switchToBaseSepolia(provider);
+      await switchTo(provider, source);
       state = { ...state, at: "balance" };
       setRun(state);
-      const calls = await api.get<CheckoutCalls>(`/invoices/${invoice.id}/checkout`);
+      const calls = await api.get<CheckoutCalls>(checkoutPath(invoice.id, source));
       const held = await balances(provider, calls.usdc, account);
       if (held.usdc < usdcUnits(calls.send))
-        throw new EvmError(`This wallet holds ${money(fromUnits(held.usdc.toString(), 6))} USDC on Base Sepolia and the payment needs ${owed(calls.send, 4)} with Circle's fee. Get test USDC from faucet.circle.com, then try again.`);
-      if (held.gas === 0n) throw new EvmError("This wallet has no Base Sepolia ETH to pay for gas. Get some from a Base Sepolia faucet, then try again.");
+        throw new EvmError(`This wallet holds ${money(fromUnits(held.usdc.toString(), 6))} USDC on ${source.name} and the payment needs ${owed(calls.send, 4)} with Circle's fee. Get test USDC from faucet.circle.com, then try again.`);
+      if (held.gas === 0n) throw new EvmError(`This wallet has no ${source.name} ETH to pay for gas. Get some from a ${source.name} faucet, then try again.`);
       const [approveCall, burnCall] = calls.calls;
       if (!approveCall || !burnCall) throw new EvmError("The checkout came back without its two calls. Reload the page and try again.");
       state = { ...state, at: "approve" };
       setRun(state);
-      const approve = await sendAndWait(provider, account, approveCall);
+      const approve = await sendAndWait(provider, source, account, approveCall);
       state = { ...state, approve, at: "burn" };
       setRun(state);
-      const burn = await sendAndWait(provider, account, burnCall);
+      const burn = await sendAndWait(provider, source, account, burnCall);
       await finish(state, burn);
     } catch (error) {
       fail(state, error);
@@ -148,17 +157,30 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
     <section className="aside-card method" aria-labelledby="evm-pay">
       <h2 id="evm-pay">
         <Wallet className="i" aria-hidden="true" />
-        Pay from your Base wallet
+        Pay from your wallet
       </h2>
-      <p>Two transactions in your wallet: one allows Circle to move exactly this amount, the next sends it. You pay a little Base Sepolia ETH for gas.</p>
+      <p>Two transactions in your wallet: one allows Circle to move exactly this amount, the next sends it. You pay a little {source.name} ETH for gas.</p>
 
-      {run && <Steps run={run} />}
+      {sources.length > 1 && (
+        <fieldset className="field">
+          <legend>Pay from</legend>
+          <div className="segmented" role="radiogroup" aria-label="Chain you pay from">
+            {sources.map((chain) => (
+              <button key={chain.key} type="button" role="radio" aria-checked={chain.key === source.key} className="segment" disabled={run !== null && run.at !== "connect" && !run.failed} onClick={() => pick(chain.key)}>
+                <ChainTag chain={chain.key} label={chain.name} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {run && <Steps run={run} source={source} />}
 
       {run?.at === "done" && run.transfer && (
         <div className="notice notice-done">
           <CircleCheck className="i" aria-hidden="true" />
           <div>
-            <b>Sent from Base. Circle is delivering it.</b>
+            <b>Sent from {source.name}. Circle is delivering it.</b>
             <p>It usually lands in the vault in about half a minute. This page follows it.</p>
             <div className="actions">
               <Link className="btn btn-quiet btn-sm" to={`/receipt/${run.transfer}`}>
@@ -174,7 +196,7 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
         <div className="notice notice-warn" role="alert">
           <CircleAlert className="i" aria-hidden="true" />
           <div>
-            <b>{burnSent ? "Your payment left Base. Don't pay again." : "Nothing was paid."}</b>
+            <b>{burnSent ? `Your payment left ${source.name}. Don't pay again.` : "Nothing was paid."}</b>
             <p>{run.error}</p>
             {burnSent && run.burn && (
               <div className="actions">
@@ -182,7 +204,7 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
                   <RefreshCw className="i" aria-hidden="true" />
                   Report it again
                 </button>
-                <CopyButton value={run.burn} label="Copy the Base transaction hash" />
+                <CopyButton value={run.burn} label={`Copy the ${source.name} transaction hash`} />
               </div>
             )}
           </div>
@@ -200,7 +222,7 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
             </div>
           )}
           {wallets.data && wallets.data.length === 0 && (
-            <p className="hint">No Base wallet found in this browser. Install one like MetaMask or Coinbase Wallet, or use the demo payer below.</p>
+            <p className="hint">No EVM wallet found in this browser. Install one like MetaMask or Coinbase Wallet, or use the demo payer below.</p>
           )}
           {wallets.data && wallets.data.length > 0 && (
             <ul className="evm-wallets">
@@ -228,9 +250,15 @@ function EvmPay({ invoice }: { invoice: Invoice }): ReactNode {
   );
 }
 
-function Summary({ invoice }: { invoice: Invoice }): ReactNode {
+function Summary({ invoice, source }: { invoice: Invoice; source: Chain | undefined }): ReactNode {
   const open = invoice.status !== "not_open" && invoice.status !== "paid";
-  const calls = useQuery({ queryKey: ["checkout", invoice.id], queryFn: () => api.get<CheckoutCalls>(`/invoices/${invoice.id}/checkout`), enabled: open, staleTime: 60_000, retry: false });
+  const calls = useQuery({
+    queryKey: ["checkout", invoice.id, source?.key],
+    queryFn: () => api.get<CheckoutCalls>(checkoutPath(invoice.id, source!)),
+    enabled: open && source !== undefined,
+    staleTime: 60_000,
+    retry: false,
+  });
   return (
     <div className="card card-pad checkout-facts">
       <InvoiceProgress invoice={invoice} />
@@ -295,6 +323,11 @@ function CheckoutSkeleton(): ReactNode {
 export function Checkout(): ReactNode {
   const { id } = useParams();
   const invoice = useInvoice(id);
+  const [search] = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(null);
+  const sources = useChains().data?.filter(({ income }) => income) ?? [];
+  const source = sources.find(({ key }) => key === (picked ?? search.get("from"))) ?? sources[0];
+  const sourceLogo = source && chainLogo(source.key);
 
   if (invoice.isPending) return <CheckoutSkeleton />;
   if (invoice.isError) {
@@ -329,13 +362,13 @@ export function Checkout(): ReactNode {
         </h1>
         <p>
           {data.status === "paid"
-            ? "It went from Base Sepolia to the owner's vault on Stellar through Circle CCTP, and the owner's rule split it when it landed."
-            : "It goes from Base Sepolia to the owner's vault on Stellar through Circle CCTP. The invoice fixes the amount, and the owner's rule splits it when it lands."}
+            ? "It went through Circle CCTP to the owner's vault on Stellar, and the owner's rule split it when it landed."
+            : `It goes from ${source?.name ?? "your chain"} to the owner's vault on Stellar through Circle CCTP. The invoice fixes the amount, and the owner's rule splits it when it lands.`}
         </p>
-        <div className="route-mini" aria-label="Base Sepolia to Circle CCTP to the vault on Stellar">
+        <div className="route-mini" aria-label={`${source?.name ?? "Your chain"} to Circle CCTP to the vault on Stellar`}>
           <span className="hop">
-            <Logo name="base" size={18} decorative />
-            Base Sepolia
+            {sourceLogo && <Logo name={sourceLogo} size={18} decorative />}
+            {source?.name ?? "Your chain"}
           </span>
           <span className="solid" />
           <span className="hop">
@@ -348,7 +381,7 @@ export function Checkout(): ReactNode {
             Vault on Stellar
           </span>
         </div>
-        <Summary invoice={data} />
+        <Summary invoice={data} source={source} />
         {data.payments.length > 0 && (
           <section className="checkout-payments">
             <div className="section-head">
@@ -377,7 +410,7 @@ export function Checkout(): ReactNode {
           </section>
         ) : (
           <>
-            <EvmPay invoice={data} />
+            {source ? <EvmPay key={source.key} invoice={data} choice={{ source, sources, pick: setPicked }} /> : <Skeleton width="100%" height={260} radius={18} />}
             <DemoPayerCard invoice={data} />
           </>
         )}

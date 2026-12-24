@@ -21,14 +21,14 @@ declare global {
   }
 }
 
-export const BASE_SEPOLIA_CHAIN = "0x14a34";
-const BASE_SEPOLIA = {
-  chainId: BASE_SEPOLIA_CHAIN,
-  chainName: "Base Sepolia",
-  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-  rpcUrls: ["https://sepolia.base.org"],
-  blockExplorerUrls: ["https://sepolia.basescan.org"],
-};
+/** The EVM chain a wallet must be on, as `GET /chains` describes it. */
+export interface EvmNetwork {
+  name: string;
+  chainId: number;
+  rpcUrl: string;
+  explorer: string;
+}
+
 const RECEIPT_POLL_MS = 2_000;
 const RECEIPT_WAIT_MS = 5 * 60_000;
 
@@ -79,17 +79,22 @@ export async function connectEvm(provider: Eip1193): Promise<`0x${string}`> {
   }
 }
 
-/** Moves the wallet to Base Sepolia, adding the network first if the wallet doesn't know it. */
-export async function switchToBaseSepolia(provider: Eip1193): Promise<void> {
+/** Moves the wallet to `network`, adding the network first if the wallet doesn't know it. */
+export async function switchTo(provider: Eip1193, network: EvmNetwork): Promise<void> {
+  const chainId = `0x${network.chainId.toString(16)}`;
+  const onIt = async () => String(await provider.request({ method: "eth_chainId" })).toLowerCase() === chainId;
   try {
-    if ((await provider.request({ method: "eth_chainId" })) === BASE_SEPOLIA_CHAIN) return;
+    if (await onIt()) return;
     try {
-      await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_SEPOLIA_CHAIN }] });
+      await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
     } catch (error) {
       if (codeOf(error) !== 4902) throw error;
-      await provider.request({ method: "wallet_addEthereumChain", params: [BASE_SEPOLIA] });
+      await provider.request({
+        method: "wallet_addEthereumChain",
+        params: [{ chainId, chainName: network.name, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [network.rpcUrl], blockExplorerUrls: [network.explorer] }],
+      });
     }
-    if ((await provider.request({ method: "eth_chainId" })) !== BASE_SEPOLIA_CHAIN) throw new EvmError("The wallet is still on another network. Switch it to Base Sepolia and try again.");
+    if (!(await onIt())) throw new EvmError(`The wallet is still on another network. Switch it to ${network.name} and try again.`);
   } catch (error) {
     throw explain(error);
   }
@@ -105,8 +110,8 @@ export async function balances(provider: Eip1193, usdc: string, owner: string): 
   return { usdc: BigInt(String(token) === "0x" ? 0 : String(token)), gas: BigInt(String(gas)) };
 }
 
-/** Sends one call and waits until Base includes it. A reverted call is an error, never a success. */
-export async function sendAndWait(provider: Eip1193, from: string, call: { to: string; data: string }): Promise<`0x${string}`> {
+/** Sends one call and waits until the chain includes it. A reverted call is an error, never a success. */
+export async function sendAndWait(provider: Eip1193, network: EvmNetwork, from: string, call: { to: string; data: string }): Promise<`0x${string}`> {
   let hash: `0x${string}`;
   try {
     hash = (await provider.request({ method: "eth_sendTransaction", params: [{ from, to: call.to, data: call.data }] })) as `0x${string}`;
@@ -120,13 +125,13 @@ export async function sendAndWait(provider: Eip1193, from: string, call: { to: s
       return null;
     })) as { status?: string } | null;
     if (receipt?.status === "0x1") return hash;
-    if (receipt?.status === "0x0") throw new EvmError(`Base ran the transaction and it failed, so nothing was paid. Transaction ${hash}`);
+    if (receipt?.status === "0x0") throw new EvmError(`${network.name} ran the transaction and it failed, so nothing was paid. Transaction ${hash}`);
     await new Promise((resolve) => setTimeout(resolve, RECEIPT_POLL_MS));
   }
-  throw new EvmError(`Base hasn't included transaction ${hash} after five minutes. Check it in your wallet before paying again.`);
+  throw new EvmError(`${network.name} hasn't included transaction ${hash} after five minutes. Check it in your wallet before paying again.`);
 }
 
-/** USDC has six decimals on Base. */
+/** USDC has six decimals on every EVM chain Veltrin uses. */
 export function usdcUnits(value: string): bigint {
   const [whole = "0", fraction = ""] = value.split(".");
   return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, "0").slice(0, 6) || "0");

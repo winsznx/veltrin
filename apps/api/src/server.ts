@@ -99,11 +99,12 @@ const GET: [RegExp, Handler][] = [
     /^\/chains$/,
     async () =>
       ok(
-        Object.values(EVM_CHAINS).map(({ key, name, domain, chainId, usdc, explorer, proof }) => ({
+        Object.values(EVM_CHAINS).map(({ key, name, domain, chainId, rpcUrl, usdc, explorer, proof }) => ({
           key,
           name,
           domain,
           chainId,
+          rpcUrl,
           usdc,
           explorer,
           payout: proof.payout !== null,
