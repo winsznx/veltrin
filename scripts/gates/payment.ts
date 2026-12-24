@@ -11,7 +11,7 @@ import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import { connect } from "@veltrin/store/database";
 import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, history } from "@veltrin/store/transfers";
-import { sign, startApi } from "./lib/api.ts";
+import { sign, startApi, type BuiltBody, type PaymentBody, type QuoteBody } from "./lib/api.ts";
 import { record } from "./lib/evidence.ts";
 import { position as vaultPosition } from "./lib/position.ts";
 import { startWorker, waitForState } from "./lib/worker.ts";
@@ -37,21 +37,21 @@ try {
   const before = await position();
   const heldBefore = await baseUsdcBalance(payee);
 
-  const quote = await call("POST", "/quotes", { vault, recipient: payee, amount: NET, allowBorrow: true, objective: "keep_cash" });
+  const quote = await call<QuoteBody>("POST", "/quotes", { vault, recipient: payee, amount: NET, allowBorrow: true, objective: "keep_cash" });
   assert(quote.status === 201, `quote: ${JSON.stringify(quote.body)}`);
   const plan = quote.body.plans.find(({ kind }: { kind: string }) => kind === quote.body.recommended);
-  assert(plan?.feasible && plan.kind === "credit", `expected a credit plan, got ${JSON.stringify(quote.body.plans)}`);
+  assert(plan !== undefined && plan.feasible && plan.kind === "credit", `expected a credit plan, got ${JSON.stringify(quote.body.plans)}`);
 
-  const built = await call("POST", `/quotes/${quote.body.id}/transaction`, { plan: plan.kind });
+  const built = await call<BuiltBody>("POST", `/quotes/${quote.body.id}/transaction`, { plan: plan.kind });
   assert(built.status === 201, `transaction: ${JSON.stringify(built.body)}`);
 
-  const forged = await call("POST", "/payments", { quote: quote.body.id, transaction: sign(built.body.transaction, stranger) });
+  const forged = await call<PaymentBody>("POST", "/payments", { quote: quote.body.id, transaction: sign(built.body.transaction, stranger) });
   assert(forged.status === 422, `a stranger's signature got ${forged.status}`);
 
   const signed = sign(built.body.transaction, owner);
-  const paid = await call("POST", "/payments", { quote: quote.body.id, transaction: signed });
+  const paid = await call<PaymentBody>("POST", "/payments", { quote: quote.body.id, transaction: signed });
   assert(paid.status === 202 && paid.body.sent === "sent", `payment: ${JSON.stringify(paid.body)}`);
-  const replayed = await call("POST", "/payments", { quote: quote.body.id, transaction: signed });
+  const replayed = await call<PaymentBody>("POST", "/payments", { quote: quote.body.id, transaction: signed });
   assert(replayed.status === 409, `a second payment got ${replayed.status}`);
 
   const settled = await waitForState(sql, paid.body.transfer, ["RECONCILED"], SETTLE_MS);

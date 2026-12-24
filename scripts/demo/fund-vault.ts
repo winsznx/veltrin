@@ -18,7 +18,7 @@ import { formatUnits } from "@veltrin/domain/units";
 import { connect } from "@veltrin/store/database";
 import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, register } from "@veltrin/store/transfers";
-import { sign, startApi } from "../gates/lib/api.ts";
+import { sign, startApi, type BuiltBody, type PaymentBody, type QuoteBody } from "../gates/lib/api.ts";
 import { record } from "../gates/lib/evidence.ts";
 import { position } from "../gates/lib/position.ts";
 import { startWorker, waitForState } from "../gates/lib/worker.ts";
@@ -52,11 +52,11 @@ const sql = connect(databaseUrl);
 
 /** Quotes, signs as the owner and pays one payment to the Base payee. Returns its transfer. */
 async function pay(amount: string, objective: string, plan: string) {
-  const quote = await api.call("POST", "/quotes", { vault, recipient: payee, amount, allowBorrow: true, objective });
+  const quote = await api.call<QuoteBody>("POST", "/quotes", { vault, recipient: payee, amount, allowBorrow: true, objective });
   assert(quote.status === 201, `quote: ${JSON.stringify(quote.body)}`);
-  const built = await api.call("POST", `/quotes/${quote.body.id}/transaction`, { plan });
+  const built = await api.call<BuiltBody>("POST", `/quotes/${quote.body.id}/transaction`, { plan });
   assert(built.status === 201, `transaction: ${JSON.stringify(built.body)}`);
-  const paid = await api.call("POST", "/payments", { quote: quote.body.id, transaction: sign(built.body.transaction, owner) });
+  const paid = await api.call<PaymentBody>("POST", "/payments", { quote: quote.body.id, transaction: sign(built.body.transaction, owner) });
   assert(paid.status === 202 && paid.body.sent === "sent", `payment: ${JSON.stringify(paid.body)}`);
   return paid.body.transfer as string;
 }

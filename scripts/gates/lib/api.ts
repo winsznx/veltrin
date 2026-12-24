@@ -8,9 +8,29 @@ import { sleep } from "@veltrin/chains/util";
 
 const SERVER = fileURLToPath(new URL("../../../apps/api/src/server.ts", import.meta.url));
 
-export interface Reply {
+/** What the API answered. Callers check the status before they read a success field. */
+export interface Reply<T> {
   status: number;
-  body: Record<string, any>; // JSON from our own API; callers check the fields they use.
+  body: T & { error?: string };
+}
+
+export interface QuoteBody {
+  id: string;
+  recommended: string;
+  plans: { kind: string; feasible: boolean; borrowed: string; debtBefore: string; debtAfter: string; healthBefore: string | null; healthAfter: string | null }[];
+  recipientGetsAtLeast: string;
+  burn: string;
+  maxFee: string;
+  prices: unknown;
+}
+
+export interface BuiltBody {
+  transaction: string;
+}
+
+export interface PaymentBody {
+  sent: string;
+  transfer: string;
 }
 
 async function freePort(): Promise<number> {
@@ -39,13 +59,14 @@ export async function startApi(databaseUrl: string, readAccount: string) {
   }
 
   return {
-    async call(method: "GET" | "POST", path: string, body?: unknown): Promise<Reply> {
+    async call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<Reply<T>> {
       const response = await fetch(`${base}${path}`, {
         method,
         headers: body === undefined ? {} : { "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      return { status: response.status, body: (await response.json()) as Record<string, any> };
+      const reply: T & { error?: string } = await response.json();
+      return { status: response.status, body: reply };
     },
     async stop() {
       process.off("exit", orphan);

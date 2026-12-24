@@ -1,4 +1,4 @@
-import { encodePacked, hexToBigInt, http, maxUint256, parseAbi, type Call, type Hex } from "viem";
+import { encodePacked, hexToBigInt, http, maxUint256, parseAbi, createClient, rpcSchema, type Call, type Hex } from "viem";
 import { createBundlerClient, toSimple7702SmartAccount, type SmartAccount } from "viem/account-abstraction";
 import { privateKeyToAccount } from "viem/accounts";
 import { base } from "./base.ts";
@@ -11,6 +11,17 @@ const PERMIT_MODE = 0;
 const GAS_BUDGET = 1_000_000n;
 /** The paymaster rejects anything below 35,000. */
 const POST_OP_GAS = 40_000n;
+
+/** Pimlico's own gas price method, which viem's bundler schema doesn't list. */
+type PimlicoSchema = [
+  {
+    Method: "pimlico_getUserOperationGasPrice";
+    Parameters: [];
+    ReturnType: { standard: { maxFeePerGas: Hex; maxPriorityFeePerGas: Hex } };
+  },
+];
+
+const pimlico = createClient({ transport: http(BUNDLER_URL), rpcSchema: rpcSchema<PimlicoSchema>() });
 
 const permitAbi = parseAbi([
   "function name() view returns (string)",
@@ -66,10 +77,8 @@ export async function sendPayingGasInUsdc(privateKey: Hex, calls: Call[]): Promi
       },
     },
     userOperation: {
-      async estimateFeesPerGas({ bundlerClient }) {
-        const { standard } = (await bundlerClient.request({
-          method: "pimlico_getUserOperationGasPrice",
-        } as never)) as { standard: { maxFeePerGas: Hex; maxPriorityFeePerGas: Hex } };
+      async estimateFeesPerGas() {
+        const { standard } = await pimlico.request({ method: "pimlico_getUserOperationGasPrice", params: [] });
         return {
           maxFeePerGas: hexToBigInt(standard.maxFeePerGas),
           maxPriorityFeePerGas: hexToBigInt(standard.maxPriorityFeePerGas),

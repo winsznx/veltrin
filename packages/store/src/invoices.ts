@@ -40,7 +40,7 @@ export async function createInvoice(sql: Database, input: NewInvoice): Promise<I
       amount: input.amount.toString(),
       title: input.title,
       due_on: input.dueOn,
-    } as never)}
+    })}
     RETURNING *`;
   return toInvoice(row!);
 }

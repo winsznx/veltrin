@@ -1,6 +1,7 @@
 import type { Speed } from "@veltrin/domain/finality";
 import { SETTLED, canMove, type State } from "@veltrin/domain/transfer";
 import type { Database } from "./database.ts";
+import { toJson } from "./json.ts";
 
 export interface NewTransfer {
   direction: "out" | "in";
@@ -114,7 +115,7 @@ function toColumns(sql: Database, patch: Patch): Row {
   for (const [key, value] of Object.entries(patch) as [keyof Patch, unknown][]) {
     if (value === undefined) continue;
     const isJson = key === "allocation" && value !== null;
-    row[COLUMNS[key]] = isJson ? sql.json(value as never) : typeof value === "bigint" ? value.toString() : value;
+    row[COLUMNS[key]] = isJson ? sql.json(toJson(value)) : typeof value === "bigint" ? value.toString() : value;
   }
   return row;
 }
@@ -134,7 +135,7 @@ export async function register(sql: Database, input: NewTransfer): Promise<Trans
         recipient: input.recipient,
         invoice: input.invoice,
         amount: input.amount === null ? null : input.amount.toString(),
-      } as never)}
+      })}
       ON CONFLICT (source_domain, source_tx) DO NOTHING
       RETURNING *`;
     if (created) {
@@ -193,13 +194,13 @@ export async function advance(
     const columns = { ...toColumns(sql, { problem: null, ...patch }), state: to };
     const [row] = await tx<Row[]>`
       UPDATE transfers
-      SET ${tx(columns as never)}, failures = 0, state_since = clock_timestamp()
+      SET ${tx(columns)}, failures = 0, state_since = clock_timestamp()
       WHERE id = ${transfer.id} AND lease_token = ${token} AND state = ${transfer.state}
       RETURNING *`;
     if (!row) throw new LeaseLostError(transfer.id);
     await tx`
       INSERT INTO transfer_events (transfer_id, from_state, to_state, detail)
-      VALUES (${transfer.id}, ${transfer.state}, ${to}, ${tx.json(detail as never)})`;
+      VALUES (${transfer.id}, ${transfer.state}, ${to}, ${tx.json(toJson(detail))})`;
     return { transfer: toTransfer(row), token };
   });
 }

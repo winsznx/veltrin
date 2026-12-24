@@ -1,4 +1,5 @@
 import type { Database } from "./database.ts";
+import { toJson } from "./json.ts";
 
 export interface NewQuote {
   vault: string;
@@ -39,7 +40,7 @@ export async function saveQuote(sql: Database, quote: NewQuote): Promise<Quote> 
   const [row] = await sql<Row[]>`
     INSERT INTO quotes (vault, owner, recipient, net, body, valid_until)
     VALUES (${quote.vault}, ${quote.owner}, ${quote.recipient}, ${quote.net.toString()},
-            ${sql.json(quote.body as never)}, ${quote.validUntil})
+            ${sql.json(toJson(quote.body))}, ${quote.validUntil})
     RETURNING *`;
   return toQuote(row!);
 }
