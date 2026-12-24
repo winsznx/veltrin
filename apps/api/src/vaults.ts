@@ -8,7 +8,7 @@ import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import { findInvoiceByKey } from "@veltrin/store/invoices";
-import { history, listByVault, type Transfer } from "@veltrin/store/transfers";
+import { history, listByVault, paymentsAllocatedBy, type Transfer } from "@veltrin/store/transfers";
 import { RequestError, type VaultReading } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
 
@@ -155,7 +155,7 @@ export async function readActivity(sql: Database, vault: string) {
     transfers.map(async (transfer) => {
       const invoice = transfer.invoice && (await findInvoiceByKey(sql, transfer.invoice));
       return {
-        ...receiptFor(transfer, await history(sql, transfer.id)),
+        ...receiptFor(transfer, await history(sql, transfer.id), transfer.allocationTx ? Math.max(await paymentsAllocatedBy(sql, transfer.allocationTx), 1) : 1),
         createdAt: transfer.createdAt.toISOString(),
         invoice: invoice ? { id: invoice.id, title: invoice.title } : null,
       };

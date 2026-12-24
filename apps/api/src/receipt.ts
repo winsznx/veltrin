@@ -25,7 +25,7 @@ function transactionOn(domain: number, hash: string) {
 }
 
 /** What a person needs to see and check for themselves, with nothing claimed before it is proven. */
-export function receiptFor(transfer: Transfer, events: TransferEvent[]) {
+export function receiptFor(transfer: Transfer, events: TransferEvent[], paymentsInAllocation = 1) {
   const { sourceDomain, destinationDomain, sourceTx, destinationTx, allocationTx, amount, delivered } = transfer;
   const isDelivered = fundsState(transfer.state) === "delivered";
   return {
@@ -46,6 +46,8 @@ export function receiptFor(transfer: Transfer, events: TransferEvent[]) {
     },
     /** Stellar units, seven decimals, exactly as the vault reported them. */
     allocation: transfer.allocation,
+    /** One allocate call can sweep several payments into an invoice. The split above is theirs together. */
+    paymentsInAllocation,
     timeline: events.map(({ to, at }) => ({ state: to, at: at.toISOString() })),
   };
 }

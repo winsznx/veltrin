@@ -198,6 +198,14 @@ export async function advance(
       WHERE id = ${transfer.id} AND lease_token = ${token} AND state = ${transfer.state}
       RETURNING *`;
     if (!row) throw new LeaseLostError(transfer.id);
+    const { allocationTx, allocation } = patch;
+    if (allocationTx && allocation && transfer.invoice) {
+      await tx`
+        INSERT INTO allocations (tx, vault, invoice, received, repaid, reserved, released)
+        VALUES (${allocationTx}, ${transfer.vault}, ${transfer.invoice}, ${allocation.received ?? "0"},
+                ${allocation.repaid ?? "0"}, ${allocation.reserved ?? "0"}, ${allocation.released ?? "0"})
+        ON CONFLICT (tx) DO NOTHING`;
+    }
     await tx`
       INSERT INTO transfer_events (transfer_id, from_state, to_state, detail)
       VALUES (${transfer.id}, ${transfer.state}, ${to}, ${tx.json(toJson(detail))})`;
@@ -251,6 +259,13 @@ export async function listByVault(sql: Database, vault: string, limit: number): 
 export async function listByInvoice(sql: Database, invoice: Uint8Array): Promise<Transfer[]> {
   const rows = await sql<Row[]>`SELECT * FROM transfers WHERE invoice = ${invoice} ORDER BY created_at`;
   return rows.map(toTransfer);
+}
+
+/** How many settled payments one allocate transaction divided between them. */
+export async function paymentsAllocatedBy(sql: Database, allocationTx: string): Promise<number> {
+  const [row] = await sql<{ count: string }[]>`
+    SELECT count(*) FROM transfers WHERE allocation_tx = ${allocationTx} AND state = 'RECONCILED'`;
+  return Number(row?.count ?? 0);
 }
 
 /** When the worker last moved any transfer, the clearest sign it is running. */

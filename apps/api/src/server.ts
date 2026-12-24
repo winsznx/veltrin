@@ -6,7 +6,7 @@ import { STELLAR } from "@veltrin/chains/network";
 import { payInvoice } from "@veltrin/chains/payment";
 import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
-import { find, history, lastStepAt } from "@veltrin/store/transfers";
+import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
@@ -94,7 +94,9 @@ const GET: [RegExp, Handler][] = [
     new RegExp(`^/receipts/(${UUID})$`),
     async ([id]) => {
       const transfer = await find(sql, id!);
-      return transfer ? ok(receiptFor(transfer, await history(sql, id!))) : [404, { error: "not found" }];
+      if (!transfer) return [404, { error: "not found" }];
+      const shared = transfer.allocationTx ? await paymentsAllocatedBy(sql, transfer.allocationTx) : 1;
+      return ok(receiptFor(transfer, await history(sql, id!), Math.max(shared, 1)));
     },
   ],
   [new RegExp(`^/vaults/(${CONTRACT})$`), async ([vault]) => ok(await cachedPosition(vault!))],

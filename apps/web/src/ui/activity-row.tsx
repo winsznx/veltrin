@@ -9,7 +9,10 @@ import { TransferPill } from "./status.tsx";
 
 function note(item: ActivityItem): string {
   if (item.direction === "out") return item.funds === "not_sent" ? "Nothing left the vault" : "From your vault on Stellar";
-  if (item.allocation) return `${money(fromUnits(item.allocation.repaid, 7))} repaid by your rule`;
+  if (item.allocation) {
+    const repaid = `${money(fromUnits(item.allocation.repaid, 7))} repaid by your rule`;
+    return item.paymentsInAllocation > 1 ? `${repaid}, across ${item.paymentsInAllocation} payments` : repaid;
+  }
   return item.invoice ? item.invoice.title : "From Base";
 }
 

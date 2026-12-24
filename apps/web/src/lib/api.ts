@@ -105,6 +105,7 @@ export interface Receipt {
   transactions: { burn: ChainTransaction; mint: ChainTransaction | null; allocation: ChainTransaction | null };
   /** Stellar units, seven decimals, as the vault reported them. */
   allocation: { received: string; repaid: string; reserved: string; released: string } | null;
+  paymentsInAllocation: number;
   timeline: { state: TransferState; at: string }[];
 }
 

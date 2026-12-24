@@ -13,7 +13,7 @@ let sql: Database;
 let drop: () => Promise<void>;
 before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
-beforeEach(() => sql`TRUNCATE transfers, transfer_events, quotes`);
+beforeEach(() => sql`TRUNCATE transfers, transfer_events, quotes, allocations`);
 
 const unused = async (): Promise<never> => assert.fail("not expected in this test");
 const chain: Chain = { height: unused, lookUp: unused, isDelivered: unused, prepareMint: unused, readDelivery: unused };
