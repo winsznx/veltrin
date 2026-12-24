@@ -28,7 +28,7 @@ const ACTIVITY_LIMIT = 50;
 export interface Rule {
   repayBps: number;
   reserveBps: number;
-  /** Most one receipt may repay, Stellar units. */
+  /** Most one invoice may repay, Stellar units. */
   maxRepay: bigint;
 }
 
