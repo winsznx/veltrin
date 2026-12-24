@@ -14,7 +14,6 @@ const LIMITS: { name: string; value: string; detail: string }[] = [
 const HELD_BACK = [
   { name: "Passkeys", detail: "Signing is with a Stellar wallet for now." },
   { name: "Batch payments", detail: "One recipient per payment." },
-  { name: "Scheduled payments", detail: "Payments go when you sign them." },
   { name: "Contacts", detail: "Recipients are EVM addresses, typed or pasted." },
   { name: "Commerce", detail: "Invoices only, no carts, products or refunds." },
   { name: "Developer tools", detail: "No API keys or webhooks. The API is open for reads." },
