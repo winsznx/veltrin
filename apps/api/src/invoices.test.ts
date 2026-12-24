@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment, type DemoPayer } from "./invoices.ts";
-import { NOW, VAULT, fakeChain, refusal } from "./testing.ts";
+import { NOW, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
 import { Prepared } from "./vaults.ts";
 
 const BURN = `0x${"ab".repeat(32)}`;

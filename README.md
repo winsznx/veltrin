@@ -20,11 +20,14 @@ selects the Rust version.
 pnpm install --frozen-lockfile
 pnpm build:contracts
 docker compose up -d --wait
+docker compose --profile test up -d --wait test-db
 pnpm verify
 curl localhost:4000/health/ready
 ```
 
-`pnpm verify` tests the store against the Postgres that compose starts. The worker spends testnet
+`pnpm verify` runs every test against `test-db`, a throwaway Postgres on port 5472 that keeps
+nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They never read
+`DATABASE_URL`, so they can't touch the stack's own database. The worker spends testnet
 gas, so it stays off until you put funded keys in `.env` and run
 `docker compose --profile worker up -d`.
 

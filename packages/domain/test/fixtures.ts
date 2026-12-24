@@ -1,4 +1,4 @@
-import type { Pool, Positions } from "./blend.ts";
+import type { Pool, Positions } from "../src/blend.ts";
 
 export const XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 export const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";

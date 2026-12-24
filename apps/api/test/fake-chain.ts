@@ -4,9 +4,9 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { OwnerAction } from "@veltrin/chains/owner";
 import type { BurnReading } from "@veltrin/chains/payment";
 import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
-import type { InvoiceChain } from "./invoices.ts";
-import { RequestError } from "./payments.ts";
-import { Unconfirmed, type VaultChain } from "./vaults.ts";
+import type { InvoiceChain } from "../src/invoices.ts";
+import { RequestError } from "../src/payments.ts";
+import { Unconfirmed, type VaultChain } from "../src/vaults.ts";
 
 export const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 export const OWNER = Keypair.random().publicKey();

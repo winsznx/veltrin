@@ -59,5 +59,23 @@ services:
       BASE_SECRET: ${BASE_SECRET:-}
     mem_limit: 256m
 
+  # Tests get their own throwaway Postgres on another port, so they never touch the stack's database.
+  test-db:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: veltrin
+      POSTGRES_DB: veltrin_test
+      POSTGRES_PASSWORD: veltrin
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-5472}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "veltrin"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
 volumes:
   db:

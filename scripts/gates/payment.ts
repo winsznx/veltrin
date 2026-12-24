@@ -9,7 +9,7 @@ import { baseUsdcBalance } from "@veltrin/chains/base";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import { connect } from "@veltrin/store/database";
-import { LOCAL_DATABASE_URL } from "@veltrin/store/testing";
+import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, history } from "@veltrin/store/transfers";
 import { sign, startApi } from "./lib/api.ts";
 import { record } from "./lib/evidence.ts";

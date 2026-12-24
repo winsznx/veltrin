@@ -6,6 +6,9 @@ const MIGRATION_LOCK = 727_001;
 
 export type Database = postgres.Sql;
 
+/** The compose stack's database on this machine. */
+export const LOCAL_DATABASE_URL = "postgres://veltrin:veltrin@127.0.0.1:5471/veltrin";
+
 export const connect = (url: string, options: postgres.Options<{}> = {}): Database =>
   postgres(url, { onnotice: () => {}, ...options });
 

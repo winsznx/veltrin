@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
 import { confirmDemoPayment, createInvoice, demoSpentToday, findInvoice, findInvoiceByKey, listInvoices, releaseDemoPayment, reserveDemoPayment } from "./invoices.ts";
-import { temporaryDatabase } from "./testing.ts";
+import { temporaryDatabase } from "../test/temporary-database.ts";
 
 let sql: Database;
 let drop: () => Promise<void>;

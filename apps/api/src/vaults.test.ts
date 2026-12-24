@@ -5,7 +5,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
-import { NOW, OWNER, VAULT, fakeChain, refusal } from "./testing.ts";
+import { NOW, OWNER, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readPosition, relay } from "./vaults.ts";
 
 const STRANGER = Keypair.random().publicKey();

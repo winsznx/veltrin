@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { maxBorrow } from "./blend.ts";
 import { summarize, type Reading } from "./position.ts";
-import { POOL, POSITIONS, USDC, XLM } from "./testing.ts";
+import { POOL, POSITIONS, USDC, XLM } from "../test/fixtures.ts";
 
 const FLOOR = 12_500_000n;
 const reading = (changes: Partial<Reading> = {}): Reading => ({

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "exports": {
+    "./testing": "./test/temporary-database.ts",
     "./*": "./src/*.ts"
   },
   "scripts": {

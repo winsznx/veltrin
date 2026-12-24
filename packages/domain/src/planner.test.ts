@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { POOL_MIN_HEALTH, SCALAR_7, borrow, borrowRate, health, maxBorrow, utilization } from "./blend.ts";
 import { planFunding, type Constraints, type Situation } from "./planner.ts";
-import { POOL, POSITIONS, USDC } from "./testing.ts";
+import { POOL, POSITIONS, USDC } from "../test/fixtures.ts";
 
 /** The pool accepted a borrow 0.01 USDC under this and refused one 0.01 USDC over it. */
 const OBSERVED_LIMIT = 2_211_182_189n;

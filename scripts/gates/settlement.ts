@@ -16,7 +16,7 @@ import { payoutArg, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chai
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { DEFAULT_INBOUND_SPEED, FINALITY, type Speed } from "@veltrin/domain/finality";
 import { connect, migrate } from "@veltrin/store/database";
-import { LOCAL_DATABASE_URL } from "@veltrin/store/testing";
+import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, history, register } from "@veltrin/store/transfers";
 import { record } from "./lib/evidence.ts";
 import { startWorker, waitForState } from "./lib/worker.ts";

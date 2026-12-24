@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import type { Database } from "./database.ts";
 import { migrate } from "./database.ts";
-import { temporaryDatabase } from "./testing.ts";
+import { temporaryDatabase } from "../test/temporary-database.ts";
 import { ConflictError, LeaseLostError, advance, claim, find, history, postpone, register, renew, type NewTransfer } from "./transfers.ts";
 
 const LEASE_MS = 60_000;

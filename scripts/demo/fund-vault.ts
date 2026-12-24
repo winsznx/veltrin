@@ -16,7 +16,7 @@ import { assert, requireEnv } from "@veltrin/chains/util";
 import type { State } from "@veltrin/domain/transfer";
 import { formatUnits } from "@veltrin/domain/units";
 import { connect } from "@veltrin/store/database";
-import { LOCAL_DATABASE_URL } from "@veltrin/store/testing";
+import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, register } from "@veltrin/store/transfers";
 import { sign, startApi } from "../gates/lib/api.ts";
 import { record } from "../gates/lib/evidence.ts";
