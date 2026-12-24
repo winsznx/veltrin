@@ -21,7 +21,7 @@ export function Wordmark({ size = 26, className = "" }: { size?: number; classNa
   return (
     <span className={`brand ${className}`} style={{ fontSize: Math.round(size * 0.74) }}>
       <Mark size={size} />
-      Veltrin
+      <span className="brand-word">Veltrin</span>
     </span>
   );
 }
