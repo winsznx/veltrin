@@ -12,7 +12,7 @@ let sql: Database;
 let drop: () => Promise<void>;
 before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
-beforeEach(() => sql`TRUNCATE transfers, transfer_events`);
+beforeEach(() => sql`TRUNCATE transfers, transfer_events, quotes`);
 
 const payout = (): NewTransfer => ({
   direction: "out",
