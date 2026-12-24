@@ -1,0 +1,99 @@
+/* The app shell sizes itself to its own width, so the same layout works in a browser window and
+   inside the landing page's laptop and phone frames. */
+.app-root { container: app / inline-size; }
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100svh; background: var(--canvas); }
+
+.side { background: var(--band); border-right: 1px solid var(--rule); padding: 22px 16px 20px; display: flex; flex-direction: column; gap: 28px; position: sticky; top: 0; height: 100svh; }
+.side-brand { padding: 0 8px; align-self: flex-start; border-radius: 8px; }
+.nav { display: grid; gap: 2px; }
+.nav a, .more-nav a { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-weight: 500; transition: background-color 120ms ease, color 120ms ease; }
+.nav a .i, .more-nav a .i { color: var(--ink-3); }
+.nav a:hover { background: var(--sunk); color: var(--ink); }
+.nav a.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-chip); }
+.nav a.active .i { color: var(--signal-ink); }
+.side-foot { margin-top: auto; display: grid; gap: 10px; }
+.vault-card { background: var(--surface); border-radius: 12px; padding: 14px; box-shadow: inset 0 0 0 1px var(--rule); display: grid; gap: 10px; }
+.vault-card .row { display: flex; align-items: center; gap: 10px; }
+.vault-card b { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.vault-card small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.vault-card .pill { justify-self: start; }
+
+.app-main { min-width: 0; padding: 0 48px 48px; display: flex; flex-direction: column; }
+.top { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.crumb { color: var(--ink-3); font-size: 14px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.crumb b { color: var(--ink); font-weight: 600; }
+.crumb-part { display: inline-flex; gap: 6px; }
+.crumb a:hover { color: var(--ink); }
+.top-right { display: flex; align-items: center; gap: 10px; }
+.net { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule); white-space: nowrap; }
+.account { display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px 0 7px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.account:hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
+.account img { border-radius: 6px; }
+.account .i { width: 16px; height: 16px; color: var(--ink-3); }
+.account-sheet { display: grid; gap: 10px; }
+.account-line { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: var(--sunk); margin-bottom: 4px; }
+.account-line img { border-radius: 9px; }
+.account-line code { display: block; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.page { flex: 1; outline: none; }
+.gate-skeleton { display: grid; gap: 14px; padding-top: 18px; }
+
+.m-top, .tabs { display: none; }
+.more-nav { display: grid; gap: 2px; }
+.more-nav a:hover { background: var(--sunk); color: var(--ink); }
+.more-nav a.active { color: var(--ink); font-weight: 600; }
+
+/* A page's own header: a sentence headline, a quieter line, and its actions. */
+.page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; padding: 18px 0 28px; }
+.page-head h1 { font-size: 44px; line-height: 1.04; letter-spacing: var(--track-display); word-spacing: var(--word); font-variant-numeric: tabular-nums; max-width: 880px; }
+.page-head p { margin-top: 12px; font-size: 16px; color: var(--ink-2); max-width: 680px; }
+.page-head .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 500; font-size: 14px; margin-top: 10px; border-radius: 6px; }
+.back-link:hover { color: var(--ink); }
+.back-link .i { width: 16px; height: 16px; }
+
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: start; }
+.stack { display: grid; gap: 24px; align-content: start; }
+.aside-card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow-lift), inset 0 0 0 1px var(--rule); padding: 22px; position: sticky; top: 20px; }
+.form { display: grid; gap: 20px; max-width: 560px; }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.watch-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
+.watch-note .i { width: 15px; height: 15px; }
+
+@container app (max-width: 1200px) {
+  .app { grid-template-columns: 76px minmax(0, 1fr); }
+  .side { padding: 22px 14px; align-items: center; }
+  .side-brand { padding: 0; }
+  .side-brand .brand { font-size: 0 !important; gap: 0; }
+  .nav a { width: 48px; justify-content: center; padding: 0; }
+  .nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .side-foot, .net { display: none; }
+  .app-main { padding: 0 32px 32px; }
+  .page-head h1 { font-size: 38px; }
+  .two-col { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; }
+}
+
+@container app (max-width: 860px) {
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+  .aside-card { position: static; }
+}
+
+@container app (max-width: 720px) {
+  .app { display: block; }
+  .side, .top { display: none; }
+  .app-main { padding: 0 20px calc(96px + env(safe-area-inset-bottom)); }
+  .m-top { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+  .page-head { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 6px 0 18px; }
+  .page-head h1 { font-size: 30px; line-height: 1.07; }
+  .page-head p { font-size: 14.5px; margin-top: 8px; }
+  .page-head .actions .btn { flex: 1; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--rule); z-index: 20; }
+  .tabs a, .tabs button { display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+  .tabs a.active { color: var(--ink); font-weight: 600; }
+  .tabs a.active .i { color: var(--signal-ink); }
+  .aside-card { padding: 18px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--rule); }
+}
+
+@container app (max-width: 360px) {
+  .app-main { padding: 0 14px calc(96px + env(safe-area-inset-bottom)); }
+  .page-head h1 { font-size: 26px; }
+}

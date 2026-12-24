@@ -1,0 +1,72 @@
+/* Veltrin tokens. Light and dark are each tuned on their own: dark signal fill #B8175D holds 6.33:1 with white text. */
+:root {
+  color-scheme: light;
+  --canvas: #FFFFFF;
+  --band: #F5F6F9;
+  --panel: #E9EBF2;
+  --surface: #FFFFFF;
+  --sunk: #F3F4F7;
+  --ink: #0D1017;
+  --ink-2: #4A5161;
+  --ink-3: #5F6778;
+  --rule: #E3E6ED;
+  --rule-strong: #CDD2DC;
+  --track: #E4E7EE;
+  --signal: #C8125E;
+  --signal-ink: #C8125E;
+  --signal-hover: #A80E4F;
+  --signal-wash: #FCE8F0;
+  --on-signal: #FFFFFF;
+  --done: #0E6A42;
+  --done-wash: #E1F3E9;
+  --moving: #1C4DC0;
+  --moving-wash: #E5ECFC;
+  --warn: #934600;
+  --warn-wash: #FBEDDB;
+  --split: #3D4454;
+  --split-wash: #ECEEF3;
+  --shadow-chip: 0 1px 2px rgba(16, 22, 38, 0.06), 0 6px 18px -6px rgba(16, 22, 38, 0.12);
+  --shadow-lift: 0 2px 4px rgba(16, 22, 38, 0.05), 0 24px 48px -18px rgba(16, 22, 38, 0.22);
+  --dark-band: #0A0C11;
+  --dark-band-ink: #F2F4F8;
+  --dark-band-ink-2: #A4ACBB;
+  --font: "Switzer", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mark: #C8125E;
+  --focus: #C8125E;
+  --track-display: -0.03em;
+  --track-head: -0.022em;
+  --word: 0.04em;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0B0D12;
+  --band: #0F1218;
+  --panel: #161A23;
+  --surface: #151922;
+  --sunk: #10131A;
+  --ink: #F2F4F8;
+  --ink-2: #B4BBC8;
+  --ink-3: #9098A8;
+  --rule: #232935;
+  --rule-strong: #333B4A;
+  --track: #2A303D;
+  --signal: #B8175D;
+  --signal-ink: #D9628F;
+  --signal-hover: #C81E66;
+  --signal-wash: #2A1320;
+  --on-signal: #FFFFFF;
+  --done: #6BD6A0;
+  --done-wash: #11281D;
+  --moving: #8EB0FF;
+  --moving-wash: #152038;
+  --warn: #F3B36B;
+  --warn-wash: #2D1F0E;
+  --split: #C9CFDA;
+  --split-wash: #1E232E;
+  --shadow-chip: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 22px -8px rgba(0, 0, 0, 0.7);
+  --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+  --dark-band: #05070A;
+  --mark: #E0558C;
+  --focus: #E0558C;
+}

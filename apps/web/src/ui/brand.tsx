@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+import { useTheme } from "../lib/theme.ts";
+
+/**
+ * The Split coin: one coin cut in two, a half going out and a half coming back.
+ * It is the only mark, at every size from the 16 px favicon up.
+ */
+export const MARK_PATHS = ["M16 29.5A21.5 21.5 0 0 1 59 29.5Z", "M5 34.5A21.5 21.5 0 0 0 48 34.5Z"] as const;
+
+export function Mark({ size = 26, color = "var(--mark)" }: { size?: number; color?: string }): ReactNode {
+  return (
+    <svg className="mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      {MARK_PATHS.map((d) => (
+        <path key={d} d={d} fill={color} />
+      ))}
+    </svg>
+  );
+}
+
+export function Wordmark({ size = 26, className = "" }: { size?: number; className?: string }): ReactNode {
+  return (
+    <span className={`brand ${className}`} style={{ fontSize: Math.round(size * 0.74) }}>
+      <Mark size={size} />
+      Veltrin
+    </span>
+  );
+}
+
+type LogoName = "usdc" | "base" | "stellar" | "xlm" | "circle";
+
+const LOGOS: Record<LogoName, { light: string; dark: string; alt: string }> = {
+  usdc: { light: "usdc.svg", dark: "usdc.svg", alt: "USDC" },
+  base: { light: "base-blue.svg", dark: "base-blue.svg", alt: "Base" },
+  stellar: { light: "stellar-black.png", dark: "stellar-white.png", alt: "Stellar" },
+  xlm: { light: "stellar-black.png", dark: "stellar-white.png", alt: "XLM" },
+  circle: { light: "circle.svg", dark: "circle.svg", alt: "Circle" },
+};
+
+/** Official logos from each brand kit. Licence notes are in the README. */
+export function Logo({ name, size = 20, decorative = false, className = "" }: { name: LogoName; size?: number; decorative?: boolean; className?: string }): ReactNode {
+  const theme = useTheme();
+  const entry = LOGOS[name];
+  return (
+    <img className={`logo ${className}`} src={`/logos/${entry[theme]}`} width={size} height={size} alt={decorative ? "" : entry.alt} loading="lazy" decoding="async" />
+  );
+}
+
+/** Base's square never appears without the word, so it can't be mistaken for a placeholder. */
+export function BaseTag({ label = "Base" }: { label?: string }): ReactNode {
+  return (
+    <span className="chain">
+      <Logo name="base" size={12} decorative />
+      {label}
+    </span>
+  );
+}
+
+export function StellarTag({ label = "Stellar" }: { label?: string }): ReactNode {
+  return (
+    <span className="chain">
+      <Logo name="stellar" size={12} decorative />
+      {label}
+    </span>
+  );
+}
+
+export function Usdc({ size = 16 }: { size?: number }): ReactNode {
+  return (
+    <span className="unit-usdc">
+      <Logo name="usdc" size={size} decorative />
+      USDC
+    </span>
+  );
+}

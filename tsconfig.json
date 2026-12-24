@@ -18,5 +18,8 @@
     "scripts",
     "apps/*/src",
     "packages/*/src"
+  ],
+  "exclude": [
+    "apps/web"
   ]
 }
