@@ -26,7 +26,7 @@ export function Wordmark({ size = 26, className = "" }: { size?: number; classNa
   );
 }
 
-type LogoName = "usdc" | "base" | "stellar" | "xlm" | "circle";
+export type LogoName = "usdc" | "base" | "stellar" | "xlm" | "circle" | "ethereum" | "blend" | "reflector" | "redstone";
 
 const LOGOS: Record<LogoName, { light: string; dark: string; alt: string }> = {
   usdc: { light: "usdc.svg", dark: "usdc.svg", alt: "USDC" },
@@ -34,7 +34,24 @@ const LOGOS: Record<LogoName, { light: string; dark: string; alt: string }> = {
   stellar: { light: "stellar-black.png", dark: "stellar-white.png", alt: "Stellar" },
   xlm: { light: "stellar-black.png", dark: "stellar-white.png", alt: "XLM" },
   circle: { light: "circle.svg", dark: "circle.svg", alt: "Circle" },
+  ethereum: { light: "ethereum.svg", dark: "ethereum.svg", alt: "Ethereum" },
+  blend: { light: "blend.png", dark: "blend.png", alt: "Blend" },
+  reflector: { light: "reflector-light.svg", dark: "reflector-dark.svg", alt: "Reflector" },
+  redstone: { light: "redstone.svg", dark: "redstone.svg", alt: "RedStone" },
 };
+
+/** Full logos, shown at their own proportions where a brand is named on its own card. */
+const WORDMARKS = {
+  blend: { light: "blend-light.png", dark: "blend-dark.png", alt: "Blend", ratio: 1200 / 360 },
+  soroswap: { light: "soroswap-light.svg", dark: "soroswap-dark.svg", alt: "Soroswap", ratio: 162 / 56 },
+  redstone: { light: "redstone-light.svg", dark: "redstone-dark.svg", alt: "RedStone", ratio: 128 / 24 },
+} as const;
+
+export function BrandWordmark({ name, height }: { name: keyof typeof WORDMARKS; height: number }): ReactNode {
+  const theme = useTheme();
+  const entry = WORDMARKS[name];
+  return <img className="logo" src={`/logos/${entry[theme]}`} height={height} width={Math.round(height * entry.ratio)} alt={entry.alt} loading="lazy" decoding="async" />;
+}
 
 /** Official logos from each brand kit. Licence notes are in the README. */
 export function Logo({ name, size = 20, decorative = false, className = "" }: { name: LogoName; size?: number; decorative?: boolean; className?: string }): ReactNode {
@@ -56,7 +73,7 @@ export function BaseTag({ label = "Base" }: { label?: string }): ReactNode {
 }
 
 /** Chains whose official logo the app ships. Any other chain shows its name alone. */
-const CHAIN_LOGOS: Partial<Record<string, LogoName>> = { "base-sepolia": "base" };
+const CHAIN_LOGOS: Partial<Record<string, LogoName>> = { "base-sepolia": "base", "ethereum-sepolia": "ethereum" };
 
 export function ChainTag({ chain, label }: { chain: string; label: string }): ReactNode {
   const logo = CHAIN_LOGOS[chain];
