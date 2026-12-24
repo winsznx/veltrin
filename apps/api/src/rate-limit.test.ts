@@ -27,8 +27,19 @@ test("the allowance never refills past the burst", () => {
 const request = (headers: Record<string, string>, remoteAddress = "127.0.0.1") =>
   ({ headers, socket: { remoteAddress } }) as unknown as IncomingMessage;
 
-test("the client is the address Caddy forwarded, or the socket without a proxy", () => {
-  assert.equal(clientOf(request({ "x-forwarded-for": "203.0.113.9" })), "203.0.113.9");
-  assert.equal(clientOf(request({ "x-forwarded-for": "198.51.100.1, 203.0.113.9" })), "203.0.113.9");
-  assert.equal(clientOf(request({}, "192.0.2.4")), "192.0.2.4");
+test("behind a trusted proxy, the client is the last address it forwarded", () => {
+  // #given the API runs behind Caddy
+  // #when a request arrives with a forwarded chain, or none
+  // #then the proxy's own entry wins, and the socket stands in when there is no header
+  assert.equal(clientOf(request({ "x-forwarded-for": "203.0.113.9" }), true), "203.0.113.9");
+  assert.equal(clientOf(request({ "x-forwarded-for": "198.51.100.1, 203.0.113.9" }), true), "203.0.113.9");
+  assert.equal(clientOf(request({}, "192.0.2.4"), true), "192.0.2.4");
+});
+
+test("without a trusted proxy, a forwarded header is ignored", () => {
+  // #given no proxy in front of the API
+  // #when a client sends a new X-Forwarded-For on every request
+  // #then it is still limited by its socket address
+  assert.equal(clientOf(request({ "x-forwarded-for": "203.0.113.9" }, "192.0.2.4"), false), "192.0.2.4");
+  assert.equal(clientOf(request({ "x-forwarded-for": "198.51.100.7" }, "192.0.2.4"), false), "192.0.2.4");
 });

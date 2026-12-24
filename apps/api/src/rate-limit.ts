@@ -45,10 +45,12 @@ export class RateLimiter {
 }
 
 /**
- * The client's address. The API only listens on loopback behind Caddy, which replaces any
- * X-Forwarded-For a client sends with the address it saw, so the header is the client.
+ * The client's address. Behind a proxy that sets X-Forwarded-For, such as the Caddy block in
+ * `deploy/Caddyfile.example`, pass `trustProxy` and the last address in the header is the client.
+ * Without one, a client could send a new header on every request, so only the socket counts.
  */
-export function clientOf(request: IncomingMessage): string {
+export function clientOf(request: IncomingMessage, trustProxy: boolean): string {
+  if (!trustProxy) return request.socket.remoteAddress ?? "unknown";
   const forwarded = request.headers["x-forwarded-for"];
   const header = Array.isArray(forwarded) ? forwarded.at(-1) : forwarded;
   const last = header?.split(",").at(-1)?.trim();

@@ -38,8 +38,23 @@ const demoPayer: DemoPayer | null = demoKey
       pay: (amount, collection) => payInvoice(demoKey as Hex, amount, collection, "fast"),
     }
   : null;
+/** Set only when a proxy that rewrites X-Forwarded-For sits in front, as in `deploy/Caddyfile.example`. */
+const TRUST_PROXY = Boolean(process.env.TRUST_PROXY);
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
 const posts = new RateLimiter({ burst: 6, perMinute: 12 });
+/** Reads are cheaper, and the app polls a few of them, so the allowance is wider. */
+const gets = new RateLimiter({ burst: 60, perMinute: 120 });
+/** Readiness pings the RPC. A loop on /health must not turn the API into a relay that hammers it. */
+const READINESS_CACHE_MS = 3_000;
+
+let readiness: { at: number; value: ReturnType<typeof checkReadiness> } | undefined;
+function cachedReadiness(): ReturnType<typeof checkReadiness> {
+  const now = Date.now();
+  if (readiness && now - readiness.at < READINESS_CACHE_MS) return readiness.value;
+  const value = checkReadiness(RPC_URL, () => sql`SELECT 1`);
+  readiness = { at: now, value };
+  return value;
+}
 
 const positions = new Map<string, { at: number; value: Promise<unknown> }>();
 function cachedPosition(vault: string): Promise<unknown> {
@@ -63,14 +78,14 @@ const GET: [RegExp, Handler][] = [
   [
     /^\/health(?:\/ready)?$/,
     async () => {
-      const readiness = await checkReadiness(RPC_URL, () => sql`SELECT 1`);
-      return [readiness.ready ? 200 : 503, readiness];
+      const reading = await cachedReadiness();
+      return [reading.ready ? 200 : 503, reading];
     },
   ],
   [
     /^\/status$/,
     async () => {
-      const [readiness, step, demo] = await Promise.all([checkReadiness(RPC_URL, () => sql`SELECT 1`), lastStepAt(sql), demoAllowance(sql, demoPayer)]);
+      const [readiness, step, demo] = await Promise.all([cachedReadiness(), lastStepAt(sql), demoAllowance(sql, demoPayer)]);
       return ok({ ...readiness, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo });
     },
   ],
@@ -161,16 +176,14 @@ const server = createServer(async (request, response) => {
       response.writeHead(204);
       return response.end();
     }
-    if (request.method === "GET") return send(response, ...(await route(GET, path, request)));
-    if (request.method === "POST") {
-      const wait = posts.take(clientOf(request));
-      if (wait > 0) {
-        response.setHeader("retry-after", String(wait));
-        return send(response, 429, { error: `too many requests. Try again in ${wait} seconds` });
-      }
-      return send(response, ...(await route(POST, path, request)));
+    const limiter = request.method === "GET" ? gets : request.method === "POST" ? posts : undefined;
+    if (!limiter) return send(response, 405, { error: "method not allowed" });
+    const wait = limiter.take(clientOf(request, TRUST_PROXY));
+    if (wait > 0) {
+      response.setHeader("retry-after", String(wait));
+      return send(response, 429, { error: `too many requests. Try again in ${wait} seconds` });
     }
-    send(response, 405, { error: "method not allowed" });
+    return send(response, ...(await route(request.method === "GET" ? GET : POST, path, request)));
   } catch (error) {
     if (error instanceof RequestError) return send(response, error.status, { error: error.message });
     if (isPreflightBusy(error)) {
