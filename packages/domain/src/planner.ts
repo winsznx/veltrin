@@ -1,23 +1,49 @@
-import { SCALAR_7, borrow, borrowRate, ceilDiv, debtIn, health, utilization, reserveOf, type Pool, type Positions } from "./blend.ts";
+import { SCALAR_7, borrow, borrowRate, ceilDiv, collateralIn, debtIn, health, utilization, reserveOf, withdraw, type Pool, type Positions } from "./blend.ts";
+import { amountInFor, amountOut, type Market } from "./swap.ts";
 
 /** Stellar USDC has seven decimals and CCTP six, so a burn must be a multiple of ten Stellar units. */
 const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
 const DAYS_PER_YEAR = 365n;
 
-export type PlanKind = "cash" | "cash_and_credit" | "credit";
+/**
+ * - `cash`, `cash_and_credit`, `credit`: spend the vault's cash, borrow the rest, or borrow it all.
+ * - `sell`: sell collateral for the whole payment, so nothing is borrowed.
+ * - `sell_and_credit`: sell collateral for half and borrow the other half.
+ */
+export type PlanKind = "cash" | "cash_and_credit" | "credit" | "sell" | "sell_and_credit";
 
 /**
  * - `lowest_cost`: spend cash before borrowing, since cash carries no interest.
  * - `keep_cash`: borrow first and leave cash where it is.
- * - `no_debt`: never borrow.
+ * - `no_debt`: never borrow, selling collateral when cash falls short.
+ * - `keep_holdings`: never sell, borrowing when cash falls short.
  */
-export type Objective = "lowest_cost" | "keep_cash" | "no_debt";
+export type Objective = "lowest_cost" | "keep_cash" | "no_debt" | "keep_holdings";
 
 const ORDER: Record<Objective, PlanKind[]> = {
-  lowest_cost: ["cash", "cash_and_credit", "credit"],
-  keep_cash: ["credit", "cash_and_credit", "cash"],
-  no_debt: ["cash"],
+  lowest_cost: ["cash", "cash_and_credit", "credit", "sell_and_credit", "sell"],
+  keep_cash: ["credit", "sell_and_credit", "sell", "cash_and_credit", "cash"],
+  no_debt: ["cash", "sell"],
+  keep_holdings: ["cash", "cash_and_credit", "credit"],
 };
+
+/** Collateral the vault can sell, and the pair it sells into. */
+export interface SaleMarket {
+  asset: string;
+  market: Market;
+  /** How far the price may move against the sale before the vault refuses it, basis points. */
+  slippageBps: number;
+}
+
+/** What a plan sells. Amounts in each asset's smallest unit. */
+export interface PlannedSale {
+  asset: string;
+  amount: bigint;
+  /** USDC the pair returns at its reserves now. */
+  expected: bigint;
+  /** The vault refuses the sale if it would return less. */
+  minimum: bigint;
+}
 
 export interface Constraints {
   /** Borrowing needs the owner's say-so. Off unless they turn it on. */
@@ -42,6 +68,8 @@ export interface Situation {
   forwardFee: bigint;
   /** Reasons not to lend right now, such as a price that cannot be trusted. */
   creditBlockers: string[];
+  /** Null when the vault's code can't sell or there is no pair to sell into. */
+  sale: SaleMarket | null;
 }
 
 export interface Plan {
@@ -62,7 +90,19 @@ export interface Plan {
   borrowRate: bigint;
   /** What the new borrowing costs per day at that rate if nothing changes. An estimate, Stellar units. */
   dailyInterest: bigint;
-  call: { method: "pay_out" } | { method: "borrow_and_pay_out"; borrow: bigint };
+  sold: PlannedSale | null;
+  /**
+   * What the sale gives up against the pool's own oracle price: the collateral's oracle value
+   * less the USDC expected. Negative when the pair pays more than the oracle. Stellar units.
+   */
+  saleCost: bigint;
+  /** Collateral of the sale's asset held before and after, in its smallest unit. */
+  collateralBefore: bigint;
+  collateralAfter: bigint;
+  call:
+    | { method: "pay_out" }
+    | { method: "borrow_and_pay_out"; borrow: bigint }
+    | { method: "sell_and_pay_out"; borrow: bigint; sale: PlannedSale };
 }
 
 export interface FundingPlan {
@@ -84,21 +124,44 @@ export function planFunding(net: bigint, situation: Situation, constraints: Cons
   const burn = net * STELLAR_UNITS_PER_CCTP_UNIT + maxFee;
   const usable = situation.cash > constraints.keepCash ? situation.cash - constraints.keepCash : 0n;
 
+  const half = burn / 2n;
   const plans = [
-    plan("cash", burn, 0n, situation, constraints),
-    plan("cash_and_credit", burn, usable > 0n && usable < burn ? burn - usable : 0n, situation, constraints),
-    plan("credit", burn, burn, situation, constraints),
+    plan("cash", burn, 0n, 0n, situation, constraints),
+    plan("cash_and_credit", burn, usable > 0n && usable < burn ? burn - usable : 0n, 0n, situation, constraints),
+    plan("credit", burn, burn, 0n, situation, constraints),
+    plan("sell", burn, 0n, burn, situation, constraints),
+    plan("sell_and_credit", burn, half, burn - half, situation, constraints),
   ];
   const feasible = new Set(plans.filter((candidate) => candidate.feasible).map(({ kind }) => kind));
   const recommended = ORDER[constraints.objective].find((kind) => feasible.has(kind)) ?? null;
   return { burn, maxFee, recipientGetsAtLeast: net, plans, recommended };
 }
 
-function plan(kind: PlanKind, burn: bigint, borrowed: bigint, situation: Situation, constraints: Constraints): Plan {
+/** Sizes a sale that returns at least `needed` USDC even if the price moves by the allowed slippage. */
+function sizeSale({ asset, market, slippageBps }: SaleMarket, needed: bigint): PlannedSale | null {
+  const target = ceilDiv(needed * BigInt(10_000 + slippageBps), 10_000n);
+  const amount = amountInFor(market, target);
+  if (amount === null) return null;
+  return { asset, amount, expected: amountOut(market, amount), minimum: needed };
+}
+
+/** The sold collateral's value at the pool's oracle price, in Stellar USDC units. */
+function oracleValue(pool: Pool, sale: PlannedSale, usdc: string): bigint {
+  const assetPrice = pool.prices[sale.asset];
+  const usdcPrice = pool.prices[usdc];
+  if (!assetPrice || !usdcPrice) return 0n;
+  const decimals = BigInt(reserveOf(pool, sale.asset).config.decimals);
+  const usdcDecimals = BigInt(reserveOf(pool, usdc).config.decimals);
+  return (sale.amount * assetPrice * 10n ** usdcDecimals) / (usdcPrice * 10n ** decimals);
+}
+
+function plan(kind: PlanKind, burn: bigint, borrowed: bigint, fromSale: bigint, situation: Situation, constraints: Constraints): Plan {
   const { pool, positions, usdc, cash } = situation;
-  const cashUsed = burn - borrowed;
+  const cashUsed = burn - borrowed - fromSale;
   const debtBefore = debtIn(pool, positions, usdc);
   const healthBefore = health(pool, positions).factor;
+  const saleAsset = situation.sale?.asset;
+  const collateralBefore = saleAsset ? collateralIn(pool, positions, saleAsset) : 0n;
   const reasons: string[] = [];
 
   if (kind === "cash_and_credit" && borrowed === 0n) {
@@ -108,17 +171,31 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, situation: Situati
   else if (cash - cashUsed < constraints.keepCash) reasons.push("it would dip into the cash you keep back");
 
   let after = { pool, positions };
+  let sold: PlannedSale | null = null;
+  if (fromSale > 0n) {
+    if (!situation.sale) reasons.push("this vault can't sell its collateral");
+    else if (constraints.objective === "keep_holdings") reasons.push("selling is off");
+    else {
+      sold = sizeSale(situation.sale, fromSale);
+      if (!sold) reasons.push("the market is too thin to sell that much");
+      else {
+        const result = withdraw(pool, positions, sold.asset, sold.amount);
+        if (result.refusal) reasons.push(result.refusal);
+        after = result;
+      }
+    }
+  }
   if (borrowed > 0n) {
     if (!constraints.allowBorrow) reasons.push("borrowing is off");
     reasons.push(...situation.creditBlockers);
-    const result = borrow(pool, positions, usdc, borrowed);
+    const result = borrow(after.pool, after.positions, usdc, borrowed);
     if (result.refusal) reasons.push(result.refusal);
     after = result;
   }
 
   const debtAfter = debtIn(after.pool, after.positions, usdc);
   const healthAfter = health(after.pool, after.positions).factor;
-  if (borrowed > 0n && healthAfter !== null && healthAfter < constraints.minHealth) {
+  if ((borrowed > 0n || sold) && healthAfter !== null && healthAfter < constraints.minHealth) {
     reasons.push("health would fall below your minimum");
   }
   if (borrowed > 0n && constraints.maxDebt !== null && debtAfter > constraints.maxDebt) {
@@ -133,13 +210,21 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, situation: Situati
     reasons,
     cashUsed,
     borrowed,
-    cashAfter: cash >= cashUsed ? cash - cashUsed : 0n,
+    cashAfter: cash >= cashUsed ? cash - cashUsed + (sold ? sold.expected - sold.minimum : 0n) : 0n,
     debtBefore,
     debtAfter,
     healthBefore,
     healthAfter,
     borrowRate: rate,
     dailyInterest: ceilDiv(borrowed * rate, SCALAR_7 * DAYS_PER_YEAR),
-    call: borrowed > 0n ? { method: "borrow_and_pay_out", borrow: borrowed } : { method: "pay_out" },
+    sold,
+    saleCost: sold ? oracleValue(pool, sold, usdc) - sold.expected : 0n,
+    collateralBefore,
+    collateralAfter: saleAsset ? collateralIn(after.pool, after.positions, saleAsset) : 0n,
+    call: sold
+      ? { method: "sell_and_pay_out", borrow: borrowed, sale: sold }
+      : borrowed > 0n
+        ? { method: "borrow_and_pay_out", borrow: borrowed }
+        : { method: "pay_out" },
   };
 }

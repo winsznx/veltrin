@@ -190,6 +190,30 @@ export function borrow(pool: Pool, positions: Positions, asset: string, amount: 
   return { pool: nextPool, positions: nextPositions, refusal: null };
 }
 
+/** Collateral the vault holds in `asset`, in the asset's smallest unit, rounded down as the pool rounds it. */
+export function collateralIn(pool: Pool, positions: Positions, asset: string): bigint {
+  const reserve = reserveOf(pool, asset);
+  return assetFromB(reserve, positions.collateral[String(reserve.config.index)] ?? 0n);
+}
+
+/** Applies a collateral withdrawal the way the pool's `submit` does and reports whether the pool would accept it. */
+export function withdraw(pool: Pool, positions: Positions, asset: string, amount: bigint): Borrowed {
+  const reserve = reserveOf(pool, asset);
+  const key = String(reserve.config.index);
+  const held = positions.collateral[key] ?? 0n;
+  const bTokens = divCeil(amount, reserve.data.b_rate, SCALAR_12);
+  const remaining = held > bTokens ? held - bTokens : 0n;
+  const after: Reserve = { ...reserve, data: { ...reserve.data, b_supply: reserve.data.b_supply - (held - remaining) } };
+  const nextPool = { ...pool, reserves: pool.reserves.map((each) => (each.asset === asset ? after : each)) };
+  const nextPositions = { collateral: { ...positions.collateral, [key]: remaining }, liabilities: positions.liabilities };
+  const refuse = (refusal: string): Borrowed => ({ pool: nextPool, positions: nextPositions, refusal });
+
+  if (bTokens > held) return refuse("the vault holds less collateral than that");
+  if (utilization(after) >= SCALAR_7) return refuse("the pool has too little left to pay out that collateral");
+  if (isBelow(nextPool, nextPositions, POOL_MIN_HEALTH)) return refuse("the remaining collateral would not cover the debt");
+  return { pool: nextPool, positions: nextPositions, refusal: null };
+}
+
 /** The pool's own test, done at the oracle's precision rather than on the rounded factor. */
 export function isBelow(pool: Pool, positions: Positions, minimum: bigint): boolean {
   const { collateral, liabilities } = health(pool, positions);

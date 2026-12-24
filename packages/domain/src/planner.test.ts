@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { POOL_MIN_HEALTH, SCALAR_7, borrow, borrowRate, health, maxBorrow, utilization } from "./blend.ts";
 import { planFunding, type Constraints, type Situation } from "./planner.ts";
-import { POOL, POSITIONS, USDC } from "../test/fixtures.ts";
+import { POOL, POSITIONS, USDC, XLM } from "../test/fixtures.ts";
+import { amountOut } from "./swap.ts";
 
 /** The pool accepted a borrow 0.01 USDC under this and refused one 0.01 USDC over it. */
 const OBSERVED_LIMIT = 2_211_182_189n;
@@ -14,8 +15,11 @@ const situation = (changes: Partial<Situation> = {}): Situation => ({
   cash: 6_000_000n,
   forwardFee: 52_666n,
   creditBlockers: [],
+  sale: null,
   ...changes,
 });
+/** Soroswap's testnet pair as read on 24 Dec 2026, oriented to sell XLM. */
+const SALE = { asset: XLM, market: { reserveIn: 19_206_038_407_503n, reserveOut: 8_611_100_651_802n }, slippageBps: 100 };
 const allowing: Constraints = { allowBorrow: true, keepCash: 0n, maxDebt: null, minHealth: 12_500_000n, objective: "lowest_cost" };
 const ONE_USDC = 1_000_000n;
 const kinds = (plan: ReturnType<typeof planFunding>) =>
@@ -104,4 +108,56 @@ test("a frozen pool or a reserve near its limit refuses new borrowing", () => {
   assert.equal(borrow({ ...POOL, status: 2 }, POSITIONS, USDC, ONE_USDC).refusal, "the pool is not accepting new borrowing");
   const drained = { ...POOL, reserves: [POOL.reserves[0]!, { ...POOL.reserves[1]!, data: { ...POOL.reserves[1]!.data, d_supply: 10_200_000_000_000n } }] };
   assert.equal(borrow(drained, POSITIONS, USDC, ONE_USDC).refusal, "the pool has too little left to lend");
+});
+
+test("a sale covers the payment even if the price moves by the slippage allowed", () => {
+  // #given a vault with no cash that can sell XLM
+  const plan = planFunding(ONE_USDC, situation({ cash: 0n, sale: SALE }), allowing);
+  const sell = plan.plans.find(({ kind }) => kind === "sell")!;
+  // #when the whole payment is sold for
+  // #then the vault asks for at least the burn, and the pair pays at least 1% more
+  assert.equal(sell.feasible, true, sell.reasons.join("; "));
+  assert.equal(sell.sold!.minimum, plan.burn);
+  assert.equal(sell.sold!.expected, amountOut(SALE.market, sell.sold!.amount));
+  assert.ok(sell.sold!.expected * 10_000n >= plan.burn * 10_100n);
+  assert.equal(sell.borrowed, 0n);
+  assert.equal(sell.debtAfter, sell.debtBefore);
+  assert.ok(sell.collateralAfter < sell.collateralBefore);
+});
+
+test("a mix sells half and borrows half of the same payment", () => {
+  // #given the same vault
+  const plan = planFunding(ONE_USDC, situation({ cash: 0n, sale: SALE }), allowing);
+  const mix = plan.plans.find(({ kind }) => kind === "sell_and_credit")!;
+  const sell = plan.plans.find(({ kind }) => kind === "sell")!;
+  // #when part is sold and part borrowed
+  // #then the two parts add up to the burn and less is sold than in the sale alone
+  assert.equal(mix.feasible, true, mix.reasons.join("; "));
+  assert.equal(mix.borrowed + mix.sold!.minimum, plan.burn);
+  assert.ok(mix.sold!.amount < sell.sold!.amount);
+  assert.deepEqual(mix.call, { method: "sell_and_pay_out", borrow: mix.borrowed, sale: mix.sold });
+});
+
+test("a vault that can't sell is told so, and keep_holdings never sells", () => {
+  // #given no market, then an owner who keeps their holdings
+  const cannot = kinds(planFunding(ONE_USDC, situation({ cash: 0n }), allowing));
+  const keeps = planFunding(ONE_USDC, situation({ cash: 0n, sale: SALE }), { ...allowing, objective: "keep_holdings" });
+  // #then neither offers a sale, and the second recommends credit
+  assert.deepEqual(cannot.sell, ["this vault can't sell its collateral"]);
+  assert.deepEqual(kinds(keeps).sell, ["selling is off"]);
+  assert.equal(keeps.recommended, "credit");
+});
+
+test("no_debt sells before it would ever borrow", () => {
+  // #given an owner who never borrows and a vault with no cash
+  const plan = planFunding(ONE_USDC, situation({ cash: 0n, sale: SALE }), { ...allowing, objective: "no_debt" });
+  // #then the sale is the plan
+  assert.equal(plan.recommended, "sell");
+});
+
+test("a sale's cost is measured against the pool's own oracle price", () => {
+  // #given the testnet pair, which pays far more per XLM than the oracle's price
+  const sell = planFunding(ONE_USDC, situation({ cash: 0n, sale: SALE }), allowing).plans.find(({ kind }) => kind === "sell")!;
+  // #then the cost is negative, a gain, and says so rather than hiding it
+  assert.ok(sell.saleCost < 0n, `${sell.saleCost}`);
 });
