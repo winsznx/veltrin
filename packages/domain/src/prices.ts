@@ -24,6 +24,8 @@ export interface IndependentFeed {
 export interface AssetPrices {
   asset: string;
   symbol: string;
+  /** A stablecoin needs one fresh second opinion. Anything else, collateral above all, needs two. */
+  stable: boolean;
   pool: PriceQuote | null;
   independent: IndependentFeed[];
 }
@@ -75,7 +77,7 @@ export function gapBps(reference: PriceQuote, other: PriceQuote): number {
   return right >= left ? bps : -bps;
 }
 
-function checkAsset({ asset, symbol, pool, independent }: AssetPrices, now: number, policy: PricePolicy): AssetCheck {
+function checkAsset({ asset, symbol, stable, pool, independent }: AssetPrices, now: number, policy: PricePolicy): AssetCheck {
   const blockers: string[] = [];
   const block = (reason: string) => blockers.push(`${symbol}: ${reason}`);
   const poolAgeSeconds = pool ? now - pool.timestamp : null;
@@ -91,7 +93,9 @@ function checkAsset({ asset, symbol, pool, independent }: AssetPrices, now: numb
     return { source, ageSeconds, fresh: ageSeconds <= maxAgeSeconds, gapBps: reference ? gapBps(reference, quote) : null };
   });
   const fresh = feeds.filter((feed) => feed.fresh);
+  const needed = stable ? 1 : 2;
   if (fresh.length === 0) block("no independent price is recent enough to compare");
+  else if (fresh.length < needed) block(`only ${fresh.length} independent price is recent enough, and credit against it needs ${needed}`);
   for (const feed of fresh) {
     if (feed.gapBps !== null && Math.abs(feed.gapBps) > policy.maxGapBps) {
       block(`the pool's price is ${Math.abs(feed.gapBps)} basis points from ${feed.source}`);

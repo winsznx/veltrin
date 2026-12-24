@@ -7,10 +7,11 @@ const NOW = 1_798_073_151;
 const xlm = (changes: Partial<AssetPrices> = {}): AssetPrices => ({
   asset: "xlm",
   symbol: "XLM",
+  stable: false,
   pool: { price: 1_152_490n, decimals: 7, timestamp: 1_798_070_700 },
   independent: [
     { source: "Reflector", quote: { price: 11_468_202_602_728n, decimals: 14, timestamp: 1_798_073_100 }, maxAgeSeconds: 900 },
-    { source: "RedStone", quote: { price: 11_495_880n, decimals: 8, timestamp: 1_798_067_730 }, maxAgeSeconds: 86_400 },
+    { source: "RedStone", quote: { price: 11_495_880n, decimals: 8, timestamp: 1_798_067_730 }, maxAgeSeconds: 7_200 },
   ],
   ...changes,
 });
@@ -49,11 +50,29 @@ test("a stale independent feed is not a second opinion, and with none left credi
   const later = NOW + 2 * 86_400;
   const pool = { price: 1_152_490n, decimals: 7, timestamp: later };
   assert.deepEqual(checkPrices([xlm({ pool })], later).blockers, ["XLM: no independent price is recent enough to compare"]);
-  const oneLeft = xlm({ independent: [xlm().independent[1]!] });
-  assert.equal(checkPrices([oneLeft], NOW).ok, true);
+});
+
+test("collateral needs two fresh second opinions, a stablecoin one", () => {
+  // #given one feed left for XLM, and the same for USDC
+  const oneLeft = { independent: [xlm().independent[1]!] };
+  // #when prices are checked
+  // #then XLM credit stops, and USDC still passes
+  assert.deepEqual(checkPrices([xlm(oneLeft)], NOW).blockers, [
+    "XLM: only 1 independent price is recent enough, and credit against it needs 2",
+  ]);
+  assert.equal(checkPrices([xlm({ ...oneLeft, asset: "usdc", symbol: "USDC", stable: true })], NOW).ok, true);
+});
+
+test("a RedStone quote hours old no longer counts for collateral", () => {
+  // #given RedStone's XLM price 22,638 seconds old, as in the committed credit payment, under the two-hour window
+  const redstone = { source: "RedStone", quote: { price: 11_495_880n, decimals: 8, timestamp: NOW - 22_638 }, maxAgeSeconds: 7_200 };
+  const checked = checkPrices([xlm({ independent: [xlm().independent[0]!, redstone] })], NOW);
+  // #then it isn't fresh, and credit against XLM stops
+  assert.equal(checked.assets[0]!.feeds[1]!.fresh, false);
+  assert.equal(checked.ok, false);
 });
 
 test("every asset in the position is checked", () => {
-  const usdc = xlm({ asset: "usdc", symbol: "USDC", pool: null });
+  const usdc = xlm({ asset: "usdc", symbol: "USDC", stable: true, pool: null });
   assert.deepEqual(checkPrices([xlm(), usdc], NOW).blockers, ["USDC: the pool's oracle has no price"]);
 });

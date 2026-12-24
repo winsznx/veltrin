@@ -11,10 +11,15 @@ const REFLECTOR_MISSED_ROUNDS = 3;
 const REDSTONE = "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3";
 const REDSTONE_DECIMALS = 8;
 /** RedStone publishes when a price moves, so a quiet stablecoin can go hours without an update. */
-const REDSTONE_MAX_AGE_SECONDS = 24 * 60 * 60;
+const REDSTONE_STABLE_MAX_AGE_SECONDS = 24 * 60 * 60;
+/** Anything that isn't a stablecoin moves, so an old RedStone price for it is no second opinion. */
+const REDSTONE_MAX_AGE_SECONDS = 2 * 60 * 60;
 const MILLISECONDS = 1000;
 
-const SYMBOLS: Record<string, string> = { [STELLAR.xlm]: "XLM", [STELLAR.usdc]: "USDC" };
+const ASSETS: Record<string, { symbol: string; stable: boolean }> = {
+  [STELLAR.xlm]: { symbol: "XLM", stable: false },
+  [STELLAR.usdc]: { symbol: "USDC", stable: true },
+};
 
 async function reflector(reader: string, symbol: string): Promise<IndependentFeed> {
   const call = <T>(method: string, args: xdr.ScVal[] = []) => read<T>(reader, { contract: REFLECTOR, method, args });
@@ -32,7 +37,7 @@ async function reflector(reader: string, symbol: string): Promise<IndependentFee
   };
 }
 
-async function redstone(reader: string, symbol: string): Promise<IndependentFeed> {
+async function redstone(reader: string, symbol: string, stable: boolean): Promise<IndependentFeed> {
   const [data] = await read<{ price: bigint; package_timestamp: bigint }[]>(reader, {
     contract: REDSTONE,
     method: "read_price_data",
@@ -43,7 +48,7 @@ async function redstone(reader: string, symbol: string): Promise<IndependentFeed
     quote: data
       ? { price: data.price, decimals: REDSTONE_DECIMALS, timestamp: Math.floor(Number(data.package_timestamp) / MILLISECONDS) }
       : null,
-    maxAgeSeconds: REDSTONE_MAX_AGE_SECONDS,
+    maxAgeSeconds: stable ? REDSTONE_STABLE_MAX_AGE_SECONDS : REDSTONE_MAX_AGE_SECONDS,
   };
 }
 
@@ -61,16 +66,18 @@ async function orMissing(source: string, feed: Promise<IndependentFeed>): Promis
 export async function readPrices(reader: string, reading: PoolReading, assets: string[]): Promise<AssetPrices[]> {
   return Promise.all(
     assets.map(async (asset) => {
-      const symbol = SYMBOLS[asset];
-      if (!symbol) throw new Error(`no independent feed is configured for ${asset}`);
+      const known = ASSETS[asset];
+      if (!known) throw new Error(`no independent feed is configured for ${asset}`);
+      const { symbol, stable } = known;
       const pool = reading.prices[asset];
       return {
         asset,
         symbol,
+        stable,
         pool: pool ? { price: pool.price, decimals: reading.pool.priceDecimals, timestamp: pool.timestamp } : null,
         independent: await Promise.all([
           orMissing("Reflector", reflector(reader, symbol)),
-          orMissing("RedStone", redstone(reader, symbol)),
+          orMissing("RedStone", redstone(reader, symbol, stable)),
         ]),
       };
     }),
