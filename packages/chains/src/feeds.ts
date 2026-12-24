@@ -1,0 +1,78 @@
+import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import type { AssetPrices, IndependentFeed } from "@veltrin/domain/prices";
+import type { PoolReading } from "./blend.ts";
+import { STELLAR } from "./network.ts";
+import { read } from "./stellar.ts";
+
+/** Reflector's testnet feed of external prices. It publishes every `resolution` seconds. */
+const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
+const REFLECTOR_MISSED_ROUNDS = 3;
+/** RedStone's testnet adapter. Its prices carry eight decimals. */
+const REDSTONE = "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3";
+const REDSTONE_DECIMALS = 8;
+/** RedStone publishes when a price moves, so a quiet stablecoin can go hours without an update. */
+const REDSTONE_MAX_AGE_SECONDS = 24 * 60 * 60;
+const MILLISECONDS = 1000;
+
+const SYMBOLS: Record<string, string> = { [STELLAR.xlm]: "XLM", [STELLAR.usdc]: "USDC" };
+
+async function reflector(reader: string, symbol: string): Promise<IndependentFeed> {
+  const call = <T>(method: string, args: xdr.ScVal[] = []) => read<T>(reader, { contract: REFLECTOR, method, args });
+  const [decimals, resolution, quote] = await Promise.all([
+    call<number>("decimals"),
+    call<number>("resolution"),
+    call<{ price: bigint; timestamp: bigint } | undefined>("lastprice", [
+      xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol(symbol)]),
+    ]),
+  ]);
+  return {
+    source: "Reflector",
+    quote: quote ? { price: quote.price, decimals, timestamp: Number(quote.timestamp) } : null,
+    maxAgeSeconds: resolution * REFLECTOR_MISSED_ROUNDS,
+  };
+}
+
+async function redstone(reader: string, symbol: string): Promise<IndependentFeed> {
+  const [data] = await read<{ price: bigint; package_timestamp: bigint }[]>(reader, {
+    contract: REDSTONE,
+    method: "read_price_data",
+    args: [xdr.ScVal.scvVec([nativeToScVal(symbol, { type: "string" })])],
+  });
+  return {
+    source: "RedStone",
+    quote: data
+      ? { price: data.price, decimals: REDSTONE_DECIMALS, timestamp: Math.floor(Number(data.package_timestamp) / MILLISECONDS) }
+      : null,
+    maxAgeSeconds: REDSTONE_MAX_AGE_SECONDS,
+  };
+}
+
+/** A feed that cannot be read counts as missing, never as agreeing. */
+async function orMissing(source: string, feed: Promise<IndependentFeed>): Promise<IndependentFeed> {
+  try {
+    return await feed;
+  } catch (error) {
+    console.error(`${source} could not be read`, error);
+    return { source, quote: null, maxAgeSeconds: 0 };
+  }
+}
+
+/** The pool's price and two independent prices for each asset, ready for `checkPrices`. */
+export async function readPrices(reader: string, reading: PoolReading, assets: string[]): Promise<AssetPrices[]> {
+  return Promise.all(
+    assets.map(async (asset) => {
+      const symbol = SYMBOLS[asset];
+      if (!symbol) throw new Error(`no independent feed is configured for ${asset}`);
+      const pool = reading.prices[asset];
+      return {
+        asset,
+        symbol,
+        pool: pool ? { price: pool.price, decimals: reading.pool.priceDecimals, timestamp: pool.timestamp } : null,
+        independent: await Promise.all([
+          orMissing("Reflector", reflector(reader, symbol)),
+          orMissing("RedStone", redstone(reader, symbol)),
+        ]),
+      };
+    }),
+  );
+}
