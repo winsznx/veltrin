@@ -268,10 +268,11 @@ vault still runs it, and there the rule's repayment cap applies to each `allocat
 to each invoice, so allocating after every payment can repay more than one allocation at the end.
 `15cc1aa8` caps each invoice.
 
-One deploy is a dead end. `CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A` runs
+One deploy can't sell. `CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A` runs
 `d5286a90`, built from a stale `target/` that no commit builds. Its release build read the vault's
 USDC balance between authorising the router's transfer and the swap, so every sale failed on chain.
-The fix is in commit `ab880ec`, the API refuses that code, and nothing uses the vault.
+The fix is in commit `ab880ec`. Every other entry point matches the current code, so the API
+still serves that vault, to read, fund, withdraw and pay out, but never offers it a sale.
 
 The pool isn't Blend's own testnet pool. Blend's factory deployed it, in transaction
 `e0c6be31…`, for a third party who administers it and runs the oracle that prices it. Veltrin

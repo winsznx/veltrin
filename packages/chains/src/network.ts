@@ -42,6 +42,7 @@ export const FIRST_COLLECTION_WASM = "cc935379abd51cfb9cbd29419527d5833242b7b96a
 /**
  * The first selling code, deployed as CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A. Its release
  * build read the vault's USDC balance between authorising the router's transfer and the swap, so
- * every sale failed on chain. No commit builds it: it came from a stale `target/`. The API refuses it.
+ * every sale failed on chain. No commit builds it: it came from a stale `target/`. Its other entry
+ * points match the current code, so the API serves it for everything but the sale.
  */
 export const BROKEN_SALE_VAULT_WASM = "d5286a90cc605fb082c4143f29660c2c6743d66f1c55bccf2f6a4db015bc6821";

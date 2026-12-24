@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { BROKEN_SALE_VAULT_WASM, FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
 import { knownVault, type ContractReads, type VaultConfig } from "./testnet.ts";
@@ -34,6 +35,17 @@ test("a vault on the first code is known but can't sell", async () => {
   const { sells } = await knownVault(VAULT, reads({ wasm: FIRST_VAULT_WASM }));
 
   // #then it is served without the sale
+  assert.equal(sells, false);
+});
+
+test("the vault on the broken sale's code is served, but without the sale", async () => {
+  // #given CB37XSPU as its deploy recorded it, wired like the selling vault and pointed at Soroswap
+  const config = { ...CONFIG, router: brokenSaleVault.config.router };
+
+  // #when it is checked
+  const { sells } = await knownVault(brokenSaleVault.vault.address, reads({ wasm: BROKEN_SALE_VAULT_WASM, config }));
+
+  // #then its owner can reach it, and the planner gets no sale to offer
   assert.equal(sells, false);
 });
 

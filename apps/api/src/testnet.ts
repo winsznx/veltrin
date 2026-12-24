@@ -1,7 +1,7 @@
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
-import { BLEND_POOL, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { BLEND_POOL, BROKEN_SALE_VAULT_WASM, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
@@ -47,11 +47,22 @@ export interface ContractReads {
   config(vault: string): Promise<VaultConfig>;
 }
 
+/**
+ * Every vault code this API serves, and whether its sale works. The other entry points are the same
+ * in all three, so an older vault can still be read, funded, withdrawn from and paid out of.
+ */
+const VAULT_CODES = new Map<string, { sale: boolean }>([
+  [VAULT_WASM, { sale: true }],
+  [BROKEN_SALE_VAULT_WASM, { sale: false }],
+  [FIRST_VAULT_WASM, { sale: false }],
+]);
+
 const rpcCode = (reason: unknown): unknown => (typeof reason === "object" && reason !== null && "code" in reason ? reason.code : undefined);
 
 /**
- * Refuses anything that isn't one of the two vault builds this API knows, wired to the pool, USDC
- * and Circle it expects. The owner is whoever the vault's own config names, so only their
+ * Refuses anything that isn't one of the vault builds this API knows, wired to the pool, USDC and
+ * Circle it expects. A vault whose code can't sell is served with no sale, so the planner refuses
+ * any plan that needs one. The owner is whoever the vault's own config names, so only their
  * signature counts for it.
  */
 export async function knownVault(vault: string, reads: ContractReads): Promise<{ config: VaultConfig; sells: boolean }> {
@@ -60,13 +71,14 @@ export async function knownVault(vault: string, reads: ContractReads): Promise<{
     if (rpcCode(wasm.reason) === 404) throw new RequestError(404, `there is no vault at ${vault}`);
     throw wasm.reason;
   }
-  if (wasm.value !== VAULT_WASM && wasm.value !== FIRST_VAULT_WASM) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm.value})`);
+  const code = VAULT_CODES.get(wasm.value);
+  if (!code) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm.value})`);
   if (config.status === "rejected") throw config.reason;
   const { pool, usdc, messenger, router } = config.value;
   if (pool !== BLEND_POOL || usdc !== STELLAR.usdc || messenger !== STELLAR.messenger) {
     throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
   }
-  return { config: config.value, sells: wasm.value === VAULT_WASM && router === SOROSWAP.router };
+  return { config: config.value, sells: code.sale && router === SOROSWAP.router };
 }
 
 /** Reads go through `reader`, any funded account. Nothing here signs. */
