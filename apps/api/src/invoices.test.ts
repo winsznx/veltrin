@@ -46,6 +46,21 @@ test("checkout asks the payer to send the invoice amount with Circle's fee on to
   const calls = await checkout(sql, fake.chain, invoice.id);
   // #then
   assert.deepEqual([calls.amount, calls.send, calls.maxFee], ["4.500000", "4.502600", "0.002600"]);
+  assert.deepEqual([calls.chain, calls.chainId], ["base-sepolia", 84_532]);
+});
+
+test("checkout and a reported payment refuse a chain with no proven income transfer", async () => {
+  // #given an open invoice
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  // #when a payer asks to pay from Ethereum Sepolia before any payment from there is proven
+  const [status, message] = await refusal(checkout(sql, fake.chain, invoice.id, "ethereum-sepolia"));
+  // #then neither the checkout nor a report from that chain is accepted
+  assert.equal(status, 400);
+  assert.match(message, /aren't offered/);
+  const report = { chain: "ethereum-sepolia", sourceTx: `0x${"1".repeat(64)}` };
+  assert.equal((await refusal(reportPayment(sql, fake.chain, invoice.id, report)))[0], 400);
 });
 
 test("a reported payment is tracked only once Base shows it pays this invoice's address", async () => {

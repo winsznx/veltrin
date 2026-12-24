@@ -104,7 +104,10 @@ const GET: [RegExp, Handler][] = [
   [new RegExp(`^/vaults/(${CONTRACT})/invoices$`), async ([vault]) => ok(await vaultInvoices(sql, chain, vault!))],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
-  [new RegExp(`^/invoices/(${UUID})/checkout$`), async ([id]) => ok(await checkout(sql, chain, id!))],
+  [
+    new RegExp(`^/invoices/(${UUID})/checkout$`),
+    async ([id], request) => ok(await checkout(sql, chain, id!, new URL(request.url ?? "/", "http://api").searchParams.get("from") ?? undefined)),
+  ],
 ];
 
 const POST: [RegExp, Handler][] = [

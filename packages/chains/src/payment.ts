@@ -1,10 +1,13 @@
 import { TransactionReceiptNotFoundError, encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex } from "viem";
 import { FEE_HEADROOM, FINALITY, feeForBps, invoiceBurn, type Speed } from "@veltrin/domain/finality";
-import { base } from "./base.ts";
+import { evmClient } from "./evm.ts";
 import { contractBytes, forwarderHook } from "./cctp.ts";
 import { sendPayingGasInUsdc } from "./gasless.ts";
 import { minimumFeeBps } from "./iris.ts";
-import { BASE_SEPOLIA, STELLAR } from "./network.ts";
+import { STELLAR } from "./network.ts";
+import { EVM_CHAINS, type EvmChain } from "./registry.ts";
+
+const BASE = EVM_CHAINS["base-sepolia"];
 
 const messengerAbi = parseAbi([
   "function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)",
@@ -24,7 +27,7 @@ export interface CollectionPayment {
   maxFee: bigint;
 }
 
-function burnInto(collection: string, burn: bigint, maxFee: bigint, speed: Speed): CollectionPayment {
+function burnInto(source: EvmChain, collection: string, burn: bigint, maxFee: bigint, speed: Speed): CollectionPayment {
   const { threshold } = FINALITY[speed];
   const forwarder = contractBytes(STELLAR.forwarder);
   return {
@@ -32,44 +35,44 @@ function burnInto(collection: string, burn: bigint, maxFee: bigint, speed: Speed
     maxFee,
     calls: [
       {
-        to: BASE_SEPOLIA.usdc,
-        data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [BASE_SEPOLIA.messenger, burn] }),
+        to: source.usdc,
+        data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [source.messenger, burn] }),
       },
       {
-        to: BASE_SEPOLIA.messenger,
+        to: source.messenger,
         data: encodeFunctionData({
           abi: messengerAbi,
           functionName: "depositForBurnWithHook",
-          args: [burn, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, maxFee, threshold, forwarderHook(collection)],
+          args: [burn, STELLAR.domain, forwarder, source.usdc, forwarder, maxFee, threshold, forwarderHook(collection)],
         }),
       },
     ],
   };
 }
 
-/** The two Base calls that burn exactly `amount` into a Stellar collection through Circle's forwarder. */
-export async function collectionPayment(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment> {
-  const bps = await minimumFeeBps(BASE_SEPOLIA.domain, STELLAR.domain, FINALITY[speed].threshold);
-  return burnInto(collection, amount, feeForBps(amount, bps) * FEE_HEADROOM, speed);
+/** The two calls on `source` that burn exactly `amount` into a Stellar collection through Circle's forwarder. */
+export async function collectionPayment(amount: bigint, collection: string, speed: Speed, source: EvmChain = BASE): Promise<CollectionPayment> {
+  const bps = await minimumFeeBps(source.domain, STELLAR.domain, FINALITY[speed].threshold);
+  return burnInto(source, collection, amount, feeForBps(amount, bps) * FEE_HEADROOM, speed);
 }
 
-/** The two Base calls that pay an invoice in full: the payer covers Circle's fee on top of `amount`. */
-export async function invoicePayment(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment> {
-  const bps = await minimumFeeBps(BASE_SEPOLIA.domain, STELLAR.domain, FINALITY[speed].threshold);
+/** The two calls on `source` that pay an invoice in full: the payer covers Circle's fee on top of `amount`. */
+export async function invoicePayment(amount: bigint, collection: string, speed: Speed, source: EvmChain = BASE): Promise<CollectionPayment> {
+  const bps = await minimumFeeBps(source.domain, STELLAR.domain, FINALITY[speed].threshold);
   const { burn, maxFee } = invoiceBurn(amount, bps);
-  return burnInto(collection, burn, maxFee, speed);
+  return burnInto(source, collection, burn, maxFee, speed);
 }
 
-/** Pays a Stellar collection from Base. Returns the burn's transaction hash. */
-export async function payCollection(payerKey: Hex, amount: bigint, collection: string, speed: Speed): Promise<Hex> {
-  const { calls } = await collectionPayment(amount, collection, speed);
-  return sendPayingGasInUsdc(payerKey, calls);
+/** Pays a Stellar collection from `source`. Returns the burn's transaction hash. */
+export async function payCollection(payerKey: Hex, amount: bigint, collection: string, speed: Speed, source: EvmChain = BASE): Promise<Hex> {
+  const { calls } = await collectionPayment(amount, collection, speed, source);
+  return sendPayingGasInUsdc(payerKey, calls, source);
 }
 
-/** Pays an invoice in full from Base, fee included. Returns the burn's transaction hash. */
-export async function payInvoice(payerKey: Hex, amount: bigint, collection: string, speed: Speed): Promise<Hex> {
-  const { calls } = await invoicePayment(amount, collection, speed);
-  return sendPayingGasInUsdc(payerKey, calls);
+/** Pays an invoice in full from `source`, fee included. Returns the burn's transaction hash. */
+export async function payInvoice(payerKey: Hex, amount: bigint, collection: string, speed: Speed, source: EvmChain = BASE): Promise<Hex> {
+  const { calls } = await invoicePayment(amount, collection, speed, source);
+  return sendPayingGasInUsdc(payerKey, calls, source);
 }
 
 export type BurnReading =
@@ -77,13 +80,13 @@ export type BurnReading =
   | { status: "burned"; amount: bigint; speed: Speed; depositor: Address };
 
 /**
- * What a Base transaction did for `collection`: a confirmed burn of Base USDC headed to Stellar
- * through the forwarder with this collection in its hook, or why it isn't one.
+ * What a transaction on `source` did for `collection`: a confirmed burn of that chain's USDC headed
+ * to Stellar through the forwarder with this collection in its hook, or why it isn't one.
  */
-export async function readCollectionBurn(tx: Hex, collection: string): Promise<BurnReading> {
+export async function readCollectionBurn(tx: Hex, collection: string, source: EvmChain = BASE): Promise<BurnReading> {
   let receipt;
   try {
-    receipt = await base.getTransactionReceipt({ hash: tx });
+    receipt = await evmClient(source).getTransactionReceipt({ hash: tx });
   } catch (error) {
     if (error instanceof TransactionReceiptNotFoundError) return { status: "pending" };
     throw error;
@@ -92,8 +95,8 @@ export async function readCollectionBurn(tx: Hex, collection: string): Promise<B
   const hook = forwarderHook(collection).toLowerCase();
   const burn = parseEventLogs({ abi: messengerAbi, eventName: "DepositForBurn", logs: receipt.logs }).find(
     ({ address, args }) =>
-      isAddressEqual(address, BASE_SEPOLIA.messenger) &&
-      isAddressEqual(args.burnToken, BASE_SEPOLIA.usdc) &&
+      isAddressEqual(address, source.messenger) &&
+      isAddressEqual(args.burnToken, source.usdc) &&
       args.destinationDomain === STELLAR.domain &&
       args.hookData.toLowerCase() === hook,
   );

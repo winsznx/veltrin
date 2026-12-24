@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { isHex, type Hex } from "viem";
 import { collectionOf, invoiceKey } from "@veltrin/chains/addresses";
-import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
+import { STELLAR } from "@veltrin/chains/network";
+import { EVM_CHAINS, evmChain, incomeChains, type EvmChain } from "@veltrin/chains/registry";
 import type { BurnReading, CollectionPayment } from "@veltrin/chains/payment";
 import { DEFAULT_INBOUND_SPEED, type Speed } from "@veltrin/domain/finality";
 import { fundsState } from "@veltrin/domain/transfer";
@@ -24,15 +25,14 @@ import { prepareAction, requireVault, type Prepared, type VaultChain } from "./v
 const CCTP_DECIMALS = 6;
 const MAX_INVOICE = 1_000_000n * 1_000_000n;
 const MAX_TITLE = 80;
-const BASE_SEPOLIA_CHAIN_ID = 84_532;
 
 /** The demo payer spends the owner's test funds, so each payment and each day is capped. */
 export const DEMO_LIMITS = { perPayment: 5_000_000n, perDay: 30_000_000n };
 
 export interface InvoiceChain {
   exists(contract: string): Promise<boolean>;
-  paymentCalls(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment>;
-  readBurn(tx: string, collection: string): Promise<BurnReading>;
+  paymentCalls(source: EvmChain, amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment>;
+  readBurn(source: EvmChain, tx: string, collection: string): Promise<BurnReading>;
 }
 
 /** The demo reserve on Base: what it holds, and a payment into a collection that returns the burn's hash. */
@@ -136,14 +136,29 @@ export async function openInvoice(sql: Database, chain: VaultChain & InvoiceChai
   return prepareAction(chain, prepared, invoice.vault, { kind: "open_collection", invoice: invoice.invoice }, now);
 }
 
-/** The Base calls a payer's own wallet sends: approve, then burn into the invoice's address. */
-export async function checkout(sql: Database, chain: InvoiceChain, id: string) {
+/** The demo payer and a checkout that names no chain pay from the first proven one. */
+const DEFAULT_SOURCE = EVM_CHAINS["base-sepolia"];
+
+/** A chain a payer may pay from: one with a proven income transfer. */
+function payingChain(key: unknown): EvmChain {
+  if (key === undefined || key === null) return DEFAULT_SOURCE;
+  const chain = typeof key === "string" ? evmChain(key) : undefined;
+  if (!chain) return refuse("chain must be a chain key such as base-sepolia");
+  if (!incomeChains().includes(chain)) return refuse(`payments from ${chain.name} aren't offered: none has been proven yet`);
+  return chain;
+}
+
+/** The calls a payer's own wallet sends on `from`: approve, then burn into the invoice's address. */
+export async function checkout(sql: Database, chain: InvoiceChain, id: string, from?: string) {
+  const source = payingChain(from);
   const invoice = await existing(sql, id);
   if (!(await chain.exists(invoice.collection))) refuse("the owner hasn't opened this invoice yet", 409);
-  const { calls, burn, maxFee } = await chain.paymentCalls(invoice.amount, invoice.collection, DEFAULT_INBOUND_SPEED);
+  const { calls, burn, maxFee } = await chain.paymentCalls(source, invoice.amount, invoice.collection, DEFAULT_INBOUND_SPEED);
   return {
-    chainId: BASE_SEPOLIA_CHAIN_ID,
-    usdc: BASE_SEPOLIA.usdc,
+    chain: source.key,
+    chainName: source.name,
+    chainId: source.chainId,
+    usdc: source.usdc,
     amount: cctp(invoice.amount),
     send: cctp(burn),
     maxFee: cctp(maxFee),
@@ -152,11 +167,11 @@ export async function checkout(sql: Database, chain: InvoiceChain, id: string) {
   };
 }
 
-async function track(sql: Database, invoice: Invoice, sourceTx: string, speed: Speed) {
+async function track(sql: Database, invoice: Invoice, source: EvmChain, sourceTx: string, speed: Speed) {
   const transfer = await register(sql, {
     direction: "in",
     speed,
-    sourceDomain: BASE_SEPOLIA.domain,
+    sourceDomain: source.domain,
     destinationDomain: STELLAR.domain,
     sourceTx,
     sourceValidUntil: null,
@@ -174,14 +189,16 @@ async function track(sql: Database, invoice: Invoice, sourceTx: string, speed: S
  */
 export async function reportPayment(sql: Database, chain: InvoiceChain, id: string, input: unknown) {
   const invoice = await existing(sql, id);
-  const { sourceTx } = record(input);
-  if (typeof sourceTx !== "string" || !isHex(sourceTx) || sourceTx.length !== 66) refuse("sourceTx must be a Base transaction hash");
-  const burn = await chain.readBurn(sourceTx as string, invoice.collection);
-  if (burn.status === "pending") refuse("Base hasn't confirmed that transaction yet. Try again in a few seconds", 409);
-  if (burn.status === "failed") refuse("that transaction failed on Base, so nothing was sent", 422);
+  const body = record(input);
+  const source = payingChain(body.chain);
+  const { sourceTx } = body;
+  if (typeof sourceTx !== "string" || !isHex(sourceTx) || sourceTx.length !== 66) refuse(`sourceTx must be a ${source.name} transaction hash`);
+  const burn = await chain.readBurn(source, sourceTx as string, invoice.collection);
+  if (burn.status === "pending") refuse(`${source.name} hasn't confirmed that transaction yet. Try again in a few seconds`, 409);
+  if (burn.status === "failed") refuse(`that transaction failed on ${source.name}, so nothing was sent`, 422);
   if (burn.status === "not_a_payment") refuse("that transaction doesn't pay this invoice's address", 422);
   if (burn.status !== "burned") return refuse("that transaction can't be read", 422);
-  return track(sql, invoice, (sourceTx as string).toLowerCase(), burn.speed);
+  return track(sql, invoice, source, (sourceTx as string).toLowerCase(), burn.speed);
 }
 
 /** Pays the invoice from the demo reserve, so a visitor without Base funds can watch income arrive. */
@@ -202,7 +219,7 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
     return refuse("the demo payer couldn't send on Base just now. Nothing was sent. Try again", 502);
   }
   await confirmDemoPayment(sql, reservation, sourceTx);
-  return track(sql, invoice, sourceTx.toLowerCase(), DEFAULT_INBOUND_SPEED);
+  return track(sql, invoice, DEFAULT_SOURCE, sourceTx.toLowerCase(), DEFAULT_INBOUND_SPEED);
 }
 
 export async function demoAllowance(sql: Database, payer: DemoPayer | null) {

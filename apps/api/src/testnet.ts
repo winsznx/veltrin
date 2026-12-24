@@ -131,8 +131,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
       }
     },
     exists: contractExists,
-    paymentCalls: invoicePayment,
-    readBurn: (tx, collection) => readCollectionBurn(tx as `0x${string}`, collection),
+    paymentCalls: (source, amount, collection, speed) => invoicePayment(amount, collection, speed, source),
+    readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),
   };
 }
 

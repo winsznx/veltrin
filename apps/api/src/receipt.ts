@@ -1,4 +1,5 @@
-import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
+import { STELLAR } from "@veltrin/chains/network";
+import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { fundsState } from "@veltrin/domain/transfer";
 import type { Transfer, TransferEvent } from "@veltrin/store/transfers";
 import { formatUnits } from "@veltrin/domain/units";
@@ -8,10 +9,9 @@ const CHAINS: Record<number, { name: string; transaction: (hash: string) => stri
     name: "Stellar testnet",
     transaction: (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
   },
-  [BASE_SEPOLIA.domain]: {
-    name: "Base Sepolia",
-    transaction: (hash) => `https://sepolia.basescan.org/tx/${hash}`,
-  },
+  ...Object.fromEntries(
+    Object.values(EVM_CHAINS).map(({ domain, name, explorer }) => [domain, { name, transaction: (hash: string) => `${explorer}/tx/${hash}` }]),
+  ),
 };
 
 const CCTP_DECIMALS = 6;
