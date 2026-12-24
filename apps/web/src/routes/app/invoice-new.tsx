@@ -137,7 +137,7 @@ export function InvoiceNew(): ReactNode {
                 USDC
               </span>
             </div>
-            {shown.amount ? <InlineError>{shown.amount}</InlineError> : <p className="hint">Circle's fee comes out of the payment, so the vault receives a little less.</p>}
+            {shown.amount ? <InlineError>{shown.amount}</InlineError> : <p className="hint">The payer adds Circle's fee on top, so the full amount reaches your vault.</p>}
           </div>
           <div className="field">
             <label htmlFor={`${ids}-dueOn`}>

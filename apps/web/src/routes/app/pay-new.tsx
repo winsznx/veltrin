@@ -175,7 +175,7 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
                     <b>{short(recipient.address)}</b>
                     <small>{recipient.address}</small>
                   </span>
-                  <Pill tone="done">Checksum valid</Pill>
+                  <Pill tone="done">Valid address</Pill>
                 </div>
               ) : showRecipient ? (
                 <InlineError>{recipient.error}</InlineError>
@@ -563,7 +563,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
                 <code>{data.recipient}</code>
                 <small>
                   <BaseTag label="Base Sepolia" />
-                  <Pill tone="done">Checksum valid</Pill>
+                  <Pill tone="done">Valid address</Pill>
                 </small>
               </div>
               <div className="tools">
