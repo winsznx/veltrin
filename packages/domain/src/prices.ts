@@ -1,0 +1,107 @@
+/**
+ * Checks the pool's prices before any new credit. The pool's oracle stays the price that decides
+ * health. These checks only decide whether to trust it enough to lend right now.
+ */
+
+const BASIS_POINTS = 10_000n;
+const MAX_DECIMALS = 18;
+
+export interface PriceQuote {
+  price: bigint;
+  decimals: number;
+  /** Unix seconds. */
+  timestamp: number;
+}
+
+export interface IndependentFeed {
+  source: string;
+  /** Null when the feed has no price for the asset. */
+  quote: PriceQuote | null;
+  /** Older than this, the feed no longer counts as a second opinion. Set per feed by how often it publishes. */
+  maxAgeSeconds: number;
+}
+
+export interface AssetPrices {
+  asset: string;
+  symbol: string;
+  pool: PriceQuote | null;
+  independent: IndependentFeed[];
+}
+
+export interface PricePolicy {
+  /** Stricter than the pool's own 24 hours. */
+  poolMaxAgeSeconds: number;
+  /** The widest gap allowed between the pool's price and any fresh independent price. */
+  maxGapBps: number;
+}
+
+/** The testnet pool oracle has published at least hourly in every reading so far, so two hours means it has missed one. */
+export const PRICE_POLICY: PricePolicy = { poolMaxAgeSeconds: 2 * 60 * 60, maxGapBps: 200 };
+
+export interface FeedComparison {
+  source: string;
+  ageSeconds: number | null;
+  fresh: boolean;
+  /** Positive when the independent price is above the pool's. */
+  gapBps: number | null;
+}
+
+export interface AssetCheck {
+  asset: string;
+  symbol: string;
+  poolAgeSeconds: number | null;
+  feeds: FeedComparison[];
+  blockers: string[];
+}
+
+export interface PriceCheck {
+  checkedAt: number;
+  ok: boolean;
+  blockers: string[];
+  assets: AssetCheck[];
+}
+
+const hasSaneDecimals = ({ decimals }: PriceQuote) => Number.isInteger(decimals) && decimals >= 0 && decimals <= MAX_DECIMALS;
+
+/**
+ * Basis points from `reference` to `other`, comparing at full precision whatever their decimals.
+ * The size of the gap rounds up, so a gap is never reported smaller than it is.
+ */
+export function gapBps(reference: PriceQuote, other: PriceQuote): number {
+  const left = reference.price * 10n ** BigInt(other.decimals);
+  const right = other.price * 10n ** BigInt(reference.decimals);
+  const size = right >= left ? right - left : left - right;
+  const bps = Number((size * BASIS_POINTS + left - 1n) / left);
+  return right >= left ? bps : -bps;
+}
+
+function checkAsset({ asset, symbol, pool, independent }: AssetPrices, now: number, policy: PricePolicy): AssetCheck {
+  const blockers: string[] = [];
+  const block = (reason: string) => blockers.push(`${symbol}: ${reason}`);
+  const poolAgeSeconds = pool ? now - pool.timestamp : null;
+
+  if (!pool || pool.price <= 0n) block("the pool's oracle has no price");
+  else if (!hasSaneDecimals(pool)) block("the pool's oracle reports impossible decimals");
+  else if (poolAgeSeconds! > policy.poolMaxAgeSeconds) block("the pool's price is out of date");
+
+  const reference = blockers.length === 0 ? pool : null;
+  const feeds = independent.map(({ source, quote, maxAgeSeconds }): FeedComparison => {
+    if (!quote || quote.price <= 0n || !hasSaneDecimals(quote)) return { source, ageSeconds: null, fresh: false, gapBps: null };
+    const ageSeconds = now - quote.timestamp;
+    return { source, ageSeconds, fresh: ageSeconds <= maxAgeSeconds, gapBps: reference ? gapBps(reference, quote) : null };
+  });
+  const fresh = feeds.filter((feed) => feed.fresh);
+  if (fresh.length === 0) block("no independent price is recent enough to compare");
+  for (const feed of fresh) {
+    if (feed.gapBps !== null && Math.abs(feed.gapBps) > policy.maxGapBps) {
+      block(`the pool's price is ${Math.abs(feed.gapBps)} basis points from ${feed.source}`);
+    }
+  }
+  return { asset, symbol, poolAgeSeconds, feeds, blockers };
+}
+
+export function checkPrices(assets: AssetPrices[], now: number, policy: PricePolicy = PRICE_POLICY): PriceCheck {
+  const checked = assets.map((asset) => checkAsset(asset, now, policy));
+  const blockers = checked.flatMap((asset) => asset.blockers);
+  return { checkedAt: now, ok: blockers.length === 0, blockers, assets: checked };
+}
