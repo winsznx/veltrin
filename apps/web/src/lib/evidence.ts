@@ -198,59 +198,6 @@ export const gates = {
   prices: { pool: prices.pool.usd, reflectorGapBps: prices.reflector.gapFromPoolBps, redstoneGapBps: prices.redstone.gapFromPoolBps },
 };
 
-
-export interface PlanOption {
-  kind: "sell" | "credit" | "sell_and_credit";
-  sold: { amount: string; expected: string } | null;
-  borrowed: string;
-  debtBefore: string;
-  debtAfter: string;
-  collateralBefore: string;
-  collateralAfter: string;
-  healthAfter: string | null;
-  saleCost: string;
-}
-
-/** One real 2 USDC payment to Arbitrum Sepolia, quoted three ways from the selling vault and paid with the mix. */
-export const threePlans = {
-  recipientGets: plans.recipientGetsAtLeast,
-  burn: plans.burn,
-  chosen: plans.chosen,
-  options: (["sell", "credit", "sell_and_credit"] as const).map((kind): PlanOption => {
-    const plan = plans.plans.find((candidate) => candidate.kind === kind)!;
-    return {
-      kind,
-      sold: plan.sold ? { amount: plan.sold.amount, expected: plan.sold.expected } : null,
-      borrowed: plan.borrowed,
-      debtBefore: plan.debtBefore,
-      debtAfter: plan.debtAfter,
-      collateralBefore: plan.collateralBefore,
-      collateralAfter: plan.collateralAfter,
-      healthAfter: plan.healthAfter,
-      saleCost: plan.saleCost,
-    };
-  }),
-  burnTx: recordedTx(plans.burnTx),
-  mintTx: evmTx("Arbitrum Sepolia", plans.mintTx),
-  recipientGot: plans.outcome.recipientGot,
-};
-
-/** A weekly payout's run, confirmed by the owner, quoted on the schedule's terms and paid from cash. */
-export const scheduledRun = {
-  memo: scheduled.schedule.memo,
-  amount: scheduled.schedule.amount,
-  everyDays: scheduled.schedule.everyDays,
-  maxTotal: scheduled.schedule.maxTotal,
-  funding: scheduled.schedule.funding,
-  dueOn: scheduled.run.dueOn,
-  upcoming: scheduled.upcoming,
-  recipientGot: scheduled.outcome.recipientGot,
-  burnTx: recordedTx(scheduled.burn),
-  mintTx: evmTx("Base Sepolia", scheduled.mint),
-  receipt: scheduled.receipt.path,
-  refused: scheduled.refused,
-};
-
 const TRANSFER_STATES: readonly TransferState[] = [
   "SOURCE_SUBMITTING",
   "SOURCE_UNKNOWN",
