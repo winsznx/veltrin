@@ -72,6 +72,7 @@ async function show(sql: Database, schedule: Schedule, now: number) {
   const paid = claimed.reduce((total, run) => total + run.net, 0n);
   const withinLimit = paid + schedule.amount <= schedule.maxTotal;
   const open = due !== null && !byDate.has(due) && withinLimit ? due : null;
+  const roomFor = Number((schedule.maxTotal - paid) / schedule.amount) - (open === null ? 0 : 1);
   const runs = pastRuns(schedule, new Date(now)).map((dueOn) => {
     const run = byDate.get(dueOn);
     const funds = run?.state ? fundsState(run.state) : null;
@@ -100,7 +101,7 @@ async function show(sql: Database, schedule: Schedule, now: number) {
     missedRuns: `skipped after ${RUN_WINDOW_DAYS} days, never paid late`,
     open,
     runs: runs.reverse(),
-    upcoming: upcomingRuns(schedule, new Date(now), UPCOMING),
+    upcoming: upcomingRuns(schedule, new Date(now), Math.max(0, Math.min(UPCOMING, roomFor))),
     createdAt: schedule.createdAt.toISOString(),
   };
 }

@@ -157,3 +157,16 @@ test("no run is quoted outside its window or past the schedule's limit, and a mi
   );
   assert.equal(shown.open, null);
 });
+
+test("the calendar previews only the runs the limit has room for", async () => {
+  // #given a weekly 25 USDC schedule capped at 75, whose first run is open today
+  const { chain } = fakeChain();
+  const schedule = await createSchedule(sql, chain, terms({ maxTotal: "75" }), START);
+
+  // #when it is read today
+  const view = await getSchedule(sql, schedule.id, START);
+
+  // #then today's run and the two after it fill the limit, so only those two are previewed
+  assert.equal(view.open, "2026-12-24");
+  assert.deepEqual(view.upcoming, ["2026-12-31", "2027-01-07"]);
+});
