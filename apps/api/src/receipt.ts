@@ -1,6 +1,7 @@
 import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
 import { fundsState } from "@veltrin/domain/transfer";
 import type { Transfer, TransferEvent } from "@veltrin/store/transfers";
+import { formatUnits } from "@veltrin/domain/units";
 
 const CHAINS: Record<number, { name: string; transaction: (hash: string) => string }> = {
   [STELLAR.domain]: {
@@ -13,14 +14,9 @@ const CHAINS: Record<number, { name: string; transaction: (hash: string) => stri
   },
 };
 
-const ONE_USDC = 1_000_000n;
-const DECIMALS = 6;
+const CCTP_DECIMALS = 6;
 
-/** Exact decimal text, never a float. */
-export function formatUsdc(units: bigint): string {
-  const fraction = (units % ONE_USDC).toString().padStart(DECIMALS, "0");
-  return `${units / ONE_USDC}.${fraction}`;
-}
+export const formatUsdc = (units: bigint): string => formatUnits(units, CCTP_DECIMALS);
 
 function transactionOn(domain: number, hash: string) {
   const chain = CHAINS[domain];
