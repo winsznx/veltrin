@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
 import { getAddress, isAddress } from "viem";
 import { evmChain, payoutChains } from "@veltrin/chains/registry";
@@ -5,7 +6,7 @@ import { CADENCES, RUN_WINDOW_DAYS, openRun, pastRuns, upcomingRuns, type Cadenc
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
-import { claimedRuns, createSchedule as saveSchedule, findSchedule, listSchedules, type Schedule } from "@veltrin/store/schedules";
+import { claimedRuns, confirmSchedule as markConfirmed, createSchedule as saveSchedule, findSchedule, listSchedules, type Schedule } from "@veltrin/store/schedules";
 import { amount, record, refuse, text, type PaymentChain } from "./payments.ts";
 
 const CCTP_DECIMALS = 6;
@@ -13,6 +14,7 @@ const MAX_MEMO = 120;
 const MAX_RUN = 1_000_000n * 1_000_000n;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UPCOMING = 4;
+const CONSENT_VALID_MS = 10 * 60_000;
 
 const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
 const today = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -23,8 +25,12 @@ function date(body: Record<string, unknown>, field: string): string {
   return value;
 }
 
-/** Saves a schedule after checking the vault exists and an account, not a contract, signs for it. */
-export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "readVault">, input: unknown, now = Date.now()) {
+/**
+ * Saves a schedule after checking the vault exists and an account, not a contract, signs for it.
+ * Anyone can ask, so it stays unlisted and unquoted until the owner signs the transaction returned
+ * with it. Otherwise a stranger could put their own address in front of the owner as a run to sign.
+ */
+export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "buildConsent">, input: unknown, now = Date.now()) {
   const body = record(input);
   const vault = text(body, "vault");
   if (!StrKey.isValidContract(vault)) refuse("vault must be a contract address");
@@ -49,7 +55,7 @@ export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "r
 
   const { owner } = await chain.readVault(vault, destination);
   if (!StrKey.isValidEd25519PublicKey(owner)) refuse("this vault's owner is a contract, and only an account can sign its runs", 422);
-  const schedule = await saveSchedule(sql, {
+  const terms = {
     vault,
     destination: destination.key,
     recipient: getAddress(recipient),
@@ -60,8 +66,25 @@ export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "r
     maxTotal,
     allowCredit: allowCredit as boolean,
     memo,
-  });
-  return show(sql, schedule, now);
+  };
+  const digest = createHash("sha256")
+    .update(JSON.stringify(terms, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value)))
+    .digest();
+  const consent = await chain.buildConsent(owner, digest, new Date(now + CONSENT_VALID_MS));
+  const schedule = await saveSchedule(sql, { ...terms, consentHash: consent.hash });
+  return { ...(await show(sql, schedule, now)), transaction: consent.transaction };
+}
+
+/** Lists and quotes the schedule from now on, once the transaction it came with is signed by the vault's owner. */
+export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "verify">, id: string, input: unknown, now = Date.now()) {
+  const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
+  if (schedule.confirmedAt) refuse("this schedule is already confirmed", 409);
+  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
+  const { owner } = await chain.readVault(schedule.vault, destination);
+  const problem = chain.verify(text(record(input), "transaction"), schedule.consentHash, owner);
+  if (problem) refuse(problem, 422);
+  if (!(await markConfirmed(sql, id))) refuse("this schedule is already confirmed", 409);
+  return show(sql, (await findSchedule(sql, id))!, now);
 }
 
 /** The schedule with its calendar: what fell due, what each run became, and what comes next. */
@@ -102,6 +125,7 @@ async function show(sql: Database, schedule: Schedule, now: number) {
     open,
     runs: runs.reverse(),
     upcoming: upcomingRuns(schedule, new Date(now), Math.max(0, Math.min(UPCOMING, roomFor))),
+    confirmed: schedule.confirmedAt !== null,
     createdAt: schedule.createdAt.toISOString(),
   };
 }
@@ -121,6 +145,7 @@ export async function vaultSchedules(sql: Database, vault: string, now = Date.no
  */
 export async function runToQuote(sql: Database, id: string, now: number): Promise<{ schedule: Schedule; dueOn: string }> {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
+  if (!schedule.confirmedAt) refuse("the vault's owner hasn't confirmed this schedule", 409);
   const dueOn = openRun(schedule, new Date(now));
   if (dueOn === null) {
     const [next] = upcomingRuns(schedule, new Date(now), 1);

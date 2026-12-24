@@ -5,6 +5,7 @@ import { BLEND_POOL, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@ve
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
+  buildConsent,
   buildUnsigned,
   buildUnsignedOperation,
   contractExists,
@@ -27,6 +28,8 @@ import type { InvoiceChain } from "./invoices.ts";
 
 /** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
 const SALE_SLIPPAGE_BPS = 100;
+/** The data entry name a schedule's confirmation would write, shown by the wallet as the owner signs. */
+const SCHEDULE_CONSENT = "veltrin schedule";
 
 interface VaultConfig {
   owner: string;
@@ -102,6 +105,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     },
 
     verify: verifySigned,
+    buildConsent: (owner, digest, validUntil) => buildConsent(owner, SCHEDULE_CONSENT, digest, validUntil),
     send: sendSigned,
 
     async readVaultState(vault) {

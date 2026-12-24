@@ -43,6 +43,7 @@ function fakeChain(cash: bigint, { owner = OWNER, sale, blockersAtSubmit = [] }:
       built.push(call);
       return { transaction: `unsigned:${call.method}`, hash: randomUUID() };
     },
+    buildConsent: async () => ({ transaction: "unsigned:consent", hash: randomUUID() }),
     verify: (transaction, hash, owner) => {
       const [signer, signedHash] = transaction.split(":");
       if (signedHash !== hash) return "the transaction differs from the one that was reviewed";

@@ -7,7 +7,7 @@ import type { Database } from "@veltrin/store/database";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain } from "./payments.ts";
-import { createSchedule, getSchedule } from "./schedules.ts";
+import { confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 const OWNER = Keypair.random().publicKey();
@@ -28,6 +28,10 @@ function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
     }),
     creditBlockers: async () => [],
     build: async (_owner, _vault, call) => ({ transaction: `unsigned:${call.method}`, hash: randomUUID() }),
+    buildConsent: async () => {
+      const hash = randomUUID();
+      return { transaction: `consent:${hash}`, hash };
+    },
     verify: (transaction, hash, signer) => (transaction === `${signer}:${hash}` ? null : "not signed by the owner"),
     send: async (transaction) => {
       if (refuseSends) throw new SubmissionRejected("stale sequence number");
@@ -53,6 +57,15 @@ const terms = (changes: Record<string, unknown> = {}) => ({
   memo: "Studio rent, invoice KS-0142",
   ...changes,
 });
+
+/** The owner's signature over a fake consent transaction, as the fake chain's verify expects it. */
+const signedBy = (signer: string, transaction: string) => `${signer}:${transaction.split(":")[1]}`;
+
+/** A schedule the owner asked for and signed, so its runs can be quoted. */
+async function setUp(chain: PaymentChain, changes: Record<string, unknown> = {}) {
+  const asked = await createSchedule(sql, chain, terms(changes), START);
+  return confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START);
+}
 
 async function refusal(promise: Promise<unknown>): Promise<[number, string]> {
   const error = await promise.then(
@@ -84,7 +97,7 @@ test("a schedule is refused for an unproven chain, a past start, a limit below o
 test("a run's quote takes the schedule's terms and pays from cash only unless credit was opted in", async () => {
   // #given a cash-only schedule
   const { chain } = fakeChain();
-  const schedule = await createSchedule(sql, chain, terms(), START);
+  const schedule = await setUp(chain);
 
   // #when its first run is quoted, with a body that tries to change the recipient and borrow
   const quote = await createQuote(sql, chain, { schedule: schedule.id, recipient: "0x000000000000000000000000000000000000dead", allowBorrow: true }, START);
@@ -102,7 +115,7 @@ test("a run's quote takes the schedule's terms and pays from cash only unless cr
 test("a run pays once, however many quotes are made for it", async () => {
   // #given two quotes for the same run, both prepared before either is paid
   const { chain, sent } = fakeChain();
-  const schedule = await createSchedule(sql, chain, terms(), START);
+  const schedule = await setUp(chain);
   const first = await createQuote(sql, chain, { schedule: schedule.id }, START);
   const second = await createQuote(sql, chain, { schedule: schedule.id }, START);
   const firstTx = await prepareTransaction(sql, chain, first.id, { plan: "cash" }, START);
@@ -121,7 +134,7 @@ test("a run pays once, however many quotes are made for it", async () => {
 test("a payment the network refused frees its run", async () => {
   // #given a run whose payment the network refused outright
   const refusing = fakeChain({ refuseSends: true }).chain;
-  const schedule = await createSchedule(sql, refusing, terms(), START);
+  const schedule = await setUp(refusing);
   const { paid } = await payRun(refusing, schedule.id, START);
   assert.equal(paid.sent, "refused");
 
@@ -133,7 +146,7 @@ test("a payment the network refused frees its run", async () => {
 test("no run is quoted outside its window or past the schedule's limit, and a missed run shows as skipped", async () => {
   // #given a weekly schedule whose limit covers two runs, paid in its first week
   const { chain } = fakeChain();
-  const schedule = await createSchedule(sql, chain, terms({ maxTotal: "50" }), START);
+  const schedule = await setUp(chain, { maxTotal: "50" });
   await payRun(chain, schedule.id, START);
 
   // #then once the first window closes, the refusal names the next due date
@@ -161,7 +174,7 @@ test("no run is quoted outside its window or past the schedule's limit, and a mi
 test("the calendar previews only the runs the limit has room for", async () => {
   // #given a weekly 25 USDC schedule capped at 75, whose first run is open today
   const { chain } = fakeChain();
-  const schedule = await createSchedule(sql, chain, terms({ maxTotal: "75" }), START);
+  const schedule = await setUp(chain, { maxTotal: "75" });
 
   // #when it is read today
   const view = await getSchedule(sql, schedule.id, START);
@@ -169,4 +182,25 @@ test("the calendar previews only the runs the limit has room for", async () => {
   // #then today's run and the two after it fill the limit, so only those two are previewed
   assert.equal(view.open, "2026-12-24");
   assert.deepEqual(view.upcoming, ["2026-12-31", "2027-01-07"]);
+});
+
+test("a schedule counts only once the vault's owner signs for it", async () => {
+  // #given a schedule anyone could have asked for
+  const { chain } = fakeChain();
+  const asked = await createSchedule(sql, chain, terms({ memo: "Not the owner's idea" }), START);
+
+  // #then it isn't listed or quoted, and a stranger's signature doesn't confirm it
+  assert.equal(asked.confirmed, false);
+  assert.equal((await vaultSchedules(sql, VAULT, START)).some(({ id }) => id === asked.id), false);
+  assert.match((await refusal(createQuote(sql, chain, { schedule: asked.id }, START)))[1], /hasn't confirmed/);
+  const stranger = Keypair.random().publicKey();
+  assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(stranger, asked.transaction) }, START)))[0], 422);
+
+  // #when the owner signs it
+  const confirmed = await confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START);
+
+  // #then it's listed and can't be confirmed again
+  assert.equal(confirmed.confirmed, true);
+  assert.equal((await vaultSchedules(sql, VAULT, START)).some(({ id }) => id === asked.id), true);
+  assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START)))[0], 409);
 });
