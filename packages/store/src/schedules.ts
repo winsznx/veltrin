@@ -15,11 +15,15 @@ export interface NewSchedule {
   maxTotal: bigint;
   allowCredit: boolean;
   memo: string;
+  /** The hash of the transaction the owner signs to confirm the schedule. It's never sent. */
+  consentHash: string;
 }
 
 export interface Schedule extends NewSchedule {
   id: string;
   createdAt: Date;
+  /** When the owner's signature was checked. Until then the schedule isn't listed or quoted. */
+  confirmedAt: Date | null;
 }
 
 /** A run that has a claimed quote. Runs with none are only due dates. */
@@ -49,7 +53,9 @@ function toSchedule(row: Row): Schedule {
     maxTotal: BigInt(row.max_total as string),
     allowCredit: row.allow_credit as boolean,
     memo: row.memo as string,
+    consentHash: (row.consent_hash as string | null) ?? "",
     createdAt: row.created_at as Date,
+    confirmedAt: (row.confirmed_at as Date | null) ?? null,
   };
 }
 
@@ -66,9 +72,16 @@ export async function createSchedule(sql: Database, input: NewSchedule): Promise
       max_total: input.maxTotal.toString(),
       allow_credit: input.allowCredit,
       memo: input.memo,
+      consent_hash: input.consentHash,
     })}
     RETURNING *`;
   return toSchedule(row!);
+}
+
+/** Marks the owner's signature as checked. Returns false if it already was. */
+export async function confirmSchedule(sql: Database, id: string): Promise<boolean> {
+  const rows = await sql`UPDATE schedules SET confirmed_at = now() WHERE id = ${id} AND confirmed_at IS NULL RETURNING id`;
+  return rows.length === 1;
 }
 
 export async function findSchedule(sql: Database, id: string): Promise<Schedule | undefined> {
@@ -77,7 +90,7 @@ export async function findSchedule(sql: Database, id: string): Promise<Schedule 
 }
 
 export async function listSchedules(sql: Database, vault: string, limit: number): Promise<Schedule[]> {
-  const rows = await sql<Row[]>`SELECT * FROM schedules WHERE vault = ${vault} ORDER BY created_at DESC LIMIT ${limit}`;
+  const rows = await sql<Row[]>`SELECT * FROM schedules WHERE vault = ${vault} AND confirmed_at IS NOT NULL ORDER BY created_at DESC LIMIT ${limit}`;
   return rows.map(toSchedule);
 }
 

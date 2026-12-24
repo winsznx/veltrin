@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
 import { linkTransfer, saveQuote } from "./quotes.ts";
-import { claimRun, claimedRuns, createSchedule, findSchedule, listSchedules, releaseRun, runOfTransfer, type NewSchedule } from "./schedules.ts";
+import { claimRun, claimedRuns, confirmSchedule, createSchedule, findSchedule, listSchedules, releaseRun, runOfTransfer, type NewSchedule } from "./schedules.ts";
 import { register } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
@@ -24,17 +24,20 @@ const weekly = (vault = VAULT): NewSchedule => ({
   maxTotal: 100_000_000n,
   allowCredit: false,
   memo: "Studio rent, invoice KS-0142",
+  consentHash: "a".repeat(64),
 });
 const quoteFor = () =>
   saveQuote(sql, { vault: VAULT, owner: "GOWNER", recipient: RECIPIENT, net: 25_000_000n, body: {}, validUntil: new Date(Date.now() + 60_000) });
 
 test("a schedule keeps its terms, and a vault lists only its own", async () => {
-  // #given schedules on two vaults
+  // #given confirmed schedules on two vaults
   const mine = await createSchedule(sql, weekly());
-  await createSchedule(sql, weekly("CBKZFI3WXYHWULGKZM5NYYVUWVOVVQQH2CU6HE34WMW6MGCZEJ7ENNSV"));
+  const theirs = await createSchedule(sql, weekly("CBKZFI3WXYHWULGKZM5NYYVUWVOVVQQH2CU6HE34WMW6MGCZEJ7ENNSV"));
+  await confirmSchedule(sql, mine.id);
+  await confirmSchedule(sql, theirs.id);
 
   // #then the vault's list holds only its schedule, unchanged
-  assert.deepEqual(await findSchedule(sql, mine.id), mine);
+  assert.deepEqual({ ...(await findSchedule(sql, mine.id)), confirmedAt: null }, mine);
   assert.deepEqual((await listSchedules(sql, VAULT, 10)).map(({ id }) => id), [mine.id]);
   assert.equal(mine.amount, 25_000_000n);
   assert.equal(mine.startsOn, "2026-12-24");
@@ -90,4 +93,15 @@ test("a receipt finds the schedule run its transfer paid", async () => {
   assert.equal(run?.schedule.id, schedule.id);
   assert.equal(run?.dueOn, "2026-12-31");
   assert.equal((await claimedRuns(sql, schedule.id))[0]?.transfer, transfer.id);
+});
+
+test("a schedule the owner hasn't signed for isn't listed, and is confirmed once", async () => {
+  // #given a schedule nobody has confirmed
+  const schedule = await createSchedule(sql, weekly());
+
+  // #then the vault doesn't list it until it's confirmed, and a second confirmation changes nothing
+  assert.equal((await listSchedules(sql, VAULT, 10)).some(({ id }) => id === schedule.id), false);
+  assert.equal(await confirmSchedule(sql, schedule.id), true);
+  assert.equal(await confirmSchedule(sql, schedule.id), false);
+  assert.equal((await listSchedules(sql, VAULT, 10)).some(({ id }) => id === schedule.id), true);
 });
