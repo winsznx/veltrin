@@ -1,0 +1,24 @@
+{
+  "gate": "2026-12-24",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T00:30:23.144Z",
+  "extensions": [
+    {
+      "entry": "vault code",
+      "hash": "131d5ce7bffc25b5a1e26f9a8fa72104fad74edceec88b129b5af7f0aa58ddbc",
+      "status": "SUCCESS",
+      "ledger": 6409708,
+      "feeStroops": "3663",
+      "liveUntilLedger": 6945387
+    },
+    {
+      "entry": "collection code",
+      "hash": "3557866eb0062ae61ef1236f3697a11a15f4652e2733b54eab7145888b40cfed",
+      "status": "SUCCESS",
+      "ledger": 6409709,
+      "feeStroops": "6992467",
+      "liveUntilLedger": 6945388
+    }
+  ],
+  "vaultInstanceLiveUntilLedger": 7904086
+}

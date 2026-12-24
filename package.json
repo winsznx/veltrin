@@ -12,7 +12,8 @@
     "test:contracts": "cargo test --workspace --locked",
     "typecheck": "tsc --noEmit",
     "verify": "pnpm typecheck && pnpm test:ts && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && pnpm test:contracts",
-    "test:ts": "pnpm -r test"
+    "test:ts": "pnpm -r test",
+    "gate": "node --env-file-if-exists=.env"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",

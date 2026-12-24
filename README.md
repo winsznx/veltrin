@@ -1,5 +1,7 @@
 # Veltrin
 
+I'm paid in stablecoins on one chain and asked to pay on another, and the only fast way to cover a bill has been selling something I wanted to keep. Veltrin lets me pay from credit against what I hold, and lets my next payment clear the debt.
+
 Pay across chains from credit backed by your assets, and let your income repay it.
 
 The owner deploys a vault on Stellar. The vault holds its own Blend position, pays a Base
@@ -75,7 +77,8 @@ about a day, and answering a rate limit from Circle.
 - `packages/store`: transfers, leases and history in Postgres
 - `apps/worker`: the settlement worker, and `reconcile`, which checks finished transfers on chain again
 - `apps/api`: health and receipts
-- `scripts/gates`: the scripts behind the evidence. `.env.example` lists what they read
+- `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
+  testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`
 
 ## Testnet contracts
 
@@ -86,3 +89,12 @@ about a day, and answering a rate limit from Circle.
 
 The pool was deployed through Blend's official factory and is run by a third party. Its operator
 sets the prices and can change or freeze it.
+
+## Outside user
+
+No freelancer outside the team has run a payment through Veltrin yet. There is no outside test to
+report.
+
+## Where the code came from
+
+All code in this repository was written here, starting on 20 December 2026.
