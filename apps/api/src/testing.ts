@@ -52,7 +52,8 @@ export function fakeChain(): FakeChain {
       return { hash: transaction.split(":")[1]!, status: "SUCCESS", ledger: 7, result: null };
     },
     exists: async (contract) => open.has(contract) || state.deployed,
-    paymentCalls: async () => ({
+    paymentCalls: async (amount) => ({
+      burn: amount + 2_600n,
       maxFee: 2_600n,
       calls: [
         { to: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", data: "0x01" },

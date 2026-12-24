@@ -1,13 +1,10 @@
 import { TransactionReceiptNotFoundError, encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex } from "viem";
-import { FINALITY, feeForBps, type Speed } from "@veltrin/domain/finality";
+import { FEE_HEADROOM, FINALITY, feeForBps, invoiceBurn, type Speed } from "@veltrin/domain/finality";
 import { base } from "./base.ts";
 import { contractBytes, forwarderHook } from "./cctp.ts";
 import { sendPayingGasInUsdc } from "./gasless.ts";
 import { minimumFeeBps } from "./iris.ts";
 import { BASE_SEPOLIA, STELLAR } from "./network.ts";
-
-/** Circle's fee can move between the quote and the burn. Unused headroom is never charged. */
-const FEE_HEADROOM = 2n;
 
 const messengerAbi = parseAbi([
   "function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)",
@@ -22,37 +19,56 @@ export interface EvmCall {
 export interface CollectionPayment {
   /** Approve, then burn. A wallet sends them in this order. */
   calls: [EvmCall, EvmCall];
+  /** What leaves the payer's wallet. */
+  burn: bigint;
   maxFee: bigint;
 }
 
-/** The two Base calls that pay `amount` into a Stellar collection through Circle's forwarder. */
-export async function collectionPayment(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment> {
+function burnInto(collection: string, burn: bigint, maxFee: bigint, speed: Speed): CollectionPayment {
   const { threshold } = FINALITY[speed];
-  const bps = await minimumFeeBps(BASE_SEPOLIA.domain, STELLAR.domain, threshold);
-  const maxFee = feeForBps(amount, bps) * FEE_HEADROOM;
   const forwarder = contractBytes(STELLAR.forwarder);
   return {
+    burn,
     maxFee,
     calls: [
       {
         to: BASE_SEPOLIA.usdc,
-        data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [BASE_SEPOLIA.messenger, amount] }),
+        data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [BASE_SEPOLIA.messenger, burn] }),
       },
       {
         to: BASE_SEPOLIA.messenger,
         data: encodeFunctionData({
           abi: messengerAbi,
           functionName: "depositForBurnWithHook",
-          args: [amount, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, maxFee, threshold, forwarderHook(collection)],
+          args: [burn, STELLAR.domain, forwarder, BASE_SEPOLIA.usdc, forwarder, maxFee, threshold, forwarderHook(collection)],
         }),
       },
     ],
   };
 }
 
+/** The two Base calls that burn exactly `amount` into a Stellar collection through Circle's forwarder. */
+export async function collectionPayment(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment> {
+  const bps = await minimumFeeBps(BASE_SEPOLIA.domain, STELLAR.domain, FINALITY[speed].threshold);
+  return burnInto(collection, amount, feeForBps(amount, bps) * FEE_HEADROOM, speed);
+}
+
+/** The two Base calls that pay an invoice in full: the payer covers Circle's fee on top of `amount`. */
+export async function invoicePayment(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment> {
+  const bps = await minimumFeeBps(BASE_SEPOLIA.domain, STELLAR.domain, FINALITY[speed].threshold);
+  const { burn, maxFee } = invoiceBurn(amount, bps);
+  return burnInto(collection, burn, maxFee, speed);
+}
+
 /** Pays a Stellar collection from Base. Returns the burn's transaction hash. */
 export async function payCollection(payerKey: Hex, amount: bigint, collection: string, speed: Speed): Promise<Hex> {
   const { calls } = await collectionPayment(amount, collection, speed);
+  return sendPayingGasInUsdc(payerKey, calls);
+}
+
+/** Pays an invoice in full from Base, fee included. Returns the burn's transaction hash. */
+export async function payInvoice(payerKey: Hex, amount: bigint, collection: string, speed: Speed): Promise<Hex> {
+  const { calls } = await invoicePayment(amount, collection, speed);
   return sendPayingGasInUsdc(payerKey, calls);
 }
 

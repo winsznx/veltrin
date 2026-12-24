@@ -4,7 +4,7 @@ import { forwardFee } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "@veltrin/chains/network";
 import { arg, buildUnsigned, buildUnsignedOperation, contractExists, read, sendSigned, sendSignedAndWait, transactionHash, verifySigned } from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
-import { collectionPayment, readCollectionBurn } from "@veltrin/chains/payment";
+import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
 import { payoutArg } from "@veltrin/chains/vault";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
@@ -82,7 +82,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
       }
     },
     exists: contractExists,
-    paymentCalls: (amount, collection, speed) => collectionPayment(amount, collection, speed),
+    paymentCalls: invoicePayment,
     readBurn: (tx, collection) => readCollectionBurn(tx as `0x${string}`, collection),
   };
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment } from "./invoices.ts";
+import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment } from "./invoices.ts";
 import { NOW, VAULT, fakeChain, refusal } from "./testing.ts";
 import { Prepared } from "./vaults.ts";
 
@@ -35,6 +35,17 @@ test("terms outside the limits are refused before anything is saved", async () =
   assert.match((await refusal(create({ amount: "0" })))[1], /above zero/);
   assert.match((await refusal(create({ amount: "1.1234567" })))[1], /amount/);
   assert.match((await refusal(create({ dueOn: "soon" })))[1], /dueOn/);
+});
+
+test("checkout asks the payer to send the invoice amount with Circle's fee on top", async () => {
+  // #given
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  // #when
+  const calls = await checkout(sql, fake.chain, invoice.id);
+  // #then
+  assert.deepEqual([calls.amount, calls.send, calls.maxFee], ["4.500000", "4.502600", "0.002600"]);
 });
 
 test("a reported payment is tracked only once Base shows it pays this invoice's address", async () => {

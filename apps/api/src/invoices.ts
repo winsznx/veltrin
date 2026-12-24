@@ -134,11 +134,12 @@ export async function openInvoice(sql: Database, chain: VaultChain & InvoiceChai
 export async function checkout(sql: Database, chain: InvoiceChain, id: string) {
   const invoice = await existing(sql, id);
   if (!(await chain.exists(invoice.collection))) refuse("the owner hasn't opened this invoice yet", 409);
-  const { calls, maxFee } = await chain.paymentCalls(invoice.amount, invoice.collection, DEFAULT_INBOUND_SPEED);
+  const { calls, burn, maxFee } = await chain.paymentCalls(invoice.amount, invoice.collection, DEFAULT_INBOUND_SPEED);
   return {
     chainId: BASE_SEPOLIA_CHAIN_ID,
     usdc: BASE_SEPOLIA.usdc,
     amount: cctp(invoice.amount),
+    send: cctp(burn),
     maxFee: cctp(maxFee),
     speed: DEFAULT_INBOUND_SPEED,
     calls,
