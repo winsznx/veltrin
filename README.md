@@ -9,7 +9,7 @@ I'm paid in stablecoins on one chain and asked to pay on another, and the only f
 
 Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold, and your next payment in repays it by your rule.
 
-Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 8 crash and race runs paid nothing twice.
+Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 5 crash and race runs paid nothing twice.
 
 ## See it work in a minute
 
@@ -28,7 +28,7 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
 curl -s $API/receipts/3eb461d4-7746-4651-9088-f04d54e69d0d
 ```
 
-The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is an earlier payment of 0.5 USDC to Base, paid from credit: the burn, the mint and the allocation hashes, what was sent, what arrived and Circle's fee.
+The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is an earlier payment of 0.5 USDC to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
 
 Quotes never move money. Paying needs the vault owner's signature in their own wallet.
 
@@ -38,7 +38,7 @@ The owner deploys a vault on Stellar, a Soroban contract that holds its own Blen
 
 - Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base, Arbitrum or Ethereum Sepolia.
 - Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base or Arbitrum Sepolia, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
-- Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient on a fixed day each week or month, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
+- Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
 
 Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
 
@@ -64,8 +64,9 @@ pnpm verify
 curl localhost:4000/health/ready
 ```
 
-`pnpm verify` runs every test against `test-db`, a throwaway Postgres on port 5472 that keeps
-nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They never read
+`pnpm build:contracts` comes before the tests because the vault's tests load the built wasm, so
+`cargo test` on its own fails until it has run. `pnpm verify` runs every test against `test-db`,
+a throwaway Postgres on port 5472 that keeps nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They never read
 `DATABASE_URL`, so they can't touch the stack's own database. The worker spends testnet
 gas, so it stays off until you put funded keys in `.env` and run
 `docker compose --profile worker up -d`.
@@ -111,7 +112,7 @@ Every row links to the recorded hashes, amounts and timings.
 | Step | Result | Evidence |
 |---|---|---|
 | The vault owns its Blend collateral and debt | Passed | [G0.2](evidence/gate-zero/G0.2.json) |
-| Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint. 1.000000 USDC sent, 0.947365 arrived, after Circle's fast fee of 0.052635 | [G0.3](evidence/gate-zero/G0.3.json) |
+| Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint. 1.000000 USDC sent, 0.947365 arrived, after Circle's forwarding fee of 0.052635 | [G0.3](evidence/gate-zero/G0.3.json) |
 | Base Sepolia to an invoice address | 11 seconds from burn to receipt with fast finality | [G0.4](evidence/gate-zero/G0.4-fast.json) |
 | The same route at standard finality | 15 minutes 27 seconds, with no Circle fee | [G0.4](evidence/gate-zero/G0.4-standard.json) |
 | A W address payment carries its ID in the event | Passed | [G0.5](evidence/gate-zero/G0.5.json) |
@@ -174,8 +175,10 @@ chains. The scheduled run pays the invoice it names in its memo to the recipient
 
 ## How a transfer survives a crash
 
-The worker saves a transaction's hash before it sends the transaction. After a crash, the next
-worker looks that hash up and carries on. It never burns twice, because the owner signs the burn
+For each Stellar transaction it sends, the worker saves the hash first. After a crash, the next
+worker looks that hash up and carries on. Its own EVM mint and the sweeper's `allocate` aren't saved
+first: the next worker finds the mint through Circle's attestation and the allocation through the
+invoice address's balance. If Circle never reports a mint, that transfer waits with no deadline. It never burns twice, because the owner signs the burn
 and the worker only follows it. It can't deliver twice, because CCTP accepts each message once.
 If somebody else delivers a payment or applies the rule first, the worker finds their transaction
 and records it.
@@ -259,7 +262,10 @@ failed transaction can't be built from one.
 `pnpm check:wasm` builds the contracts and checks the selling vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
 the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
-Each evidence file names the wasm it ran against. Older files ran against `784bc0ba`.
+Each evidence file names the wasm it ran against. Older files ran against `784bc0ba`. The demo
+vault still runs it, and there the rule's repayment cap applies to each `allocate` call rather than
+to each invoice, so allocating after every payment can repay more than one allocation at the end.
+`15cc1aa8` caps each invoice.
 
 One deploy is a dead end. `CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A` runs
 `d5286a90`, built from a stale `target/` that no commit builds. Its release build read the vault's
