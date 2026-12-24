@@ -122,7 +122,7 @@ export async function claimRun(sql: Database, schedule: string, dueOn: string, q
   return claimed.length === 1;
 }
 
-/** Frees the run for another quote, for a payment the network refused outright. */
+/** Frees the run for another quote, for a payment that will never land: one the network refused, or whose burn failed or expired. */
 export async function releaseRun(sql: Database, quote: string): Promise<void> {
   await sql`DELETE FROM schedule_runs WHERE quote_id = ${quote}`;
 }
