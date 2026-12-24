@@ -1,7 +1,7 @@
 {
   "name": "Veltrin",
   "short_name": "Veltrin",
-  "description": "Pay a Base invoice from credit against what you hold on Stellar. Income repays the debt by your rule.",
+  "description": "Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold on Stellar. Your next payment in repays it by your rule.",
   "start_url": "/app",
   "display": "standalone",
   "background_color": "#FFFFFF",
