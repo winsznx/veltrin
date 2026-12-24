@@ -6,6 +6,7 @@ import { STELLAR } from "@veltrin/chains/network";
 import { payInvoice } from "@veltrin/chains/payment";
 import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
+import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
@@ -13,6 +14,7 @@ import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openIn
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
+import { createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 import { testnetChain } from "./testnet.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
@@ -112,8 +114,9 @@ const GET: [RegExp, Handler][] = [
     async ([id]) => {
       const transfer = await find(sql, id!);
       if (!transfer) return [404, { error: "not found" }];
-      const shared = transfer.allocationTx ? await paymentsAllocatedBy(sql, transfer.allocationTx) : 1;
-      return ok(receiptFor(transfer, await history(sql, id!), Math.max(shared, 1)));
+      const [shared, run] = await Promise.all([transfer.allocationTx ? paymentsAllocatedBy(sql, transfer.allocationTx) : 1, runOfTransfer(sql, id!)]);
+      const scheduled = run && { schedule: run.schedule.id, dueOn: run.dueOn, memo: run.schedule.memo, everyDays: run.schedule.everyDays };
+      return ok({ ...receiptFor(transfer, await history(sql, id!), Math.max(shared, 1)), scheduled: scheduled ?? null });
     },
   ],
   [new RegExp(`^/vaults/(${CONTRACT})$`), async ([vault]) => ok(await cachedPosition(vault!))],
@@ -127,6 +130,8 @@ const GET: [RegExp, Handler][] = [
     new RegExp(`^/invoices/(${UUID})\\.pdf$`),
     async ([id]) => ok(new Download("application/pdf", `veltrin-invoice-${id!.slice(0, 8)}.pdf`, await invoicePdf(await getInvoice(sql, chain, id!), checkoutUrl(id!)))),
   ],
+  [new RegExp(`^/vaults/(${CONTRACT})/schedules$`), async ([vault]) => ok(await vaultSchedules(sql, vault!))],
+  [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
   [
@@ -139,6 +144,7 @@ const POST: [RegExp, Handler][] = [
   [/^\/quotes$/, async (_, request) => created(await createQuote(sql, chain, await readJson(request)))],
   [new RegExp(`^/quotes/(${UUID})/transaction$`), async ([id], request) => created(await prepareTransaction(sql, chain, id!, await readJson(request)))],
   [/^\/payments$/, async (_, request) => [202, await submitPayment(sql, chain, await readJson(request))]],
+  [/^\/schedules$/, async (_, request) => created(await createSchedule(sql, chain, await readJson(request)))],
   [new RegExp(`^/vaults/(${CONTRACT})/transactions$`), async ([vault], request) => created(await prepareAction(chain, prepared, vault!, readAction(await readJson(request))))],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
   [

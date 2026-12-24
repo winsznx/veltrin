@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { after, before, test } from "node:test";
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
+import type { Database } from "@veltrin/store/database";
+import { SubmissionRejected } from "@veltrin/chains/stellar";
+import { temporaryDatabase } from "@veltrin/store/testing";
+import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain } from "./payments.ts";
+import { createSchedule, getSchedule } from "./schedules.ts";
+
+const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const OWNER = Keypair.random().publicKey();
+const RECIPIENT = "0x8ba1f109551bd432803012645ac136ddd64dba72";
+const DAY = 86_400_000;
+const START = Date.parse("2026-12-24T12:00:00Z");
+/** 500 USDC in the vault, Stellar units. */
+const CASH = 5_000_000_000n;
+
+/** The chains as the vault sees them. A "signed" transaction is `signer:hash`. */
+function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
+  const sent: string[] = [];
+  const chain: PaymentChain = {
+    readVault: async () => ({
+      owner,
+      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: CASH, forwardFee: 52_666n, creditBlockers: [], sale: null },
+      prices: { checkedAt: START / 1000, ok: true, blockers: [], assets: [] },
+    }),
+    creditBlockers: async () => [],
+    build: async (_owner, _vault, call) => ({ transaction: `unsigned:${call.method}`, hash: randomUUID() }),
+    verify: (transaction, hash, signer) => (transaction === `${signer}:${hash}` ? null : "not signed by the owner"),
+    send: async (transaction) => {
+      if (refuseSends) throw new SubmissionRejected("stale sequence number");
+      sent.push(transaction);
+    },
+  };
+  return { chain, sent };
+}
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+
+const terms = (changes: Record<string, unknown> = {}) => ({
+  vault: VAULT,
+  destination: "base-sepolia",
+  recipient: RECIPIENT,
+  amount: "25",
+  everyDays: 7,
+  startsOn: "2026-12-24",
+  maxTotal: "100",
+  memo: "Studio rent, invoice KS-0142",
+  ...changes,
+});
+
+async function refusal(promise: Promise<unknown>): Promise<[number, string]> {
+  const error = await promise.then(
+    () => assert.fail("expected a refusal"),
+    (caught: unknown) => caught,
+  );
+  assert.ok(error instanceof RequestError, String(error));
+  return [error.status, error.message];
+}
+
+/** Quotes, prepares and pays the schedule's open run at `now`, signed by the owner. */
+async function payRun(chain: PaymentChain, schedule: string, now: number) {
+  const quote = await createQuote(sql, chain, { schedule }, now);
+  const prepared = await prepareTransaction(sql, chain, quote.id, { plan: "cash" }, now);
+  return { quote, paid: await submitPayment(sql, chain, { quote: quote.id, transaction: `${OWNER}:${prepared.hash}` }, now) };
+}
+
+test("a schedule is refused for an unproven chain, a past start, a limit below one run or a contract owner", async () => {
+  const { chain } = fakeChain();
+  const contractOwner = fakeChain({ owner: StrKey.encodeContract(Buffer.alloc(32, 7)) }).chain;
+
+  // #then each bad term is named
+  assert.match((await refusal(createSchedule(sql, chain, terms({ destination: "solana-devnet" }), START)))[1], /chain key/);
+  assert.match((await refusal(createSchedule(sql, chain, terms({ startsOn: "2026-12-01" }), START)))[1], /past/);
+  assert.match((await refusal(createSchedule(sql, chain, terms({ maxTotal: "10" }), START)))[1], /at least one run/);
+  assert.equal((await refusal(createSchedule(sql, contractOwner, terms(), START)))[0], 422);
+});
+
+test("a run's quote takes the schedule's terms and pays from cash only unless credit was opted in", async () => {
+  // #given a cash-only schedule
+  const { chain } = fakeChain();
+  const schedule = await createSchedule(sql, chain, terms(), START);
+
+  // #when its first run is quoted, with a body that tries to change the recipient and borrow
+  const quote = await createQuote(sql, chain, { schedule: schedule.id, recipient: "0x000000000000000000000000000000000000dead", allowBorrow: true }, START);
+
+  // #then the schedule's recipient, amount and run hold, and only cash can pay it
+  assert.equal(quote.recipient.toLowerCase(), RECIPIENT);
+  assert.equal(quote.recipientGetsAtLeast, "25.000000");
+  assert.deepEqual(quote.run, { schedule: schedule.id, dueOn: "2026-12-24", memo: "Studio rent, invoice KS-0142" });
+  assert.deepEqual(
+    quote.plans.filter(({ feasible }) => feasible).map(({ kind }) => kind),
+    ["cash"],
+  );
+});
+
+test("a run pays once, however many quotes are made for it", async () => {
+  // #given two quotes for the same run, both prepared before either is paid
+  const { chain, sent } = fakeChain();
+  const schedule = await createSchedule(sql, chain, terms(), START);
+  const first = await createQuote(sql, chain, { schedule: schedule.id }, START);
+  const second = await createQuote(sql, chain, { schedule: schedule.id }, START);
+  const firstTx = await prepareTransaction(sql, chain, first.id, { plan: "cash" }, START);
+  const secondTx = await prepareTransaction(sql, chain, second.id, { plan: "cash" }, START);
+
+  // #when both are signed and submitted
+  await submitPayment(sql, chain, { quote: first.id, transaction: `${OWNER}:${firstTx.hash}` }, START);
+  const [status] = await refusal(submitPayment(sql, chain, { quote: second.id, transaction: `${OWNER}:${secondTx.hash}` }, START));
+
+  // #then only the first reaches the network, and the run can't be quoted again
+  assert.equal(status, 409);
+  assert.equal(sent.length, 1);
+  assert.match((await refusal(createQuote(sql, chain, { schedule: schedule.id }, START)))[1], /already paid or on its way/);
+});
+
+test("a payment the network refused frees its run", async () => {
+  // #given a run whose payment the network refused outright
+  const refusing = fakeChain({ refuseSends: true }).chain;
+  const schedule = await createSchedule(sql, refusing, terms(), START);
+  const { paid } = await payRun(refusing, schedule.id, START);
+  assert.equal(paid.sent, "refused");
+
+  // #then the run can be quoted and paid again
+  const { paid: retried } = await payRun(fakeChain().chain, schedule.id, START);
+  assert.equal(retried.sent, "sent");
+});
+
+test("no run is quoted outside its window or past the schedule's limit, and a missed run shows as skipped", async () => {
+  // #given a weekly schedule whose limit covers two runs, paid in its first week
+  const { chain } = fakeChain();
+  const schedule = await createSchedule(sql, chain, terms({ maxTotal: "50" }), START);
+  await payRun(chain, schedule.id, START);
+
+  // #then once the first window closes, the refusal names the next due date
+  assert.match((await refusal(createQuote(sql, chain, { schedule: schedule.id }, START + 4 * DAY)))[1], /next is due on 2026-12-31/);
+
+  // #when the second week passes unsigned and the third week's run is paid
+  await payRun(chain, schedule.id, START + 14 * DAY);
+  const fourth = START + 21 * DAY;
+
+  // #then the fourth would pass the limit, and the calendar shows each run for what it became
+  assert.match((await refusal(createQuote(sql, chain, { schedule: schedule.id }, fourth)))[1], /past its 50.000000 USDC limit/);
+  const shown = await getSchedule(sql, schedule.id, fourth);
+  assert.deepEqual(
+    shown.runs.map(({ dueOn, status }) => [dueOn, status]),
+    [
+      ["2027-01-14", "limit_reached"],
+      ["2027-01-07", "paying"],
+      ["2026-12-31", "skipped"],
+      ["2026-12-24", "paying"],
+    ],
+  );
+  assert.equal(shown.open, null);
+});

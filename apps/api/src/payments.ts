@@ -9,7 +9,9 @@ import type { PriceCheck } from "@veltrin/domain/prices";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import { choosePlan, findQuote, linkTransfer, saveQuote, useQuote, type Quote } from "@veltrin/store/quotes";
+import { claimRun, releaseRun } from "@veltrin/store/schedules";
 import { deliveryTimes, register } from "@veltrin/store/transfers";
+import { runToQuote } from "./schedules.ts";
 
 const STELLAR_DECIMALS = 7;
 const CCTP_DECIMALS = 6;
@@ -56,22 +58,22 @@ export class RequestError extends Error {
   }
 }
 
-const refuse = (message: string, status = 400): never => {
+export const refuse = (message: string, status = 400): never => {
   throw new RequestError(status, message);
 };
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return refuse("the body must be a JSON object");
   return value as Record<string, unknown>;
 }
 
-function text(body: Record<string, unknown>, field: string, fallback?: string): string {
+export function text(body: Record<string, unknown>, field: string, fallback?: string): string {
   const value = body[field] ?? fallback;
   if (typeof value !== "string") return refuse(`${field} must be a string`);
   return value;
 }
 
-function amount(body: Record<string, unknown>, field: string, decimals: number, fallback?: string): bigint {
+export function amount(body: Record<string, unknown>, field: string, decimals: number, fallback?: string): bigint {
   try {
     return parseUnits(text(body, field, fallback), decimals);
   } catch (error) {
@@ -132,9 +134,10 @@ function showPlan(plan: Plan) {
 
 /** What the owner reviews. Every amount is exact decimal text in USDC. */
 function showQuote(quote: Quote, measured: Awaited<ReturnType<typeof deliveryTimes>>) {
-  const { funding, constraints, prices, destination } = quote.body as ReturnType<typeof quoteBody>;
+  const { funding, constraints, prices, destination, run } = quote.body as ReturnType<typeof quoteBody>;
   return {
     id: quote.id,
+    run: run ?? null,
     vault: quote.vault,
     owner: quote.owner,
     recipient: quote.recipient,
@@ -155,9 +158,17 @@ function showQuote(quote: Quote, measured: Awaited<ReturnType<typeof deliveryTim
   };
 }
 
-function quoteBody(funding: FundingPlan, constraints: Constraints, prices: PriceCheck, destination: EvmChain) {
+/** The schedule run a quote pays, if it pays one. */
+interface QuotedRun {
+  schedule: string;
+  dueOn: string;
+  memo: string;
+}
+
+function quoteBody(funding: FundingPlan, constraints: Constraints, prices: PriceCheck, destination: EvmChain, run: QuotedRun | null) {
   return {
     destination: destination.key,
+    run,
     funding: {
       burn: stellar(funding.burn),
       maxFee: stellar(funding.maxFee),
@@ -174,8 +185,25 @@ function quoteBody(funding: FundingPlan, constraints: Constraints, prices: Price
   };
 }
 
+/**
+ * A quote for one payment. With `schedule`, it pays that schedule's open run: the schedule sets the
+ * vault, recipient, amount and chain, and a schedule that didn't opt in to credit pays from cash.
+ */
 export async function createQuote(sql: Database, chain: PaymentChain, input: unknown, now = Date.now()) {
-  const body = record(input);
+  const given = record(input);
+  const scheduled = given.schedule === undefined ? null : await runToQuote(sql, text(given, "schedule"), now);
+  const body = scheduled
+    ? {
+        ...given,
+        vault: scheduled.schedule.vault,
+        recipient: scheduled.schedule.recipient,
+        amount: formatUnits(scheduled.schedule.amount, CCTP_DECIMALS),
+        destination: scheduled.schedule.destination,
+        allowBorrow: scheduled.schedule.allowCredit,
+        objective: scheduled.schedule.allowCredit ? (given.objective ?? "lowest_cost") : "keep_holdings",
+      }
+    : given;
+  const run = scheduled && { schedule: scheduled.schedule.id, dueOn: scheduled.dueOn, memo: scheduled.schedule.memo };
   const vault = text(body, "vault");
   if (!StrKey.isValidContract(vault)) refuse("vault must be a contract address");
   const recipient = text(body, "recipient");
@@ -195,7 +223,7 @@ export async function createQuote(sql: Database, chain: PaymentChain, input: unk
     owner: reading.owner,
     recipient: getAddress(recipient),
     net,
-    body: quoteBody(funding, constraints, reading.prices, destination),
+    body: quoteBody(funding, constraints, reading.prices, destination, run),
     validUntil: new Date(now + QUOTE_VALID_MS),
   });
   return showQuote(quote, await deliveryTimes(sql, destination.domain));
@@ -271,7 +299,12 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
     const blockers = await chain.creditBlockers(quote.vault);
     if (blockers.length > 0) refuse(`prices changed since the quote, so this credit can't go ahead: ${blockers.join("; ")}`, 409);
   }
-  if (!(await useQuote(sql, quote.id, quote.transactionHash!, new Date(now)))) refuse("this quote has already been paid or has expired", 409);
+  const { run } = quote.body as ReturnType<typeof quoteBody>;
+  if (run && !(await claimRun(sql, run.schedule, run.dueOn, quote.id))) refuse(`the run due on ${run.dueOn} is already being paid by another quote`, 409);
+  if (!(await useQuote(sql, quote.id, quote.transactionHash!, new Date(now)))) {
+    if (run) await releaseRun(sql, quote.id);
+    refuse("this quote has already been paid or has expired", 409);
+  }
 
   const transfer = await register(sql, {
     direction: "out",
@@ -292,6 +325,7 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
     console.error(error);
     // Only an outright refusal proves it was not sent. Anything else may still land, and the worker will find out.
     const refused = error instanceof SubmissionRejected;
+    if (refused && run) await releaseRun(sql, quote.id);
     return { transfer: transfer.id, sent: refused ? "refused" : "unconfirmed", problem: (error as Error).message };
   }
   return { transfer: transfer.id, sent: "sent" };

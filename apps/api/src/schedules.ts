@@ -1,0 +1,133 @@
+import { StrKey } from "@stellar/stellar-sdk";
+import { getAddress, isAddress } from "viem";
+import { evmChain, payoutChains } from "@veltrin/chains/registry";
+import { CADENCES, RUN_WINDOW_DAYS, openRun, pastRuns, upcomingRuns, type Cadence } from "@veltrin/domain/schedule";
+import { fundsState } from "@veltrin/domain/transfer";
+import { formatUnits } from "@veltrin/domain/units";
+import type { Database } from "@veltrin/store/database";
+import { claimedRuns, createSchedule as saveSchedule, findSchedule, listSchedules, type Schedule } from "@veltrin/store/schedules";
+import { amount, record, refuse, text, type PaymentChain } from "./payments.ts";
+
+const CCTP_DECIMALS = 6;
+const MAX_MEMO = 120;
+const MAX_RUN = 1_000_000n * 1_000_000n;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UPCOMING = 4;
+
+const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
+const today = (now: number) => new Date(now).toISOString().slice(0, 10);
+
+function date(body: Record<string, unknown>, field: string): string {
+  const value = text(body, field);
+  if (!DATE.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) refuse(`${field} must be a date such as 2027-01-05`);
+  return value;
+}
+
+/** Saves a schedule after checking the vault exists and an account, not a contract, signs for it. */
+export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "readVault">, input: unknown, now = Date.now()) {
+  const body = record(input);
+  const vault = text(body, "vault");
+  if (!StrKey.isValidContract(vault)) refuse("vault must be a contract address");
+  const destination = evmChain(text(body, "destination", "base-sepolia")) ?? refuse("destination must be a chain key such as base-sepolia");
+  if (!payoutChains().includes(destination)) refuse(`payouts to ${destination.name} aren't offered: none has been proven yet`);
+  const recipient = text(body, "recipient");
+  if (!isAddress(recipient, { strict: false })) refuse("recipient must be an EVM address");
+  const perRun = amount(body, "amount", CCTP_DECIMALS);
+  if (perRun <= 0n || perRun > MAX_RUN) refuse("amount must be above zero and at most 1,000,000 USDC");
+  const maxTotal = amount(body, "maxTotal", CCTP_DECIMALS);
+  if (maxTotal < perRun) refuse("maxTotal must cover at least one run");
+  const everyDays = body.everyDays;
+  if (!CADENCES.includes(everyDays as Cadence)) refuse(`everyDays must be one of ${CADENCES.join(", ")}`);
+  const startsOn = date(body, "startsOn");
+  if (startsOn < today(now)) refuse("startsOn can't be in the past");
+  const endsOn = body.endsOn === undefined || body.endsOn === null ? null : date(body, "endsOn");
+  if (endsOn !== null && endsOn < startsOn) refuse("endsOn can't come before startsOn");
+  const allowCredit = body.allowCredit ?? false;
+  if (typeof allowCredit !== "boolean") refuse("allowCredit must be true or false");
+  const memo = text(body, "memo").trim();
+  if (memo.length === 0 || memo.length > MAX_MEMO) refuse(`memo must be 1 to ${MAX_MEMO} characters, saying what the payments are for`);
+
+  const { owner } = await chain.readVault(vault, destination);
+  if (!StrKey.isValidEd25519PublicKey(owner)) refuse("this vault's owner is a contract, and only an account can sign its runs", 422);
+  const schedule = await saveSchedule(sql, {
+    vault,
+    destination: destination.key,
+    recipient: getAddress(recipient),
+    amount: perRun,
+    everyDays: everyDays as Cadence,
+    startsOn,
+    endsOn,
+    maxTotal,
+    allowCredit: allowCredit as boolean,
+    memo,
+  });
+  return show(sql, schedule, now);
+}
+
+/** The schedule with its calendar: what fell due, what each run became, and what comes next. */
+async function show(sql: Database, schedule: Schedule, now: number) {
+  const claimed = await claimedRuns(sql, schedule.id);
+  const byDate = new Map(claimed.map((run) => [run.dueOn, run]));
+  const due = openRun(schedule, new Date(now));
+  const paid = claimed.reduce((total, run) => total + run.net, 0n);
+  const withinLimit = paid + schedule.amount <= schedule.maxTotal;
+  const open = due !== null && !byDate.has(due) && withinLimit ? due : null;
+  const runs = pastRuns(schedule, new Date(now)).map((dueOn) => {
+    const run = byDate.get(dueOn);
+    const funds = run?.state ? fundsState(run.state) : null;
+    return {
+      dueOn,
+      status: run ? (funds === "delivered" ? "paid" : funds === "needs_attention" ? "needs_attention" : "paying") : dueOn === open ? "ready" : dueOn === due ? "limit_reached" : "skipped",
+      quote: run?.quote ?? null,
+      transfer: run?.transfer ?? null,
+    };
+  });
+  return {
+    id: schedule.id,
+    vault: schedule.vault,
+    destination: evmChain(schedule.destination)?.name ?? schedule.destination,
+    destinationChain: schedule.destination,
+    recipient: schedule.recipient,
+    amount: cctp(schedule.amount),
+    everyDays: schedule.everyDays,
+    startsOn: schedule.startsOn,
+    endsOn: schedule.endsOn,
+    maxTotal: cctp(schedule.maxTotal),
+    claimedTotal: cctp(paid),
+    funding: schedule.allowCredit ? "cash, credit or a sale" : "cash only",
+    allowCredit: schedule.allowCredit,
+    memo: schedule.memo,
+    missedRuns: `skipped after ${RUN_WINDOW_DAYS} days, never paid late`,
+    open,
+    runs: runs.reverse(),
+    upcoming: upcomingRuns(schedule, new Date(now), UPCOMING),
+    createdAt: schedule.createdAt.toISOString(),
+  };
+}
+
+export async function getSchedule(sql: Database, id: string, now = Date.now()) {
+  return show(sql, (await findSchedule(sql, id)) ?? refuse("no such schedule", 404), now);
+}
+
+export async function vaultSchedules(sql: Database, vault: string, now = Date.now()) {
+  if (!StrKey.isValidContract(vault)) refuse("that is not a contract address");
+  return Promise.all((await listSchedules(sql, vault, 50)).map((schedule) => show(sql, schedule, now)));
+}
+
+/**
+ * The run a quote for this schedule pays: the one open now, if no other quote has claimed it and
+ * it keeps the schedule within its limit. The claim itself happens when the payment is sent.
+ */
+export async function runToQuote(sql: Database, id: string, now: number): Promise<{ schedule: Schedule; dueOn: string }> {
+  const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
+  const dueOn = openRun(schedule, new Date(now));
+  if (dueOn === null) {
+    const [next] = upcomingRuns(schedule, new Date(now), 1);
+    return refuse(next ? `no run of this schedule is open now. The next is due on ${next}` : "this schedule has no runs left", 409);
+  }
+  const claimed = await claimedRuns(sql, schedule.id);
+  if (claimed.some((run) => run.dueOn === dueOn)) refuse(`the run due on ${dueOn} is already paid or on its way`, 409);
+  const paid = claimed.reduce((total, run) => total + run.net, 0n);
+  if (paid + schedule.amount > schedule.maxTotal) refuse(`this run would take the schedule past its ${cctp(schedule.maxTotal)} USDC limit`, 409);
+  return { schedule, dueOn };
+}
