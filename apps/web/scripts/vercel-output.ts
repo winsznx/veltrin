@@ -14,6 +14,7 @@ const headers = {
 const config = {
   version: 3,
   routes: [
+    { src: "/(.*)", has: [{ type: "host", value: "www.veltrin.xyz" }], status: 308, headers: { Location: "https://veltrin.xyz/$1" } },
     { src: "/assets/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" }, continue: true },
     { src: "/(.*)", headers, continue: true },
     { handle: "filesystem" },
