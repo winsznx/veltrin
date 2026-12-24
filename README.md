@@ -7,10 +7,9 @@ Pay across chains from credit backed by your assets, and let your income repay i
 The owner deploys a vault on Stellar. The vault holds its own Blend position, pays a Base
 address through Circle's CCTP, and divides incoming payments by a rule only the owner can set.
 
-This repository runs on testnet only. There is no web app yet. What exists today is the vault,
-the per-invoice collection contract, a worker that settles transfers in both directions, an API
-that quotes a payment and accepts the owner's signed transaction, and scripts that prove each step
-with real transactions.
+This repository runs on testnet only. It holds the vault, the per-invoice collection contract, a
+worker that settles transfers in both directions, an API that quotes payments and relays the
+owner's signed transactions, the web app, and scripts that prove each step with real transactions.
 
 ## Run it
 
@@ -28,6 +27,30 @@ curl localhost:4000/health/ready
 `pnpm verify` tests the store against the Postgres that compose starts. The worker spends testnet
 gas, so it stays off until you put funded keys in `.env` and run
 `docker compose --profile worker up -d`.
+
+## The web app
+
+```sh
+VITE_API_URL=http://localhost:4000 pnpm --filter web dev
+```
+
+The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separated list that
+defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
+The owner signs every vault change in their own Stellar wallet. The app builds the transaction
+through the API, the wallet signs it, and the API checks the signer before it sends it.
+
+Public pages: `/` (the landing), `/start`, `/connect`, `/checkout/:id` for someone paying an
+invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status` and `/limits`. `/demo` opens
+the funded demo vault read-only.
+
+The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new` and `pay/:id`, `receive`,
+`invoices/new` and `invoices/:id`, `credit`, `rules`, `activity` and `activity/:id`, and
+`settings`.
+
+The demo invoice payer pays checkout invoices from a testnet Base key, at most 5 USDC a payment
+and 30 USDC a day. It is off unless `DEMO_PAYER_SECRET` is set.
+
+The pages carry `noindex` until submission.
 
 ## What was measured
 
@@ -99,7 +122,9 @@ about a day, and answering a rate limit from Circle.
 - `packages/chains`: Stellar, Base, CCTP, Blend and price feed calls
 - `packages/store`: transfers, leases, history and quotes in Postgres
 - `apps/worker`: the settlement worker, and `reconcile`, which checks finished transfers on chain again
-- `apps/api`: health, quotes, payments and receipts
+- `apps/api`: health, quotes, payments, receipts, vault positions, invoices and the relay for the
+  owner's signed transactions
+- `apps/web`: the landing and the app, in React with Vite
 - `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
   testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`
 
@@ -125,3 +150,8 @@ report.
 ## Where the code came from
 
 All code in this repository was written here, starting on 20 December 2026.
+
+Icons are [Lucide](https://lucide.dev), under the ISC licence. The Stellar, Base and USDC logos
+come from each project's official brand kit and are used to name the chain or asset they stand
+for. The typeface is Switzer from Indian Type Foundry, loaded from Fontshare's API under the
+Fontshare licence. No font file is in this repository.
