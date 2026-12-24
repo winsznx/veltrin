@@ -6,8 +6,7 @@ real money moves, and nothing here has been audited by a third party.
 ## Reporting a problem
 
 Open a private security advisory on this repository, or contact the owner through their GitHub
-profile. Please include the contract or
-route, the inputs, and what happened.
+profile. Please include the contract or route, the inputs, and what happened.
 
 ## What counts
 
