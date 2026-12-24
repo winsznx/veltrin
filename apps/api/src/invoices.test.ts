@@ -37,6 +37,22 @@ test("terms outside the limits are refused before anything is saved", async () =
   assert.match((await refusal(create({ dueOn: "soon" })))[1], /dueOn/);
 });
 
+test("an address that isn't a Veltrin vault gets no invoice saved", async () => {
+  // #given a chain where the address reads as no vault at all
+  const fake = fakeChain();
+  fake.chain.readVault = async () => {
+    throw new Error("not a Veltrin vault");
+  };
+  const count = async (): Promise<string> => (await sql<{ n: string }[]>`SELECT count(*) AS n FROM invoices`)[0]!.n;
+  const before = await count();
+
+  // #when someone asks for an invoice on it
+  await assert.rejects(createInvoice(sql, fake.chain, new Prepared(), { vault: VAULT, title: "Spam", amount: "1" }, NOW));
+
+  // #then nothing was saved
+  assert.equal(await count(), before);
+});
+
 test("checkout asks the payer to send the invoice amount with Circle's fee on top", async () => {
   // #given
   const fake = fakeChain();

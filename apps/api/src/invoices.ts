@@ -115,8 +115,9 @@ export async function createInvoice(sql: Database, chain: VaultChain & InvoiceCh
   const terms = readTerms(body);
   const id = randomUUID();
   const key = invoiceKey(id);
-  const invoice = await saveInvoice(sql, { id, vault, invoice: key, collection: collectionOf(vault, key), ...terms });
+  // Preparing the transaction reads the vault first, so nothing is saved for an address that isn't a Veltrin vault.
   const open = await prepareAction(chain, prepared, vault, { kind: "open_collection", invoice: key }, now);
+  const invoice = await saveInvoice(sql, { id, vault, invoice: key, collection: collectionOf(vault, key), ...terms });
   return { invoice: await show(sql, chain, invoice), open };
 }
 
