@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { api, type ActivityItem, type Invoice, type Position, type Quote, type Receipt, type Status } from "./api.ts";
+import { api, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type Schedule, type Status } from "./api.ts";
 
 const SETTLED = new Set(["SOURCE_REJECTED", "RECONCILED", "ACTION_REQUIRED"]);
 const QUIET_MS = 20_000;
@@ -58,4 +58,18 @@ export function useQuote(id: string | undefined): UseQueryResult<Quote> {
 
 export function useStatus(): UseQueryResult<Status> {
   return useQuery({ queryKey: ["status"], queryFn: () => api.get<Status>("/status"), refetchInterval: 30_000 });
+}
+
+/** The registry changes only with a deploy, so it is read once a session. */
+export function useChains(): UseQueryResult<Chain[]> {
+  return useQuery({ queryKey: ["chains"], queryFn: () => api.get<Chain[]>("/chains"), staleTime: Infinity });
+}
+
+export function useSchedules(vault: string | null): UseQueryResult<Schedule[]> {
+  return useQuery({
+    queryKey: ["vault", vault, "schedules"],
+    queryFn: () => api.get<Schedule[]>(`/vaults/${vault}/schedules`),
+    enabled: vault !== null,
+    refetchInterval: QUIET_MS,
+  });
 }

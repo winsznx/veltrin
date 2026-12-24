@@ -55,6 +55,19 @@ export function BaseTag({ label = "Base" }: { label?: string }): ReactNode {
   );
 }
 
+/** Chains whose official logo the app ships. Any other chain shows its name alone. */
+const CHAIN_LOGOS: Partial<Record<string, LogoName>> = { "base-sepolia": "base" };
+
+export function ChainTag({ chain, label }: { chain: string; label: string }): ReactNode {
+  const logo = CHAIN_LOGOS[chain];
+  return (
+    <span className="chain">
+      {logo && <Logo name={logo} size={12} decorative />}
+      {label}
+    </span>
+  );
+}
+
 export function StellarTag({ label = "Stellar" }: { label?: string }): ReactNode {
   return (
     <span className="chain">

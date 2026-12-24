@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeftRight,
   ChevronDown,
   ChevronLeft,
   Clock,
@@ -9,6 +10,7 @@ import {
   Landmark,
   LoaderCircle,
   RefreshCw,
+  Repeat,
   ShieldCheck,
   SlidersHorizontal,
   TrendingUp,
@@ -18,20 +20,21 @@ import {
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { getAddress, isAddress } from "viem";
-import { api, ApiError, type Plan, type PlanKind, type Position, type PriceCheck, type Quote } from "../../lib/api.ts";
+import { api, ApiError, type Chain, type Plan, type PlanKind, type Position, type PriceCheck, type Quote } from "../../lib/api.ts";
 import { compare, money, owed, short } from "../../lib/format.ts";
-import { usePosition, useQuote } from "../../lib/queries.ts";
+import { useChains, usePosition, useQuote } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Avatar } from "../../ui/avatar.tsx";
-import { BaseTag, Logo, Usdc } from "../../ui/brand.tsx";
-import { baseScan, CopyButton } from "../../ui/copy.tsx";
+import { ChainTag, Logo, Usdc } from "../../ui/brand.tsx";
+import { CopyButton, evmExplorer } from "../../ui/copy.tsx";
 import { ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import "../../styles/pay.css";
 
-type Objective = "lowest_cost" | "keep_cash" | "no_debt";
+type Objective = "lowest_cost" | "keep_cash" | "no_debt" | "keep_holdings";
 
 interface Draft {
+  destination: string;
   recipient: string;
   amount: string;
   allowBorrow: boolean;
@@ -40,11 +43,12 @@ interface Draft {
   minHealth: string;
 }
 
-const EMPTY: Draft = { recipient: "", amount: "", allowBorrow: true, objective: "lowest_cost", keepCash: "0", minHealth: "1.25" };
+const EMPTY: Draft = { destination: "base-sepolia", recipient: "", amount: "", allowBorrow: true, objective: "lowest_cost", keepCash: "0", minHealth: "1.25" };
 const OBJECTIVES: { id: Objective; label: string }[] = [
   { id: "lowest_cost", label: "Lowest cost" },
   { id: "keep_cash", label: "Keep cash" },
   { id: "no_debt", label: "No new debt" },
+  { id: "keep_holdings", label: "Keep what I hold" },
 ];
 const AMOUNT = /^\d+(\.\d{1,6})?$/;
 const STELLAR_AMOUNT = /^\d+(\.\d{1,7})?$/;
@@ -59,8 +63,8 @@ const floorAt = (value: bigint, zero = 0n): bigint => (value < zero ? zero : val
 
 function readRecipient(input: string): { address: string | null; error: string | null } {
   const value = input.trim();
-  if (value === "") return { address: null, error: "Enter the recipient's Base address." };
-  if (!isAddress(value, { strict: false })) return { address: null, error: "That isn't a Base address. It starts with 0x and has 40 more characters." };
+  if (value === "") return { address: null, error: "Enter the recipient's address." };
+  if (!isAddress(value, { strict: false })) return { address: null, error: "That isn't an EVM address. It starts with 0x and has 40 more characters." };
   const mixed = /[a-f]/.test(value.slice(2)) && /[A-F]/.test(value.slice(2));
   if (mixed && !isAddress(value)) return { address: null, error: "The capital letters don't match this address's checksum. Copy it again in full." };
   return { address: getAddress(value), error: null };
@@ -93,9 +97,17 @@ function useNow(): number {
 }
 
 /** Quote request: who, how much, and how the vault may fund it. */
+/** "Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia", from the chains a payout has been proven on. */
+export function chainList(chains: Chain[]): string {
+  const names = chains.map(({ name }) => name.replace(/ Sepolia$/, ""));
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
 function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: Draft) => void; onQuote: (quote: Quote) => void }): ReactNode {
   const { vault } = useSession();
   const position = usePosition(vault);
+  const payouts = useChains().data?.filter(({ payout }) => payout) ?? [];
+  const destination = payouts.find(({ key }) => key === draft.destination) ?? payouts[0];
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState({ recipient: false, amount: false });
   const [pending, setPending] = useState(false);
@@ -123,6 +135,7 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
     try {
       const quote = await api.post<Quote>("/quotes", {
         vault,
+        destination: destination?.key ?? draft.destination,
         recipient: recipient.address,
         amount: draft.amount.trim(),
         allowBorrow: draft.allowBorrow,
@@ -142,18 +155,35 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
     <div className="pay">
       <section className="page-head">
         <div>
-          <h1>Pay anyone on Base.</h1>
-          <p>From cash first, then credit against what you hold. You see every figure before you sign, and nothing moves until you do.</p>
+          <h1>Pay anyone in USDC{payouts.length > 0 ? ` on ${chainList(payouts)}` : ""}.</h1>
+          <p>From cash, from selling some of what you hold, or from credit against it. You see what each costs and what stays held before you sign, and nothing moves until you do.</p>
         </div>
       </section>
       <div className="two-col">
         <form className="form pay-form" onSubmit={(event) => void submit(event)} noValidate>
+          {payouts.length > 1 && (
+            <fieldset className="field">
+              <legend>Arrives on</legend>
+              <div className="segmented" role="radiogroup" aria-label="Chain the payment arrives on">
+                {payouts.map((chain) => (
+                  <button
+                    key={chain.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={chain.key === destination?.key}
+                    className="segment"
+                    onClick={() => change({ destination: chain.key })}
+                  >
+                    <ChainTag chain={chain.key} label={chain.name} />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div className="field">
             <label htmlFor="recipient">
               Recipient
-              <small>
-                <BaseTag label="Base Sepolia" /> USDC
-              </small>
+              <small>{destination && <ChainTag chain={destination.key} label={destination.name} />} USDC</small>
             </label>
             <input
               id="recipient"
@@ -180,7 +210,7 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
               ) : showRecipient ? (
                 <InlineError>{recipient.error}</InlineError>
               ) : (
-                <p className="hint">Paste a wallet or exchange address on Base. Veltrin checks it before quoting.</p>
+                <p className="hint">Paste a wallet or exchange address on {destination?.name ?? "the chain"}. Veltrin checks it before quoting.</p>
               )}
             </div>
           </div>
@@ -217,7 +247,7 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
                   That's more than the vault can pay today. The quote will say what stops it.
                 </p>
               ) : (
-                <p className="hint">The exact amount that lands on Base. Circle's fee is added on top.</p>
+                <p className="hint">The exact amount that lands on {destination?.name ?? "the chain"}. Circle's fee is added on top.</p>
               )}
             </div>
           </div>
@@ -339,17 +369,25 @@ function CanPay({ position }: { position: Position }): ReactNode {
 
 const PLAN: Record<PlanKind, { title: string; icon: typeof Wallet }> = {
   cash_and_credit: { title: "Cash first, then credit", icon: Coins },
-  credit: { title: "All from credit", icon: Landmark },
+  credit: { title: "Borrow against what you hold", icon: Landmark },
   cash: { title: "All from cash", icon: Wallet },
+  sell: { title: "Sell some of what you hold", icon: ArrowLeftRight },
+  sell_and_credit: { title: "Sell half, borrow half", icon: Repeat },
 };
+
+const sevenDecimals = (value: string): string => money(trimZeros(value));
 
 function planDetail(plan: Plan): string {
   if (!plan.feasible) {
     const reason = plan.reasons[0] ?? "it can't be used now";
     return reason.charAt(0).toUpperCase() + reason.slice(1);
   }
+  const held = plan.sold ? `, keeps ${sevenDecimals(plan.collateralAfter)} ${plan.sold.symbol}` : "";
   if (plan.kind === "cash") return `${money(plan.cashUsed)} from cash, no new debt`;
-  if (plan.kind === "credit") return `Keeps your ${money(plan.cashAfter)} cash`;
+  if (plan.kind === "credit") return `Keeps your ${money(plan.cashAfter)} cash and everything you hold, adds ${owed(plan.borrowed)} of debt`;
+  if (plan.kind === "sell" && plan.sold) return `Sells ${sevenDecimals(plan.sold.amount)} ${plan.sold.symbol} for about ${money(plan.sold.expected)}, costs ${money(plan.saleCost)} in fees and price impact${held}`;
+  if (plan.kind === "sell_and_credit" && plan.sold)
+    return `Sells ${sevenDecimals(plan.sold.amount)} ${plan.sold.symbol} and borrows ${owed(plan.borrowed)}, costs ${money(plan.saleCost)} in sale fees plus interest${held}`;
   return `${money(plan.cashUsed)} from cash, ${owed(plan.borrowed)} from credit`;
 }
 
@@ -439,6 +477,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
   const [step, setStep] = useState<PayStep>("idle");
   const [error, setError] = useState<string | null>(null);
   const [requoting, setRequoting] = useState(false);
+  const chains = useChains();
 
   if (quote.isError) {
     if (quote.error instanceof ApiError && quote.error.status === 404)
@@ -463,12 +502,15 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
   const busy = step !== "idle";
   const countdown = `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, "0")}`;
   const timing = data.measuredDeliverySeconds;
+  const explorer = chains.data?.find(({ key }) => key === data.destinationChain)?.explorer ?? "https://sepolia.basescan.org";
 
   const requote = async () => {
     setRequoting(true);
     setError(null);
     try {
       const fresh = await api.post<Quote>("/quotes", {
+        ...(data.run ? { schedule: data.run.schedule } : {}),
+        destination: data.destinationChain,
         vault: data.vault,
         recipient: data.recipient,
         amount: data.recipientGetsAtLeast,
@@ -523,8 +565,14 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
       <div className="two-col">
         <section>
           <h1 className="review-title">
-            {money(data.recipientGetsAtLeast)} USDC to <span className="nw">{short(data.recipient)}</span> on Base.
+            {money(data.recipientGetsAtLeast)} USDC to <span className="nw">{short(data.recipient)}</span> on {data.destination}.
           </h1>
+          {data.run && (
+            <p className="review-run">
+              <Clock className="i" aria-hidden="true" />
+              Scheduled run due {data.run.dueOn}: {data.run.memo}
+            </p>
+          )}
           <p className="review-lede">
             {plan ? PLAN[plan.kind].title : "No way to pay this now"}. <PricePill prices={data.prices} />
           </p>
@@ -562,13 +610,13 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
               <div>
                 <code>{data.recipient}</code>
                 <small>
-                  <BaseTag label="Base Sepolia" />
+                  <ChainTag chain={data.destinationChain} label={data.destination} />
                   <Pill tone="done">Valid address</Pill>
                 </small>
               </div>
               <div className="tools">
                 <CopyButton value={data.recipient} label="Copy address" />
-                <a className="icon-btn" href={baseScan("address", data.recipient)} target="_blank" rel="noreferrer" aria-label="Open on Basescan">
+                <a className="icon-btn" href={evmExplorer(explorer, "address", data.recipient)} target="_blank" rel="noreferrer" aria-label={`Open on ${data.destination}'s explorer`}>
                   <ExternalLink className="i" aria-hidden="true" />
                 </a>
               </div>
@@ -719,6 +767,7 @@ export function PayNew(): ReactNode {
         onEdit={(quote) => {
           if (quote && draft.recipient === "") {
             setDraft({
+              destination: quote.destinationChain,
               recipient: quote.recipient,
               amount: trimZeros(quote.recipientGetsAtLeast),
               allowBorrow: quote.constraints.allowBorrow,

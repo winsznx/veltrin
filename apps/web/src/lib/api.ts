@@ -110,6 +110,46 @@ export interface Receipt {
   allocation: { received: string; repaid: string; reserved: string; released: string } | null;
   paymentsInAllocation: number;
   timeline: { state: TransferState; at: string }[];
+  /** The schedule run this payout paid, if a schedule made it. */
+  scheduled?: { schedule: string; dueOn: string; memo: string; everyDays: number } | null;
+}
+
+/** A chain from the registry. A direction is offered only once a real transfer on it is in evidence/. */
+export interface Chain {
+  key: string;
+  name: string;
+  domain: number;
+  chainId: number;
+  usdc: string;
+  explorer: string;
+  payout: boolean;
+  income: boolean;
+  evidence: { payout: string | null; income: string | null };
+}
+
+export type RunStatus = "ready" | "paying" | "paid" | "needs_attention" | "skipped" | "limit_reached";
+
+export interface Schedule {
+  id: string;
+  vault: string;
+  destination: string;
+  destinationChain: string;
+  recipient: string;
+  amount: string;
+  everyDays: number;
+  startsOn: string;
+  endsOn: string | null;
+  maxTotal: string;
+  claimedTotal: string;
+  funding: string;
+  allowCredit: boolean;
+  memo: string;
+  missedRuns: string;
+  /** The due date of the run the owner can sign now, if any. */
+  open: string | null;
+  runs: { dueOn: string; status: RunStatus; quote: string | null; transfer: string | null }[];
+  upcoming: string[];
+  createdAt: string;
 }
 
 export interface ActivityItem extends Receipt {
@@ -150,7 +190,7 @@ export interface Relayed {
   confirmed: boolean;
 }
 
-export type PlanKind = "cash" | "cash_and_credit" | "credit";
+export type PlanKind = "cash" | "cash_and_credit" | "credit" | "sell" | "sell_and_credit";
 
 export interface Plan {
   kind: PlanKind;
@@ -165,11 +205,19 @@ export interface Plan {
   healthAfter: string | null;
   borrowRateYearly: string | null;
   estimatedDailyInterest: string;
+  /** What a sale plan sells from the vault's collateral, Stellar units with seven decimals. */
+  sold: { asset: string; symbol: string; amount: string; expected: string; minimum: string } | null;
+  /** USDC the sale gives up against the oracle price: the pair's fee and price impact. */
+  saleCost: string;
+  collateralBefore: string;
+  collateralAfter: string;
   signatures: number;
 }
 
 export interface Quote {
   id: string;
+  /** The schedule run this quote pays, if it pays one. */
+  run: { schedule: string; dueOn: string; memo: string } | null;
   vault: string;
   owner: string;
   recipient: string;
