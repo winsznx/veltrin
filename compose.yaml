@@ -29,6 +29,8 @@ services:
     environment:
       DATABASE_URL: postgres://veltrin:${POSTGRES_PASSWORD:-veltrin}@db:5432/veltrin
       STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
+      # Any funded testnet account. The API only simulates reads with it and never signs.
+      READ_ACCOUNT: ${READ_ACCOUNT:-GCVERV67OLPOASM2KF4URGUVXBA3P4LKE57FZIAI77VJCJIRUJHKMEGP}
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
     mem_limit: 256m
