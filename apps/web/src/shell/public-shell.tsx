@@ -1,6 +1,9 @@
 import { Menu, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet } from "react-router";
+import { clock, short } from "../lib/format.ts";
+import { useActivity, useChains, useStatus } from "../lib/queries.ts";
+import { DEMO_VAULT } from "../lib/session.tsx";
 import { Mark, Wordmark } from "../ui/brand.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
 import { ThemeToggle } from "./app-shell.tsx";
@@ -47,42 +50,91 @@ export function PublicNav({ floating = false }: { floating?: boolean }): ReactNo
   );
 }
 
-/** The dark band that closes every public page: one call to action, then the footer. */
+function LiveStrip(): ReactNode {
+  const status = useStatus();
+  const activity = useActivity(DEMO_VAULT);
+  const chains = useChains();
+  const last = activity.data?.find(({ state }) => state === "RECONCILED");
+  const live = chains.data?.filter(({ income, payout }) => income || payout).length;
+  const checked = status.dataUpdatedAt ? new Date(status.dataUpdatedAt).toISOString().slice(11, 19) : null;
+  return (
+    <dl className="foot-live" aria-label="Live status, read from the API">
+      <div>
+        <dt>Status</dt>
+        <dd>
+          <span className={`dot ${status.data?.ready ? "" : "dot-warn"}`} aria-hidden="true" />
+          {status.data ? (status.data.ready ? "All systems answering" : "Something is down") : status.isError ? "The API didn't answer" : "Checking"}
+        </dd>
+      </div>
+      <div>
+        <dt>Last settlement</dt>
+        <dd>
+          {last ? (
+            <a href={last.transactions.burn.url} target="_blank" rel="noreferrer">
+              {clock(last.createdAt, "UTC")} UTC, <code>{short(last.transactions.burn.hash, 4, 4)}</code>
+            </a>
+          ) : (
+            "None yet"
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>Chains live</dt>
+        <dd>{live === undefined ? "Checking" : `Stellar and ${live} EVM testnets`}</dd>
+      </div>
+      <div>
+        <dt>Checked</dt>
+        <dd>{checked ? `${checked} UTC` : "Checking"}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Closes every public page: the name, live status, and where everything is. */
 export function FooterBand({ children }: { children?: ReactNode }): ReactNode {
   return (
     <footer className="band">
       {children}
+      <div className="foot-name">
+        <span className="foot-word">
+          <Mark size={64} color="var(--mark-on-band)" />
+          Veltrin
+        </span>
+        <p className="foot-card">vel: and/or · trinus: threefold. Pay with cash or credit. Every payment back splits three ways.</p>
+      </div>
+      <LiveStrip />
       <div className="foot">
-        <div>
-          <span className="brand foot-brand">
-            <Mark size={26} color="#E0558C" />
-            Veltrin
-          </span>
-          <p className="note">Testnet only. Credit against XLM in a Blend pool on Stellar, paid out on Base through Circle CCTP.</p>
-        </div>
         <div>
           <h2>Product</h2>
           <Link to="/demo">Demo vault</Link>
           <Link to="/start">Get started</Link>
           <Link to="/app/pay/new">Pay</Link>
+          <Link to="/app/pay/scheduled">Scheduled payments</Link>
           <Link to="/app/receive">Get paid</Link>
         </div>
         <div>
           <h2>Proof</h2>
           <Link to="/docs#evidence">Evidence</Link>
           <Link to="/docs#contracts">Contracts</Link>
+          <a href={`${REPO_URL}#official-sources`} target="_blank" rel="noreferrer">
+            Official sources
+          </a>
           <Link to="/status">Status</Link>
-          <Link to="/limits">Limits</Link>
         </div>
         <div>
           <h2>Project</h2>
           <Link to="/about">About</Link>
           <Link to="/security">Security</Link>
+          <Link to="/limits">Limits</Link>
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             Source code
           </a>
         </div>
       </div>
+      <p className="foot-note">Testnet only. No real money moves.</p>
+      <span className="foot-mark" aria-hidden="true">
+        <Mark size={520} color="var(--mark-on-band)" />
+      </span>
     </footer>
   );
 }
