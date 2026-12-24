@@ -18,6 +18,11 @@ use soroban_sdk::{
 /// deploys real code here, not a placeholder.
 const COLLECTION_WASM: &[u8] =
     include_bytes!("../../../../target/wasm32v1-none/release/veltrin_collection.wasm");
+/// This vault as `pnpm build:contracts` builds it. The release build can order host calls
+/// differently from the Rust tests' native build, so the paths that pre-authorise a sub-call
+/// also run against it.
+const VAULT_WASM: &[u8] =
+    include_bytes!("../../../../target/wasm32v1-none/release/veltrin_vault.wasm");
 
 const BASE_DOMAIN: u32 = 6;
 const USDC: i128 = 10_000_000;
@@ -232,7 +237,6 @@ struct Setup {
     owner: Address,
     pool: Address,
     messenger: Address,
-    router: Address,
     pair: Address,
     usdc: Address,
     xlm: Address,
@@ -241,6 +245,15 @@ struct Setup {
 
 impl Setup {
     fn new() -> Self {
+        Self::running(None)
+    }
+
+    /// The same vault, running the built release wasm instead of the Rust code.
+    fn built() -> Self {
+        Self::running(Some(VAULT_WASM))
+    }
+
+    fn running(code: Option<&'static [u8]>) -> Self {
         let env = Env::default();
         env.mock_all_auths();
         let owner = Address::generate(&env);
@@ -258,24 +271,24 @@ impl Setup {
         StellarAssetClient::new(&env, &usdc).mint(&pair, &(1_000 * USDC));
         StellarAssetClient::new(&env, &xlm).mint(&owner, &(1_000 * XLM));
         let collection_wasm = env.deployer().upload_contract_wasm(COLLECTION_WASM);
-        let vault = env.register(
-            Vault,
-            (Config {
-                owner: owner.clone(),
-                pool: pool.clone(),
-                usdc: usdc.clone(),
-                messenger: messenger.clone(),
-                router: router.clone(),
-                collection_wasm,
-            },),
-        );
+        let config = (Config {
+            owner: owner.clone(),
+            pool: pool.clone(),
+            usdc: usdc.clone(),
+            messenger: messenger.clone(),
+            router,
+            collection_wasm,
+        },);
+        let vault = match code {
+            Some(wasm) => env.register(wasm, config),
+            None => env.register(Vault, config),
+        };
         let vault = VaultClient::new(&env, &vault);
         Setup {
             env,
             owner,
             pool,
             messenger,
-            router,
             pair,
             usdc,
             xlm,
@@ -627,6 +640,40 @@ fn sell_withdraws_collateral_and_swaps_it_for_cash() {
     assert_eq!(s.collateral(), 50 * XLM);
     assert_eq!(s.xlm_balance(&s.pair), 50 * XLM);
     assert_eq!(s.xlm_balance(&s.vault.address), 0);
+}
+
+#[test]
+fn the_built_vault_sells_and_pays_out_in_one_call() {
+    // #given the release wasm, which once ran its cash reading between authorising the router's
+    // transfer and the swap, so the router found nothing authorised
+    let s = Setup::built();
+    s.vault.deposit(&s.xlm, &(100 * XLM));
+    // #when it sells half of a payout's worth and borrows the rest
+    s.vault.sell_and_pay_out(
+        &s.sale(25 * XLM, 5 * USDC),
+        &(5 * USDC),
+        &s.payout(10 * USDC, 0),
+    );
+    // #then the pair holds the XLM and the whole payout was burned
+    assert_eq!(s.xlm_balance(&s.pair), 25 * XLM);
+    assert_eq!(s.balance(&s.messenger), 10 * USDC);
+    assert_eq!(s.vault.debt(), 5 * USDC);
+}
+
+#[test]
+fn the_built_vault_deposits_repays_and_pays_out() {
+    // #given the release wasm
+    let s = Setup::built();
+    // #when it deposits, borrows to pay out, borrows again and repays that
+    s.vault.deposit(&s.xlm, &(100 * XLM));
+    s.vault
+        .borrow_and_pay_out(&(5 * USDC), &s.payout(5 * USDC, 0));
+    s.vault.borrow(&(3 * USDC));
+    s.vault.repay(&(3 * USDC));
+    // #then every pre-authorised transfer went through
+    assert_eq!(s.collateral(), 100 * XLM);
+    assert_eq!(s.balance(&s.messenger), 5 * USDC);
+    assert_eq!(s.vault.debt(), 5 * USDC);
 }
 
 #[test]

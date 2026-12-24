@@ -441,7 +441,6 @@ fn sell(env: &Env, config: &Config, sale: &Sale) -> i128 {
     }
     let vault = env.current_contract_address();
     let asset = TokenClient::new(env, &sale.asset);
-    let usdc = TokenClient::new(env, &config.usdc);
 
     let held = asset.balance(&vault);
     submit(
@@ -455,8 +454,8 @@ fn sell(env: &Env, config: &Config, sale: &Sale) -> i128 {
 
     let router = RouterClient::new(env, &config.router);
     let pair = router.router_pair_for(&sale.asset, &config.usdc);
-    let cash_before = usdc.balance(&vault);
-    // This covers only the next call the vault makes, so nothing may run between it and the swap.
+    // This covers only the next call the vault makes. The release build may move a call whose
+    // result is used later to just after it, so no call of any kind sits between it and the swap.
     env.authorize_as_current_contract(vec![
         env,
         InvokerContractAuthEntry::Contract(SubContractInvocation {
@@ -468,14 +467,13 @@ fn sell(env: &Env, config: &Config, sale: &Sale) -> i128 {
             sub_invocations: vec![env],
         }),
     ]);
-    router.swap_exact_tokens_for_tokens(
-        &freed,
-        &sale.min_out,
-        &vec![env, sale.asset.clone(), config.usdc.clone()],
-        &vault,
-        &(env.ledger().timestamp() + 1),
-    );
-    let received = usdc.balance(&vault) - cash_before;
+    let path = vec![env, sale.asset.clone(), config.usdc.clone()];
+    let deadline = env.ledger().timestamp() + 1;
+    let amounts =
+        router.swap_exact_tokens_for_tokens(&freed, &sale.min_out, &path, &vault, &deadline);
+    // The router's own count. A router that overstated it still couldn't make the vault overpay:
+    // every payout is checked against the vault's real balance.
+    let received = amounts.last().unwrap_or(0);
     if received < sale.min_out {
         panic_with_error!(env, Error::InvalidSale);
     }
