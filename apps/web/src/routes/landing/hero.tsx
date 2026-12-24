@@ -31,7 +31,7 @@ function FeedRow({ item }: { item: ActivityItem }): ReactNode {
         </b>
         <small>
           {out ? "to" : "from"} <ChainTag chain={chain.key} label={chain.name.replace(/ Sepolia$/, "")} />
-          {item.direction === "in" && item.allocation && Number(item.allocation.repaid) > 0 && <>, {money(fromUnits(item.allocation.repaid, 7))} repaid</>}
+          {item.direction === "in" && item.allocation && Number(item.allocation.repaid) > 0 && <span className="feed-repaid">{money(fromUnits(item.allocation.repaid, 7))} repaid</span>}
         </small>
       </span>
       <span className="feed-state">
