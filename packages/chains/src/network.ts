@@ -22,3 +22,7 @@ export const BASE_SEPOLIA = {
 } as const;
 
 export const IRIS_URL = "https://iris-api-sandbox.circle.com";
+
+/** The code every Veltrin vault and collection runs, as uploaded to testnet and built from this repository. */
+export const VAULT_WASM = "784bc0baf173d686b4b70028eeefa3bef76c9ad19b0bf48e158f058db6406975";
+export const COLLECTION_WASM = "cc935379abd51cfb9cbd29419527d5833242b7b96a7be72f7aa2144abcc27265";
