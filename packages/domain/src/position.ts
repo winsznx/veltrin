@@ -1,0 +1,79 @@
+import { assetFromB, borrowRate, debtIn, health, maxBorrow, reserveOf, utilization, type Pool, type Positions } from "./blend.ts";
+
+/** CCTP carries six decimals and Stellar USDC has seven, so a payout must be a multiple of ten units. */
+const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
+
+export interface Holding {
+  asset: string;
+  /** Token units, at the asset's own decimals. */
+  amount: bigint;
+  decimals: number;
+  /** The pool oracle's price, at `priceDecimals`. */
+  price: bigint;
+  /** What the pool counts it as worth before collateral factors, at `priceDecimals`. */
+  value: bigint;
+}
+
+export interface Position {
+  /** USDC in Stellar units. Cash excludes the reserve. */
+  cash: bigint;
+  reserve: bigint;
+  debt: bigint;
+  /** The most the pool would lend now while keeping health at `minHealth`, ignoring blockers. */
+  credit: bigint;
+  /** Cash plus usable credit, less the forwarding fee, rounded down to what CCTP can carry. */
+  payUpTo: bigint;
+  /** Seven decimals. Null when there is no debt. */
+  health: bigint | null;
+  minHealth: bigint;
+  /** Yearly, seven decimals. */
+  borrowRate: bigint;
+  collateral: Holding[];
+  collateralValue: bigint;
+  priceDecimals: number;
+  creditBlockers: string[];
+}
+
+export interface Reading {
+  pool: Pool;
+  positions: Positions;
+  usdc: string;
+  cash: bigint;
+  reserve: bigint;
+  /** CCTP units. */
+  forwardFee: bigint;
+  creditBlockers: string[];
+}
+
+/** One consistent view of a vault's money from a single reading of the pool and the vault. */
+export function summarize(reading: Reading, minHealth: bigint): Position {
+  const { pool, positions, usdc, cash, reserve, forwardFee, creditBlockers } = reading;
+  const collateral: Holding[] = [];
+  for (const entry of pool.reserves) {
+    const bTokens = positions.collateral[String(entry.config.index)] ?? 0n;
+    if (bTokens === 0n) continue;
+    const amount = assetFromB(entry, bTokens);
+    const price = pool.prices[entry.asset] ?? 0n;
+    const value = (amount * price) / 10n ** BigInt(entry.config.decimals);
+    collateral.push({ asset: entry.asset, amount, decimals: entry.config.decimals, price, value });
+  }
+  const credit = collateral.length === 0 ? 0n : maxBorrow(pool, positions, usdc, minHealth);
+  const usable = creditBlockers.length === 0 ? credit : 0n;
+  const spendable = cash + usable - forwardFee * STELLAR_UNITS_PER_CCTP_UNIT;
+  const payUpTo = spendable > 0n ? spendable - (spendable % STELLAR_UNITS_PER_CCTP_UNIT) : 0n;
+  const usdcReserve = reserveOf(pool, usdc);
+  return {
+    cash,
+    reserve,
+    debt: debtIn(pool, positions, usdc),
+    credit,
+    payUpTo,
+    health: health(pool, positions).factor,
+    minHealth,
+    borrowRate: borrowRate(usdcReserve, utilization(usdcReserve)),
+    collateral,
+    collateralValue: collateral.reduce((sum, holding) => sum + holding.value, 0n),
+    priceDecimals: pool.priceDecimals,
+    creditBlockers,
+  };
+}

@@ -68,8 +68,8 @@ export function ceilDiv(numerator: bigint, denominator: bigint): bigint {
   return (numerator + denominator - 1n) / denominator;
 }
 
-const assetFromD = ({ data }: Reserve, dTokens: bigint) => mulCeil(dTokens, data.d_rate, SCALAR_12);
-const assetFromB = ({ data }: Reserve, bTokens: bigint) => mulFloor(bTokens, data.b_rate, SCALAR_12);
+export const assetFromD = ({ data }: Reserve, dTokens: bigint) => mulCeil(dTokens, data.d_rate, SCALAR_12);
+export const assetFromB = ({ data }: Reserve, bTokens: bigint) => mulFloor(bTokens, data.b_rate, SCALAR_12);
 
 export function utilization(reserve: Reserve): bigint {
   const liabilities = assetFromD(reserve, reserve.data.d_supply);
