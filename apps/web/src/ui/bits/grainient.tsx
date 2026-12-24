@@ -375,10 +375,28 @@ function start(canvas: HTMLCanvasElement, look: Look, still: boolean, onLost: ()
  * WebGL starts only once the canvas nears the viewport, so it never competes with first paint.
  * Without WebGL2 it renders nothing and the parent's own background shows.
  */
+/** Runs `task` once the page has loaded and the main thread is idle, so the shader never competes with first paint. */
+function whenSettled(task: () => void): () => void {
+  let idle = 0;
+  let timer = 0;
+  const schedule = (): void => {
+    if (typeof requestIdleCallback === "function") idle = requestIdleCallback(task, { timeout: 2000 });
+    else timer = window.setTimeout(task, 200);
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+  return () => {
+    window.removeEventListener("load", schedule);
+    if (idle) cancelIdleCallback(idle);
+    window.clearTimeout(timer);
+  };
+}
+
 export function Grainient({ className, tone }: { className?: string; tone: Tone }): ReactNode {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
   const [supported, setSupported] = useState(true);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -389,17 +407,20 @@ export function Grainient({ className, tone }: { className?: string; tone: Tone 
         if (!entries.some((entry) => entry.isIntersecting)) return;
         gate.disconnect();
         stop = start(canvas, LOOKS[tone], reduced, () => setSupported(false));
-        if (!stop) setSupported(false);
+        if (stop) setLive(true);
+        else setSupported(false);
       },
       { rootMargin: "200px 0px" },
     );
-    gate.observe(canvas);
+    const cancel = whenSettled(() => gate.observe(canvas));
     return () => {
+      cancel();
       gate.disconnect();
       stop?.();
     };
   }, [tone, reduced]);
 
   if (!supported) return null;
-  return <canvas ref={ref} className={className ? `grainient ${className}` : "grainient"} aria-hidden="true" />;
+  const classes = ["grainient", className, live ? "is-live" : null].filter(Boolean).join(" ");
+  return <canvas ref={ref} className={classes} aria-hidden="true" />;
 }
