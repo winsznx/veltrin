@@ -1,9 +1,9 @@
 {
   "gate": "scheduled-run",
   "network": "testnet",
-  "recordedAt": "2026-12-24T18:26:03.285Z",
+  "recordedAt": "2026-12-24T18:31:34.613Z",
   "schedule": {
-    "id": "87566b74-b10f-414b-ac79-7df1fa8107d3",
+    "id": "6819179a-81f0-4b80-9870-9f09f4dd561e",
     "memo": "Design retainer, invoice VT-2026-012",
     "amount": "1",
     "everyDays": 7,
@@ -14,48 +14,49 @@
   },
   "run": {
     "dueOn": "2026-12-24",
-    "quote": "cde01a35-b28f-4997-b56c-abb0266df210",
-    "transfer": "db056708-fbb7-4feb-9524-4b59aeab372a",
+    "quote": "08462beb-b20f-4eea-b700-106a7207ab69",
+    "transfer": "86adec1e-f317-450c-ba1f-cd555e39a24a",
     "status": "paid"
   },
   "refused": {
+    "runBeforeConfirmation": "the vault's owner hasn't confirmed this schedule",
+    "strangersConfirmation": "the vault's owner did not sign it",
     "secondQuoteForTheRun": "the run due on 2026-12-24 is already paid or on its way"
   },
-  "burn": "2959eed1a6fb9e19b9b77f8eed40e27236ac0772aef8f255aea1d81a9f223bcf",
-  "mint": "0x5f377852b721284cdd73e5d5f7143115ad35e90d7d87808ee083a23685e2175f",
+  "burn": "e4863e3243532014bcc855dec6e1681888eeec15aa9bd30a26222bcb87e46f43",
+  "mint": "0x3e7595f9dcf105e5ea7abc154e15f890c0d3b141775803efba180569cffa0e00",
   "receipt": {
-    "path": "/receipts/db056708-fbb7-4feb-9524-4b59aeab372a",
+    "path": "/receipts/86adec1e-f317-450c-ba1f-cd555e39a24a",
     "chain": {
       "key": "base-sepolia",
       "name": "Base Sepolia"
     },
     "scheduled": {
-      "schedule": "87566b74-b10f-414b-ac79-7df1fa8107d3",
+      "schedule": "6819179a-81f0-4b80-9870-9f09f4dd561e",
       "dueOn": "2026-12-24",
       "memo": "Design retainer, invoice VT-2026-012",
       "everyDays": 7
     },
-    "burn": "https://stellar.expert/explorer/testnet/tx/2959eed1a6fb9e19b9b77f8eed40e27236ac0772aef8f255aea1d81a9f223bcf",
-    "mint": "https://sepolia.basescan.org/tx/0x5f377852b721284cdd73e5d5f7143115ad35e90d7d87808ee083a23685e2175f"
+    "burn": "https://stellar.expert/explorer/testnet/tx/e4863e3243532014bcc855dec6e1681888eeec15aa9bd30a26222bcb87e46f43",
+    "mint": "https://sepolia.basescan.org/tx/0x3e7595f9dcf105e5ea7abc154e15f890c0d3b141775803efba180569cffa0e00"
   },
   "review": {
     "plan": "cash",
     "recipientGetsAtLeast": "1.000000",
-    "burn": "1.0553440",
-    "maxFee": "0.0553440"
+    "burn": "1.0526450",
+    "maxFee": "0.0526450"
   },
   "outcome": {
     "recipientGot": "1.000000",
-    "cashBefore": "34.9446150",
-    "cashAfter": "33.8892710",
-    "debtBefore": "20.8580394",
-    "debtAfter": "20.8580394"
+    "cashBefore": "33.8892710",
+    "cashAfter": "32.8366260",
+    "debtBefore": "20.8580396",
+    "debtAfter": "20.8580396"
   },
   "upcoming": [
     "2026-12-31",
     "2027-01-07",
-    "2027-01-14",
-    "2027-01-21"
+    "2027-01-14"
   ],
   "timeline": [
     {
@@ -64,19 +65,19 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 3115
+      "atMs": 6272
     },
     {
       "state": "ATTESTED",
-      "atMs": 13650
+      "atMs": 14280
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 17586
+      "atMs": 15837
     },
     {
       "state": "RECONCILED",
-      "atMs": 17600
+      "atMs": 15844
     }
   ],
   "state": "RECONCILED"
