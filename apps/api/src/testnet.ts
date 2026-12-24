@@ -32,7 +32,7 @@ const SALE_SLIPPAGE_BPS = 100;
 /** The data entry name on a schedule's confirmation, shown by the wallet as the owner signs. */
 const SCHEDULE_CONSENT = "veltrin schedule";
 
-interface VaultConfig {
+export interface VaultConfig {
   owner: string;
   pool: string;
   usdc: string;
@@ -40,21 +40,41 @@ interface VaultConfig {
   router?: string;
 }
 
+/** What `knownVault` reads about a contract, so it can be checked without a chain. */
+export interface ContractReads {
+  /** The sha256 of the wasm `contract` runs. The RPC rejects with code 404 when there's no contract. */
+  wasm(contract: string): Promise<string>;
+  config(vault: string): Promise<VaultConfig>;
+}
+
+const rpcCode = (reason: unknown): unknown => (typeof reason === "object" && reason !== null && "code" in reason ? reason.code : undefined);
+
+/**
+ * Refuses anything that isn't one of the two vault builds this API knows, wired to the pool, USDC
+ * and Circle it expects. The owner is whoever the vault's own config names, so only their
+ * signature counts for it.
+ */
+export async function knownVault(vault: string, reads: ContractReads): Promise<{ config: VaultConfig; sells: boolean }> {
+  const [wasm, config] = await Promise.allSettled([reads.wasm(vault), reads.config(vault)]);
+  if (wasm.status === "rejected") {
+    if (rpcCode(wasm.reason) === 404) throw new RequestError(404, `there is no vault at ${vault}`);
+    throw wasm.reason;
+  }
+  if (wasm.value !== VAULT_WASM && wasm.value !== FIRST_VAULT_WASM) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm.value})`);
+  if (config.status === "rejected") throw config.reason;
+  const { pool, usdc, messenger, router } = config.value;
+  if (pool !== BLEND_POOL || usdc !== STELLAR.usdc || messenger !== STELLAR.messenger) {
+    throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
+  }
+  return { config: config.value, sells: wasm.value === VAULT_WASM && router === SOROSWAP.router };
+}
+
 /** Reads go through `reader`, any funded account. Nothing here signs. */
 export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain {
-  /** Refuses anything that isn't one of the two vault builds this API knows, wired to the pool, USDC and Circle it expects. */
-  async function knownVault(vault: string): Promise<{ config: VaultConfig; sells: boolean }> {
-    const [wasm, config] = await Promise.all([
-      contractWasm(vault),
-      read<VaultConfig>(reader, { contract: vault, method: "config" }),
-    ]);
-    if (wasm !== VAULT_WASM && wasm !== FIRST_VAULT_WASM) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm})`);
-    if (config.pool !== BLEND_POOL || config.usdc !== STELLAR.usdc || config.messenger !== STELLAR.messenger) {
-      throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
-    }
-    const sells = wasm === VAULT_WASM && config.router === SOROSWAP.router;
-    return { config, sells };
-  }
+  const reads: ContractReads = {
+    wasm: contractWasm,
+    config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
+  };
 
   async function pricesFor(vault: string) {
     const [reading, positions] = await Promise.all([readPool(reader, BLEND_POOL), readPositions(reader, BLEND_POOL, vault)]);
@@ -69,7 +89,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
   return {
     async readVault(vault, destination) {
       const [{ config, sells }, cash, { reading, positions, prices }, fee] = await Promise.all([
-        knownVault(vault),
+        knownVault(vault, reads),
         read<bigint>(reader, { contract: vault, method: "cash" }),
         pricesFor(vault),
         forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold),
