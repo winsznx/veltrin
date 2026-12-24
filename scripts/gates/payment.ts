@@ -2,29 +2,20 @@
  * Payment gate: a quote through the real API, signed by the owner as a wallet would, settled by the real worker.
  * Compares what the review promised with what the chains show afterwards.
  */
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { createServer, type AddressInfo } from "node:net";
-import { fileURLToPath } from "node:url";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair } from "@stellar/stellar-sdk";
 import { keccak256, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
-import { readPool, readPositions } from "@veltrin/chains/blend";
-import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
-import { vaultRead } from "@veltrin/chains/vault";
-import { assert, requireEnv, sleep } from "@veltrin/chains/util";
-import { accrueAll, debtIn, health } from "@veltrin/domain/blend";
+import { assert, requireEnv } from "@veltrin/chains/util";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import { connect } from "@veltrin/store/database";
 import { LOCAL_DATABASE_URL } from "@veltrin/store/testing";
 import { find, history } from "@veltrin/store/transfers";
+import { sign, startApi } from "./lib/api.ts";
 import { record } from "./lib/evidence.ts";
+import { position as vaultPosition } from "./lib/position.ts";
 import { startWorker, waitForState } from "./lib/worker.ts";
 
-const SERVER = fileURLToPath(new URL("../../apps/api/src/server.ts", import.meta.url));
-const PORT = await freePort();
-const API = `http://127.0.0.1:${PORT}`;
 const NET = "0.5";
 const SETTLE_MS = 6 * 60_000;
 
@@ -36,75 +27,13 @@ const reader = owner.publicKey();
 /** The same payee as the settlement gate: not the relayer, so gas never blurs what it received. */
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 
-async function freePort(): Promise<number> {
-  const probe = createServer().listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const { port } = probe.address() as AddressInfo;
-  probe.close();
-  return port;
-}
+const position = () => vaultPosition(owner, vault);
 
-interface Reply {
-  status: number;
-  body: Record<string, any>; // JSON from our own API, checked field by field below.
-}
-
-async function call(method: "GET" | "POST", path: string, body?: unknown): Promise<Reply> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: body === undefined ? {} : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  return { status: response.status, body: (await response.json()) as Record<string, any> };
-}
-
-function startApi() {
-  const child = spawn(process.execPath, [SERVER], {
-    env: { ...process.env, DATABASE_URL: databaseUrl, PORT: String(PORT), READ_ACCOUNT: reader },
-    stdio: ["ignore", "inherit", "inherit"],
-  });
-  const orphan = () => child.kill("SIGKILL");
-  process.once("exit", orphan);
-  return async () => {
-    process.off("exit", orphan);
-    if (child.exitCode !== null) return;
-    const exited = once(child, "exit");
-    child.kill("SIGTERM");
-    await exited;
-  };
-}
-
-async function waitForApi() {
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    const ready = await fetch(`${API}/health/live`).then((response) => response.ok, () => false);
-    if (ready) return;
-    await sleep(200);
-  }
-  throw new Error("the API did not start");
-}
-
-const sign = (xdr: string, key: Keypair) => {
-  const transaction = TransactionBuilder.fromXDR(xdr, STELLAR.passphrase);
-  transaction.sign(key);
-  return transaction.toXDR();
-};
-
-/** The vault's position as the pool sees it now, in the units the review used. */
-async function position() {
-  const [reading, positions, cash] = await Promise.all([
-    readPool(reader, BLEND_POOL),
-    readPositions(reader, BLEND_POOL, vault),
-    vaultRead<bigint>(owner, vault, "cash"),
-  ]);
-  const pool = accrueAll(reading.pool, BigInt(reading.ledgerTime));
-  return { cash, debt: debtIn(pool, positions, STELLAR.usdc), health: health(pool, positions).factor };
-}
-
-const stopApi = startApi();
+const api = await startApi(databaseUrl, reader);
+const call = api.call;
 const worker = startWorker(databaseUrl);
 const sql = connect(databaseUrl);
 try {
-  await waitForApi();
   const before = await position();
   const heldBefore = await baseUsdcBalance(payee);
 
@@ -174,6 +103,6 @@ try {
   );
 } finally {
   await worker.stop();
-  await stopApi();
+  await api.stop();
   await sql.end();
 }
