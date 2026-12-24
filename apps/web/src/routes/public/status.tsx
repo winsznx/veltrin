@@ -63,7 +63,7 @@ function Board({ status, checkedAt }: { status: Status; checkedAt: number }): Re
         <Row
           icon={Send}
           name="Demo payer"
-          detail={status.demoPayer.available ? `${money(status.demoPayer.leftToday)} USDC left today, up to ${money(status.demoPayer.perPayment)} a payment` : "Not set up on this server"}
+          detail={status.demoPayer.available ? `${money(status.demoPayer.leftToday)} USDC left today, up to ${money(status.demoPayer.perVault)} a day for each vault` : "Not set up on this server"}
           pill={status.demoPayer.available ? <Pill tone="done">Available</Pill> : <Pill tone="split" icon={CircleMinus}>Off</Pill>}
         />
       </ul>

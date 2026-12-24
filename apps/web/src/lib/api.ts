@@ -247,7 +247,7 @@ export interface Status {
   database: { healthy: boolean };
   stellar: { healthy: boolean };
   worker: { lastStepAt: string | null };
-  demoPayer: { available: boolean; perPayment: string; leftToday: string };
+  demoPayer: { available: boolean; perPayment: string; perVault: string; leftToday: string };
 }
 
 export interface Checkout {

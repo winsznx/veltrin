@@ -325,7 +325,7 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - Payouts go to Base, Arbitrum or Ethereum Sepolia. Income comes from Base or Arbitrum Sepolia.
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
 - A quote must be signed within two minutes and can be paid once.
-- The demo payer pays invoices of up to 5 USDC, and 30 USDC a day in total, from Base.
+- The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
 - Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
   to a burst of 60, then 120 a minute.
 - Owners sign with a Stellar wallet. There are no API keys or webhooks.

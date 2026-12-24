@@ -113,7 +113,7 @@ function demoBlocker(invoice: Invoice, perPayment: string, leftToday: string, av
 
 /**
  * Lets someone without Base funds watch income arrive: a payer on the server sends test USDC from
- * Base, capped per payment and per day.
+ * Base, capped per payment, per vault each day and per day.
  */
 export function DemoPayerCard({ invoice, onPaid }: { invoice: Invoice; onPaid?: (transfer: string) => void }): ReactNode {
   const status = useStatus();
@@ -138,7 +138,7 @@ export function DemoPayerCard({ invoice, onPaid }: { invoice: Invoice; onPaid?: 
         <Skeleton width="70%" />
       ) : payer ? (
         <p className="hint">
-          Up to {money(payer.perPayment)} USDC a payment, {money(payer.leftToday)} USDC left today.
+          Up to {money(payer.perVault)} USDC a day for each vault, {money(payer.leftToday)} USDC left today across all of them.
         </p>
       ) : (
         <p className="hint">The payer's allowance couldn't be read.</p>
