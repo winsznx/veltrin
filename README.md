@@ -9,7 +9,8 @@ address through Circle's CCTP, and divides incoming payments by a rule only the 
 
 This repository runs on testnet only. There is no web app yet. What exists today is the vault,
 the per-invoice collection contract, a worker that settles transfers in both directions, an API
-that serves receipts, and scripts that prove each step with real transactions.
+that quotes a payment and accepts the owner's signed transaction, and scripts that prove each step
+with real transactions.
 
 ## Run it
 
@@ -43,6 +44,27 @@ Every row links to the recorded hashes, amounts and timings.
 | Any account can apply the owner's rule, and nothing else | Passed | [G0.7](evidence/gate-zero/G0.7.json) |
 | Pool price against two independent feeds | Within 72 basis points | [G0.8](evidence/gate-zero/G0.8.json) |
 
+## Paying from credit
+
+`POST /quotes` takes a vault, a Base address and the amount the recipient should get. It reads the
+vault's cash, its Blend position and the pool's prices, then prices three plans: cash, cash plus
+credit, and credit. Each plan shows what is borrowed, debt and health before and after, the
+borrow rate, and why it can't be used if it can't. Health is computed with the pool's own rounding,
+and new credit is refused when the pool's price is over two hours old or more than 200 basis
+points from Reflector or RedStone.
+
+The owner picks a plan, and `POST /quotes/:id/transaction` returns the one transaction to sign.
+`POST /payments` accepts it only if it is that exact transaction, signed by the vault's owner,
+before the quote expires two minutes after it was given. A quote pays once. The API never holds
+a key.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 0.2502633 to 0.8028534 and health from 884.55 to 275.73, as reviewed. Reconciled in 18.7 seconds | [run](evidence/payments/payment-from-credit.json) |
+| The same quote, signed by another account | Refused, nothing sent | [run](evidence/payments/payment-from-credit.json) |
+| The same signed transaction sent twice | Refused the second time | [run](evidence/payments/payment-from-credit.json) |
+| The planner's borrow limit | The pool accepted 0.01 USDC under it and refused 0.01 over it with `InvalidHf` | [run](evidence/payments/credit-limit.json) |
+
 ## How a transfer survives a crash
 
 The worker saves a transaction's hash before it sends the transaction. After a crash, the next
@@ -72,11 +94,12 @@ about a day, and answering a rate limit from Circle.
 
 - `contracts/stellar/vault`: the vault, its income rule, and its Blend and CCTP calls
 - `contracts/stellar/collection`: one receiving address per invoice
-- `packages/domain`: settlement states and finality settings
-- `packages/chains`: Stellar, Base and CCTP calls
-- `packages/store`: transfers, leases and history in Postgres
+- `packages/domain`: settlement states, finality settings, Blend's health and rate math, the
+  funding planner and the price checks
+- `packages/chains`: Stellar, Base, CCTP, Blend and price feed calls
+- `packages/store`: transfers, leases, history and quotes in Postgres
 - `apps/worker`: the settlement worker, and `reconcile`, which checks finished transfers on chain again
-- `apps/api`: health and receipts
+- `apps/api`: health, quotes, payments and receipts
 - `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
   testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`
 
@@ -89,6 +112,10 @@ about a day, and answering a rate limit from Circle.
 
 The pool was deployed through Blend's official factory and is run by a third party. Its operator
 sets the prices and can change or freeze it.
+
+Testnet rent is paid ahead. On 24 December 2026 the vault's code was extended to ledger 6,945,387
+and the collection contract's code to ledger 6,945,388, about 31 days. The vault's instance lives
+to ledger 7,904,086. The transactions are in [the rent record](evidence/rent/2026-12-24.json).
 
 ## Outside user
 
