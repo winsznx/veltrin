@@ -1,0 +1,62 @@
+{
+  "gate": "vault-15cc1aa8b5f4",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T17:59:35.531Z",
+  "builtFrom": {
+    "commit": "15b7b79762d3680cfe8c09cd7d8eca1262abbdcd",
+    "stellarCli": "30.0.1",
+    "command": "pnpm build:contracts"
+  },
+  "code": [
+    {
+      "name": "vault",
+      "hash": "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094",
+      "bytes": 21175,
+      "upload": {
+        "hash": "b3702585994f6f62c3084b2e80a5d1cd9499cca994cff9a861de0894e76ed2fc",
+        "status": "SUCCESS",
+        "ledger": 6422301,
+        "feeStroops": "16071108",
+        "instructions": 18908703,
+        "confirmMs": 4531
+      }
+    },
+    {
+      "name": "collection",
+      "hash": "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6",
+      "upload": "already on chain"
+    }
+  ],
+  "vault": {
+    "address": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+    "owner": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "deploy": {
+      "hash": "1d301d79274a5c52297b7c4b7c8040b75e3f1bf57005968abc57dd2fca7b6ef0",
+      "status": "SUCCESS",
+      "ledger": 6422302,
+      "feeStroops": "54435",
+      "instructions": 1184837,
+      "confirmMs": 2723
+    }
+  },
+  "config": {
+    "pool": "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "messenger": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "collectionWasm": "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6"
+  },
+  "collection": {
+    "address": "CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA",
+    "invoice": "0c87ec9bb30dae41660218c4b74970a5c37d5bc8f95ee72f47069b50b7a30b2c",
+    "open": {
+      "hash": "28952b8827895998d0bd930567c7cef4508155177cd5bcd93322d14033beb6c6",
+      "status": "SUCCESS",
+      "ledger": 6422303,
+      "feeStroops": "793507",
+      "instructions": 1319119,
+      "confirmMs": 4492
+    }
+  },
+  "check": "stellar contract fetch --id <vault> --network testnet | shasum -a 256"
+}
