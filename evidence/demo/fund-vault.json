@@ -1,0 +1,78 @@
+{
+  "gate": "fund-vault",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T08:41:05.490Z",
+  "unit": "USDC",
+  "before": {
+    "cash": "0.0000000",
+    "reserve": "3.0998960",
+    "debt": "0.8028540",
+    "credit": "177.9731301",
+    "health": "278.3444731"
+  },
+  "deposit": {
+    "amount": "40.0000000",
+    "hash": "c9c80c9a346cb1b63d04ef445d71563fa619486009799886084b1697d4589006"
+  },
+  "credit": {
+    "amount": "25",
+    "transfer": "ec012a5b-8afc-4188-87db-827ccf66ce63",
+    "state": "RECONCILED",
+    "source": "cf3eed3bba4ea967558dad3d0b1a7bed2a3d09a8daef76d9835238893fd971fe",
+    "destination": "0x0032938762d62b8935387657fcf5041500adadadc31f0b8d42ba8e55d268742c",
+    "allocation": null
+  },
+  "afterCredit": {
+    "cash": "40.0000000",
+    "reserve": "3.0998960",
+    "debt": "25.8573691",
+    "credit": "152.9186151",
+    "health": "8.6424097"
+  },
+  "income": {
+    "amount": "10.000000",
+    "transfer": "32f25755-6c00-47fd-b02a-b80172d2bd69",
+    "state": "RECONCILED",
+    "source": "0x029f73479b4df8defc9ae402b965eb441b7bdaed6a6dfcc9e2a40090c700721c",
+    "destination": "30e055d4cce16cc32a8f8989e3bb6e7ed5d5bad46bd670f9fe254f8e6b2bf5e1",
+    "allocation": "9697e15cf9d6e61172dccde71aaac582679639382245271ef6806396a1daee16",
+    "split": {
+      "repaid": "49993500",
+      "received": "99987000",
+      "released": "29996100",
+      "reserved": "19997400"
+    }
+  },
+  "afterIncome": {
+    "cash": "40.0000000",
+    "reserve": "5.0996360",
+    "debt": "20.8580192",
+    "credit": "157.9179651",
+    "health": "10.7138639"
+  },
+  "inFlight": {
+    "cash": "34.9446150",
+    "reserve": "5.0996360",
+    "debt": "20.8580192",
+    "credit": "157.9179651",
+    "health": "10.7138639",
+    "inTransit": "5.055385",
+    "state": "ATTESTATION_PENDING",
+    "at": "2026-12-24T08:40:53.071Z"
+  },
+  "landed": {
+    "amount": "5",
+    "transfer": "3d4ce855-b954-4d18-b93a-ccf0700dee94",
+    "state": "RECONCILED",
+    "source": "476bab4ebe6a34e3d727d9d140206e453352f34c9be833207508d254bf0ff4c6",
+    "destination": "0xdc53eff2d907d5684b71d65fccaf19ecc0398a875da508308ca7874a05f0dc4c",
+    "allocation": null
+  },
+  "after": {
+    "cash": "34.9446150",
+    "reserve": "5.0996360",
+    "debt": "20.8580192",
+    "credit": "157.9179651",
+    "health": "10.7138639"
+  }
+}
