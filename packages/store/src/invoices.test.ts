@@ -12,6 +12,7 @@ before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
 
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const OTHER_VAULT = "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT";
 const newInvoice = (vault = VAULT, amount = 10_000_000n) => {
   const id = randomUUID();
   return { id, vault, invoice: Buffer.from(id.replaceAll("-", "").padEnd(64, "0"), "hex"), collection: `C${id}`, amount, title: "Design work", dueOn: "2027-01-05" };
@@ -71,26 +72,51 @@ test("an invoice can't ask for nothing", async () => {
 });
 
 test("demo payments stop at the daily cap, and a reservation that was never sent frees its share", async () => {
-  const invoice = await createInvoice(sql, newInvoice());
-  const cap = 12_000_000n;
-  const first = await reserveDemoPayment(sql, invoice.id, 5_000_000n, cap);
-  const second = await reserveDemoPayment(sql, invoice.id, 5_000_000n, cap);
-  assert.ok(first && second);
-  assert.equal(await reserveDemoPayment(sql, invoice.id, 5_000_000n, cap), null);
+  // #given a day's cap of 12 shared by two vaults, each allowed 10
+  const caps = { perDay: 12_000_000n, perVault: 10_000_000n };
+  const ours = await createInvoice(sql, newInvoice());
+  const theirs = await createInvoice(sql, newInvoice(OTHER_VAULT));
+  const first = await reserveDemoPayment(sql, ours.id, 5_000_000n, caps);
+  const second = await reserveDemoPayment(sql, theirs.id, 5_000_000n, caps);
+  assert.ok("reserved" in first && "reserved" in second);
 
-  await confirmDemoPayment(sql, first, "0xburn");
-  await releaseDemoPayment(sql, first);
-  await releaseDemoPayment(sql, second);
+  // #when a third payment would pass the day's cap
+  // #then it is refused for the day, whatever the vault
+  assert.deepEqual(await reserveDemoPayment(sql, theirs.id, 5_000_000n, caps), { full: "day" });
+
+  // #then a released reservation frees its share again
+  await confirmDemoPayment(sql, first.reserved, "0xburn");
+  await releaseDemoPayment(sql, first.reserved);
+  await releaseDemoPayment(sql, second.reserved);
   assert.equal(await demoSpentToday(sql), 5_000_000n);
-  assert.ok(await reserveDemoPayment(sql, invoice.id, 5_000_000n, cap));
+  assert.ok("reserved" in (await reserveDemoPayment(sql, theirs.id, 5_000_000n, caps)));
+});
+
+test("one vault can't take more than its own share of the day, however many invoices it opens", async () => {
+  const fresh = await temporaryDatabase();
+  try {
+    // #given a vault that has had 4 of its 5 today, on one invoice
+    const caps = { perDay: 30_000_000n, perVault: 5_000_000n };
+    const one = await createInvoice(fresh.sql, newInvoice(OTHER_VAULT));
+    const another = await createInvoice(fresh.sql, newInvoice(OTHER_VAULT));
+    assert.ok("reserved" in (await reserveDemoPayment(fresh.sql, one.id, 4_000_000n, caps)));
+
+    // #when it asks for 2 more on a second invoice
+    const refused = await reserveDemoPayment(fresh.sql, another.id, 2_000_000n, caps);
+
+    // #then it is refused with what its vault has left today
+    assert.deepEqual(refused, { full: "vault", vaultLeft: 1_000_000n });
+  } finally {
+    await fresh.drop();
+  }
 });
 
 test("two demo payments racing for the last of the cap can't both pass", async () => {
   const fresh = await temporaryDatabase();
   try {
     const invoice = await createInvoice(fresh.sql, newInvoice());
-    const results = await Promise.all([1, 2, 3].map(() => reserveDemoPayment(fresh.sql, invoice.id, 5_000_000n, 10_000_000n)));
-    assert.equal(results.filter(Boolean).length, 2);
+    const results = await Promise.all([1, 2, 3].map(() => reserveDemoPayment(fresh.sql, invoice.id, 5_000_000n, { perDay: 10_000_000n, perVault: 10_000_000n })));
+    assert.equal(results.filter((result) => "reserved" in result).length, 2);
   } finally {
     await fresh.drop();
   }

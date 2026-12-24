@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
+import { StrKey } from "@stellar/stellar-sdk";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment, type DemoPayer } from "./invoices.ts";
@@ -13,8 +15,8 @@ let drop: () => Promise<void>;
 before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
 
-async function invoiceFor(fake: ReturnType<typeof fakeChain>, amount = "4.50") {
-  const { invoice, open } = await createInvoice(sql, fake.chain, new Prepared(), { vault: VAULT, title: "Design review", amount, dueOn: "2027-01-15" }, NOW);
+async function invoiceFor(fake: ReturnType<typeof fakeChain>, amount = "4.50", vault = VAULT) {
+  const { invoice, open } = await createInvoice(sql, fake.chain, new Prepared(), { vault, title: "Design review", amount, dueOn: "2027-01-15" }, NOW);
   return { invoice, open };
 }
 
@@ -97,28 +99,73 @@ test("a reported payment is tracked only once Base shows it pays this invoice's 
   assert.equal(shown.payments.length, 1);
 });
 
-test("the demo payer refuses an invoice over its cap and stops at the day's limit", async () => {
-  const fake = fakeChain();
+function countingPayer(): { payer: DemoPayer; paid: bigint[] } {
   const paid: bigint[] = [];
   const payer: DemoPayer = {
     balance: async () => 1_000_000_000n,
     pay: async (amount) => {
       paid.push(amount);
-      return `0x${paid.length.toString(16).padStart(64, "0")}`;
+      return `0x${randomBytes(32).toString("hex")}`;
     },
   };
+  return { payer, paid };
+}
 
-  const big = (await invoiceFor(fake, "5.01")).invoice;
+const someVault = (): string => StrKey.encodeContract(randomBytes(32));
+
+test("the demo payer refuses an invoice over its cap, or one that isn't open yet", async () => {
+  // #given a payer and two invoices, one over the 5 USDC cap and one under it but not open
+  const fake = fakeChain();
+  const { payer } = countingPayer();
+  const big = (await invoiceFor(fake, "5.01", someVault())).invoice;
   fake.open.add(big.collection);
-  assert.equal((await refusal(demoPayment(sql, fake.chain, payer, big.id)))[0], 422);
+  const unopened = (await invoiceFor(fake, "5", someVault())).invoice;
 
-  const small = (await invoiceFor(fake, "5")).invoice;
-  assert.equal((await refusal(demoPayment(sql, fake.chain, payer, small.id)))[0], 409);
-  fake.open.add(small.collection);
-  for (let day = 0; day < 6; day++) await demoPayment(sql, fake.chain, payer, small.id);
-  assert.equal((await refusal(demoPayment(sql, fake.chain, payer, small.id)))[0], 429);
-  assert.equal(paid.length, 6);
-  assert.deepEqual(await demoAllowance(sql, payer), { available: true, perPayment: "5.000000", leftToday: "0.000000" });
+  // #when each asks the demo payer
+  const refused = [await refusal(demoPayment(sql, fake.chain, payer, big.id)), await refusal(demoPayment(sql, fake.chain, payer, unopened.id))];
+
+  // #then both are refused for their own reason
+  assert.deepEqual(refused.map(([status]) => status), [422, 409]);
+});
+
+test("one vault gets the demo payer's share once a day, however many invoices it opens", async () => {
+  // #given a vault whose first invoice the demo payer already paid today
+  const fake = fakeChain();
+  const { payer, paid } = countingPayer();
+  const vault = someVault();
+  const first = (await invoiceFor(fake, "5", vault)).invoice;
+  const second = (await invoiceFor(fake, "1", vault)).invoice;
+  fake.open.add(first.collection).add(second.collection);
+  await demoPayment(sql, fake.chain, payer, first.id);
+
+  // #when it asks again on a second invoice
+  const [status, message] = await refusal(demoPayment(sql, fake.chain, payer, second.id));
+
+  // #then it is told the vault has had its share, and nothing more is sent
+  assert.deepEqual([status, message, paid.length], [429, "the demo payer sends up to 5.000000 USDC a day to each vault, and this vault has had its share today. Try again tomorrow or pay from your own Base wallet", 1]);
+});
+
+test("the demo payer stops at the day's limit across every vault", async () => {
+  // #given a fresh day that six vaults have each spent 5 USDC of
+  const fresh = await temporaryDatabase();
+  try {
+    const fake = fakeChain();
+    const { payer } = countingPayer();
+    const make = async () => {
+      const { invoice } = await createInvoice(fresh.sql, fake.chain, new Prepared(), { vault: someVault(), title: "Design review", amount: "5", dueOn: "2027-01-15" }, NOW);
+      fake.open.add(invoice.collection);
+      return invoice;
+    };
+    for (let vault = 0; vault < 6; vault++) await demoPayment(fresh.sql, fake.chain, payer, (await make()).id);
+
+    // #when a seventh vault asks
+    const [status] = await refusal(demoPayment(fresh.sql, fake.chain, payer, (await make()).id));
+
+    // #then the day is spent for everyone, and the allowance says so
+    assert.deepEqual([status, await demoAllowance(fresh.sql, payer)], [429, { available: true, perPayment: "5.000000", perVault: "5.000000", leftToday: "0.000000" }]);
+  } finally {
+    await fresh.drop();
+  }
 });
 
 test("a demo payment that fails on Base gives its share of the day back", async () => {

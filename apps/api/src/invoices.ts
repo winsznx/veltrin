@@ -26,8 +26,8 @@ const CCTP_DECIMALS = 6;
 const MAX_INVOICE = 1_000_000n * 1_000_000n;
 const MAX_TITLE = 80;
 
-/** The demo payer spends the owner's test funds, so each payment and each day is capped. */
-export const DEMO_LIMITS = { perPayment: 5_000_000n, perDay: 30_000_000n };
+/** The demo payer spends the owner's test funds, so each payment, each vault's day and the whole day are capped. */
+export const DEMO_LIMITS = { perPayment: 5_000_000n, perVault: 5_000_000n, perDay: 30_000_000n };
 
 export interface InvoiceChain {
   exists(contract: string): Promise<boolean>;
@@ -204,6 +204,12 @@ export async function reportPayment(sql: Database, chain: InvoiceChain, id: stri
   return track(sql, invoice, source, (sourceTx as string).toLowerCase(), burn.speed);
 }
 
+function vaultCapMessage(vaultLeft: bigint): string {
+  const share = `the demo payer sends up to ${cctp(DEMO_LIMITS.perVault)} USDC a day to each vault`;
+  if (vaultLeft === 0n) return `${share}, and this vault has had its share today. Try again tomorrow or pay from your own Base wallet`;
+  return `${share}, and this vault has ${cctp(vaultLeft)} USDC of it left today. Make an invoice for that much or less, or pay from your own Base wallet`;
+}
+
 /** Pays the invoice from the demo reserve, so a visitor without Base funds can watch income arrive. */
 export async function demoPayment(sql: Database, chain: InvoiceChain, payer: DemoPayer | null, id: string) {
   if (!payer) return refuse("the demo payer isn't available on this server", 503);
@@ -211,17 +217,18 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
   if (invoice.amount > DEMO_LIMITS.perPayment) refuse(`the demo payer sends at most ${cctp(DEMO_LIMITS.perPayment)} USDC. Make an invoice for less`, 422);
   if (!(await chain.exists(invoice.collection))) refuse("open the invoice before asking for a payment", 409);
   if ((await payer.balance()) < invoice.amount + DEMO_GAS) refuse("the demo payer is out of test USDC. Pay from your own Base wallet instead", 503);
-  const reservation = await reserveDemoPayment(sql, invoice.id, invoice.amount, DEMO_LIMITS.perDay);
-  if (!reservation) return refuse("the demo payer has spent today's test funds. Try again tomorrow or pay from your own Base wallet", 429);
+  const reservation = await reserveDemoPayment(sql, invoice.id, invoice.amount, DEMO_LIMITS);
+  if ("full" in reservation && reservation.full === "day") return refuse("the demo payer has spent today's test funds. Try again tomorrow or pay from your own Base wallet", 429);
+  if ("full" in reservation) return refuse(vaultCapMessage(reservation.vaultLeft), 429);
   let sourceTx;
   try {
     sourceTx = await payer.pay(invoice.amount, invoice.collection);
   } catch (error) {
     console.error(error);
-    await releaseDemoPayment(sql, reservation);
+    await releaseDemoPayment(sql, reservation.reserved);
     return refuse("the demo payer couldn't send on Base just now. Nothing was sent. Try again", 502);
   }
-  await confirmDemoPayment(sql, reservation, sourceTx);
+  await confirmDemoPayment(sql, reservation.reserved, sourceTx);
   return track(sql, invoice, DEFAULT_SOURCE, sourceTx.toLowerCase(), DEFAULT_INBOUND_SPEED);
 }
 
@@ -229,7 +236,8 @@ export async function demoAllowance(sql: Database, payer: DemoPayer | null) {
   const spent = await demoSpentToday(sql);
   const capLeft = DEMO_LIMITS.perDay > spent ? DEMO_LIMITS.perDay - spent : 0n;
   const held = payer ? await payer.balance().catch((error: unknown) => (console.error("demo payer balance unread", error), null)) : 0n;
-  if (held === null) return { available: true, perPayment: cctp(DEMO_LIMITS.perPayment), leftToday: cctp(capLeft) };
+  const caps = { perPayment: cctp(DEMO_LIMITS.perPayment), perVault: cctp(DEMO_LIMITS.perVault) };
+  if (held === null) return { available: true, ...caps, leftToday: cctp(capLeft) };
   const fundsLeft = held > DEMO_GAS ? held - DEMO_GAS : 0n;
-  return { available: payer !== null, perPayment: cctp(DEMO_LIMITS.perPayment), leftToday: cctp(capLeft < fundsLeft ? capLeft : fundsLeft) };
+  return { available: payer !== null, ...caps, leftToday: cctp(capLeft < fundsLeft ? capLeft : fundsLeft) };
 }

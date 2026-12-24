@@ -86,20 +86,31 @@ export async function untrackedInvoices(sql: Database, limit: number, after: Inv
   return rows.map(toInvoice);
 }
 
-/**
- * Reserves a demo payment unless it would take the last day's total past `dailyCap`. Returns the
- * reservation's id, or null when the cap is reached.
- */
-export async function reserveDemoPayment(sql: Database, invoiceId: string, amount: bigint, dailyCap: bigint): Promise<string | null> {
+export interface DemoCaps {
+  /** The most the demo payer sends in a day, to everyone. */
+  perDay: bigint;
+  /** The most the demo payer sends in a day to the vault behind any one invoice. */
+  perVault: bigint;
+}
+
+export type DemoReservation = { reserved: string } | { full: "day" } | { full: "vault"; vaultLeft: bigint };
+
+/** Reserves a demo payment unless it would take the last day's total, or the invoice's vault's, past its cap. */
+export async function reserveDemoPayment(sql: Database, invoiceId: string, amount: bigint, caps: DemoCaps): Promise<DemoReservation> {
   return sql.begin(async (tx) => {
-    // One reservation at a time, so two requests can't both pass the cap.
+    // One reservation at a time, so two requests can't both pass a cap.
     await tx`SELECT pg_advisory_xact_lock(hashtext('demo_payments'))`;
-    const [row] = await tx<{ spent: string | null }[]>`
-      SELECT sum(amount) AS spent FROM demo_payments WHERE created_at > now() - interval '1 day'`;
-    if (BigInt(row?.spent ?? "0") + amount > dailyCap) return null;
+    const [row] = await tx<{ spent: string | null; vault_spent: string | null }[]>`
+      SELECT sum(d.amount) AS spent,
+             sum(d.amount) FILTER (WHERE i.vault = (SELECT vault FROM invoices WHERE id = ${invoiceId})) AS vault_spent
+      FROM demo_payments d JOIN invoices i ON i.id = d.invoice_id
+      WHERE d.created_at > now() - interval '1 day'`;
+    if (BigInt(row?.spent ?? "0") + amount > caps.perDay) return { full: "day" };
+    const vaultSpent = BigInt(row?.vault_spent ?? "0");
+    if (vaultSpent + amount > caps.perVault) return { full: "vault", vaultLeft: vaultSpent < caps.perVault ? caps.perVault - vaultSpent : 0n };
     const [reserved] = await tx<{ id: string }[]>`
       INSERT INTO demo_payments (invoice_id, amount) VALUES (${invoiceId}, ${amount.toString()}) RETURNING id`;
-    return reserved!.id;
+    return { reserved: reserved!.id };
   });
 }
 
