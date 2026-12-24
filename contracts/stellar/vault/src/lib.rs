@@ -108,6 +108,61 @@ pub struct PaidOut {
     pub sold: i128,
 }
 
+#[contractevent]
+pub struct RuleSet {
+    pub rule: Rule,
+}
+
+#[contractevent]
+pub struct PauseSet {
+    pub paused: bool,
+}
+
+#[contractevent]
+pub struct Deposited {
+    #[topic]
+    pub asset: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+pub struct Withdrawn {
+    #[topic]
+    pub asset: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+pub struct Borrowed {
+    pub amount: i128,
+}
+
+#[contractevent]
+pub struct DebtRepaid {
+    pub amount: i128,
+}
+
+#[contractevent]
+pub struct ReserveReleased {
+    pub amount: i128,
+    /// The reserve left after the release.
+    pub reserve: i128,
+}
+
+#[contractevent]
+pub struct CashWithdrawn {
+    pub amount: i128,
+}
+
+#[contractevent]
+pub struct Recovered {
+    #[topic]
+    pub invoice: BytesN<32>,
+    #[topic]
+    pub asset: Address,
+    pub amount: i128,
+}
+
 #[allow(dead_code)]
 #[contractclient(name = "CollectionClient")]
 trait Collection {
@@ -155,11 +210,13 @@ impl Vault {
             panic_with_error!(&env, Error::InvalidRule);
         }
         env.storage().instance().set(&DataKey::Rule, &rule);
+        RuleSet { rule }.publish(&env);
     }
 
     pub fn set_paused(env: Env, paused: bool) {
         authorize_owner(&env);
         env.storage().instance().set(&DataKey::Paused, &paused);
+        PauseSet { paused }.publish(&env);
     }
 
     /// Moves `amount` of `asset` from the owner into the pool as the vault's collateral.
@@ -169,6 +226,7 @@ impl Vault {
         let vault = env.current_contract_address();
         TokenClient::new(&env, &asset).transfer(&config.owner, &vault, &amount);
         submit_spending(&env, &config, blend::DEPOSIT_COLLATERAL, &asset, amount);
+        Deposited { asset, amount }.publish(&env);
     }
 
     /// Withdraws collateral to the owner, subject to the pool's health check.
@@ -181,12 +239,18 @@ impl Vault {
         submit(&env, &config, blend::WITHDRAW_COLLATERAL, &asset, amount);
         let withdrawn = token.balance(&vault) - before;
         token.transfer(&vault, &config.owner, &withdrawn);
+        Withdrawn {
+            asset,
+            amount: withdrawn,
+        }
+        .publish(&env);
     }
 
     pub fn borrow(env: Env, amount: i128) {
         let config = authorize_owner(&env);
         require_positive(&env, amount);
         submit(&env, &config, blend::BORROW, &config.usdc, amount);
+        Borrowed { amount }.publish(&env);
     }
 
     /// Repays up to `amount` of the vault's debt from its own cash.
@@ -196,6 +260,7 @@ impl Vault {
         let repayment = amount.min(debt(&env, &config));
         require_cash(&env, &config, repayment);
         repay(&env, &config, repayment);
+        DebtRepaid { amount: repayment }.publish(&env);
         repayment
     }
 
@@ -239,6 +304,7 @@ impl Vault {
         require_positive(&env, amount);
         require_cash(&env, &config, amount);
         release(&env, &config, amount);
+        CashWithdrawn { amount }.publish(&env);
     }
 
     /// Turns part of the reserve back into spendable cash.
@@ -249,9 +315,9 @@ impl Vault {
         if amount > held {
             panic_with_error!(&env, Error::InsufficientReserve);
         }
-        env.storage()
-            .instance()
-            .set(&DataKey::Reserve, &(held - amount));
+        let reserve = held - amount;
+        env.storage().instance().set(&DataKey::Reserve, &reserve);
+        ReserveReleased { amount, reserve }.publish(&env);
     }
 
     /// Deploys the receiving address for an invoice.
@@ -338,6 +404,12 @@ impl Vault {
                 &config.owner,
                 &amount,
             );
+            Recovered {
+                invoice,
+                asset,
+                amount,
+            }
+            .publish(&env);
         }
         amount
     }

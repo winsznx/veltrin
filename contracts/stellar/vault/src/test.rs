@@ -3,14 +3,18 @@ use crate::{
         Positions, Request, Reserve, ReserveConfig, ReserveData, BORROW, DEPOSIT_COLLATERAL, REPAY,
         WITHDRAW_COLLATERAL,
     },
-    Config, Error, Payout, Rule, Sale, Split, Vault, VaultClient,
+    Allocated, Borrowed, CashWithdrawn, Config, DebtRepaid, Deposited, Error, PauseSet, Payout,
+    Recovered, ReserveReleased, Rule, RuleSet, Sale, Split, Vault, VaultClient, Withdrawn,
 };
 use soroban_sdk::{
     contract, contractimpl, contracttype, map,
-    testutils::{Address as _, AuthorizedFunction, IssuerFlags, MockAuth, MockAuthInvoke},
+    testutils::{
+        Address as _, AuthorizedFunction, ContractEvents, Events, IssuerFlags, MockAuth,
+        MockAuthInvoke,
+    },
     token::{StellarAssetClient, TokenClient},
     vec,
-    xdr::{ScErrorCode, ScErrorType},
+    xdr::{ContractEvent, ScErrorCode, ScErrorType},
     Address, Bytes, BytesN, Env, IntoVal, Map, Symbol, Val, Vec,
 };
 
@@ -362,6 +366,18 @@ impl Setup {
             (self.vault.address.clone(),),
         );
         self.pay_again(invoice, amount);
+    }
+
+    /// The events the vault itself published during the last call.
+    fn vault_events(&self) -> ContractEvents {
+        self.env
+            .events()
+            .all()
+            .filter_by_contract(&self.vault.address)
+    }
+
+    fn event(&self, event: impl soroban_sdk::Event) -> ContractEvent {
+        event.to_xdr(&self.env, &self.vault.address)
     }
 
     fn invoice(&self) -> BytesN<32> {
@@ -1041,6 +1057,93 @@ fn recover_returns_what_arrived_not_what_the_collection_reports() {
 
     assert_eq!(s.vault.recover(&s.invoice(), &s.usdc), USDC);
     assert_eq!(s.vault.cash(), 10 * USDC);
+}
+
+// What the vault announces. Every change to its rule, position or cash publishes an event,
+// so an indexer can rebuild the history from events alone.
+
+#[test]
+fn setting_the_rule_and_pausing_are_announced() {
+    let s = Setup::new();
+    let rule = Setup::rule(5_000, 1_000, USDC);
+    s.vault.set_rule(&rule);
+    assert_eq!(s.vault_events(), [s.event(RuleSet { rule })]);
+    s.vault.set_paused(&true);
+    assert_eq!(s.vault_events(), [s.event(PauseSet { paused: true })]);
+}
+
+#[test]
+fn moving_collateral_is_announced() {
+    let s = Setup::new();
+    s.vault.deposit(&s.xlm, &(10 * XLM));
+    assert_eq!(
+        s.vault_events(),
+        [s.event(Deposited {
+            asset: s.xlm.clone(),
+            amount: 10 * XLM
+        })]
+    );
+    s.vault.withdraw(&s.xlm, &(4 * XLM));
+    assert_eq!(
+        s.vault_events(),
+        [s.event(Withdrawn {
+            asset: s.xlm.clone(),
+            amount: 4 * XLM
+        })]
+    );
+}
+
+#[test]
+fn borrowing_and_repaying_are_announced() {
+    let s = Setup::new();
+    s.vault.borrow(&(5 * USDC));
+    assert_eq!(s.vault_events(), [s.event(Borrowed { amount: 5 * USDC })]);
+    s.vault.repay(&(9 * USDC));
+    assert_eq!(s.vault_events(), [s.event(DebtRepaid { amount: 5 * USDC })]);
+}
+
+#[test]
+fn moving_cash_and_reserve_is_announced() {
+    let s = Setup::funded();
+    s.vault.release_reserve(&(4 * USDC));
+    assert_eq!(
+        s.vault_events(),
+        [s.event(ReserveReleased {
+            amount: 4 * USDC,
+            reserve: 6 * USDC
+        })]
+    );
+    s.vault.withdraw_cash(&USDC);
+    assert_eq!(s.vault_events(), [s.event(CashWithdrawn { amount: USDC })]);
+}
+
+#[test]
+fn allocating_and_recovering_are_announced() {
+    let s = Setup::new();
+    s.vault.set_rule(&Setup::rule(0, 5_000, 0));
+    s.receive(&s.invoice(), 2 * USDC);
+    s.vault.allocate(&s.invoice());
+    assert_eq!(
+        s.vault_events(),
+        [s.event(Allocated {
+            invoice: s.invoice(),
+            received: 2 * USDC,
+            repaid: 0,
+            reserved: USDC,
+            released: USDC,
+            kept: 0
+        })]
+    );
+    s.receive(&s.other_invoice(), USDC);
+    s.vault.recover(&s.other_invoice(), &s.usdc);
+    assert_eq!(
+        s.vault_events(),
+        [s.event(Recovered {
+            invoice: s.other_invoice(),
+            asset: s.usdc.clone(),
+            amount: USDC
+        })]
+    );
 }
 
 // Who may call what. Each call below would succeed for the owner, so a stranger's failure
