@@ -142,6 +142,19 @@ Testnet rent is paid ahead. On 24 December 2026 the vault's code was extended to
 and the collection contract's code to ledger 6,945,388, about 31 days. The vault's instance lives
 to ledger 7,904,086. The transactions are in [the rent record](evidence/rent/2026-12-24.json).
 
+## Limits
+
+This build has fixed limits, and the web app's `/limits` page lists the same ones.
+
+- Stellar testnet and Base Sepolia only. No real money moves.
+- One collateral asset, XLM, held in one Blend pool. Credit is in USDC.
+- Payments go to Base addresses only. Income comes from Base.
+- A quote must be signed within two minutes and can be paid once.
+- The demo payer pays invoices of up to 5 USDC, and 30 USDC a day in total.
+- Requests that write are limited to a burst of 6, then 12 a minute per client.
+- Owners sign with a Stellar wallet. There are no API keys or webhooks.
+- Invoices only: no carts, products or refunds.
+
 ## Outside user
 
 No freelancer outside the team has run a payment through Veltrin yet. There is no outside test to
