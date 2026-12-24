@@ -32,9 +32,16 @@ export const IRIS_URL = "https://iris-api-sandbox.circle.com";
  * The code every new Veltrin vault and collection runs, as `pnpm build:contracts` builds it with
  * Stellar CLI 30.0.1. `scripts/deploy.ts` refuses to deploy if the build gives other hashes.
  */
-export const VAULT_WASM = "d5286a90cc605fb082c4143f29660c2c6743d66f1c55bccf2f6a4db015bc6821";
+export const VAULT_WASM = "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094";
 export const COLLECTION_WASM = "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6";
 
 /** The first vault code, built from commit eef167d, which the first demo vault still runs. It has no sale. */
 export const FIRST_VAULT_WASM = "784bc0baf173d686b4b70028eeefa3bef76c9ad19b0bf48e158f058db6406975";
 export const FIRST_COLLECTION_WASM = "cc935379abd51cfb9cbd29419527d5833242b7b96a7be72f7aa2144abcc27265";
+
+/**
+ * The first selling code, deployed as CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A. Its release
+ * build read the vault's USDC balance between authorising the router's transfer and the swap, so
+ * every sale failed on chain. No commit builds it: it came from a stale `target/`. The API refuses it.
+ */
+export const BROKEN_SALE_VAULT_WASM = "d5286a90cc605fb082c4143f29660c2c6743d66f1c55bccf2f6a4db015bc6821";

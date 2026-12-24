@@ -10,7 +10,7 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import { Keypair } from "@stellar/stellar-sdk";
-import { COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { codeEntry, extendTo, instanceEntry, liveUntil, type RentEntry } from "@veltrin/chains/rent";
 import { server, summarize } from "@veltrin/chains/stellar";
 import { requireEnv } from "@veltrin/chains/util";
@@ -42,6 +42,7 @@ const entries: RentEntry[] = [
   codeEntry("collection code", COLLECTION_WASM),
   codeEntry("first vault code", FIRST_VAULT_WASM),
   codeEntry("first collection code", FIRST_COLLECTION_WASM),
+  codeEntry("broken sale vault code", BROKEN_SALE_VAULT_WASM),
   ...[...contracts].map((id) => instanceEntry(id, id)),
 ];
 

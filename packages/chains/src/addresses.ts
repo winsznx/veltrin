@@ -20,10 +20,10 @@ export function contractAddress(deployer: string, salt: Uint8Array): string {
 
 /**
  * Every owner deploys their vault under the same salt, so each account has exactly one vault
- * address. The salt changed with the vault code that can sell, so an account that has a first
- * vault can still open one that runs the current code.
+ * address. The salt changes with each vault code an owner may already hold a vault of, so they can
+ * still open one that runs the current code: "2" brought the sale, "3" the sale that works on chain.
  */
-export const VAULT_SALT: Uint8Array = createHash("sha256").update("veltrin vault 2").digest();
+export const VAULT_SALT: Uint8Array = createHash("sha256").update("veltrin vault 3").digest();
 
 export const vaultOf = (owner: string): string => contractAddress(owner, VAULT_SALT);
 
