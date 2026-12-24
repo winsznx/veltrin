@@ -1,0 +1,83 @@
+{
+  "gate": "scheduled-run",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T18:26:03.285Z",
+  "schedule": {
+    "id": "87566b74-b10f-414b-ac79-7df1fa8107d3",
+    "memo": "Design retainer, invoice VT-2026-012",
+    "amount": "1",
+    "everyDays": 7,
+    "startsOn": "2026-12-24",
+    "maxTotal": "4",
+    "allowCredit": false,
+    "funding": "cash only"
+  },
+  "run": {
+    "dueOn": "2026-12-24",
+    "quote": "cde01a35-b28f-4997-b56c-abb0266df210",
+    "transfer": "db056708-fbb7-4feb-9524-4b59aeab372a",
+    "status": "paid"
+  },
+  "refused": {
+    "secondQuoteForTheRun": "the run due on 2026-12-24 is already paid or on its way"
+  },
+  "burn": "2959eed1a6fb9e19b9b77f8eed40e27236ac0772aef8f255aea1d81a9f223bcf",
+  "mint": "0x5f377852b721284cdd73e5d5f7143115ad35e90d7d87808ee083a23685e2175f",
+  "receipt": {
+    "path": "/receipts/db056708-fbb7-4feb-9524-4b59aeab372a",
+    "chain": {
+      "key": "base-sepolia",
+      "name": "Base Sepolia"
+    },
+    "scheduled": {
+      "schedule": "87566b74-b10f-414b-ac79-7df1fa8107d3",
+      "dueOn": "2026-12-24",
+      "memo": "Design retainer, invoice VT-2026-012",
+      "everyDays": 7
+    },
+    "burn": "https://stellar.expert/explorer/testnet/tx/2959eed1a6fb9e19b9b77f8eed40e27236ac0772aef8f255aea1d81a9f223bcf",
+    "mint": "https://sepolia.basescan.org/tx/0x5f377852b721284cdd73e5d5f7143115ad35e90d7d87808ee083a23685e2175f"
+  },
+  "review": {
+    "plan": "cash",
+    "recipientGetsAtLeast": "1.000000",
+    "burn": "1.0553440",
+    "maxFee": "0.0553440"
+  },
+  "outcome": {
+    "recipientGot": "1.000000",
+    "cashBefore": "34.9446150",
+    "cashAfter": "33.8892710",
+    "debtBefore": "20.8580394",
+    "debtAfter": "20.8580394"
+  },
+  "upcoming": [
+    "2026-12-31",
+    "2027-01-07",
+    "2027-01-14",
+    "2027-01-21"
+  ],
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 3115
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 13650
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 17586
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 17600
+    }
+  ],
+  "state": "RECONCILED"
+}
