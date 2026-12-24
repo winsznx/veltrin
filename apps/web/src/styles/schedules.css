@@ -1,0 +1,18 @@
+.schedules .stack { display: grid; gap: 16px; }
+.schedule-form { display: grid; gap: 4px; margin-bottom: 20px; }
+.schedule-form h2 { font-size: 19px; letter-spacing: -0.02em; margin-bottom: 8px; }
+.schedule-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.schedule-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.schedule-head h3 { font-size: 17px; letter-spacing: -0.015em; }
+.schedule-head p { color: var(--ink-2); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.schedule-terms dd { text-align: right; }
+.schedule-runs { list-style: none; display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule); font-size: 14px; }
+.schedule-runs li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; }
+.review-run { color: var(--ink-2); font-size: 14px; }
+.rcpt-run { color: var(--ink-2); font-size: 13px; }
+@media (max-width: 640px) {
+  .schedule-pair { grid-template-columns: 1fr; gap: 0; }
+  .schedule-head { flex-direction: column; }
+  .schedule-terms > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .schedule-terms dd { text-align: left; }
+}

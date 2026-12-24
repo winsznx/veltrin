@@ -97,6 +97,7 @@ const routes: RouteObject[] = [
         children: [
           { index: true, element: <Navigate to="new" replace /> },
           { path: "new", lazy: page(() => import("./routes/app/pay-new.tsx"), "PayNew") },
+          { path: "scheduled", handle: titled("Scheduled payments"), lazy: page(() => import("./routes/app/pay-scheduled.tsx"), "PayScheduled") },
           { path: ":id", handle: titled("Payment"), lazy: page(() => import("./routes/app/pay-detail.tsx"), "PayDetail") },
         ],
       },

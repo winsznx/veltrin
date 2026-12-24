@@ -1,5 +1,6 @@
 import {
   ArrowDownLeft,
+  CalendarClock,
   ChevronDown,
   CirclePlus,
   Ellipsis,
@@ -45,6 +46,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: "/app", icon: LayoutDashboard, label: "Overview", end: true },
   { to: "/app/pay/new", icon: Send, label: "Pay" },
+  { to: "/app/pay/scheduled", icon: CalendarClock, label: "Scheduled" },
   { to: "/app/receive", icon: ArrowDownLeft, label: "Get paid" },
   { to: "/app/fund", icon: CirclePlus, label: "Add funds" },
   { to: "/app/credit", icon: Gauge, label: "Credit" },
@@ -59,7 +61,7 @@ function NavLinks({ items, onPick }: { items: NavItem[]; onPick?: () => void }):
   const location = useLocation();
   return items.map(({ to, icon: Icon, label, end }) => {
     const section = to === "/app/pay/new" ? "/app/pay" : to === "/app/receive" ? "/app/invoices" : null;
-    const inSection = section !== null && location.pathname.startsWith(section);
+    const inSection = section !== null && location.pathname.startsWith(section) && !location.pathname.startsWith("/app/pay/scheduled");
     return (
       <NavLink key={to} to={to} end={end} onClick={onPick} className={({ isActive }) => (isActive || inSection ? "active" : undefined)} aria-current={inSection ? "page" : undefined}>
         <Icon className="i" aria-hidden="true" />

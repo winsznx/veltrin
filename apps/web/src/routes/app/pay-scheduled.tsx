@@ -1,0 +1,298 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { CalendarClock, CalendarPlus, LoaderCircle, PenLine } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { getAddress, isAddress } from "viem";
+import { api, type Quote, type RunStatus, type Schedule } from "../../lib/api.ts";
+import { compare, day, money, short } from "../../lib/format.ts";
+import { useChains, useSchedules } from "../../lib/queries.ts";
+import { useSession } from "../../lib/session.tsx";
+import { ChainTag } from "../../ui/brand.tsx";
+import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
+import { Pill, type Tone } from "../../ui/status.tsx";
+import { WatchOnly } from "../../ui/invoice-parts.tsx";
+import "../../styles/pay.css";
+import "../../styles/schedules.css";
+
+const CADENCE: { days: number; label: string }[] = [
+  { days: 7, label: "Weekly" },
+  { days: 14, label: "Every two weeks" },
+  { days: 30, label: "Every 30 days" },
+  { days: 1, label: "Daily" },
+];
+const AMOUNT = /^\d+(\.\d{1,6})?$/;
+
+const RUN: Record<RunStatus, { label: string; tone: Tone }> = {
+  ready: { label: "Ready to sign", tone: "signal" },
+  paying: { label: "On its way", tone: "moving" },
+  paid: { label: "Paid", tone: "done" },
+  needs_attention: { label: "Needs a look", tone: "warn" },
+  skipped: { label: "Skipped", tone: "split" },
+  limit_reached: { label: "Over the limit", tone: "warn" },
+};
+
+const cadence = (days: number): string => CADENCE.find((entry) => entry.days === days)?.label.toLowerCase() ?? `every ${days} days`;
+const todayUtc = (): string => new Date().toISOString().slice(0, 10);
+
+interface Draft {
+  destination: string;
+  recipient: string;
+  amount: string;
+  everyDays: number;
+  startsOn: string;
+  endsOn: string;
+  maxTotal: string;
+  memo: string;
+  allowCredit: boolean;
+}
+
+function readDraft(draft: Draft): string | null {
+  if (!isAddress(draft.recipient.trim(), { strict: false })) return "Enter the recipient's address. It starts with 0x and has 40 more characters.";
+  if (!AMOUNT.test(draft.amount.trim()) || compare(draft.amount.trim(), "0") <= 0) return "Enter what each run pays, like 25 or 12.50.";
+  if (!AMOUNT.test(draft.maxTotal.trim()) || compare(draft.maxTotal.trim(), draft.amount.trim()) < 0) return "The limit has to cover at least one run.";
+  if (draft.memo.trim() === "") return "Say what the payments are for, such as the invoice they pay.";
+  if (draft.endsOn !== "" && draft.endsOn < draft.startsOn) return "The last run can't come before the first.";
+  return null;
+}
+
+function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): ReactNode {
+  const payouts = useChains().data?.filter(({ payout }) => payout) ?? [];
+  const client = useQueryClient();
+  const [draft, setDraft] = useState<Draft>({
+    destination: "base-sepolia",
+    recipient: "",
+    amount: "",
+    everyDays: 7,
+    startsOn: todayUtc(),
+    endsOn: "",
+    maxTotal: "",
+    memo: "",
+    allowCredit: false,
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const change = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const problem = readDraft(draft);
+    setError(problem);
+    if (problem) return;
+    setPending(true);
+    try {
+      await api.post<Schedule>("/schedules", {
+        vault,
+        destination: draft.destination,
+        recipient: getAddress(draft.recipient.trim()),
+        amount: draft.amount.trim(),
+        everyDays: draft.everyDays,
+        startsOn: draft.startsOn,
+        ...(draft.endsOn ? { endsOn: draft.endsOn } : {}),
+        maxTotal: draft.maxTotal.trim(),
+        memo: draft.memo.trim(),
+        allowCredit: draft.allowCredit,
+      });
+      await client.invalidateQueries({ queryKey: ["vault", vault, "schedules"] });
+      onDone();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <form className="form card card-pad schedule-form" onSubmit={(event) => void submit(event)} noValidate>
+      <h2>New schedule</h2>
+      <div className="field">
+        <label htmlFor="memo">What it pays</label>
+        <input id="memo" className="input" placeholder="Studio rent, invoice KS-0142" maxLength={120} value={draft.memo} onChange={(event) => change({ memo: event.target.value })} />
+      </div>
+      {payouts.length > 1 && (
+        <fieldset className="field">
+          <legend>Arrives on</legend>
+          <div className="segmented" role="radiogroup" aria-label="Chain each run arrives on">
+            {payouts.map((chain) => (
+              <button key={chain.key} type="button" role="radio" aria-checked={chain.key === draft.destination} onClick={() => change({ destination: chain.key })}>
+                <ChainTag chain={chain.key} label={chain.name} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div className="field">
+        <label htmlFor="schedule-recipient">Recipient</label>
+        <input id="schedule-recipient" className="input input-address" placeholder="0x…" autoComplete="off" spellCheck={false} value={draft.recipient} onChange={(event) => change({ recipient: event.target.value })} />
+      </div>
+      <div className="schedule-pair">
+        <div className="field">
+          <label htmlFor="schedule-amount">Each run pays</label>
+          <div className="input-wrap">
+            <input id="schedule-amount" className="input" inputMode="decimal" placeholder="25.00" value={draft.amount} onChange={(event) => change({ amount: event.target.value.replace(",", ".") })} />
+            <span className="unit">USDC</span>
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="schedule-limit">Never more than, in total</label>
+          <div className="input-wrap">
+            <input id="schedule-limit" className="input" inputMode="decimal" placeholder="300.00" value={draft.maxTotal} onChange={(event) => change({ maxTotal: event.target.value.replace(",", ".") })} />
+            <span className="unit">USDC</span>
+          </div>
+        </div>
+      </div>
+      <fieldset className="field">
+        <legend>How often</legend>
+        <div className="segmented" role="radiogroup" aria-label="How often it runs">
+          {CADENCE.map(({ days, label }) => (
+            <button key={days} type="button" role="radio" aria-checked={draft.everyDays === days} onClick={() => change({ everyDays: days })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="schedule-pair">
+        <div className="field">
+          <label htmlFor="schedule-start">First run, UTC</label>
+          <input id="schedule-start" className="input" type="date" min={todayUtc()} value={draft.startsOn} onChange={(event) => change({ startsOn: event.target.value })} />
+        </div>
+        <div className="field">
+          <label htmlFor="schedule-end">
+            Last run <small>optional</small>
+          </label>
+          <input id="schedule-end" className="input" type="date" min={draft.startsOn} value={draft.endsOn} onChange={(event) => change({ endsOn: event.target.value })} />
+        </div>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={draft.allowCredit} onChange={(event) => change({ allowCredit: event.target.checked })} />
+        <span>
+          Let a run borrow or sell when cash is short
+          <small>Off, each run pays from cash only. You still review and sign every run.</small>
+        </span>
+      </label>
+      {error && <InlineError>{error}</InlineError>}
+      <div className="actions">
+        <button type="submit" className="btn btn-signal" disabled={pending}>
+          {pending ? <LoaderCircle className="i spin" aria-hidden="true" /> : <CalendarPlus className="i" aria-hidden="true" />}
+          Save schedule
+        </button>
+        <button type="button" className="btn btn-quiet" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSign: boolean }): ReactNode {
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const review = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      const quote = await api.post<Quote>("/quotes", { schedule: schedule.id });
+      navigate(`/app/pay/new?quote=${quote.id}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+      setPending(false);
+    }
+  };
+
+  return (
+    <article className="card card-pad schedule">
+      <header className="schedule-head">
+        <div>
+          <h3>{schedule.memo}</h3>
+          <p>
+            {money(schedule.amount)} USDC to <code>{short(schedule.recipient)}</code> on <ChainTag chain={schedule.destinationChain} label={schedule.destination} />, {cadence(schedule.everyDays)}
+          </p>
+        </div>
+        {schedule.open && canSign && (
+          <button type="button" className="btn btn-signal btn-sm" onClick={() => void review()} disabled={pending}>
+            {pending ? <LoaderCircle className="i spin" aria-hidden="true" /> : <PenLine className="i" aria-hidden="true" />}
+            Review and sign the {day(schedule.open)} run
+          </button>
+        )}
+      </header>
+      {error && <InlineError>{error}</InlineError>}
+      <dl className="kv schedule-terms">
+        <div>
+          <dt>Funding</dt>
+          <dd>{schedule.funding}</dd>
+        </div>
+        <div>
+          <dt>Paid so far</dt>
+          <dd>
+            {money(schedule.claimedTotal)} of {money(schedule.maxTotal)} USDC
+          </dd>
+        </div>
+        <div>
+          <dt>A missed run</dt>
+          <dd>{schedule.missedRuns}</dd>
+        </div>
+        <div>
+          <dt>Coming up</dt>
+          <dd>{schedule.upcoming.length > 0 ? schedule.upcoming.map(day).join(", ") : schedule.endsOn ? `Ends ${day(schedule.endsOn)}` : "None"}</dd>
+        </div>
+      </dl>
+      {schedule.runs.length > 0 && (
+        <ol className="schedule-runs" aria-label="Runs so far">
+          {schedule.runs.map((run) => (
+            <li key={run.dueOn}>
+              <span>{day(run.dueOn)}</span>
+              <Pill tone={RUN[run.status].tone}>{RUN[run.status].label}</Pill>
+              {run.transfer && <Link to={`/app/pay/${run.transfer}`}>Receipt</Link>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </article>
+  );
+}
+
+export function PayScheduled(): ReactNode {
+  const { vault, canSign } = useSession();
+  const schedules = useSchedules(vault);
+  const [composing, setComposing] = useState(false);
+
+  return (
+    <div className="pay schedules">
+      <section className="page-head">
+        <div>
+          <h1>Pay on a schedule.</h1>
+          <p>Each run is a quote you review and sign, paid from cash unless you allow more. A run you miss is skipped, so nothing is ever paid twice.</p>
+        </div>
+        <div className="actions">
+          {canSign && vault && !composing && (
+            <button type="button" className="btn btn-signal" onClick={() => setComposing(true)}>
+              <CalendarPlus className="i" aria-hidden="true" />
+              New schedule
+            </button>
+          )}
+        </div>
+      </section>
+      {!canSign && <WatchOnly>Setting up a schedule and signing its runs takes the owner's wallet.</WatchOnly>}
+      {composing && vault && <NewSchedule vault={vault} onDone={() => setComposing(false)} />}
+      {schedules.isPending && (
+        <Loading label="Reading your schedules">
+          <Skeleton width="100%" height={180} radius={16} />
+        </Loading>
+      )}
+      {schedules.isError && <ErrorState title="Your schedules didn't load" error={schedules.error} retry={() => void schedules.refetch()} />}
+      {schedules.data && schedules.data.length === 0 && !composing && (
+        <EmptyState icon={CalendarClock} title="No schedules yet">
+          Rent, a retainer or a contractor's monthly invoice: set it once, and each run waits for your signature on the day it falls due.
+        </EmptyState>
+      )}
+      {schedules.data && schedules.data.length > 0 && (
+        <div className="stack">
+          {schedules.data.map((schedule) => (
+            <ScheduleCard key={schedule.id} schedule={schedule} canSign={canSign} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
