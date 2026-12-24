@@ -8,7 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build:contracts": "stellar contract build",
+    "build:contracts": "node scripts/check-stellar-cli.ts && stellar contract build",
     "test:contracts": "cargo test --workspace --locked",
     "typecheck": "tsc --noEmit && tsc -p apps/web/tsconfig.json",
     "verify": "pnpm typecheck && pnpm test:ts && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && pnpm test:contracts",
