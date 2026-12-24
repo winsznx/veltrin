@@ -1,5 +1,69 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { PRICE_POLICY } from "../../../../../packages/domain/src/prices.ts";
+import { gates, payment } from "../../lib/evidence.ts";
+import { InfoChapter, InfoPage, TxProof } from "./info.tsx";
+
+const OWNER_ONLY = ["deposit", "withdraw", "borrow", "repay", "pay_out", "borrow_and_pay_out", "withdraw_cash", "release_reserve", "set_rule", "set_paused", "open_collection", "recover"];
+
+const CHAPTERS = [
+  { id: "owner", title: "Only the owner moves money" },
+  { id: "keys", title: "The API never holds keys" },
+  { id: "prices", title: "Prices are checked first" },
+  { id: "testnet", title: "Testnet only" },
+  { id: "limits", title: "Rate limits" },
+];
 
 export function Security(): ReactNode {
-  return <p>Security</p>;
+  return (
+    <InfoPage label="Security" title="What Veltrin can do with your money, and what it can't." line="Your vault is a contract that answers to your Stellar account. Veltrin prepares transactions and watches transfers. It never signs for you." chapters={CHAPTERS}>
+      <InfoChapter id="owner" title="Only the owner moves money">
+        <p>Every vault function that moves funds or changes a setting checks the owner's signature first. These are:</p>
+        <ul className="info-codes">
+          {OWNER_ONLY.map((name) => (
+            <li key={name}>
+              <code>{name}</code>
+            </li>
+          ))}
+        </ul>
+        <p>
+          One function, <code>allocate</code>, can be called by anyone. It applies the owner's rule to what an invoice has collected and sends nothing anywhere else, so a keeper can settle income without being trusted. Calling it twice is refused with <code>{gates.split.allocateAgain}</code>.
+        </p>
+        <p>Each invoice gets its own collection contract. It can only hand what it holds to the vault that deployed it.</p>
+      </InfoChapter>
+
+      <InfoChapter id="keys" title="The API never holds keys">
+        <p>The API builds a transaction, your wallet signs it, and the API relays it. It relays only transactions it prepared itself, for the account that has to sign, before they expire. It isn't an open relay, and it can't create a transaction your wallet hasn't shown you.</p>
+        <p>For a payment, the signed transaction must be exactly the one prepared for the quote and signed by the vault's owner. Both refusals below were recorded on testnet against the payment <TxProof tx={payment.burn} />.</p>
+        <dl className="kv info-kv">
+          <div>
+            <dt>Signed by someone else</dt>
+            <dd>"{payment.refused.strangersSignature}"</dd>
+          </div>
+          <div>
+            <dt>Sent a second time</dt>
+            <dd>"{payment.refused.secondPayment}"</dd>
+          </div>
+        </dl>
+      </InfoChapter>
+
+      <InfoChapter id="prices" title="Prices are checked first">
+        <p>
+          Credit depends on the price of XLM, so Veltrin checks the Blend pool's oracle before it quotes. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old, and it's compared with Reflector and RedStone. If a fresh feed is more than {PRICE_POLICY.maxGapBps} basis points away, or none is fresh, the quote is refused and the app says which check failed.
+        </p>
+        <p>
+          The recorded check put the pool at {gates.prices.pool} USD, {gates.prices.reflectorGapBps} basis points from Reflector and {gates.prices.redstoneGapBps} from RedStone.
+        </p>
+      </InfoChapter>
+
+      <InfoChapter id="testnet" title="Testnet only">
+        <p>Veltrin runs on Stellar testnet and Base Sepolia. Nothing in it holds real money.</p>
+        <p>The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment and 30 USDC a day. See the <Link to="/limits">limits</Link> for the rest.</p>
+      </InfoChapter>
+
+      <InfoChapter id="limits" title="Rate limits">
+        <p>Every request that writes is rate limited per client: a burst of 6, then 12 a minute. Reads aren't limited, and a vault's position is cached for 5 seconds.</p>
+      </InfoChapter>
+    </InfoPage>
+  );
 }

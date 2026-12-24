@@ -1,5 +1,53 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { InfoChapter, InfoPage } from "./info.tsx";
+
+const LIMITS: { name: string; value: string; detail: string }[] = [
+  { name: "Networks", value: "Testnet only", detail: "Stellar testnet and Base Sepolia. No real money moves." },
+  { name: "Collateral", value: "XLM", detail: "One collateral asset, held in a Blend pool. Credit is in USDC." },
+  { name: "Payouts", value: "Base Sepolia", detail: "Payments go to Base addresses only. Income comes from Base, or as a direct USDC transfer on Stellar." },
+  { name: "Quotes", value: "2 minutes", detail: "Sign within two minutes or ask for a new quote. A quote can be paid once." },
+  { name: "Demo payer", value: "5 USDC a payment", detail: "It pays demo invoices of up to 5 USDC, and 30 USDC a day in total." },
+  { name: "Writes", value: "12 a minute", detail: "Requests that write are limited to a burst of 6, then 12 a minute per client." },
+];
+
+const HELD_BACK = [
+  { name: "Passkeys", detail: "Signing is with a Stellar wallet for now." },
+  { name: "Batch payments", detail: "One recipient per payment." },
+  { name: "Scheduled payments", detail: "Payments go when you sign them." },
+  { name: "Contacts", detail: "Recipients are Base addresses, typed or pasted." },
+  { name: "Commerce", detail: "Invoices only, no carts, products or refunds." },
+  { name: "Developer tools", detail: "No API keys or webhooks. The API is open for reads." },
+  { name: "Portfolio detail", detail: "The Overview shows the vault's totals, not a history of each position." },
+];
 
 export function Limits(): ReactNode {
-  return <p>Limits</p>;
+  return (
+    <InfoPage label="Limits" title="What Veltrin does, and what it doesn't yet." line="The fixed limits of this build, and the features held back until the core is proven.">
+      <div className="limit-grid">
+        {LIMITS.map(({ name, value, detail }) => (
+          <div key={name} className="limit-card">
+            <span>{name}</span>
+            <b>{value}</b>
+            <p>{detail}</p>
+          </div>
+        ))}
+      </div>
+
+      <InfoChapter id="held-back" title="Held back">
+        <p>These are planned and left out on purpose, so the payment path could be finished and measured first.</p>
+        <dl className="held-list">
+          {HELD_BACK.map(({ name, detail }) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          The <Link to="/security">security</Link> page covers what the contracts and the API refuse.
+        </p>
+      </InfoChapter>
+    </InfoPage>
+  );
 }
