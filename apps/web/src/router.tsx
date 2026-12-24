@@ -51,6 +51,11 @@ function Demo(): ReactNode {
   return viewer.kind === "demo" ? <Navigate to="/app" replace /> : null;
 }
 
+/** Holds the page's height while the first lazy route loads, so nothing jumps when it arrives. */
+function Booting(): ReactNode {
+  return <div className="booting" aria-busy="true" />;
+}
+
 const titled = (title: string, extra: Omit<RouteHandle, "title"> = {}): RouteHandle => ({ title, ...extra });
 
 const routes: RouteObject[] = [
@@ -59,6 +64,7 @@ const routes: RouteObject[] = [
   {
     element: <PublicShell />,
     errorElement: <RouteError />,
+    hydrateFallbackElement: <Booting />,
     children: [
       { path: "/security", lazy: page(() => import("./routes/public/security.tsx"), "Security") },
       { path: "/about", lazy: page(() => import("./routes/public/about.tsx"), "About") },
@@ -80,6 +86,7 @@ const routes: RouteObject[] = [
       </div>
     ),
     errorElement: <RouteError />,
+    hydrateFallbackElement: <Booting />,
     children: [
       { index: true, handle: titled("Overview"), lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
       { path: "vault/new", handle: titled("Create your vault", { withoutVault: true }), lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") },

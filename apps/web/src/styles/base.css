@@ -208,3 +208,4 @@ button.wallet-row:disabled { cursor: progress; }
 }
 
 .route-error { min-height: 60svh; display: grid; place-items: center; }
+.booting { min-height: 100svh; background: var(--canvas); }
