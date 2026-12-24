@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import type { Database } from "./database.ts";
+import { linkTransfer, saveQuote } from "./quotes.ts";
+import { claimRun, claimedRuns, createSchedule, findSchedule, listSchedules, releaseRun, runOfTransfer, type NewSchedule } from "./schedules.ts";
+import { register } from "./transfers.ts";
+import { temporaryDatabase } from "../test/temporary-database.ts";
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+
+const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const RECIPIENT = "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7";
+const weekly = (vault = VAULT): NewSchedule => ({
+  vault,
+  destination: "base-sepolia",
+  recipient: RECIPIENT,
+  amount: 25_000_000n,
+  everyDays: 7,
+  startsOn: "2026-12-24",
+  endsOn: null,
+  maxTotal: 100_000_000n,
+  allowCredit: false,
+  memo: "Studio rent, invoice KS-0142",
+});
+const quoteFor = () =>
+  saveQuote(sql, { vault: VAULT, owner: "GOWNER", recipient: RECIPIENT, net: 25_000_000n, body: {}, validUntil: new Date(Date.now() + 60_000) });
+
+test("a schedule keeps its terms, and a vault lists only its own", async () => {
+  // #given schedules on two vaults
+  const mine = await createSchedule(sql, weekly());
+  await createSchedule(sql, weekly("CBKZFI3WXYHWULGKZM5NYYVUWVOVVQQH2CU6HE34WMW6MGCZEJ7ENNSV"));
+
+  // #then the vault's list holds only its schedule, unchanged
+  assert.deepEqual(await findSchedule(sql, mine.id), mine);
+  assert.deepEqual((await listSchedules(sql, VAULT, 10)).map(({ id }) => id), [mine.id]);
+  assert.equal(mine.amount, 25_000_000n);
+  assert.equal(mine.startsOn, "2026-12-24");
+});
+
+test("only one quote can claim a run", async () => {
+  // #given a schedule and two quotes for its first run
+  const schedule = await createSchedule(sql, weekly());
+  const [first, second] = [await quoteFor(), await quoteFor()];
+
+  // #when both try to claim it
+  const claims = [await claimRun(sql, schedule.id, "2026-12-24", first.id), await claimRun(sql, schedule.id, "2026-12-24", second.id)];
+
+  // #then the first holds it and the second is turned away
+  assert.deepEqual(claims, [true, false]);
+  assert.deepEqual((await claimedRuns(sql, schedule.id)).map(({ quote }) => quote), [first.id]);
+});
+
+test("a refused payment frees its run for another quote", async () => {
+  // #given a run claimed by a quote the network then refused
+  const schedule = await createSchedule(sql, weekly());
+  const refused = await quoteFor();
+  await claimRun(sql, schedule.id, "2026-12-24", refused.id);
+
+  // #when the run is released
+  await releaseRun(sql, refused.id);
+
+  // #then a fresh quote can claim it
+  assert.equal(await claimRun(sql, schedule.id, "2026-12-24", (await quoteFor()).id), true);
+});
+
+test("a receipt finds the schedule run its transfer paid", async () => {
+  // #given a run whose quote became a transfer
+  const schedule = await createSchedule(sql, weekly());
+  const quote = await quoteFor();
+  await claimRun(sql, schedule.id, "2026-12-31", quote.id);
+  const transfer = await register(sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx: `tx-${quote.id}`,
+    sourceValidUntil: null,
+    vault: VAULT,
+    recipient: RECIPIENT,
+    invoice: null,
+    amount: 25_000_000n,
+  });
+  await linkTransfer(sql, quote.id, transfer.id);
+
+  // #then the transfer leads back to the schedule and the run's due date
+  const run = await runOfTransfer(sql, transfer.id);
+  assert.equal(run?.schedule.id, schedule.id);
+  assert.equal(run?.dueOn, "2026-12-31");
+  assert.equal((await claimedRuns(sql, schedule.id))[0]?.transfer, transfer.id);
+});
