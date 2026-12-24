@@ -35,8 +35,14 @@ export interface InvoiceChain {
   readBurn(tx: string, collection: string): Promise<BurnReading>;
 }
 
-/** Pays a collection from the demo reserve on Base and returns the burn's hash. */
-export type DemoPayer = (amount: bigint, collection: string) => Promise<Hex>;
+/** The demo reserve on Base: what it holds, and a payment into a collection that returns the burn's hash. */
+export interface DemoPayer {
+  balance(): Promise<bigint>;
+  pay(amount: bigint, collection: string): Promise<Hex>;
+}
+
+/** Gas is paid in USDC from the same balance, so a payment needs this much on top. */
+const DEMO_GAS = 100_000n;
 
 const refuse = (message: string, status = 400): never => {
   throw new RequestError(status, message);
@@ -184,11 +190,12 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
   const invoice = await existing(sql, id);
   if (invoice.amount > DEMO_LIMITS.perPayment) refuse(`the demo payer sends at most ${cctp(DEMO_LIMITS.perPayment)} USDC. Make an invoice for less`, 422);
   if (!(await chain.exists(invoice.collection))) refuse("open the invoice before asking for a payment", 409);
+  if ((await payer.balance()) < invoice.amount + DEMO_GAS) refuse("the demo payer is out of test USDC. Pay from your own Base wallet instead", 503);
   const reservation = await reserveDemoPayment(sql, invoice.id, invoice.amount, DEMO_LIMITS.perDay);
   if (!reservation) return refuse("the demo payer has spent today's test funds. Try again tomorrow or pay from your own Base wallet", 429);
   let sourceTx;
   try {
-    sourceTx = await payer(invoice.amount, invoice.collection);
+    sourceTx = await payer.pay(invoice.amount, invoice.collection);
   } catch (error) {
     console.error(error);
     await releaseDemoPayment(sql, reservation);
@@ -200,6 +207,9 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
 
 export async function demoAllowance(sql: Database, payer: DemoPayer | null) {
   const spent = await demoSpentToday(sql);
-  const left = DEMO_LIMITS.perDay > spent ? DEMO_LIMITS.perDay - spent : 0n;
-  return { available: payer !== null, perPayment: cctp(DEMO_LIMITS.perPayment), leftToday: cctp(left) };
+  const capLeft = DEMO_LIMITS.perDay > spent ? DEMO_LIMITS.perDay - spent : 0n;
+  const held = payer ? await payer.balance().catch((error: unknown) => (console.error("demo payer balance unread", error), null)) : 0n;
+  if (held === null) return { available: true, perPayment: cctp(DEMO_LIMITS.perPayment), leftToday: cctp(capLeft) };
+  const fundsLeft = held > DEMO_GAS ? held - DEMO_GAS : 0n;
+  return { available: payer !== null, perPayment: cctp(DEMO_LIMITS.perPayment), leftToday: cctp(capLeft < fundsLeft ? capLeft : fundsLeft) };
 }

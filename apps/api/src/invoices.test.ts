@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment } from "./invoices.ts";
+import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment, type DemoPayer } from "./invoices.ts";
 import { NOW, VAULT, fakeChain, refusal } from "./testing.ts";
 import { Prepared } from "./vaults.ts";
 
@@ -69,9 +69,12 @@ test("a reported payment is tracked only once Base shows it pays this invoice's 
 test("the demo payer refuses an invoice over its cap and stops at the day's limit", async () => {
   const fake = fakeChain();
   const paid: bigint[] = [];
-  const payer = async (amount: bigint) => {
-    paid.push(amount);
-    return `0x${paid.length.toString(16).padStart(64, "0")}` as const;
+  const payer: DemoPayer = {
+    balance: async () => 1_000_000_000n,
+    pay: async (amount) => {
+      paid.push(amount);
+      return `0x${paid.length.toString(16).padStart(64, "0")}`;
+    },
   };
 
   const big = (await invoiceFor(fake, "5.01")).invoice;
@@ -91,8 +94,27 @@ test("a demo payment that fails on Base gives its share of the day back", async 
   const fake = fakeChain();
   const { invoice } = await invoiceFor(fake, "1");
   fake.open.add(invoice.collection);
-  const before = await demoAllowance(sql, async () => "0x00");
-  await refusal(demoPayment(sql, fake.chain, async () => Promise.reject(new Error("nonce too low")), invoice.id));
-  assert.deepEqual(await demoAllowance(sql, async () => "0x00"), before);
+  const failing: DemoPayer = { balance: async () => 1_000_000_000n, pay: () => Promise.reject(new Error("nonce too low")) };
+  const before = await demoAllowance(sql, failing);
+  await refusal(demoPayment(sql, fake.chain, failing, invoice.id));
+  assert.deepEqual(await demoAllowance(sql, failing), before);
   assert.equal((await refusal(demoPayment(sql, fake.chain, null, invoice.id)))[0], 503);
+});
+
+test("the demo payer says it is out of funds before trying to send", async () => {
+  // #given
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake, "2.50");
+  fake.open.add(invoice.collection);
+  const sent: bigint[] = [];
+  const short: DemoPayer = { balance: async () => 993_842n, pay: async (amount) => (sent.push(amount), `0x${"cd".repeat(32)}`) };
+  // #when
+  const [status, message] = await refusal(demoPayment(sql, fake.chain, short, invoice.id));
+  // #then
+  assert.deepEqual([status, /out of test USDC/.test(message), sent.length], [503, true, 0]);
+});
+
+test("the demo allowance never offers more than the payer holds after gas", async () => {
+  const empty: DemoPayer = { balance: async () => 50_000n, pay: () => Promise.reject(new Error("unused")) };
+  assert.equal((await demoAllowance(sql, empty)).leftToday, "0.000000");
 });

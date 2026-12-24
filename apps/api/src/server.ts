@@ -1,5 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { baseUsdcBalance } from "@veltrin/chains/base";
 import { STELLAR } from "@veltrin/chains/network";
 import { payInvoice } from "@veltrin/chains/payment";
 import { requireEnv } from "@veltrin/chains/util";
@@ -30,7 +32,12 @@ await migrate(sql);
 const chain = testnetChain(requireEnv("READ_ACCOUNT"));
 const prepared = new Prepared();
 const demoKey = process.env.DEMO_PAYER_SECRET;
-const demoPayer: DemoPayer | null = demoKey ? (amount, collection) => payInvoice(demoKey as Hex, amount, collection, "fast") : null;
+const demoPayer: DemoPayer | null = demoKey
+  ? {
+      balance: () => baseUsdcBalance(privateKeyToAccount(demoKey as Hex).address),
+      pay: (amount, collection) => payInvoice(demoKey as Hex, amount, collection, "fast"),
+    }
+  : null;
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
 const posts = new RateLimiter({ burst: 6, perMinute: 12 });
 
