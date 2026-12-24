@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { verifySigned } from "./stellar.ts";
+import { buildConsent, verifySigned } from "./stellar.ts";
 
 const owner = Keypair.random();
 const stranger = Keypair.random();
@@ -46,4 +46,28 @@ test("a fee bump around the reviewed transaction is refused", () => {
 
 test("text that is not a transaction is refused", () => {
   assert.equal(verifySigned("not xdr", "00", owner.publicKey()), "the transaction could not be read");
+});
+
+const DIGEST = Buffer.alloc(32, 9);
+const IN_TEN_MINUTES = new Date(Date.parse("2026-12-24T12:10:00Z"));
+
+test("a schedule consent has sequence number 0, so the network can never accept it", () => {
+  // #given a consent built for the owner
+  const consent = buildConsent(owner.publicKey(), "veltrin schedule", DIGEST, IN_TEN_MINUTES);
+
+  // #when it is read back
+  const parsed = TransactionBuilder.fromXDR(consent.transaction, STELLAR.passphrase);
+
+  // #then its sequence number is one no account can be at
+  assert.equal("sequence" in parsed ? parsed.sequence : null, "0");
+});
+
+test("the owner's signature on a schedule consent still verifies against its hash", () => {
+  // #given a consent the owner signed
+  const consent = buildConsent(owner.publicKey(), "veltrin schedule", DIGEST, IN_TEN_MINUTES);
+  const transaction = TransactionBuilder.fromXDR(consent.transaction, STELLAR.passphrase);
+  transaction.sign(owner);
+
+  // #then it is the reviewed transaction, signed by the owner
+  assert.equal(verifySigned(transaction.toXDR(), consent.hash, owner.publicKey()), null);
 });

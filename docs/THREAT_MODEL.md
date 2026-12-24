@@ -47,8 +47,9 @@ Anyone can call these routes without a signature, so each is limited:
   that opens its address. Anyone who could get the owner to open one would only send money to the
   owner.
 - `POST /schedules` creates a schedule that isn't listed and can't be quoted until the owner signs
-  its confirmation, a transaction that's checked and never sent. Without that, a stranger could put
-  their own address in the owner's list of runs to sign.
+  its confirmation, a transaction that's checked and dropped. It has sequence number 0, so the
+  network can never accept it. Without that, a stranger could put their own address in the owner's
+  list of runs to sign.
 - `POST /invoices/:id/payments` reports a payment, which is tracked only once the source chain shows
   a burn to that invoice's address.
 

@@ -156,9 +156,9 @@ checks. The contract itself enforces only the pool's health limit.
 ## Invoices and schedules
 
 `GET /invoices/:id.pdf` and `GET /vaults/:id/invoices.csv` export invoices. A schedule is created
-with `POST /schedules`, which returns an unsent transaction for the owner to sign. Its memo carries
-a digest of the schedule's terms, and `POST /schedules/:id/confirm` checks that the vault's owner
-signed it. Until then the schedule isn't listed and can't be quoted. Each run has an ID derived from
+with `POST /schedules`, which returns a transaction for the owner to sign. Like a SEP-10 challenge
+it has sequence number 0, so the network can never accept it. Its data entry carries a digest of
+the schedule's terms, and `POST /schedules/:id/confirm` checks that the vault's owner signed it. Until then the schedule isn't listed and can't be quoted. Each run has an ID derived from
 the schedule and its due day, so a run is quoted and paid once. A run stays open for three days, or
 until the next one is due if that comes first. After that it is skipped, never paid late or twice.
 The calendar only shows runs the total limit still has room for.

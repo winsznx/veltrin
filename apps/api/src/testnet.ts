@@ -28,7 +28,7 @@ import type { InvoiceChain } from "./invoices.ts";
 
 /** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
 const SALE_SLIPPAGE_BPS = 100;
-/** The data entry name a schedule's confirmation would write, shown by the wallet as the owner signs. */
+/** The data entry name on a schedule's confirmation, shown by the wallet as the owner signs. */
 const SCHEDULE_CONSENT = "veltrin schedule";
 
 interface VaultConfig {
@@ -105,7 +105,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     },
 
     verify: verifySigned,
-    buildConsent: (owner, digest, validUntil) => buildConsent(owner, SCHEDULE_CONSENT, digest, validUntil),
+    buildConsent: async (owner, digest, validUntil) => buildConsent(owner, SCHEDULE_CONSENT, digest, validUntil),
     send: sendSigned,
 
     async readVaultState(vault) {

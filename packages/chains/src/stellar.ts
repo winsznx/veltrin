@@ -1,4 +1,5 @@
 import {
+  Account,
   Address,
   BASE_FEE,
   Contract,
@@ -106,13 +107,13 @@ export async function buildUnsignedOperation(source: string, operation: xdr.Oper
 }
 
 /**
- * A transaction whose only job is to carry the owner's signature over `digest`. It's never sent: the
- * API checks the signature and drops it. If anyone did send it, it would only write a data entry
- * on the owner's own account.
+ * A transaction whose only job is to carry the owner's signature over `digest`. Like a SEP-10
+ * challenge it has sequence number 0, which no account on the network can be at, so no one can
+ * ever submit it. The API checks the signature and drops it.
  */
-export async function buildConsent(source: string, name: string, digest: Buffer, validUntil: Date): Promise<Unsigned> {
-  const account = await server.getAccount(source);
-  const unsigned = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
+export function buildConsent(source: string, name: string, digest: Buffer, validUntil: Date): Unsigned {
+  const unsent = new Account(source, "-1");
+  const unsigned = new TransactionBuilder(unsent, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
     .addOperation(Operation.manageData({ name, value: digest }))
     .setTimebounds(0, Math.floor(validUntil.getTime() / 1000))
     .build();
