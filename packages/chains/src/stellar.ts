@@ -81,6 +81,43 @@ async function sign(signer: Keypair, call: Call) {
   return prepared;
 }
 
+/** Builds and simulates `call` for `source` to sign in their own wallet, valid until `validUntil`. */
+export async function buildUnsigned(source: string, call: Call, validUntil: Date): Promise<{ transaction: string; hash: string }> {
+  const account = await server.getAccount(source);
+  const unsigned = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
+    .addOperation(new Contract(call.contract).call(call.method, ...(call.args ?? [])))
+    .setTimebounds(0, Math.floor(validUntil.getTime() / 1000))
+    .build();
+  const prepared = await server.prepareTransaction(unsigned);
+  return { transaction: prepared.toXDR(), hash: Buffer.from(prepared.hash()).toString("hex") };
+}
+
+/** Why a signed transaction is not the one that was reviewed, or null if it is. */
+export function verifySigned(envelope: string, expectedHash: string, signer: string): string | null {
+  let parsed;
+  try {
+    parsed = TransactionBuilder.fromXDR(envelope, STELLAR.passphrase);
+  } catch {
+    return "the transaction could not be read";
+  }
+  if (!("operations" in parsed) || "innerTransaction" in parsed) return "a fee-bump transaction is not accepted";
+  const hash = Buffer.from(parsed.hash());
+  if (hash.toString("hex") !== expectedHash) return "the transaction differs from the one that was reviewed";
+  const key = Keypair.fromPublicKey(signer);
+  const signed = parsed.signatures.some(
+    ({ hint, signature }) => Buffer.from(hint.value).equals(Buffer.from(key.signatureHint())) && key.verify(hash, Buffer.from(signature.value)),
+  );
+  return signed ? null : "the vault's owner did not sign it";
+}
+
+/** Sends a transaction someone else signed. */
+export async function sendSigned(envelope: string): Promise<void> {
+  const { status, errorResult } = await server.sendTransaction(TransactionBuilder.fromXDR(envelope, STELLAR.passphrase));
+  if (status === "ERROR" || status === "TRY_AGAIN_LATER") {
+    throw new SubmissionRejected(`the network did not accept it: ${errorResult?.result.type ?? status}`);
+  }
+}
+
 /** The network refused the transaction outright, so it cannot land later. */
 export class SubmissionRejected extends Error {}
 
