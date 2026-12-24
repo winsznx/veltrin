@@ -2,6 +2,7 @@ import { TransactionReceiptNotFoundError, encodeFunctionData, isAddressEqual, pa
 import { evmClient } from "@veltrin/chains/evm";
 import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
 import type { EvmChain } from "@veltrin/chains/registry";
+import { oneAtATime } from "./one-at-a-time.ts";
 import type { Chain } from "./ports.ts";
 
 const USED = 1n;
@@ -16,6 +17,8 @@ const abi = parseAbi([
 /** `relayerKey` pays for a mint only when Circle's forwarder has not delivered it. */
 export function evmChainPort(chain: EvmChain, relayerKey: Hex): Chain {
   const client = evmClient(chain);
+  // Two operations at once from one key would sign the same USDC permit nonce, so one would fail.
+  const relay = oneAtATime();
   async function receiptOf(tx: string) {
     try {
       return await client.getTransactionReceipt({ hash: tx as Hex });
@@ -50,7 +53,7 @@ export function evmChainPort(chain: EvmChain, relayerKey: Hex): Chain {
           functionName: "receiveMessage",
           args: [message as Hex, attestation as Hex],
         });
-        await sendPayingGasInUsdc(relayerKey, [{ to: chain.transmitter, data }], chain);
+        await relay(() => sendPayingGasInUsdc(relayerKey, [{ to: chain.transmitter, data }], chain));
       },
     }),
 
