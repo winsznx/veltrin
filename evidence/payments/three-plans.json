@@ -1,0 +1,157 @@
+{
+  "gate": "three-plans",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T18:36:09.098Z",
+  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "destination": "arbitrum-sepolia",
+  "quote": "08439666-082b-4a7e-a6a5-de68b3c96551",
+  "recipientGetsAtLeast": "2.000000",
+  "burn": "2.0799170",
+  "maxFee": "0.0799170",
+  "recommended": "cash_and_credit",
+  "plans": [
+    {
+      "kind": "cash",
+      "sold": null,
+      "reasons": [
+        "the vault does not hold enough cash"
+      ],
+      "borrowed": "0.0000000",
+      "cashUsed": "2.0799170",
+      "feasible": false,
+      "saleCost": "0.0000000",
+      "cashAfter": "0.0000000",
+      "debtAfter": "1.0399092",
+      "debtBefore": "1.0399092",
+      "signatures": 1,
+      "healthAfter": "109.5683710",
+      "healthBefore": "109.5683710",
+      "collateralAfter": "989.0463891",
+      "borrowRateYearly": "0.0008722",
+      "collateralBefore": "989.0463891",
+      "estimatedDailyInterest": "0.0000000"
+    },
+    {
+      "kind": "cash_and_credit",
+      "sold": null,
+      "reasons": [],
+      "borrowed": "2.0314381",
+      "cashUsed": "0.0484789",
+      "feasible": true,
+      "saleCost": "0.0000000",
+      "cashAfter": "0.0000000",
+      "debtAfter": "3.0713474",
+      "debtBefore": "1.0399092",
+      "signatures": 1,
+      "healthAfter": "37.0981030",
+      "healthBefore": "109.5683710",
+      "collateralAfter": "989.0463891",
+      "borrowRateYearly": "0.0008722",
+      "collateralBefore": "989.0463891",
+      "estimatedDailyInterest": "0.0000049"
+    },
+    {
+      "kind": "credit",
+      "sold": null,
+      "reasons": [],
+      "borrowed": "2.0799170",
+      "cashUsed": "0.0000000",
+      "feasible": true,
+      "saleCost": "0.0000000",
+      "cashAfter": "0.0484789",
+      "debtAfter": "3.1198263",
+      "debtBefore": "1.0399092",
+      "signatures": 1,
+      "healthAfter": "36.5216361",
+      "healthBefore": "109.5683710",
+      "collateralAfter": "989.0463891",
+      "borrowRateYearly": "0.0008722",
+      "collateralBefore": "989.0463891",
+      "estimatedDailyInterest": "0.0000050"
+    },
+    {
+      "kind": "sell",
+      "sold": {
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "amount": "4.6995894",
+        "symbol": "XLM",
+        "minimum": "2.0799170",
+        "expected": "2.1007162"
+      },
+      "reasons": [],
+      "borrowed": "0.0000000",
+      "cashUsed": "0.0000000",
+      "feasible": true,
+      "saleCost": "-1.5369855",
+      "cashAfter": "0.0692781",
+      "debtAfter": "1.0399092",
+      "debtBefore": "1.0399092",
+      "signatures": 1,
+      "healthAfter": "109.0477418",
+      "healthBefore": "109.5683710",
+      "collateralAfter": "984.3467997",
+      "borrowRateYearly": "0.0008722",
+      "collateralBefore": "989.0463891",
+      "estimatedDailyInterest": "0.0000000"
+    },
+    {
+      "kind": "sell_and_credit",
+      "sold": {
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "amount": "2.3497919",
+        "symbol": "XLM",
+        "minimum": "1.0399585",
+        "expected": "1.0503581"
+      },
+      "reasons": [],
+      "borrowed": "1.0399585",
+      "cashUsed": "0.0000000",
+      "feasible": true,
+      "saleCost": "-0.7684931",
+      "cashAfter": "0.0588785",
+      "debtAfter": "2.0798678",
+      "debtBefore": "1.0399092",
+      "signatures": 1,
+      "healthAfter": "54.6527330",
+      "healthBefore": "109.5683710",
+      "collateralAfter": "986.6965972",
+      "borrowRateYearly": "0.0008722",
+      "collateralBefore": "989.0463891",
+      "estimatedDailyInterest": "0.0000025"
+    }
+  ],
+  "chosen": "sell_and_credit",
+  "transfer": "c8508918-6d03-44c7-a6ae-649e529a4e80",
+  "burnTx": "6674cb5c8e2facead5cc843d48530ec2d021706575797e45070cced7dba5a7c5",
+  "mintTx": "0xa3c0389f58a6d91bc7ee63fa0af4c0ed03014d646c4d91060506c5a34b6f979c",
+  "outcome": {
+    "recipientGot": "2.000000",
+    "cashBefore": "0.0484789",
+    "cashAfter": "0.0588785",
+    "debtBefore": "1.0399092",
+    "debtAfter": "2.0798678"
+  },
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 3994
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 9764
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 13911
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 13918
+    }
+  ],
+  "state": "RECONCILED"
+}
