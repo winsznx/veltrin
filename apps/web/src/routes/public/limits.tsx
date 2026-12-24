@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { InfoChapter, InfoPage } from "./info.tsx";
 
 const LIMITS: { name: string; value: string; detail: string }[] = [
-  { name: "Networks", value: "Testnet only", detail: "Stellar testnet and Base Sepolia. No real money moves." },
+  { name: "Networks", value: "Testnet only", detail: "Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves." },
   { name: "Collateral", value: "XLM", detail: "One collateral asset, held in a Blend pool. Credit is in USDC." },
-  { name: "Payouts", value: "Base Sepolia", detail: "Payments go to Base addresses only. Income comes from Base, or as a direct USDC transfer on Stellar." },
+  { name: "Chains", value: "Three EVM testnets", detail: "Payments go to Base, Arbitrum or Ethereum Sepolia. Income comes from Base or Arbitrum Sepolia, or as a direct USDC transfer on Stellar." },
   { name: "Quotes", value: "2 minutes", detail: "Sign within two minutes or ask for a new quote. A quote can be paid once." },
   { name: "Demo payer", value: "5 USDC a payment", detail: "It pays demo invoices of up to 5 USDC, and 30 USDC a day in total." },
   { name: "Writes", value: "12 a minute", detail: "Requests that write are limited to a burst of 6, then 12 a minute per client." },
@@ -15,7 +15,7 @@ const HELD_BACK = [
   { name: "Passkeys", detail: "Signing is with a Stellar wallet for now." },
   { name: "Batch payments", detail: "One recipient per payment." },
   { name: "Scheduled payments", detail: "Payments go when you sign them." },
-  { name: "Contacts", detail: "Recipients are Base addresses, typed or pasted." },
+  { name: "Contacts", detail: "Recipients are EVM addresses, typed or pasted." },
   { name: "Commerce", detail: "Invoices only, no carts, products or refunds." },
   { name: "Developer tools", detail: "No API keys or webhooks. The API is open for reads." },
   { name: "Portfolio detail", detail: "The Overview shows the vault's totals, not a history of each position." },

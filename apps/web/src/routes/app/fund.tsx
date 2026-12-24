@@ -248,8 +248,8 @@ export function Fund(): ReactNode {
               <ArrowDownLeft className="i" aria-hidden="true" />
             </span>
             <span>
-              <b>Bring USDC from Base</b>
-              <small>Make an invoice and pay it from any Base wallet. It lands here and splits by your rule.</small>
+              <b>Get paid in USDC</b>
+              <small>Send an invoice that anyone can pay from Base or Arbitrum. It lands here and splits by your rule.</small>
             </span>
             <ChevronRight className="i" aria-hidden="true" />
           </Link>

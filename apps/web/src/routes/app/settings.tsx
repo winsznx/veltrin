@@ -147,7 +147,7 @@ export function SettingsPage(): ReactNode {
           </Row>
         )}
         <Row title="Network" aside={<Pill tone="split">Testnet only</Pill>}>
-          <p>Stellar testnet and Base Sepolia. Mainnet is off, and no setting here turns it on.</p>
+          <p>Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. Mainnet is off, and no setting here turns it on.</p>
         </Row>
       </section>
       <section className="card set-card" aria-labelledby="set-look">

@@ -57,7 +57,7 @@ function Steps(): ReactNode {
       </li>
       <li>
         <span>
-          <b>Pay or get paid.</b> Payments go to Base through Circle. Income comes back and repays by your rule.
+          <b>Pay or get paid.</b> Pay anyone on Base, Arbitrum or Ethereum through Circle. Income comes back and repays by your rule.
         </span>
       </li>
     </ol>

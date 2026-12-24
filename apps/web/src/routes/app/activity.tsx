@@ -80,11 +80,11 @@ export function Activity(): ReactNode {
                 </Link>
               }
             >
-              Payments you send to Base and income that lands from Base show up here.
+              Every payment you send and every payment you get shows up here.
             </EmptyState>
           ) : (
             <EmptyState icon={ReceiptIcon} title={filter === "out" ? "Nothing paid out yet" : "No income yet"}>
-              {filter === "out" ? "Payments you send to Base show up here." : "Income that lands on one of your invoices shows up here."}
+              {filter === "out" ? "Payments you send show up here, with the chain they landed on." : "Income that lands on one of your invoices shows up here."}
             </EmptyState>
           )}
         </div>

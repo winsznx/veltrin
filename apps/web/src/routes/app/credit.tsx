@@ -180,7 +180,7 @@ export function Credit(): ReactNode {
             </Link>
           }
         >
-          Add XLM as collateral and the vault can pay from credit against it. Debt and health show up here once you borrow.
+          Add XLM and the vault can pay a bill by selling some of it, borrowing against it, or both, so you keep what you meant to hold. Debt and health show up here once you borrow, and your next payment in repays it.
         </EmptyState>
       </div>
     );

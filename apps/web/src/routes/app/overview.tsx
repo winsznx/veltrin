@@ -194,7 +194,7 @@ export function OverviewBoard({
           ) : (
             <div className="activity activity-empty">
               <EmptyState icon={Receipt} title="No payments yet">
-                Payments you send to Base and income that comes back show up here, each with both chains' hashes.
+                Every payment you send and every payment you get lands here, each with both chains' hashes.
               </EmptyState>
             </div>
           )}

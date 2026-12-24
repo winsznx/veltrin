@@ -13,7 +13,7 @@ function note(item: ActivityItem): string {
     const repaid = `${money(fromUnits(item.allocation.repaid, 7))} repaid by your rule`;
     return item.paymentsInAllocation > 1 ? `${repaid}, across ${item.paymentsInAllocation} payments` : repaid;
   }
-  return item.invoice ? item.invoice.title : "From Base";
+  return item.invoice ? item.invoice.title : item.chain ? `From ${item.chain.name}` : "Income";
 }
 
 /** One payment in or out, with who, when, how much and where it stands. */

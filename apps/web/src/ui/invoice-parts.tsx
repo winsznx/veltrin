@@ -87,7 +87,7 @@ export function PaymentRows({ invoice, href }: { invoice: Invoice; href: (transf
       {invoice.payments.map((payment) => (
         <Link key={payment.transfer} className="pay-row" to={href(payment.transfer)}>
           <span>
-            <b>{payment.delivered ? `${money(payment.delivered)} USDC delivered` : payment.sent ? `${money(payment.sent)} USDC sent` : "Amount read from Base"}</b>
+            <b>{payment.delivered ? `${money(payment.delivered)} USDC delivered` : payment.sent ? `${money(payment.sent)} USDC sent` : "Reading the amount"}</b>
             <small>
               {day(payment.createdAt)}, {FUNDS_LABEL[payment.funds]}
             </small>

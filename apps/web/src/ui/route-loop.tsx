@@ -2,7 +2,7 @@ import { ArrowDownLeft, Send } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { ActivityItem, Rule } from "../lib/api.ts";
 import { between, fromUnits, money, seconds } from "../lib/format.ts";
-import { Logo } from "./brand.tsx";
+import { chainLogo, Logo } from "./brand.tsx";
 import { TransferPill } from "./status.tsx";
 
 const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -39,7 +39,7 @@ function paths(g: Geometry) {
   };
 }
 
-/** The two routes as one picture: solid out to Base, dashed back as income. A dot rides a route only while money is on it. */
+/** The two routes as one picture: solid out to another chain, dashed back as income. A dot rides a route only while money is on it. */
 function Route({ g, outMoving, inMoving, id }: { g: Geometry; outMoving: boolean; inMoving: boolean; id: string }): ReactNode {
   const still = useReducedMotion();
   const { out, back } = paths(g);
@@ -96,7 +96,7 @@ function OutChip({ item }: { item: ActivityItem | undefined }): ReactNode {
       <div className="chip chip-out">
         <div className="line">
           <Send className="i" aria-hidden="true" />
-          <b>Pay anyone on Base</b>
+          <b>Pay anyone in USDC</b>
         </div>
         <div className="muted">From cash first, then credit against what you hold</div>
       </div>
@@ -106,7 +106,7 @@ function OutChip({ item }: { item: ActivityItem | undefined }): ReactNode {
     <div className="chip chip-out">
       <div className="line">
         <Send className="i" aria-hidden="true" />
-        <b>Paid {money(item.delivered ?? item.sent ?? "0")} USDC to Base</b>
+        <b>Paid {money(item.delivered ?? item.sent ?? "0")} USDC to {item.chain?.name ?? "another chain"}</b>
       </div>
       <div className="line">
         <TransferPill state={item.state} direction="out" />
@@ -122,7 +122,7 @@ function InChip({ item, rule }: { item: ActivityItem | undefined; rule: Rule | n
       <div className="chip chip-in">
         <div className="line">
           <ArrowDownLeft className="i" aria-hidden="true" />
-          <b>{item ? `Getting ${money(item.sent ?? "0")} USDC` : "Income from Base comes back here"}</b>
+          <b>{item ? `Getting ${money(item.sent ?? "0")} USDC` : "Income from your clients comes back here"}</b>
           {item && <TransferPill state={item.state} direction="in" />}
         </div>
         {rule ? (
@@ -165,8 +165,10 @@ export function RouteLoop({ activity, rule, inTransit }: { activity: ActivityIte
   const lastIn = activity.find(({ direction }) => direction === "in");
   const outMoving = Number(inTransit.out) > 0;
   const inMoving = Number(inTransit.in) > 0;
+  const far = activity[0]?.chain ?? null;
+  const farLogo = far && chainLogo(far.key);
   return (
-    <figure className="loop-box" aria-label="Payments go out to Base from your vault, and income from Base comes back and repays the debt.">
+    <figure className="loop-box" aria-label="Payments go out from your vault to the chain your recipient uses, and income comes back and repays the debt.">
       <div className="loop">
       <div className="loop-wide">
         <Route g={WIDE} outMoving={outMoving} inMoving={inMoving} id="wide" />
@@ -182,8 +184,8 @@ export function RouteLoop({ activity, rule, inTransit }: { activity: ActivityIte
       </div>
       <div className="loop-node loop-node-r">
         <span className="disc">
-          <Logo name="base" size={20} decorative />
-          <span>Base</span>
+          {farLogo && <Logo name={farLogo} size={20} decorative />}
+          <span>{far ? far.name.replace(/ Sepolia$/, "") : "Other chains"}</span>
         </span>
       </div>
       <span className="loop-via">

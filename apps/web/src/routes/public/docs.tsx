@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { BASE_SEPOLIA, BLEND_POOL, COLLECTION_WASM, STELLAR, VAULT_WASM } from "../../../../../packages/chains/src/network.ts";
+import { BLEND_POOL, COLLECTION_WASM, STELLAR, VAULT_WASM } from "../../../../../packages/chains/src/network.ts";
+import { EVM_CHAINS } from "../../../../../packages/chains/src/registry.ts";
 import { baselines, crashes, demo, gates, incomeFee, limit, muxed, payment } from "../../lib/evidence.ts";
 import { isPositive, money, owed, seconds } from "../../lib/format.ts";
 import { DEMO_VAULT } from "../../lib/session.tsx";
@@ -25,8 +26,8 @@ const ROUTES: { method: "GET" | "POST"; path: string; does: string }[] = [
   { method: "GET", path: "/quotes/:id", does: "A quote and its plans." },
   { method: "GET", path: "/receipts/:id", does: "A transfer's receipt, with both chains' hashes." },
   { method: "GET", path: "/invoices/:id", does: "An invoice and its payments." },
-  { method: "GET", path: "/invoices/:id/checkout", does: "The Base calls that pay an invoice." },
-  { method: "POST", path: "/quotes", does: "Quote a payment to a Base address." },
+  { method: "GET", path: "/invoices/:id/checkout", does: "The two calls that pay an invoice from Base or Arbitrum Sepolia, chosen with ?from=." },
+  { method: "POST", path: "/quotes", does: "Quote a payment to an address on Base, Arbitrum or Ethereum Sepolia, priced three ways." },
   { method: "POST", path: "/quotes/:id/transaction", does: "Build the transaction for the chosen plan, for the owner to sign." },
   { method: "POST", path: "/payments", does: "Submit the signed payment. Refused unless it is exactly the one prepared." },
   { method: "POST", path: "/vaults/:vault/transactions", does: "Build an owner action: deposit, withdraw, repay, rule, pause and the rest." },
@@ -34,22 +35,30 @@ const ROUTES: { method: "GET" | "POST"; path: string; does: string }[] = [
   { method: "POST", path: "/transactions", does: "Relay a signed transaction this API prepared." },
   { method: "POST", path: "/invoices", does: "Create an invoice and its collection address." },
   { method: "POST", path: "/invoices/:id/open", does: "Build the transaction that opens an invoice's collection." },
-  { method: "POST", path: "/invoices/:id/payments", does: "Report a Base burn that pays an invoice." },
+  { method: "POST", path: "/invoices/:id/payments", does: "Report a burn on Base or Arbitrum Sepolia that pays an invoice." },
   { method: "POST", path: "/invoices/:id/demo-payment", does: "Have the capped demo payer pay a small invoice." },
 ];
 
-const baseAddress = (address: string): string => `https://sepolia.basescan.org/address/${address}`;
+const STELLAR_NETWORK = "Stellar testnet";
 
-const CONTRACTS: { name: string; chain: "Stellar" | "Base"; id: string }[] = [
-  { name: "Demo vault", chain: "Stellar", id: DEMO_VAULT },
-  { name: "Blend pool", chain: "Stellar", id: BLEND_POOL },
-  { name: "USDC", chain: "Stellar", id: STELLAR.usdc },
-  { name: "CCTP token messenger", chain: "Stellar", id: STELLAR.messenger },
-  { name: "CCTP message transmitter", chain: "Stellar", id: STELLAR.transmitter },
-  { name: "CCTP forwarder", chain: "Stellar", id: STELLAR.forwarder },
-  { name: "USDC", chain: "Base", id: BASE_SEPOLIA.usdc },
-  { name: "CCTP token messenger", chain: "Base", id: BASE_SEPOLIA.messenger },
-  { name: "CCTP message transmitter", chain: "Base", id: BASE_SEPOLIA.transmitter },
+const CONTRACTS: { name: string; network: string; id: string; href: string }[] = [
+  ...[
+    { name: "Demo vault", id: DEMO_VAULT },
+    { name: "Blend pool", id: BLEND_POOL },
+    { name: "USDC", id: STELLAR.usdc },
+    { name: "CCTP token messenger", id: STELLAR.messenger },
+    { name: "CCTP message transmitter", id: STELLAR.transmitter },
+    { name: "CCTP forwarder", id: STELLAR.forwarder },
+  ].map((row) => ({ ...row, network: STELLAR_NETWORK, href: stellarContract(row.id) })),
+  ...Object.values(EVM_CHAINS)
+    .filter(({ proof }) => proof.payout !== null || proof.income !== null)
+    .flatMap(({ name: network, usdc, messenger, transmitter, explorer }) =>
+      [
+        { name: "USDC", id: usdc },
+        { name: "CCTP token messenger", id: messenger },
+        { name: "CCTP message transmitter", id: transmitter },
+      ].map((row) => ({ ...row, network, href: `${explorer}/address/${row.id}` })),
+    ),
 ];
 
 const evidenceUrl = (path: string): string => `${REPO_URL}/blob/main/evidence/${path}`;
@@ -69,11 +78,11 @@ export function Docs(): ReactNode {
     <InfoPage label="Docs" title="How Veltrin works." line="The path of a payment and an income, the API that prepares them, the contracts they touch, and the runs that measured each one." chapters={CHAPTERS}>
       <InfoChapter id="payments" title="How a payment moves">
         <ol>
-          <li>You ask for a quote to a Base address. The API reads your vault, checks prices, and offers plans: cash, credit, or both.</li>
+          <li>You ask for a quote to an address on a proven chain. The API reads your vault, checks prices, and prices every plan: cash, a sale, credit, or a mix.</li>
           <li>You pick a plan. The API builds one Stellar transaction for it and keeps its hash.</li>
           <li>Your wallet signs it. The API accepts it only if it is the transaction it built, signed by the vault's owner, before the quote expires.</li>
           <li>The vault borrows what cash doesn't cover and burns the USDC through Circle CCTP. Your XLM stays as collateral.</li>
-          <li>The worker waits for Circle's attestation, mints the USDC to the recipient on Base, and records both hashes on the receipt.</li>
+          <li>Circle attests the burn and its forwarder mints the USDC to the recipient on their chain. If no mint lands within two minutes, the worker mints it. Both hashes go on the receipt.</li>
         </ol>
         <p>
           Three measured payouts of {money(gates.payouts[0]?.sent ?? "0")} USDC took <Times values={gates.payouts.map(({ seconds: value }) => value)} /> from the burn on Stellar to the mint on Base.
@@ -83,7 +92,7 @@ export function Docs(): ReactNode {
       <InfoChapter id="income" title="How income splits">
         <ol>
           <li>You create an invoice. The vault opens a collection contract for it, an address on Stellar that can only pay the vault.</li>
-          <li>The payer burns USDC on Base with that address as the destination, from any wallet.</li>
+          <li>The payer burns USDC on Base or Arbitrum Sepolia with that address as the destination, from any wallet.</li>
           <li>The worker mints it on Stellar into the collection, then calls <code>allocate</code>, which applies your rule: repay, reserve, and the rest to you.</li>
         </ol>
         <p>
@@ -147,14 +156,14 @@ export function Docs(): ReactNode {
             </tr>
           </thead>
           <tbody>
-            {CONTRACTS.map(({ name, chain, id }) => (
-              <tr key={id}>
+            {CONTRACTS.map(({ name, network, id, href }) => (
+              <tr key={`${network}-${name}`}>
                 <th scope="row">
                   {name}
-                  <small>{chain === "Stellar" ? "Stellar testnet" : "Base Sepolia"}</small>
+                  <small>{network}</small>
                 </th>
                 <td>
-                  <Explorer href={chain === "Stellar" ? stellarContract(id) : baseAddress(id)}>
+                  <Explorer href={href}>
                     <code>{id}</code>
                   </Explorer>
                 </td>
