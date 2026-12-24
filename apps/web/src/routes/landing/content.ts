@@ -320,7 +320,7 @@ export const footer = {
   ],
   legal: [
     "Veltrin runs on Stellar testnet with Base, Arbitrum and Ethereum Sepolia. No real money moves. The demo vault is funded with test assets claimed from public faucets.",
-    "All code in this repository was written in it, starting 20 Dec 2026.",
+    "All of Veltrin's code was written from 20 Dec 2026 on.",
     "Logos name the project they stand for and are used unaltered. Arbitrum appears by name only. Icons by Lucide (ISC). Type is Switzer from Indian Type Foundry.",
   ],
 };
