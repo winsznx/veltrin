@@ -1,0 +1,204 @@
+import { randomUUID } from "node:crypto";
+import { isHex, type Hex } from "viem";
+import { collectionOf, invoiceKey } from "@veltrin/chains/addresses";
+import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
+import type { BurnReading, CollectionPayment } from "@veltrin/chains/payment";
+import { DEFAULT_INBOUND_SPEED, type Speed } from "@veltrin/domain/finality";
+import { fundsState } from "@veltrin/domain/transfer";
+import { formatUnits, parseUnits } from "@veltrin/domain/units";
+import type { Database } from "@veltrin/store/database";
+import {
+  confirmDemoPayment,
+  createInvoice as saveInvoice,
+  demoSpentToday,
+  findInvoice,
+  listInvoices,
+  releaseDemoPayment,
+  reserveDemoPayment,
+  type Invoice,
+} from "@veltrin/store/invoices";
+import { listByInvoice, register } from "@veltrin/store/transfers";
+import { RequestError } from "./payments.ts";
+import { prepareAction, requireVault, type Prepared, type VaultChain } from "./vaults.ts";
+
+const CCTP_DECIMALS = 6;
+const MAX_INVOICE = 1_000_000n * 1_000_000n;
+const MAX_TITLE = 80;
+const BASE_SEPOLIA_CHAIN_ID = 84_532;
+
+/** The demo payer spends the owner's test funds, so each payment and each day is capped. */
+export const DEMO_LIMITS = { perPayment: 5_000_000n, perDay: 30_000_000n };
+
+export interface InvoiceChain {
+  exists(contract: string): Promise<boolean>;
+  paymentCalls(amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment>;
+  readBurn(tx: string, collection: string): Promise<BurnReading>;
+}
+
+/** Pays a collection from the demo reserve on Base and returns the burn's hash. */
+export type DemoPayer = (amount: bigint, collection: string) => Promise<Hex>;
+
+const refuse = (message: string, status = 400): never => {
+  throw new RequestError(status, message);
+};
+
+const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
+
+function record(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return refuse("the body must be a JSON object");
+  return value as Record<string, unknown>;
+}
+
+async function existing(sql: Database, id: string): Promise<Invoice> {
+  return (await findInvoice(sql, id)) ?? refuse("no such invoice", 404);
+}
+
+/** The invoice as a payer or its owner sees it. Paid means delivered and counted, never just sent. */
+async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
+  const [open, transfers] = await Promise.all([chain.exists(invoice.collection), listByInvoice(sql, invoice.invoice)]);
+  const delivered = transfers
+    .filter(({ state }) => fundsState(state) === "delivered")
+    .reduce((sum, { delivered: amount, amount: sent }) => sum + (amount ?? sent ?? 0n), 0n);
+  const moving = transfers.filter(({ state }) => ["in_transit", "unconfirmed"].includes(fundsState(state)));
+  const status = !open ? "not_open" : delivered >= invoice.amount ? "paid" : moving.length > 0 ? "paying" : delivered > 0n ? "partly_paid" : "open";
+  return {
+    id: invoice.id,
+    vault: invoice.vault,
+    title: invoice.title,
+    amount: cctp(invoice.amount),
+    dueOn: invoice.dueOn,
+    createdAt: invoice.createdAt.toISOString(),
+    collection: invoice.collection,
+    network: "Base Sepolia",
+    destination: "Stellar testnet",
+    status,
+    received: cctp(delivered),
+    payments: transfers.map((transfer) => ({
+      transfer: transfer.id,
+      state: transfer.state,
+      funds: fundsState(transfer.state),
+      sent: transfer.amount === null ? null : cctp(transfer.amount),
+      delivered: transfer.delivered === null ? null : cctp(transfer.delivered),
+      createdAt: transfer.createdAt.toISOString(),
+    })),
+  };
+}
+
+function readTerms(body: Record<string, unknown>) {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (title.length === 0 || title.length > MAX_TITLE) refuse(`title must be 1 to ${MAX_TITLE} characters`);
+  if (typeof body.amount !== "string") refuse("amount must be a decimal string");
+  let amount;
+  try {
+    amount = parseUnits(body.amount as string, CCTP_DECIMALS);
+  } catch (error) {
+    return refuse(`amount: ${(error as Error).message}`);
+  }
+  if (amount <= 0n || amount > MAX_INVOICE) refuse("amount must be above zero and at most 1,000,000 USDC");
+  const dueOn = body.dueOn ?? null;
+  if (dueOn !== null && (typeof dueOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dueOn) || Number.isNaN(Date.parse(dueOn)))) {
+    refuse("dueOn must be a date like 2027-01-31");
+  }
+  return { title, amount, dueOn: dueOn as string | null };
+}
+
+/** Saves the invoice's terms and returns the one transaction that opens its address on Stellar. */
+export async function createInvoice(sql: Database, chain: VaultChain & InvoiceChain, prepared: Prepared, input: unknown, now = Date.now()) {
+  const body = record(input);
+  const vault = requireVault(typeof body.vault === "string" ? body.vault : "");
+  const terms = readTerms(body);
+  const id = randomUUID();
+  const key = invoiceKey(id);
+  const invoice = await saveInvoice(sql, { id, vault, invoice: key, collection: collectionOf(vault, key), ...terms });
+  const open = await prepareAction(chain, prepared, vault, { kind: "open_collection", invoice: key }, now);
+  return { invoice: await show(sql, chain, invoice), open };
+}
+
+export async function getInvoice(sql: Database, chain: InvoiceChain, id: string) {
+  return show(sql, chain, await existing(sql, id));
+}
+
+export async function vaultInvoices(sql: Database, chain: InvoiceChain, vault: string) {
+  const invoices = await listInvoices(sql, requireVault(vault), 50);
+  return Promise.all(invoices.map((invoice) => show(sql, chain, invoice)));
+}
+
+/** A fresh transaction to open the invoice's address, for an owner who didn't sign the first one. */
+export async function openInvoice(sql: Database, chain: VaultChain & InvoiceChain, prepared: Prepared, id: string, now = Date.now()) {
+  const invoice = await existing(sql, id);
+  if (await chain.exists(invoice.collection)) refuse("this invoice is already open", 409);
+  return prepareAction(chain, prepared, invoice.vault, { kind: "open_collection", invoice: invoice.invoice }, now);
+}
+
+/** The Base calls a payer's own wallet sends: approve, then burn into the invoice's address. */
+export async function checkout(sql: Database, chain: InvoiceChain, id: string) {
+  const invoice = await existing(sql, id);
+  if (!(await chain.exists(invoice.collection))) refuse("the owner hasn't opened this invoice yet", 409);
+  const { calls, maxFee } = await chain.paymentCalls(invoice.amount, invoice.collection, DEFAULT_INBOUND_SPEED);
+  return {
+    chainId: BASE_SEPOLIA_CHAIN_ID,
+    usdc: BASE_SEPOLIA.usdc,
+    amount: cctp(invoice.amount),
+    maxFee: cctp(maxFee),
+    speed: DEFAULT_INBOUND_SPEED,
+    calls,
+  };
+}
+
+async function track(sql: Database, invoice: Invoice, sourceTx: string, speed: Speed) {
+  const transfer = await register(sql, {
+    direction: "in",
+    speed,
+    sourceDomain: BASE_SEPOLIA.domain,
+    destinationDomain: STELLAR.domain,
+    sourceTx,
+    sourceValidUntil: null,
+    vault: invoice.vault,
+    recipient: invoice.collection,
+    invoice: invoice.invoice,
+    amount: null,
+  });
+  return { transfer: transfer.id, state: transfer.state };
+}
+
+/**
+ * Starts tracking a payer's burn once Base shows it really pays this invoice's address.
+ * Nothing is recorded on the payer's word alone.
+ */
+export async function reportPayment(sql: Database, chain: InvoiceChain, id: string, input: unknown) {
+  const invoice = await existing(sql, id);
+  const { sourceTx } = record(input);
+  if (typeof sourceTx !== "string" || !isHex(sourceTx) || sourceTx.length !== 66) refuse("sourceTx must be a Base transaction hash");
+  const burn = await chain.readBurn(sourceTx as string, invoice.collection);
+  if (burn.status === "pending") refuse("Base hasn't confirmed that transaction yet. Try again in a few seconds", 409);
+  if (burn.status === "failed") refuse("that transaction failed on Base, so nothing was sent", 422);
+  if (burn.status === "not_a_payment") refuse("that transaction doesn't pay this invoice's address", 422);
+  if (burn.status !== "burned") return refuse("that transaction can't be read", 422);
+  return track(sql, invoice, (sourceTx as string).toLowerCase(), burn.speed);
+}
+
+/** Pays the invoice from the demo reserve, so a visitor without Base funds can watch income arrive. */
+export async function demoPayment(sql: Database, chain: InvoiceChain, payer: DemoPayer | null, id: string) {
+  if (!payer) return refuse("the demo payer isn't available on this server", 503);
+  const invoice = await existing(sql, id);
+  if (invoice.amount > DEMO_LIMITS.perPayment) refuse(`the demo payer sends at most ${cctp(DEMO_LIMITS.perPayment)} USDC. Make an invoice for less`, 422);
+  if (!(await chain.exists(invoice.collection))) refuse("open the invoice before asking for a payment", 409);
+  const reservation = await reserveDemoPayment(sql, invoice.id, invoice.amount, DEMO_LIMITS.perDay);
+  if (!reservation) return refuse("the demo payer has spent today's test funds. Try again tomorrow or pay from your own Base wallet", 429);
+  let sourceTx;
+  try {
+    sourceTx = await payer(invoice.amount, invoice.collection);
+  } catch (error) {
+    console.error(error);
+    await releaseDemoPayment(sql, reservation);
+    return refuse("the demo payer couldn't send on Base just now. Nothing was sent. Try again", 502);
+  }
+  await confirmDemoPayment(sql, reservation, sourceTx);
+  return track(sql, invoice, sourceTx.toLowerCase(), DEFAULT_INBOUND_SPEED);
+}
+
+export async function demoAllowance(sql: Database, payer: DemoPayer | null) {
+  const spent = await demoSpentToday(sql);
+  const left = DEMO_LIMITS.perDay > spent ? DEMO_LIMITS.perDay - spent : 0n;
+  return { available: payer !== null, perPayment: cctp(DEMO_LIMITS.perPayment), leftToday: cctp(left) };
+}

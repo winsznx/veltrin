@@ -2,15 +2,19 @@ import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "@veltrin/chains/network";
-import { arg, buildUnsigned, read, sendSigned, verifySigned } from "@veltrin/chains/stellar";
+import { arg, buildUnsigned, buildUnsignedOperation, contractExists, read, sendSigned, sendSignedAndWait, transactionHash, verifySigned } from "@veltrin/chains/stellar";
+import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
+import { collectionPayment, readCollectionBurn } from "@veltrin/chains/payment";
 import { payoutArg } from "@veltrin/chains/vault";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices } from "@veltrin/domain/prices";
 import type { PaymentChain, VaultCall } from "./payments.ts";
+import { Unconfirmed, type VaultChain } from "./vaults.ts";
+import type { InvoiceChain } from "./invoices.ts";
 
 /** Reads go through `reader`, any funded account. Nothing here signs. */
-export function testnetChain(reader: string): PaymentChain {
+export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain {
   return {
     async readVault(vault) {
       const vaultRead = <T>(method: string) => read<T>(reader, { contract: vault, method });
@@ -50,5 +54,35 @@ export function testnetChain(reader: string): PaymentChain {
 
     verify: verifySigned,
     send: sendSigned,
+
+    async readVaultState(vault) {
+      const vaultRead = <T>(method: string) => read<T>(reader, { contract: vault, method });
+      const [reserve, rule, paused] = await Promise.all([
+        vaultRead<bigint>("reserve"),
+        vaultRead<{ repay_bps: number; reserve_bps: number; max_repay: bigint } | null>("rule"),
+        vaultRead<boolean>("paused"),
+      ]);
+      return {
+        reserve,
+        paused,
+        rule: rule && { repayBps: rule.repay_bps, reserveBps: rule.reserve_bps, maxRepay: rule.max_repay },
+      };
+    },
+
+    buildOwnerCall: (owner, vault, action, validUntil) => buildUnsigned(owner, ownerCall(owner, vault, action), validUntil),
+    buildDeploy: (owner, validUntil) => buildUnsignedOperation(owner, deployVaultOperation(owner), validUntil),
+    hashOf: transactionHash,
+    sendAndWait: async (envelope) => {
+      try {
+        const { hash, status, ledger, result } = await sendSignedAndWait(envelope);
+        return { hash, status, ledger, result };
+      } catch (error) {
+        if ((error as Error).message.includes("unresolved")) throw new Unconfirmed((error as Error).message);
+        throw error;
+      }
+    },
+    exists: contractExists,
+    paymentCalls: (amount, collection, speed) => collectionPayment(amount, collection, speed),
+    readBurn: (tx, collection) => readCollectionBurn(tx as `0x${string}`, collection),
   };
 }

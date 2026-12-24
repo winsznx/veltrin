@@ -1,34 +1,114 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { Hex } from "viem";
 import { STELLAR } from "@veltrin/chains/network";
+import { payCollection } from "@veltrin/chains/payment";
 import { requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
-import { find, history } from "@veltrin/store/transfers";
+import { find, history, lastStepAt } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
+import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
 import { testnetChain } from "./testnet.ts";
+import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const RPC_URL = process.env.STELLAR_RPC_URL ?? STELLAR.rpcUrl;
 const MAX_BODY_BYTES = 64 * 1024;
+/** Browsers on these origins may call the API. Everything else still works from a server or curl. */
+const WEB_ORIGINS = new Set((process.env.WEB_ORIGINS ?? "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean));
+/** A position takes several reads. Several tabs polling one vault share one reading for this long. */
+const POSITION_CACHE_MS = 5_000;
+
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
-/** The random ID is what keeps a receipt private, so there is no endpoint that lists them. */
-const RECEIPT_PATH = new RegExp(`^/receipts/(${UUID})$`);
-const QUOTE_PATH = new RegExp(`^/quotes/(${UUID})$`);
-const TRANSACTION_PATH = new RegExp(`^/quotes/(${UUID})/transaction$`);
+const CONTRACT = "C[A-Z2-7]{55}";
+const ACCOUNT = "G[A-Z2-7]{55}";
 
 const sql = connect(requireEnv("DATABASE_URL"));
 await migrate(sql);
 const chain = testnetChain(requireEnv("READ_ACCOUNT"));
+const prepared = new Prepared();
+const demoKey = process.env.DEMO_PAYER_SECRET;
+const demoPayer: DemoPayer | null = demoKey ? (amount, collection) => payCollection(demoKey as Hex, amount, collection, "fast") : null;
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
 const posts = new RateLimiter({ burst: 6, perMinute: 12 });
 
+const positions = new Map<string, { at: number; value: Promise<unknown> }>();
+function cachedPosition(vault: string): Promise<unknown> {
+  const now = Date.now();
+  const cached = positions.get(vault);
+  if (cached && now - cached.at < POSITION_CACHE_MS) return cached.value;
+  const value = readPosition(sql, chain, vault);
+  positions.set(vault, { at: now, value });
+  value.catch(() => positions.delete(vault));
+  return value;
+}
+
 type Reply = [status: number, body: unknown];
+type Handler = (params: string[], request: IncomingMessage) => Promise<Reply>;
+const ok = (body: unknown): Reply => [200, body];
+const created = (body: unknown): Reply => [201, body];
+
+/** The random ID is what keeps a receipt private, so there is no endpoint that lists them. */
+const GET: [RegExp, Handler][] = [
+  [/^\/health\/live$/, async () => ok({ live: true })],
+  [
+    /^\/health\/ready$/,
+    async () => {
+      const readiness = await checkReadiness(RPC_URL, () => sql`SELECT 1`);
+      return [readiness.ready ? 200 : 503, readiness];
+    },
+  ],
+  [
+    /^\/status$/,
+    async () => {
+      const [readiness, step, demo] = await Promise.all([checkReadiness(RPC_URL, () => sql`SELECT 1`), lastStepAt(sql), demoAllowance(sql, demoPayer)]);
+      return ok({ ...readiness, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo });
+    },
+  ],
+  [new RegExp(`^/quotes/(${UUID})$`), async ([id]) => ok(await getQuote(sql, id!))],
+  [
+    new RegExp(`^/receipts/(${UUID})$`),
+    async ([id]) => {
+      const transfer = await find(sql, id!);
+      return transfer ? ok(receiptFor(transfer, await history(sql, id!))) : [404, { error: "not found" }];
+    },
+  ],
+  [new RegExp(`^/vaults/(${CONTRACT})$`), async ([vault]) => ok(await cachedPosition(vault!))],
+  [new RegExp(`^/vaults/(${CONTRACT})/activity$`), async ([vault]) => ok(await readActivity(sql, vault!))],
+  [new RegExp(`^/vaults/(${CONTRACT})/invoices$`), async ([vault]) => ok(await vaultInvoices(sql, chain, vault!))],
+  [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
+  [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
+  [new RegExp(`^/invoices/(${UUID})/checkout$`), async ([id]) => ok(await checkout(sql, chain, id!))],
+];
+
+const POST: [RegExp, Handler][] = [
+  [/^\/quotes$/, async (_, request) => created(await createQuote(sql, chain, await readJson(request)))],
+  [new RegExp(`^/quotes/(${UUID})/transaction$`), async ([id], request) => created(await prepareTransaction(sql, chain, id!, await readJson(request)))],
+  [/^\/payments$/, async (_, request) => [202, await submitPayment(sql, chain, await readJson(request))]],
+  [new RegExp(`^/vaults/(${CONTRACT})/transactions$`), async ([vault], request) => created(await prepareAction(chain, prepared, vault!, readAction(await readJson(request))))],
+  [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
+  [
+    /^\/transactions$/,
+    async (_, request) => {
+      const sent = await relay(chain, prepared, await readJson(request));
+      positions.clear();
+      return ok(sent);
+    },
+  ],
+  [/^\/invoices$/, async (_, request) => created(await createInvoice(sql, chain, prepared, await readJson(request)))],
+  [new RegExp(`^/invoices/(${UUID})/open$`), async ([id]) => created(await openInvoice(sql, chain, prepared, id!))],
+  [new RegExp(`^/invoices/(${UUID})/payments$`), async ([id], request) => [202, await reportPayment(sql, chain, id!, await readJson(request))]],
+  [new RegExp(`^/invoices/(${UUID})/demo-payment$`), async ([id]) => [202, await demoPayment(sql, chain, demoPayer, id!)]],
+];
+
+/** Contract results can hold i128 values, which JSON has no number for. */
+const json = (body: unknown) => JSON.stringify(body, (_, value) => (typeof value === "bigint" ? value.toString() : value));
 
 function send(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
-  response.end(JSON.stringify(body));
+  response.end(json(body));
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
@@ -47,38 +127,41 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-async function get(path: string): Promise<Reply> {
-  if (path === "/health/live") return [200, { live: true }];
-  if (path === "/health/ready") {
-    const readiness = await checkReadiness(RPC_URL, () => sql`SELECT 1`);
-    return [readiness.ready ? 200 : 503, readiness];
+function allowOrigin(request: IncomingMessage, response: ServerResponse): void {
+  const origin = request.headers.origin;
+  response.setHeader("vary", "origin");
+  if (origin && WEB_ORIGINS.has(origin)) {
+    response.setHeader("access-control-allow-origin", origin);
+    response.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    response.setHeader("access-control-allow-headers", "content-type");
+    response.setHeader("access-control-max-age", "600");
   }
-  const quoteId = QUOTE_PATH.exec(path)?.[1];
-  if (quoteId) return [200, await getQuote(sql, quoteId)];
-  const id = RECEIPT_PATH.exec(path)?.[1];
-  const transfer = id && (await find(sql, id));
-  return transfer ? [200, receiptFor(transfer, await history(sql, id))] : [404, { error: "not found" }];
 }
 
-async function post(path: string, request: IncomingMessage): Promise<Reply> {
-  if (path === "/quotes") return [201, await createQuote(sql, chain, await readJson(request))];
-  if (path === "/payments") return [202, await submitPayment(sql, chain, await readJson(request))];
-  const quoteId = TRANSACTION_PATH.exec(path)?.[1];
-  if (quoteId) return [201, await prepareTransaction(sql, chain, quoteId, await readJson(request))];
+async function route(routes: [RegExp, Handler][], path: string, request: IncomingMessage): Promise<Reply> {
+  for (const [pattern, handler] of routes) {
+    const match = pattern.exec(path);
+    if (match) return handler(match.slice(1), request);
+  }
   return [404, { error: "not found" }];
 }
 
 const server = createServer(async (request, response) => {
-  const path = request.url ?? "/";
+  const path = (request.url ?? "/").split("?")[0]!;
+  allowOrigin(request, response);
   try {
-    if (request.method === "GET") return send(response, ...(await get(path)));
+    if (request.method === "OPTIONS") {
+      response.writeHead(204);
+      return response.end();
+    }
+    if (request.method === "GET") return send(response, ...(await route(GET, path, request)));
     if (request.method === "POST") {
       const wait = posts.take(clientOf(request));
       if (wait > 0) {
         response.setHeader("retry-after", String(wait));
         return send(response, 429, { error: `too many requests. Try again in ${wait} seconds` });
       }
-      return send(response, ...(await post(path, request)));
+      return send(response, ...(await route(POST, path, request)));
     }
     send(response, 405, { error: "method not allowed" });
   } catch (error) {
