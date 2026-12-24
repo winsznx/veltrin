@@ -1,5 +1,8 @@
 const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
+/** A file the API serves directly, such as an invoice's PDF, for a plain link to download. */
+export const fileUrl = (path: string): string => `${BASE}${path}`;
+
 /** A refusal from the API, with the plain sentence it gave and the HTTP status. */
 export class ApiError extends Error {
   readonly status: number;

@@ -1,7 +1,7 @@
-import { FilePlus, FileText } from "lucide-react";
+import { FileDown, FilePlus, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import type { Invoice } from "../../lib/api.ts";
+import { fileUrl, type Invoice } from "../../lib/api.ts";
 import { compare, day, money } from "../../lib/format.ts";
 import { useInvoices, usePosition } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -69,6 +69,12 @@ export function Receive(): ReactNode {
           <p>Each invoice has its own address on Stellar. A payer sends USDC from Base Sepolia and Circle delivers it to your vault.</p>
         </div>
         <div className="actions">
+          {vault && invoices.data && invoices.data.length > 0 && (
+            <a className="btn btn-quiet" href={fileUrl(`/vaults/${vault}/invoices.csv`)} download>
+              <FileDown className="i" aria-hidden="true" />
+              Export CSV
+            </a>
+          )}
           {canSign ? (
             <Link className="btn btn-signal" to="/app/invoices/new">
               <FilePlus className="i" aria-hidden="true" />

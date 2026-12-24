@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ExternalLink, FileX, LoaderCircle, Lock, Receipt } from "lucide-react";
+import { ChevronLeft, ExternalLink, FileDown, FileX, LoaderCircle, Lock, Receipt } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { api, ApiError, type Invoice, type Prepared } from "../../lib/api.ts";
+import { api, ApiError, fileUrl, type Invoice, type Prepared } from "../../lib/api.ts";
 import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
 import { day, money, short } from "../../lib/format.ts";
 import { useInvoice } from "../../lib/queries.ts";
@@ -71,6 +71,10 @@ function Share({ invoice }: { invoice: Invoice }): ReactNode {
           <a className="btn btn-quiet btn-sm" href={`/checkout/${invoice.id}`} target="_blank" rel="noreferrer">
             <ExternalLink className="i" aria-hidden="true" />
             Open checkout
+          </a>
+          <a className="btn btn-quiet btn-sm" href={fileUrl(`/invoices/${invoice.id}.pdf`)} download>
+            <FileDown className="i" aria-hidden="true" />
+            Download PDF
           </a>
         </div>
       </div>
