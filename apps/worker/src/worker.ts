@@ -2,6 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { RateLimited } from "@veltrin/chains/iris";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
+import type { InvoiceCursor } from "@veltrin/store/invoices";
 import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
 import type { Ports } from "./ports.ts";
 import { step } from "./step.ts";
@@ -70,10 +71,15 @@ async function takeStep(sql: Database, ports: Ports, held: Claim, log: Log): Pro
 
 export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal): Promise<void> {
   let sweptAt = 0;
+  let sweepFrom: InvoiceCursor | null = null;
   while (!signal.aborted) {
     if (Date.now() - sweptAt >= SWEEP_MS) {
       sweptAt = Date.now();
-      await sweepOnce(sql, ports.allocator, log).catch((error) => log("sweep failed", { problem: String(error) }));
+      try {
+        sweepFrom = (await sweepOnce(sql, ports.allocator, log, sweepFrom)).next;
+      } catch (error) {
+        log("sweep failed", { problem: String(error) });
+      }
     }
     let worked = false;
     try {

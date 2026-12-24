@@ -61,18 +61,27 @@ export async function listInvoices(sql: Database, vault: string, limit: number):
   return rows.map(toInvoice);
 }
 
+/** Where a page of invoices ended, so the next page starts after it. */
+export interface InvoiceCursor {
+  createdAt: Date;
+  id: string;
+}
+
 /**
- * Invoices whose address no unsettled transfer is paying, oldest first. Money that reaches one of
- * them came in without Veltrin following it, so nothing else will apply the owner's rule to it.
+ * Invoices whose address no unsettled transfer is paying, oldest first, starting after `after`.
+ * Ordering uses milliseconds, the precision a cursor's Date carries back, so no row is read twice.
+ * Money that reaches one of them came in without Veltrin following it, so nothing else will apply
+ * the owner's rule to it.
  */
-export async function untrackedInvoices(sql: Database, limit: number): Promise<Invoice[]> {
+export async function untrackedInvoices(sql: Database, limit: number, after: InvoiceCursor | null = null): Promise<Invoice[]> {
   const rows = await sql<Row[]>`
     SELECT * FROM invoices
     WHERE NOT EXISTS (
       SELECT 1 FROM transfers
       WHERE transfers.recipient = invoices.collection AND transfers.state <> ALL (${[...SETTLED]})
     )
-    ORDER BY created_at
+    ${after ? sql`AND (date_trunc('milliseconds', created_at), id) > (${after.createdAt}::timestamptz, ${after.id}::uuid)` : sql``}
+    ORDER BY date_trunc('milliseconds', created_at), id
     LIMIT ${limit}`;
   return rows.map(toInvoice);
 }

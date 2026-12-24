@@ -59,10 +59,10 @@ test("an address holding money nobody followed in gets the owner's rule, and an 
   const { allocator, sent } = allocatorFor((collection) => collection === paid.collection);
 
   // #when the worker sweeps
-  const count = await sweepOnce(sql, allocator, () => {});
+  const sweep = await sweepOnce(sql, allocator, () => {});
 
   // #then it allocates the paid one only
-  assert.equal(count, 1);
+  assert.equal(sweep.sent, 1);
   assert.deepEqual(sent, [keyOf(paid)]);
 });
 
@@ -98,10 +98,25 @@ test("one address the vault refuses doesn't stop the sweep reaching the next", a
   const logged: string[] = [];
 
   // #when the worker sweeps
-  const count = await sweepOnce(sql, allocator, (event) => logged.push(event));
+  const sweep = await sweepOnce(sql, allocator, (event) => logged.push(event));
 
   // #then it reports the refusal and still allocates the second
-  assert.equal(count, 1);
+  assert.equal(sweep.sent, 1);
   assert.deepEqual(sent, [keyOf(next)]);
   assert.ok(logged.includes("untracked payment not allocated"));
+});
+
+test("an invoice past the first page is reached on a later sweep, and the sweep then starts over", async () => {
+  // #given three invoices, the newest of them paid, and sweeps that read two at a time
+  await invoiceFor();
+  await invoiceFor();
+  const newest = await invoiceFor();
+  const { allocator, sent } = allocatorFor((collection) => collection === newest.collection);
+
+  // #when the worker sweeps twice, carrying where the first sweep stopped into the second
+  const first = await sweepOnce(sql, allocator, () => {}, null, 2);
+  const second = await sweepOnce(sql, allocator, () => {}, first.next, 2);
+
+  // #then the second sweep allocates the newest invoice and hands back no cursor, so the next one begins at the oldest
+  assert.deepEqual({ firstSent: first.sent, sent, next: second.next }, { firstSent: 0, sent: [keyOf(newest)], next: null });
 });
