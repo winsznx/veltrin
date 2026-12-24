@@ -195,6 +195,8 @@ export interface Checkout {
   chainId: number;
   usdc: string;
   amount: string;
+  /** The invoice amount plus Circle's fee at most: what leaves the payer's wallet. */
+  send: string;
   maxFee: string;
   speed: "fast" | "standard";
   calls: { to: `0x${string}`; data: `0x${string}` }[];
