@@ -26,7 +26,7 @@ for (let run = 1; run <= RUNS; run++) {
   const burn = await invoke(owner, {
     contract: vault,
     method: "pay_out",
-    args: [payoutArg({ amount: AMOUNT, maxFee: toStellarUnits(maxFee), recipient, forward: true })],
+    args: [payoutArg({ amount: AMOUNT, maxFee: toStellarUnits(maxFee), domain: BASE_SEPOLIA.domain, recipient, forward: true })],
   });
   assert(burn.status === "SUCCESS", `burn ${burn.hash} failed`);
   const burnedAt = performance.now();

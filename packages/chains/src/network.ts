@@ -1,3 +1,5 @@
+import { EVM_CHAINS } from "./registry.ts";
+
 export const STELLAR = {
   rpcUrl: "https://soroban-testnet.stellar.org",
   passphrase: "Test SDF Network ; September 2015",
@@ -21,13 +23,8 @@ export const SOROSWAP = {
 /** Deployed by the official Blend v2 factory and lending Circle's testnet USDC. */
 export const BLEND_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
 
-export const BASE_SEPOLIA = {
-  rpcUrl: "https://sepolia.base.org",
-  domain: 6,
-  usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
-  messenger: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
-  transmitter: "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275",
-} as const;
+/** Kept for the gate scripts, which predate the registry. */
+export const BASE_SEPOLIA = EVM_CHAINS["base-sepolia"];
 
 export const IRIS_URL = "https://iris-api-sandbox.circle.com";
 

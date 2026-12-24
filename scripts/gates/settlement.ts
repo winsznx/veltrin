@@ -73,7 +73,7 @@ async function payOut({ forward, send = true }: { forward: boolean; send?: boole
   const burn = await prepare(owner, {
     contract: vault,
     method: "pay_out",
-    args: [payoutArg({ amount: OUTGOING, maxFee: toStellarUnits(maxFee), recipient: payee, forward })],
+    args: [payoutArg({ amount: OUTGOING, maxFee: toStellarUnits(maxFee), domain: BASE_SEPOLIA.domain, recipient: payee, forward })],
   });
   const transfer = await register(sql, {
     direction: "out",

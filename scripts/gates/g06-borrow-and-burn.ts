@@ -19,7 +19,7 @@ const quoted = toStellarUnits(await forwardFee(STELLAR.domain, BASE_SEPOLIA.doma
 const borrowAndPay = (maxFee: bigint): Call => ({
   contract: vault,
   method: "borrow_and_pay_out",
-  args: [arg.i128(AMOUNT), payoutArg({ amount: AMOUNT, maxFee, recipient, forward: true })],
+  args: [arg.i128(AMOUNT), payoutArg({ amount: AMOUNT, maxFee, domain: BASE_SEPOLIA.domain, recipient, forward: true })],
 });
 const state = async () => ({
   debtShares: (await poolPosition(owner, vault)).debtShares,

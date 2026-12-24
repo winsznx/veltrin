@@ -1,5 +1,5 @@
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
-import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "./network.ts";
+import { BLEND_POOL, STELLAR } from "./network.ts";
 import { arg, read, type Call } from "./stellar.ts";
 
 const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
@@ -7,8 +7,16 @@ const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
 export interface Payout {
   amount: bigint;
   maxFee: bigint;
+  /** The destination's CCTP domain. */
+  domain: number;
   recipient: `0x${string}`;
   forward: boolean;
+}
+
+export interface SaleTerms {
+  asset: string;
+  amount: bigint;
+  minimum: bigint;
 }
 
 export interface PoolPosition {
@@ -21,11 +29,15 @@ export function evmRecipient(address: `0x${string}`): Uint8Array {
   return Buffer.from(address.slice(2).padStart(64, "0"), "hex");
 }
 
-export function payoutArg({ amount, maxFee, recipient, forward }: Payout): xdr.ScVal {
+export function saleArg({ asset, amount, minimum }: SaleTerms): xdr.ScVal {
+  return arg.struct({ asset: arg.address(asset), amount: arg.i128(amount), min_out: arg.i128(minimum) });
+}
+
+export function payoutArg({ amount, maxFee, domain, recipient, forward }: Payout): xdr.ScVal {
   return arg.struct({
     amount: arg.i128(amount),
     max_fee: arg.i128(maxFee),
-    domain: arg.u32(BASE_SEPOLIA.domain),
+    domain: arg.u32(domain),
     recipient: arg.bytes(evmRecipient(recipient)),
     forward: arg.bool(forward),
   });

@@ -1,0 +1,81 @@
+/**
+ * Every chain a Veltrin vault pays to or is paid from, with Circle's official testnet addresses.
+ * A direction is offered only once a real transfer on it is committed under `evidence/`: the
+ * planner, the API, the pay screen, receipts and the landing all read `payoutChains` and
+ * `incomeChains` from here, so an unproven chain can't appear anywhere.
+ */
+export type EvmChainKey = "base-sepolia" | "ethereum-sepolia" | "arbitrum-sepolia";
+
+export interface EvmChain {
+  key: EvmChainKey;
+  name: string;
+  /** Circle's CCTP domain. */
+  domain: number;
+  chainId: number;
+  rpcUrl: string;
+  usdc: `0x${string}`;
+  /** CCTP V2 TokenMessengerV2 and MessageTransmitterV2, the same address on every testnet. */
+  messenger: `0x${string}`;
+  transmitter: `0x${string}`;
+  explorer: string;
+  /** The committed evidence for each direction, or null while it is unproven and not offered. */
+  proof: { payout: string | null; income: string | null };
+}
+
+const MESSENGER = "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA";
+const TRANSMITTER = "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275";
+
+export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
+  "base-sepolia": {
+    key: "base-sepolia",
+    name: "Base Sepolia",
+    domain: 6,
+    chainId: 84_532,
+    rpcUrl: "https://sepolia.base.org",
+    usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    messenger: MESSENGER,
+    transmitter: TRANSMITTER,
+    explorer: "https://sepolia.basescan.org",
+    proof: { payout: "evidence/gate-zero/G0.3.json", income: "evidence/gate-zero/G0.4-standard.json" },
+  },
+  "ethereum-sepolia": {
+    key: "ethereum-sepolia",
+    name: "Ethereum Sepolia",
+    domain: 0,
+    chainId: 11_155_111,
+    rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+    usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    messenger: MESSENGER,
+    transmitter: TRANSMITTER,
+    explorer: "https://sepolia.etherscan.io",
+    proof: { payout: null, income: null },
+  },
+  "arbitrum-sepolia": {
+    key: "arbitrum-sepolia",
+    name: "Arbitrum Sepolia",
+    domain: 3,
+    chainId: 421_614,
+    rpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
+    usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    messenger: MESSENGER,
+    transmitter: TRANSMITTER,
+    explorer: "https://sepolia.arbiscan.io",
+    proof: { payout: null, income: null },
+  },
+};
+
+const ALL = Object.values(EVM_CHAINS);
+
+/** Chains a vault may pay out to. */
+export const payoutChains = (): EvmChain[] => ALL.filter(({ proof }) => proof.payout !== null);
+
+/** Chains an invoice may be paid from. */
+export const incomeChains = (): EvmChain[] => ALL.filter(({ proof }) => proof.income !== null);
+
+export function evmChainByDomain(domain: number): EvmChain | undefined {
+  return ALL.find((chain) => chain.domain === domain);
+}
+
+export function evmChain(key: string): EvmChain | undefined {
+  return ALL.find((chain) => chain.key === key);
+}
