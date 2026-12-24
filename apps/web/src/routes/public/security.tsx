@@ -8,7 +8,7 @@ const OWNER_ONLY = ["deposit", "withdraw", "borrow", "repay", "pay_out", "borrow
 
 const CHAPTERS = [
   { id: "owner", title: "Only the owner moves money" },
-  { id: "keys", title: "The API never holds keys" },
+  { id: "keys", title: "The API never holds your key" },
   { id: "prices", title: "Prices are checked first" },
   { id: "testnet", title: "Testnet only" },
   { id: "limits", title: "Rate limits" },
@@ -32,8 +32,8 @@ export function Security(): ReactNode {
         <p>Each invoice gets its own collection contract. It can only hand what it holds to the vault that deployed it.</p>
       </InfoChapter>
 
-      <InfoChapter id="keys" title="The API never holds keys">
-        <p>The API builds a transaction, your wallet signs it, and the API relays it. It relays only transactions it prepared itself, for the account that has to sign, before they expire. It isn't an open relay, and it can't create a transaction your wallet hasn't shown you.</p>
+      <InfoChapter id="keys" title="The API never holds your key">
+        <p>The API builds a transaction, your wallet signs it, and the API relays it. It relays only transactions it prepared itself, for the account that has to sign, before they expire. It isn't an open relay, and it can't create a transaction your wallet hasn't shown you. The only key it holds is the demo payer's, a testnet Base key that pays checkout invoices.</p>
         <p>For a payment, the signed transaction must be exactly the one prepared for the quote and signed by the vault's owner. Both refusals below were recorded on testnet against the payment <TxProof tx={payment.burn} />.</p>
         <dl className="kv info-kv">
           <div>
