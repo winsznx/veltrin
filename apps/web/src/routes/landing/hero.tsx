@@ -1,146 +1,138 @@
-import { ArrowDownLeft, ArrowUpRight, Wallet as WalletIcon } from "lucide-react";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowDownLeft, TrendingDown, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
-import type { ActivityItem, Chain } from "../../lib/api.ts";
-import { clock, fromUnits, money } from "../../lib/format.ts";
-import { useActivity, useChains } from "../../lib/queries.ts";
-import { DEMO_VAULT } from "../../lib/session.tsx";
-import { ChainTag, Logo, Wordmark } from "../../ui/brand.tsx";
-import { AnimatedList } from "../../ui/bits/animated-list.tsx";
-import { Grainient } from "../../ui/bits/grainient.tsx";
-import { Skeleton } from "../../ui/states.tsx";
+import { demo, roundTrip } from "../../lib/evidence.ts";
+import { clock, money, short } from "../../lib/format.ts";
+import { Avatar } from "../../ui/avatar.tsx";
+import { ChainTag, Logo, StellarTag } from "../../ui/brand.tsx";
+import { Split } from "../../ui/receipt-view.tsx";
 import { TransferPill } from "../../ui/status.tsx";
-import { WalletPicker } from "../../ui/wallet-picker.tsx";
+import { hero } from "./content.ts";
 
-const FEED_LENGTH = 5;
+const { out, income } = roundTrip;
+const largest = Number(demo.afterCredit.debt);
+const chainOf = (receipt: typeof out): { key: string; name: string } => receipt.chain ?? { key: "base-sepolia", name: "Base Sepolia" };
 
-function amountOf(item: ActivityItem): string {
-  if (item.direction === "in" && item.allocation) return fromUnits(item.allocation.received, 7);
-  return item.delivered ?? item.sent ?? "0";
-}
-
-function FeedRow({ item }: { item: ActivityItem }): ReactNode {
-  const out = item.direction === "out";
-  const chain = item.chain ?? { key: "base-sepolia", name: "Base Sepolia" };
+function DebtStep({ figure, from, debt, falls, note }: { figure: string; from: string; debt: string; falls: boolean; note: string }): ReactNode {
+  const Trend = falls ? TrendingDown : TrendingUp;
   return (
-    <div className="feed-row">
-      <span className={`feed-dir ${out ? "out" : "in"}`}>{out ? <ArrowUpRight className="i" /> : <ArrowDownLeft className="i" />}</span>
-      <span className="feed-what">
-        <b>
-          {out ? "Paid" : "Got paid"} {money(amountOf(item))} USDC
+    <li className={`lp-loop-step lp-debt${falls ? " is-down" : ""}`}>
+      <span className="lp-loop-node" aria-hidden="true" />
+      <div className="lp-debt-top">
+        <span className="lp-debt-name">{falls ? hero.loop.steps.debtDown : hero.loop.steps.debtUp}</span>
+        <b className="lp-debt-figure">
+          {figure}
+          <small>USDC</small>
         </b>
-        <small>
-          {out ? "to" : "from"} <ChainTag chain={chain.key} label={chain.name.replace(/ Sepolia$/, "")} />
-          {item.direction === "in" && item.allocation && Number(item.allocation.repaid) > 0 && <span className="feed-repaid">{money(fromUnits(item.allocation.repaid, 7))} repaid</span>}
-        </small>
-      </span>
-      <span className="feed-state">
-        <TransferPill state={item.state} direction={item.direction} />
-        <small>{clock(item.createdAt, "UTC")}</small>
-      </span>
-    </div>
-  );
-}
-
-/** The demo vault's real activity, newest first. A payment that lands while the page is open slides in at the top. */
-function Device(): ReactNode {
-  const activity = useActivity(DEMO_VAULT);
-  const items = activity.data?.slice(0, FEED_LENGTH);
-  return (
-    <div className="device" aria-label="The demo vault's latest payments, live from testnet" role="region">
-      <div className="device-top">
-        <Wordmark size={20} />
-        <span className="device-live">
-          <span className="dot" aria-hidden="true" />
-          Live on testnet
-        </span>
       </div>
-      <p className="device-title">Activity</p>
-      {items ? (
-        <AnimatedList className="feed" label="Latest payments" items={items} getKey={(item) => item.id} renderItem={(item) => <FeedRow item={item} />} />
-      ) : activity.isError ? (
-        <p className="device-quiet">The demo vault's activity didn't load. Open the demo to try again.</p>
-      ) : (
-        <div className="feed">
-          {Array.from({ length: FEED_LENGTH }, (_, index) => (
-            <Skeleton key={index} width="100%" height={52} radius={12} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface Route {
-  chain: Chain;
-  side: "in" | "out";
-}
-
-/** One chip per proven direction: income chains on the left, payout chains on the right. */
-function routesOf(chains: Chain[]): Route[] {
-  return [...chains.filter(({ income }) => income).map((chain): Route => ({ chain, side: "in" })), ...chains.filter(({ payout }) => payout).map((chain): Route => ({ chain, side: "out" }))];
-}
-
-function RouteChip({ route, index }: { route: Route; index: number }): ReactNode {
-  const name = route.chain.name.replace(/ Sepolia$/, "");
-  const logo = route.chain.key === "base-sepolia" ? "base" : route.chain.key === "ethereum-sepolia" ? "ethereum" : null;
-  return (
-    <li className={`route-chip ${route.side}`} style={{ "--n": index } as CSSProperties}>
-      <span className="route-icon">{logo ? <Logo name={logo} size={18} decorative /> : <span className="route-letter">{name[0]}</span>}</span>
-      <span>
-        <b>{route.side === "in" ? `From ${name}` : `To ${name}`}</b>
-        <small>{route.side === "in" ? "into an invoice" : "from your vault"}</small>
+      <span className="lp-debt-bar" aria-hidden="true">
+        <span style={{ transform: `scaleX(${Number(debt) / largest})` }} />
       </span>
+      <div className="lp-debt-foot">
+        <span className="lp-debt-move">
+          <Trend className="i" aria-hidden="true" />
+          {falls ? "Down" : "Up"} from {from}
+        </span>
+        <span>{note}</span>
+      </div>
     </li>
   );
 }
 
-export function Hero(): ReactNode {
-  const chains = useChains();
-  const [picker, setPicker] = useState(false);
-  const routes = chains.data ? routesOf(chains.data) : [];
-  const income = routes.filter(({ side }) => side === "in");
-  const payout = routes.filter(({ side }) => side === "out");
+/** The demo vault's round trip on one card: a payment out, the debt it took, income in, the split, the debt after. */
+function LoopCard(): ReactNode {
+  const outChain = chainOf(out);
+  const inChain = chainOf(income);
   return (
-    <section className="screen hero" aria-labelledby="hero-claim">
-      <div className="hero-backdrop" aria-hidden="true">
-        <Grainient tone="hero" />
-      </div>
-      <div className="hero-grid">
-        <div className="hero-copy">
-          <p className="screen-label">
-            <Logo name="stellar" size={15} decorative />
-            Live on Stellar testnet
-          </p>
-          <h1 id="hero-claim">Your next payment pays this one back.</h1>
-          <p className="screen-line">
-            Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold. When you get paid, your rule repays the credit first.
-          </p>
-          <div className="hero-cta">
-            <Link className="btn btn-signal btn-lg" to="/demo">
-              Open the demo
-            </Link>
-            <button type="button" className="btn btn-quiet btn-lg" onClick={() => setPicker(true)}>
-              <WalletIcon className="i" aria-hidden="true" />
-              Connect wallet
-            </button>
+    <figure className="lp-loop">
+      <figcaption className="lp-loop-head">
+        <StellarTag label={hero.loop.title} />
+        <span>{hero.loop.when}, times in UTC</span>
+      </figcaption>
+      <ol className="lp-loop-steps">
+        <li className="lp-loop-step">
+          <span className="lp-loop-node" aria-hidden="true" />
+          <div className="lp-tx">
+            <Avatar address={out.recipient} size={36} />
+            <span className="lp-tx-who">
+              <b>
+                {hero.loop.steps.paid} to {short(out.recipient)}
+              </b>
+              <span className="lp-tx-meta">
+                <ChainTag chain={outChain.key} label={outChain.name} />
+                {out.timeline[0] ? clock(out.timeline[0].at, "UTC") : null}
+              </span>
+            </span>
+            <span className="lp-tx-amt">
+              <b>
+                −{money(out.delivered ?? "0")}
+                <span className="sr-only"> USDC</span>
+              </b>
+              <TransferPill state={out.state} direction={out.direction} />
+            </span>
           </div>
-        </div>
-        <div className="hero-stage">
-          <ul className="routes routes-in" aria-label="Chains income comes from">
-            {income.map((route, index) => (
-              <RouteChip key={`in-${route.chain.key}`} route={route} index={index} />
-            ))}
-          </ul>
-          <Device />
-          <ul className="routes routes-out" aria-label="Chains payouts go to">
-            {payout.map((route, index) => (
-              <RouteChip key={`out-${route.chain.key}`} route={route} index={index} />
-            ))}
-          </ul>
+        </li>
+        <DebtStep figure={hero.loop.debtAfterPayment} from={hero.loop.debtBefore} debt={demo.afterCredit.debt} falls={false} note={hero.loop.paidNote} />
+        <li className="lp-loop-step">
+          <span className="lp-loop-node" aria-hidden="true" />
+          <div className="lp-tx">
+            <span className="lp-tx-in" aria-hidden="true">
+              <ArrowDownLeft className="i" />
+            </span>
+            <span className="lp-tx-who">
+              <b>{hero.loop.steps.got}</b>
+              <span className="lp-tx-meta">
+                <ChainTag chain={inChain.key} label={inChain.name} />
+                {income.timeline[0] ? clock(income.timeline[0].at, "UTC") : null}
+              </span>
+            </span>
+            <span className="lp-tx-amt">
+              <b className="is-in">
+                +{money(income.delivered ?? "0")}
+                <span className="sr-only"> USDC</span>
+              </b>
+              <TransferPill state={income.state} direction={income.direction} />
+            </span>
+          </div>
+        </li>
+        {income.allocation && (
+          <li className="lp-loop-step lp-loop-split">
+            <span className="lp-loop-node" aria-hidden="true" />
+            <div className="rcpt">
+              <Split allocation={income.allocation} />
+            </div>
+          </li>
+        )}
+        <DebtStep figure={hero.loop.debtAfterIncome} from={hero.loop.debtAfterPayment} debt={demo.afterIncome.debt} falls note={hero.loop.repaidNote} />
+      </ol>
+    </figure>
+  );
+}
+
+export function Hero(): ReactNode {
+  return (
+    <section className="lp-hero" aria-labelledby="hero-claim">
+      <div className="lp-hero-copy">
+        <p className="lp-label">
+          <Logo name="stellar" size={16} decorative />
+          {hero.label}
+        </p>
+        <h1 id="hero-claim" className="lp-display">
+          <span className="lp-line">{hero.headline.first}</span> <span className="lp-line">{hero.headline.second}</span>
+        </h1>
+        <p className="lp-hero-sub">{hero.sub}</p>
+        <div className="lp-hero-actions">
+          <Link className="btn btn-signal btn-lg" to={hero.primary.to}>
+            {hero.primary.label}
+          </Link>
+          <Link className="btn btn-quiet btn-lg" to={hero.secondary.to}>
+            {hero.secondary.label}
+          </Link>
         </div>
       </div>
-      <WalletPicker open={picker} onClose={() => setPicker(false)} />
+      <div className="lp-stage">
+        <LoopCard />
+      </div>
     </section>
   );
 }
