@@ -75,7 +75,7 @@ async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
     dueOn: invoice.dueOn,
     createdAt: invoice.createdAt.toISOString(),
     collection: invoice.collection,
-    network: "Base Sepolia",
+    network: incomeChains().map(({ name }) => name).join(" or "),
     destination: "Stellar testnet",
     status,
     received: cctp(delivered),
@@ -120,11 +120,13 @@ export async function createInvoice(sql: Database, chain: VaultChain & InvoiceCh
   return { invoice: await show(sql, chain, invoice), open };
 }
 
-export async function getInvoice(sql: Database, chain: InvoiceChain, id: string) {
+export type InvoiceView = Awaited<ReturnType<typeof show>>;
+
+export async function getInvoice(sql: Database, chain: InvoiceChain, id: string): Promise<InvoiceView> {
   return show(sql, chain, await existing(sql, id));
 }
 
-export async function vaultInvoices(sql: Database, chain: InvoiceChain, vault: string) {
+export async function vaultInvoices(sql: Database, chain: InvoiceChain, vault: string): Promise<InvoiceView[]> {
   const invoices = await listInvoices(sql, requireVault(vault), 50);
   return Promise.all(invoices.map((invoice) => show(sql, chain, invoice)));
 }

@@ -8,6 +8,7 @@ import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
+import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
@@ -22,6 +23,10 @@ const MAX_BODY_BYTES = 64 * 1024;
 const WEB_ORIGINS = new Set((process.env.WEB_ORIGINS ?? "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean));
 /** A position takes several reads. Several tabs polling one vault share one reading for this long. */
 const POSITION_CACHE_MS = 5_000;
+
+/** Where a payer opens an invoice, printed on its PDF and in the CSV. */
+const APP_URL = process.env.APP_URL ?? "https://veltrin.xyz";
+const checkoutUrl = (id: string) => `${APP_URL}/checkout/${id}`;
 
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const CONTRACT = "C[A-Z2-7]{55}";
@@ -70,6 +75,18 @@ function cachedPosition(vault: string): Promise<unknown> {
 type Reply = [status: number, body: unknown];
 type Handler = (params: string[], request: IncomingMessage) => Promise<Reply>;
 const ok = (body: unknown): Reply => [200, body];
+
+/** A body sent as a file rather than JSON. */
+class Download {
+  readonly type: string;
+  readonly filename: string;
+  readonly body: Uint8Array | string;
+  constructor(type: string, filename: string, body: Uint8Array | string) {
+    this.type = type;
+    this.filename = filename;
+    this.body = body;
+  }
+}
 const created = (body: unknown): Reply => [201, body];
 
 /** The random ID is what keeps a receipt private, so there is no endpoint that lists them. */
@@ -102,6 +119,14 @@ const GET: [RegExp, Handler][] = [
   [new RegExp(`^/vaults/(${CONTRACT})$`), async ([vault]) => ok(await cachedPosition(vault!))],
   [new RegExp(`^/vaults/(${CONTRACT})/activity$`), async ([vault]) => ok(await readActivity(sql, vault!))],
   [new RegExp(`^/vaults/(${CONTRACT})/invoices$`), async ([vault]) => ok(await vaultInvoices(sql, chain, vault!))],
+  [
+    new RegExp(`^/vaults/(${CONTRACT})/invoices\\.csv$`),
+    async ([vault]) => ok(new Download("text/csv; charset=utf-8", `veltrin-invoices-${vault!.slice(0, 8)}.csv`, invoicesCsv(await vaultInvoices(sql, chain, vault!), checkoutUrl))),
+  ],
+  [
+    new RegExp(`^/invoices/(${UUID})\\.pdf$`),
+    async ([id]) => ok(new Download("application/pdf", `veltrin-invoice-${id!.slice(0, 8)}.pdf`, await invoicePdf(await getInvoice(sql, chain, id!), checkoutUrl(id!)))),
+  ],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
   [
@@ -134,6 +159,11 @@ const POST: [RegExp, Handler][] = [
 const json = (body: unknown) => JSON.stringify(body, (_, value) => (typeof value === "bigint" ? value.toString() : value));
 
 function send(response: ServerResponse, status: number, body: unknown): void {
+  if (body instanceof Download) {
+    response.writeHead(status, { "content-type": body.type, "content-disposition": `attachment; filename="${body.filename}"`, "cache-control": "no-store" });
+    response.end(body.body);
+    return;
+  }
   response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
   response.end(json(body));
 }
