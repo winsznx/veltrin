@@ -14,8 +14,8 @@
 .band .band-cta { display: flex; justify-content: center; gap: 14px; margin-top: 32px; flex-wrap: wrap; }
 .band .btn-signal { background: #B8175D; color: #FFFFFF; }
 .band .btn-signal:hover { background: #C81E66; }
-.band .btn-quiet { background: transparent; color: var(--dark-band-ink); box-shadow: inset 0 0 0 1px #343B49; }
-.band .btn-quiet:hover { box-shadow: inset 0 0 0 1px #6B7385; background: #11151D; }
+.band .btn-quiet { background: transparent; color: var(--dark-band-ink); box-shadow: inset 0 0 0 1px var(--dark-band-edge); }
+.band .btn-quiet:hover { box-shadow: inset 0 0 0 1px var(--dark-band-ink-2); background: #11151D; }
 .band :focus-visible { outline-color: #E0558C; }
 .band { position: relative; overflow: hidden; --mark-on-band: #E0558C; }
 .foot-name { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px; }

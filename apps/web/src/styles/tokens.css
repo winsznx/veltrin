@@ -11,6 +11,7 @@
   --ink-3: #5F6778;
   --rule: #E3E6ED;
   --rule-strong: #CDD2DC;
+  --edge-control: #808899;
   --track: #E4E7EE;
   --signal: #C8125E;
   --signal-ink: #C8125E;
@@ -30,6 +31,7 @@
   --dark-band: #0A0C11;
   --dark-band-ink: #F2F4F8;
   --dark-band-ink-2: #A4ACBB;
+  --dark-band-edge: #666E80;
   --font: "Switzer", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mark: #C8125E;
   --focus: #C8125E;
@@ -50,6 +52,7 @@
   --ink-3: #9098A8;
   --rule: #232935;
   --rule-strong: #333B4A;
+  --edge-control: #666E80;
   --track: #2A303D;
   --signal: #B8175D;
   --signal-ink: #D9628F;
