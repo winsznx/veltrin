@@ -45,6 +45,15 @@ test("a title with a comma or a quote stays one field", () => {
   assert.ok(csv.includes(',"Logo, ""final"" round",'));
 });
 
+test("a title that starts like a formula is kept as text, so a spreadsheet won't run it", () => {
+  // #given an invoice titled with a spreadsheet formula
+  const title = '=HYPERLINK("http://x","pay")';
+  // #when it is exported
+  const csv = invoicesCsv([invoice({ title })], checkout);
+  // #then the cell starts with a quote mark and stays one field
+  assert.ok(csv.includes(',"\'=HYPERLINK(""http://x"",""pay"")",'));
+});
+
 test("the PDF is one A4 page titled after the invoice", async () => {
   // #given an invoice with a payment
   const bytes = await invoicePdf(invoice(), checkout(invoice().id));

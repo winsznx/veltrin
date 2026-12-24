@@ -29,7 +29,11 @@ export function usdc(amount: string): string {
 
 const day = (iso: string): string => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-function csvField(value: string): string {
+/** A spreadsheet runs a cell that starts with one of these as a formula, so such a cell is kept as text. */
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+function csvField(raw: string): string {
+  const value = FORMULA_START.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
