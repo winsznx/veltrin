@@ -102,9 +102,9 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, situation: Situati
   const reasons: string[] = [];
 
   if (kind === "cash_and_credit" && borrowed === 0n) {
-    reasons.push(cash >= burn ? "cash covers it alone" : "there is no cash to put towards it");
-  }
-  if (cashUsed > cash) reasons.push("the vault does not hold enough cash");
+    const usable = cash > constraints.keepCash ? cash - constraints.keepCash : 0n;
+    reasons.push(usable >= burn ? "cash covers it alone" : "there is no cash to put towards it");
+  } else if (cashUsed > cash) reasons.push("the vault does not hold enough cash");
   else if (cash - cashUsed < constraints.keepCash) reasons.push("it would dip into the cash you keep back");
 
   let after = { pool, positions };

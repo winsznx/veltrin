@@ -50,6 +50,14 @@ test("the burn covers the fee so the recipient gets at least the amount, in CCTP
   assert.equal(recipientGetsAtLeast, ONE_USDC);
 });
 
+test("with no spare cash, splitting is refused for that reason alone", () => {
+  const empty = planFunding(ONE_USDC, situation({ cash: 0n }), allowing);
+  assert.deepEqual(kinds(empty).cash_and_credit, ["there is no cash to put towards it"]);
+
+  const keptBack = planFunding(ONE_USDC, situation({ cash: 20_000_000n }), { ...allowing, keepCash: 20_000_000n });
+  assert.deepEqual(kinds(keptBack).cash_and_credit, ["there is no cash to put towards it"]);
+});
+
 test("cash pays when it can, and the rest is borrowed when it cannot", () => {
   const enough = planFunding(ONE_USDC, situation({ cash: 20_000_000n }), allowing);
   assert.equal(enough.recommended, "cash");
