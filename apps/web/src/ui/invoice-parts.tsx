@@ -25,7 +25,7 @@ export function SplitCard({ rule, paused }: { rule: Rule | null; paused: boolean
   const spend = 10_000 - rule.repayBps - rule.reserveBps;
   return (
     <div className="aside-card split-card">
-      <h2>Each payment in splits like this</h2>
+      <h2>How each payment you get splits</h2>
       <div className="split-bar" style={{ gridTemplateColumns: `${rule.repayBps || 1}fr ${rule.reserveBps || 1}fr ${spend || 1}fr`, height: 8 }}>
         <span className="tone-1" />
         <span className="tone-2" />
