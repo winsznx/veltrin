@@ -171,6 +171,7 @@ export interface Quote {
   owner: string;
   recipient: string;
   destination: string;
+  destinationChain: string;
   validUntil: string;
   recipientGetsAtLeast: string;
   burn: string;
@@ -179,7 +180,8 @@ export interface Quote {
   recommended: PlanKind | null;
   constraints: { allowBorrow: boolean; keepCash: string; maxDebt: string | null; minHealth: string; objective: string };
   prices: PriceCheck;
-  measuredDeliverySeconds: { fastestSeconds: number; slowestSeconds: number; runs: number };
+  /** Every settled payout to this chain, timed by the worker. Null before the first. */
+  measuredDeliverySeconds: { fastestSeconds: number; slowestSeconds: number; runs: number } | null;
   chosenPlan: PlanKind | null;
   transfer: string | null;
 }

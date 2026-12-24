@@ -631,10 +631,10 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
             <div>
               <dt>
                 <Clock className="i" aria-hidden="true" />
-                Arrives on Base
+                Arrives on {data.destination}
               </dt>
               <dd>
-                {Math.floor(timing.fastestSeconds)} to {Math.ceil(timing.slowestSeconds)} s
+                {timing ? `${Math.floor(timing.fastestSeconds)} to ${Math.ceil(timing.slowestSeconds)} s` : "Not timed yet"}
               </dd>
             </div>
             <div>
@@ -655,7 +655,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
           <p className="check">
             <PricePill prices={data.prices} />
             <span>
-              {data.prices.assets.map(({ symbol, feeds }) => `${symbol} ${feeds.map(({ source, gapBps }) => `${source} ${((gapBps ?? 0) / 100).toFixed(2)}%`).join(", ")}`).join(". ")}. Timing measured over {timing.runs} runs.
+              {data.prices.assets.map(({ symbol, feeds }) => `${symbol} ${feeds.map(({ source, gapBps }) => `${source} ${((gapBps ?? 0) / 100).toFixed(2)}%`).join(", ")}`).join(". ")}.{timing && ` Timing measured over ${timing.runs} runs.`}
             </span>
           </p>
           {error && <InlineError>{error}</InlineError>}

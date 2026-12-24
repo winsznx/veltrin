@@ -1,37 +1,76 @@
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
-import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "@veltrin/chains/network";
-import { arg, buildUnsigned, buildUnsignedOperation, contractExists, read, sendSigned, sendSignedAndWait, transactionHash, verifySigned } from "@veltrin/chains/stellar";
+import { BLEND_POOL, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
+import {
+  arg,
+  buildUnsigned,
+  buildUnsignedOperation,
+  contractExists,
+  contractWasm,
+  read,
+  sendSigned,
+  sendSignedAndWait,
+  transactionHash,
+  verifySigned,
+} from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
 import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
-import { payoutArg } from "@veltrin/chains/vault";
+import { payoutArg, saleArg } from "@veltrin/chains/vault";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices } from "@veltrin/domain/prices";
-import type { PaymentChain, VaultCall } from "./payments.ts";
+import { RequestError, type PaymentChain, type VaultCall } from "./payments.ts";
 import { Unconfirmed, type VaultChain } from "./vaults.ts";
 import type { InvoiceChain } from "./invoices.ts";
 
+/** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
+const SALE_SLIPPAGE_BPS = 100;
+
+interface VaultConfig {
+  owner: string;
+  pool: string;
+  usdc: string;
+  messenger: string;
+  router?: string;
+}
+
 /** Reads go through `reader`, any funded account. Nothing here signs. */
 export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain {
-  return {
-    async readVault(vault) {
-      const vaultRead = <T>(method: string) => read<T>(reader, { contract: vault, method });
-      const [config, cash, reading, positions, fee] = await Promise.all([
-        vaultRead<{ owner: string; pool: string; usdc: string }>("config"),
-        vaultRead<bigint>("cash"),
-        readPool(reader, BLEND_POOL),
-        readPositions(reader, BLEND_POOL, vault),
-        forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, FINALITY.standard.threshold),
-      ]);
-      if (config.pool !== BLEND_POOL || config.usdc !== STELLAR.usdc) throw new Error(`${vault} uses another pool or token`);
+  /** Refuses anything that isn't one of the two vault builds this API knows, wired to the pool, USDC and Circle it expects. */
+  async function knownVault(vault: string): Promise<{ config: VaultConfig; sells: boolean }> {
+    const [wasm, config] = await Promise.all([
+      contractWasm(vault),
+      read<VaultConfig>(reader, { contract: vault, method: "config" }),
+    ]);
+    if (wasm !== VAULT_WASM && wasm !== FIRST_VAULT_WASM) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm})`);
+    if (config.pool !== BLEND_POOL || config.usdc !== STELLAR.usdc || config.messenger !== STELLAR.messenger) {
+      throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
+    }
+    const sells = wasm === VAULT_WASM && config.router === SOROSWAP.router;
+    return { config, sells };
+  }
 
-      const held = new Set([...Object.keys(positions.collateral), ...Object.keys(positions.liabilities)]);
-      const assets = reading.pool.reserves
-        .filter(({ asset, config: reserve }) => asset === STELLAR.usdc || held.has(String(reserve.index)))
-        .map(({ asset }) => asset);
-      const prices = checkPrices(await readPrices(reader, reading, assets), reading.ledgerTime);
+  async function pricesFor(vault: string) {
+    const [reading, positions] = await Promise.all([readPool(reader, BLEND_POOL), readPositions(reader, BLEND_POOL, vault)]);
+    const held = new Set([...Object.keys(positions.collateral), ...Object.keys(positions.liabilities)]);
+    const assets = reading.pool.reserves
+      .filter(({ asset, config: reserve }) => asset === STELLAR.usdc || held.has(String(reserve.index)))
+      .map(({ asset }) => asset);
+    const prices = checkPrices(await readPrices(reader, reading, assets), reading.ledgerTime);
+    return { reading, positions, prices };
+  }
+
+  return {
+    async readVault(vault, destination) {
+      const [{ config, sells }, cash, { reading, positions, prices }, fee] = await Promise.all([
+        knownVault(vault),
+        read<bigint>(reader, { contract: vault, method: "cash" }),
+        pricesFor(vault),
+        forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold),
+      ]);
+      const sale = sells ? { asset: STELLAR.xlm, market: await xlmUsdcMarket(reader), slippageBps: SALE_SLIPPAGE_BPS } : null;
       return {
         owner: config.owner,
         situation: {
@@ -41,14 +80,24 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
           cash,
           forwardFee: fee,
           creditBlockers: [],
+          sale,
         },
         prices,
       };
     },
 
-    build(owner, vault, { method, borrow, payout }: VaultCall, validUntil) {
+    async creditBlockers(vault) {
+      return (await pricesFor(vault)).prices.blockers;
+    },
+
+    build(owner, vault, { method, borrow, sale, payout }: VaultCall, validUntil) {
       const payoutValue = payoutArg({ ...payout, forward: true });
-      const args = method === "pay_out" ? [payoutValue] : [arg.i128(borrow), payoutValue];
+      const args =
+        method === "pay_out"
+          ? [payoutValue]
+          : method === "borrow_and_pay_out"
+            ? [arg.i128(borrow), payoutValue]
+            : [saleArg(sale ?? refuseSale()), arg.i128(borrow), payoutValue];
       return buildUnsigned(owner, { contract: vault, method, args }, validUntil);
     },
 
@@ -85,4 +134,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     paymentCalls: invoicePayment,
     readBurn: (tx, collection) => readCollectionBurn(tx as `0x${string}`, collection),
   };
+}
+
+function refuseSale(): never {
+  throw new Error("a sell_and_pay_out call needs the sale it makes");
 }

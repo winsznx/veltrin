@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { getAddress } from "viem";
-import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
+import type { SaleMarket } from "@veltrin/domain/planner";
+import { POOL, POSITIONS, USDC, XLM } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
 import { findQuote } from "@veltrin/store/quotes";
 import { temporaryDatabase } from "@veltrin/store/testing";
@@ -16,16 +17,27 @@ const STRANGER = Keypair.random().publicKey();
 const RECIPIENT = "0x8ba1f109551bd432803012645ac136ddd64dba72";
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 
+/** The Soroswap XLM and USDC pair as it stood on 24 Dec 2026. */
+const SALE: SaleMarket = { asset: XLM, market: { reserveIn: 19_206_038_407_503n, reserveOut: 8_611_100_651_802n }, slippageBps: 100 };
+
+interface FakeOptions {
+  owner?: string;
+  sale?: SaleMarket;
+  /** What the price check finds when the payment is submitted. */
+  blockersAtSubmit?: string[];
+}
+
 /** Stands in for the chains. A "signed" transaction is `signer:hash`, so tests can forge one. */
-function fakeChain(cash: bigint) {
+function fakeChain(cash: bigint, { owner = OWNER, sale, blockersAtSubmit = [] }: FakeOptions = {}) {
   const built: VaultCall[] = [];
   const sent: string[] = [];
   const chain: PaymentChain = {
     readVault: async () => ({
-      owner: OWNER,
-      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash, forwardFee: 52_666n, creditBlockers: [] },
+      owner,
+      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash, forwardFee: 52_666n, creditBlockers: [], sale: sale ?? null },
       prices: { checkedAt: NOW / 1000, ok: true, blockers: [], assets: [] },
     }),
+    creditBlockers: async () => blockersAtSubmit,
     build: async (_owner, _vault, call) => {
       built.push(call);
       return { transaction: `unsigned:${call.method}`, hash: randomUUID() };
@@ -58,9 +70,9 @@ async function refusal(promise: Promise<unknown>): Promise<[number, string]> {
   return [error.status, error.message];
 }
 
-async function preparedQuote(cash: bigint, plan: string) {
-  const fake = fakeChain(cash);
-  const quote = await createQuote(sql, fake.chain, request, NOW);
+async function preparedQuote(cash: bigint, plan: string, options: FakeOptions = {}, changes: Record<string, unknown> = {}) {
+  const fake = fakeChain(cash, options);
+  const quote = await createQuote(sql, fake.chain, { ...request, ...changes }, NOW);
   const prepared = await prepareTransaction(sql, fake.chain, quote.id, { plan }, NOW);
   return { ...fake, quote, prepared };
 }
@@ -98,8 +110,71 @@ test("a plan that cannot be used is refused, and a quote is fixed to one plan", 
   await prepareTransaction(sql, fake.chain, quote.id, { plan: "credit" }, NOW);
   assert.equal((await refusal(prepareTransaction(sql, fake.chain, quote.id, { plan: "credit" }, NOW)))[0], 409);
   assert.deepEqual(fake.built, [
-    { method: "borrow_and_pay_out", borrow: 50_526_660n, payout: { amount: 50_526_660n, maxFee: 526_660n, recipient: getAddress(RECIPIENT) } },
+    {
+      method: "borrow_and_pay_out",
+      borrow: 50_526_660n,
+      sale: null,
+      payout: { amount: 50_526_660n, maxFee: 526_660n, domain: 6, recipient: getAddress(RECIPIENT) },
+    },
   ]);
+});
+
+test("a chain with no proven payout isn't offered, and an unknown one is refused", async () => {
+  // #given a vault that could pay
+  const { chain } = fakeChain(60_000_000n);
+  // #when the quote names Arbitrum Sepolia before any payout there is proven, or a chain that doesn't exist
+  const [status, message] = await refusal(createQuote(sql, chain, { ...request, destination: "arbitrum-sepolia" }, NOW));
+  // #then neither is quoted
+  assert.equal(status, 400);
+  assert.match(message, /aren't offered/);
+  assert.equal((await refusal(createQuote(sql, chain, { ...request, destination: "nowhere" }, NOW)))[0], 400);
+});
+
+test("a vault owned by a contract is refused at quote time, since only an account can sign here", async () => {
+  // #given a vault whose owner is a contract address
+  const { chain } = fakeChain(60_000_000n, { owner: VAULT });
+  // #when it is quoted
+  const [status, message] = await refusal(createQuote(sql, chain, request, NOW));
+  // #then no quote is saved for a payment nobody could sign
+  assert.equal(status, 422);
+  assert.match(message, /owner is a contract/);
+});
+
+test("a sale plan becomes one sell_and_pay_out call that asks the pair for at least the burn", async () => {
+  // #given a vault with no cash that can sell XLM through Soroswap
+  const { built, quote } = await preparedQuote(0n, "sell", { sale: SALE });
+  const sell = quote.plans.find(({ kind }) => kind === "sell")!;
+  // #then the plan sells XLM and borrows nothing, and the call carries the sale and the burn
+  assert.equal(sell.sold?.symbol, "XLM");
+  assert.equal(sell.borrowed, "0.0000000");
+  assert.equal(built[0]!.method, "sell_and_pay_out");
+  assert.equal(built[0]!.borrow, 0n);
+  assert.equal(built[0]!.sale!.asset, XLM);
+  assert.equal(built[0]!.sale!.minimum, 50_526_660n);
+  assert.equal(built[0]!.payout.amount, 50_526_660n);
+});
+
+test("keeping holdings turns selling off", async () => {
+  const quote = await createQuote(sql, fakeChain(0n, { sale: SALE }).chain, { ...request, objective: "keep_holdings" }, NOW);
+  assert.deepEqual(quote.plans.find(({ kind }) => kind === "sell")!.reasons, ["selling is off"]);
+});
+
+test("credit is refused at submit when the prices went stale after the quote, and the quote stays open", async () => {
+  // #given a credit payment prepared while prices were fine, and a stale feed by the time it is signed
+  const { chain, sent, quote, prepared } = await preparedQuote(0n, "credit", { blockersAtSubmit: ["XLM: the pool's price is out of date"] });
+  // #when it is submitted
+  const [status, message] = await refusal(submitPayment(sql, chain, { quote: quote.id, transaction: `${OWNER}:${prepared.hash}` }, NOW));
+  // #then nothing is sent and the quote can still be used once prices recover
+  assert.equal(status, 409);
+  assert.match(message, /prices changed since the quote/);
+  assert.deepEqual(sent, []);
+  assert.equal((await findQuote(sql, quote.id))!.usedAt, null);
+});
+
+test("cash pays at submit even while a price feed is stale, since nothing is borrowed", async () => {
+  const { chain, sent, quote, prepared } = await preparedQuote(60_000_000n, "cash", { blockersAtSubmit: ["XLM: stale"] });
+  await submitPayment(sql, chain, { quote: quote.id, transaction: `${OWNER}:${prepared.hash}` }, NOW);
+  assert.equal(sent.length, 1);
 });
 
 test("cash alone becomes a plain payout with nothing borrowed", async () => {

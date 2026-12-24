@@ -31,7 +31,7 @@ export function fakeChain(): FakeChain {
   const chain: VaultChain & InvoiceChain = {
     readVault: async () => ({
       owner: OWNER,
-      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: 6_000_000n, forwardFee: 52_666n, creditBlockers: [] },
+      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: 6_000_000n, forwardFee: 52_666n, creditBlockers: [], sale: null },
       prices: { checkedAt: NOW / 1000, ok: true, blockers: [], assets: [] },
     }),
     readVaultState: async () => ({ reserve: 2_000_000n, paused: false, rule: { repayBps: 5000, reserveBps: 2000, maxRepay: 100_000_000n } }),

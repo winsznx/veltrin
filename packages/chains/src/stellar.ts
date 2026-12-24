@@ -11,6 +11,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { createHash } from "node:crypto";
 import { sleep, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
@@ -131,6 +132,11 @@ export async function contractExists(contract: string): Promise<boolean> {
   return entries.length > 0;
 }
 
+/** The sha256 of the wasm a contract instance runs, as the network serves it. */
+export async function contractWasm(contract: string): Promise<string> {
+  return createHash("sha256").update(await server.getContractWasmByContractId(contract)).digest("hex");
+}
+
 /** Why a signed transaction is not the one that was reviewed, or null if it is. */
 export function verifySigned(envelope: string, expectedHash: string, signer: string): string | null {
   let parsed;
@@ -149,11 +155,28 @@ export function verifySigned(envelope: string, expectedHash: string, signer: str
   return signed ? null : "the vault's owner did not sign it";
 }
 
-/** Sends a transaction someone else signed. */
-export async function sendSigned(envelope: string): Promise<void> {
-  const { status, errorResult } = await server.sendTransaction(TransactionBuilder.fromXDR(envelope, STELLAR.passphrase));
-  if (status === "ERROR" || status === "TRY_AGAIN_LATER") {
-    throw new SubmissionRejected(`the network did not accept it: ${errorResult?.result.type ?? status}`);
+/** How long to wait between sends while the network answers TRY_AGAIN_LATER. */
+const BUSY_RETRY_MS = 2_000;
+/** Stop retrying this long before the transaction's own time bound. */
+const BUSY_MARGIN_MS = 5_000;
+
+/**
+ * Sends a transaction someone else signed. While the network is too busy to take it, sends it
+ * again until shortly before `validUntil`, since the same signed transaction stays valid till then.
+ */
+export async function sendSigned(envelope: string, validUntil?: Date, pause = sleep): Promise<void> {
+  const transaction = TransactionBuilder.fromXDR(envelope, STELLAR.passphrase);
+  for (;;) {
+    const { status, errorResult } = await server.sendTransaction(transaction);
+    const retryable = status === "TRY_AGAIN_LATER" && validUntil && Date.now() + BUSY_RETRY_MS + BUSY_MARGIN_MS < validUntil.getTime();
+    if (retryable) {
+      await pause(BUSY_RETRY_MS);
+      continue;
+    }
+    if (status === "ERROR" || status === "TRY_AGAIN_LATER") {
+      throw new SubmissionRejected(`the network did not accept it: ${errorResult?.result.type ?? status}`);
+    }
+    return;
   }
 }
 

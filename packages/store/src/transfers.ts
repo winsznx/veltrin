@@ -261,6 +261,24 @@ export async function listByInvoice(sql: Database, invoice: Uint8Array): Promise
   return rows.map(toTransfer);
 }
 
+/**
+ * How long every settled payout to `destinationDomain` took, from the API registering the burn to
+ * the worker confirming the mint, in seconds. Null before the first one.
+ */
+export async function deliveryTimes(sql: Database, destinationDomain: number) {
+  const [row] = await sql<{ fastest: number | null; slowest: number | null; runs: string }[]>`
+    SELECT round(min(seconds)::numeric, 1)::float AS fastest, round(max(seconds)::numeric, 1)::float AS slowest, count(*) AS runs
+    FROM (
+      SELECT extract(epoch FROM (delivered.at - registered.at)) AS seconds
+      FROM transfers t
+      JOIN transfer_events registered ON registered.transfer_id = t.id AND registered.from_state IS NULL
+      JOIN transfer_events delivered ON delivered.transfer_id = t.id AND delivered.to_state = 'DELIVERY_CONFIRMED'
+      WHERE t.direction = 'out' AND t.destination_domain = ${destinationDomain}
+    ) settled`;
+  const runs = Number(row?.runs ?? 0);
+  return runs === 0 ? null : { fastestSeconds: row!.fastest!, slowestSeconds: row!.slowest!, runs };
+}
+
 /** How many settled payments one allocate transaction divided between them. */
 export async function paymentsAllocatedBy(sql: Database, allocationTx: string): Promise<number> {
   const [row] = await sql<{ count: string }[]>`

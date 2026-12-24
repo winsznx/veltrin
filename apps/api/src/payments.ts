@@ -1,6 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { getAddress, isAddress } from "viem";
-import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
+import { STELLAR } from "@veltrin/chains/network";
+import { evmChain, payoutChains, type EvmChain } from "@veltrin/chains/registry";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import { POOL_MIN_HEALTH } from "@veltrin/domain/blend";
 import { planFunding, type Constraints, type FundingPlan, type Objective, type Plan, type PlanKind, type Situation } from "@veltrin/domain/planner";
@@ -8,7 +9,7 @@ import type { PriceCheck } from "@veltrin/domain/prices";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import { choosePlan, findQuote, linkTransfer, saveQuote, useQuote, type Quote } from "@veltrin/store/quotes";
-import { register } from "@veltrin/store/transfers";
+import { deliveryTimes, register } from "@veltrin/store/transfers";
 
 const STELLAR_DECIMALS = 7;
 const CCTP_DECIMALS = 6;
@@ -17,16 +18,15 @@ const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
 const QUOTE_VALID_MS = 2 * 60_000;
 const DEFAULT_MIN_HEALTH = "1.25";
 const MAX_PAYMENT = 1_000_000n * 1_000_000n;
-const OBJECTIVES: Objective[] = ["lowest_cost", "keep_cash", "no_debt"];
-
-/** Five normal payouts to Base Sepolia, burn to mint: G0.3 runs 1 to 3 and the two settlement runs. */
-const MEASURED_PAYOUT = { fastestSeconds: 11.2, slowestSeconds: 15.2, runs: 5 };
+const OBJECTIVES: Objective[] = ["lowest_cost", "keep_cash", "no_debt", "keep_holdings"];
+const DEFAULT_DESTINATION = "base-sepolia";
 
 /** The vault call a plan becomes. Amounts in Stellar units. */
 export interface VaultCall {
-  method: "pay_out" | "borrow_and_pay_out";
+  method: "pay_out" | "borrow_and_pay_out" | "sell_and_pay_out";
   borrow: bigint;
-  payout: { amount: bigint; maxFee: bigint; recipient: `0x${string}` };
+  sale: { asset: string; amount: bigint; minimum: bigint } | null;
+  payout: { amount: bigint; maxFee: bigint; domain: number; recipient: `0x${string}` };
 }
 
 export interface VaultReading {
@@ -37,11 +37,15 @@ export interface VaultReading {
 
 /** Everything the payment routes need from the chains, so they can be tested without one. */
 export interface PaymentChain {
-  readVault(vault: string): Promise<VaultReading>;
+  /** Reads the vault and what paying to `destination` costs. Refuses a contract that isn't a Veltrin vault. */
+  readVault(vault: string, destination: EvmChain): Promise<VaultReading>;
+  /** Why new credit for this vault should wait, read again now. Empty when it may go ahead. */
+  creditBlockers(vault: string): Promise<string[]>;
   /** Simulates the call as `owner` and returns the unsigned transaction. Throws if it would fail. */
   build(owner: string, vault: string, call: VaultCall, validUntil: Date): Promise<{ transaction: string; hash: string }>;
   verify(transaction: string, hash: string, owner: string): string | null;
-  send(transaction: string): Promise<void>;
+  /** Sends, retrying while the network is busy until shortly before `validUntil`. */
+  send(transaction: string, validUntil: Date): Promise<void>;
 }
 
 export class RequestError extends Error {
@@ -95,6 +99,15 @@ function readConstraints(body: Record<string, unknown>): Constraints {
 const stellar = (units: bigint) => formatUnits(units, STELLAR_DECIMALS);
 const ratio = (value: bigint | null) => (value === null ? null : formatUnits(value, HEALTH_DECIMALS));
 
+const sold = (plan: Plan) =>
+  plan.sold && {
+    asset: plan.sold.asset,
+    symbol: plan.sold.asset === STELLAR.xlm ? "XLM" : plan.sold.asset,
+    amount: stellar(plan.sold.amount),
+    expected: stellar(plan.sold.expected),
+    minimum: stellar(plan.sold.minimum),
+  };
+
 function showPlan(plan: Plan) {
   return {
     kind: plan.kind,
@@ -109,19 +122,24 @@ function showPlan(plan: Plan) {
     healthAfter: ratio(plan.healthAfter),
     borrowRateYearly: ratio(plan.borrowRate),
     estimatedDailyInterest: stellar(plan.dailyInterest),
+    sold: sold(plan),
+    saleCost: stellar(plan.saleCost),
+    collateralBefore: stellar(plan.collateralBefore),
+    collateralAfter: stellar(plan.collateralAfter),
     signatures: 1,
   };
 }
 
 /** What the owner reviews. Every amount is exact decimal text in USDC. */
-function showQuote(quote: Quote) {
-  const { funding, constraints, prices } = quote.body as ReturnType<typeof quoteBody>;
+function showQuote(quote: Quote, measured: Awaited<ReturnType<typeof deliveryTimes>>) {
+  const { funding, constraints, prices, destination } = quote.body as ReturnType<typeof quoteBody>;
   return {
     id: quote.id,
     vault: quote.vault,
     owner: quote.owner,
     recipient: quote.recipient,
-    destination: "Base Sepolia",
+    destination: evmChain(destination)?.name ?? destination,
+    destinationChain: destination,
     validUntil: quote.validUntil.toISOString(),
     recipientGetsAtLeast: formatUnits(quote.net, CCTP_DECIMALS),
     burn: funding.burn,
@@ -130,14 +148,16 @@ function showQuote(quote: Quote) {
     recommended: funding.recommended,
     constraints,
     prices,
-    measuredDeliverySeconds: MEASURED_PAYOUT,
+    /** Every payout to this chain the worker has settled, from registration to the mint it confirmed. Null before the first. */
+    measuredDeliverySeconds: measured,
     chosenPlan: quote.chosenPlan,
     transfer: quote.transferId,
   };
 }
 
-function quoteBody(funding: FundingPlan, constraints: Constraints, prices: PriceCheck) {
+function quoteBody(funding: FundingPlan, constraints: Constraints, prices: PriceCheck, destination: EvmChain) {
   return {
+    destination: destination.key,
     funding: {
       burn: stellar(funding.burn),
       maxFee: stellar(funding.maxFee),
@@ -163,24 +183,34 @@ export async function createQuote(sql: Database, chain: PaymentChain, input: unk
   const net = amount(body, "amount", CCTP_DECIMALS);
   if (net <= 0n || net > MAX_PAYMENT) refuse("amount must be above zero and at most 1,000,000 USDC");
   const constraints = readConstraints(body);
+  const destination = evmChain(text(body, "destination", DEFAULT_DESTINATION)) ?? refuse("destination must be a chain key such as base-sepolia");
+  if (!payoutChains().includes(destination)) refuse(`payouts to ${destination.name} aren't offered: none has been proven yet`);
 
-  const reading = await chain.readVault(vault);
+  const reading = await chain.readVault(vault, destination);
+  // A contract owner can't sign in a wallet, so a quote for one could never be paid.
+  if (!StrKey.isValidEd25519PublicKey(reading.owner)) refuse("this vault's owner is a contract, and only an account can sign a payment here", 422);
   const funding = planFunding(net, { ...reading.situation, creditBlockers: reading.prices.blockers }, constraints);
   const quote = await saveQuote(sql, {
     vault,
     owner: reading.owner,
     recipient: getAddress(recipient),
     net,
-    body: quoteBody(funding, constraints, reading.prices),
+    body: quoteBody(funding, constraints, reading.prices, destination),
     validUntil: new Date(now + QUOTE_VALID_MS),
   });
-  return showQuote(quote);
+  return showQuote(quote, await deliveryTimes(sql, destination.domain));
 }
 
 export async function getQuote(sql: Database, id: string) {
-  const quote = await findQuote(sql, id);
-  return quote ? showQuote(quote) : refuse("no such quote", 404);
+  const quote = (await findQuote(sql, id)) ?? refuse("no such quote", 404);
+  const { destination } = quote.body as ReturnType<typeof quoteBody>;
+  return showQuote(quote, await deliveryTimes(sql, evmChain(destination)?.domain ?? -1));
 }
+
+const destinationOf = (quote: Quote): EvmChain => {
+  const { destination } = quote.body as ReturnType<typeof quoteBody>;
+  return evmChain(destination) ?? refuse(`the quote names an unknown chain ${destination}`, 500);
+};
 
 async function liveQuote(sql: Database, id: string, now: number): Promise<Quote> {
   const quote = (await findQuote(sql, id)) ?? refuse("no such quote", 404);
@@ -198,12 +228,19 @@ export async function prepareTransaction(sql: Database, chain: PaymentChain, id:
   if (!plan.feasible) refuse(`that plan cannot be used: ${plan.reasons.join("; ")}`, 409);
 
   const borrow = parseUnits(plan.borrowed, STELLAR_DECIMALS);
+  const sale = plan.sold && {
+    asset: plan.sold.asset,
+    amount: parseUnits(plan.sold.amount, STELLAR_DECIMALS),
+    minimum: parseUnits(plan.sold.minimum, STELLAR_DECIMALS),
+  };
   const call: VaultCall = {
-    method: borrow > 0n ? "borrow_and_pay_out" : "pay_out",
+    method: sale ? "sell_and_pay_out" : borrow > 0n ? "borrow_and_pay_out" : "pay_out",
     borrow,
+    sale,
     payout: {
       amount: parseUnits(funding.burn, STELLAR_DECIMALS),
       maxFee: parseUnits(funding.maxFee, STELLAR_DECIMALS),
+      domain: destinationOf(quote).domain,
       recipient: quote.recipient as `0x${string}`,
     },
   };
@@ -226,14 +263,21 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
   const signed = text(body, "transaction");
   const problem = chain.verify(signed, quote.transactionHash!, quote.owner);
   if (problem) refuse(problem, 422);
-  if (!(await useQuote(sql, quote.id, quote.transactionHash!, new Date(now)))) refuse("this quote has already been paid or has expired", 409);
 
   const { funding } = quote.body as ReturnType<typeof quoteBody>;
+  const chosen = funding.plans.find(({ kind }) => kind === quote.chosenPlan);
+  // The contract doesn't check prices, so this is the last moment the API can stop credit on a stale one.
+  if (chosen && chosen.borrowed !== stellar(0n)) {
+    const blockers = await chain.creditBlockers(quote.vault);
+    if (blockers.length > 0) refuse(`prices changed since the quote, so this credit can't go ahead: ${blockers.join("; ")}`, 409);
+  }
+  if (!(await useQuote(sql, quote.id, quote.transactionHash!, new Date(now)))) refuse("this quote has already been paid or has expired", 409);
+
   const transfer = await register(sql, {
     direction: "out",
     speed: "standard",
     sourceDomain: STELLAR.domain,
-    destinationDomain: BASE_SEPOLIA.domain,
+    destinationDomain: destinationOf(quote).domain,
     sourceTx: quote.transactionHash!,
     sourceValidUntil: quote.validUntil,
     vault: quote.vault,
@@ -243,7 +287,7 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
   });
   await linkTransfer(sql, quote.id, transfer.id);
   try {
-    await chain.send(signed);
+    await chain.send(signed, quote.validUntil);
   } catch (error) {
     console.error(error);
     // Only an outright refusal proves it was not sent. Anything else may still land, and the worker will find out.
