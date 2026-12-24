@@ -15,6 +15,11 @@ export const FORWARD_GRACE_MS = 120 * SECOND;
 const SUBMISSION_VALID_MS = 60 * SECOND;
 /** When a submission has no hash to look up, how long before the unused nonce may be tried again. */
 const BLIND_RETRY_MS = 30 * SECOND;
+const HOUR = 3_600 * SECOND;
+/** Circle attests a standard burn within about twenty minutes. A confirmed burn with no message after this needs a person. */
+export const ATTESTATION_DEADLINE_MS = 6 * HOUR;
+/** An allocation that keeps failing, for a paused rule or none, stops for a person after this. */
+export const ALLOCATION_DEADLINE_MS = 24 * HOUR;
 
 export interface Move {
   to: State;
@@ -39,13 +44,13 @@ export async function step(transfer: Transfer, ports: Ports, now: number): Promi
     case "SOURCE_UNKNOWN":
       return confirmSource(transfer, ports, now);
     case "ATTESTATION_PENDING":
-      return awaitAttestation(transfer, ports);
+      return awaitAttestation(transfer, ports, now);
     case "ATTESTED":
       return deliver(transfer, ports, now);
     case "DESTINATION_SUBMITTING":
       return confirmDelivery(transfer, ports, now);
     case "DELIVERY_CONFIRMED":
-      return allocate(transfer, ports);
+      return allocate(transfer, ports, now);
     case "ALLOCATING":
       return confirmAllocation(transfer, ports);
     case "SOURCE_REJECTED":
@@ -63,6 +68,8 @@ async function confirmSource(transfer: Transfer, ports: Ports, now: number): Pro
     case "failed":
       return { to: "SOURCE_REJECTED", detail: { reason: "the burn failed on chain" } };
     case "expired":
+      // The node may not index a burn someone wrapped in a fee bump, so Circle has the last word.
+      if ((await ports.messages(transfer)).length > 0) return { to: "ATTESTATION_PENDING" };
       return { to: "SOURCE_REJECTED", detail: { reason: "the burn expired without landing" } };
     case "unknown":
       if ((await ports.messages(transfer)).length > 0) return { to: "ATTESTATION_PENDING" };
@@ -73,8 +80,11 @@ async function confirmSource(transfer: Transfer, ports: Ports, now: number): Pro
   return transfer.state === "SOURCE_UNKNOWN" ? { waitMs: SLOW_POLL_MS } : { to: "SOURCE_UNKNOWN" };
 }
 
-async function awaitAttestation(transfer: Transfer, ports: Ports): Promise<Outcome> {
+async function awaitAttestation(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
   const messages = await ports.messages(transfer);
+  if (messages.length === 0 && now - transfer.stateSince.getTime() > ATTESTATION_DEADLINE_MS) {
+    return needsAction("the burn confirmed but Circle has no message for it after 6 hours");
+  }
   if (messages.length === 0 || !messages.every(isAttested)) return { waitMs: POLL_MS };
 
   const match = messages.find((candidate) => mismatch(transfer, decodeMessage(candidate.message)) === undefined);
@@ -185,7 +195,7 @@ async function recordDelivery(transfer: Transfer, ports: Ports, message: CctpMes
 
 const deliveredIn = ({ destinationMintTxHash, forwardTxHash }: IrisMessage) => destinationMintTxHash ?? forwardTxHash;
 
-async function allocate(transfer: Transfer, ports: Ports): Promise<Outcome> {
+async function allocate(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
   if (!transfer.invoice) return { to: "RECONCILED" };
   const { allocator } = ports;
 
@@ -193,7 +203,14 @@ async function allocate(transfer: Transfer, ports: Ports): Promise<Outcome> {
     const done = await allocator.findByInvoice(transfer.vault, transfer.invoice, transfer.destinationTx!);
     return done ? reconciled(done, "somebody else") : { waitMs: POLL_MS };
   }
-  const allocation = await allocator.prepare(transfer.vault, transfer.invoice);
+  let allocation: Awaited<ReturnType<typeof allocator.prepare>>;
+  try {
+    allocation = await allocator.prepare(transfer.vault, transfer.invoice);
+  } catch (error) {
+    if (now - transfer.stateSince.getTime() < ALLOCATION_DEADLINE_MS) throw error;
+    const reason = error instanceof Error ? error.message : String(error);
+    return needsAction(`allocate has failed for a day, so the rule may be paused or unset: ${reason}`);
+  }
   return {
     to: "ALLOCATING",
     patch: { allocationTx: allocation.hash },

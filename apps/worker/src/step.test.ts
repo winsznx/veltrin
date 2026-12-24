@@ -7,7 +7,7 @@ import type { Transfer } from "@veltrin/store/transfers";
 import { concat, pad, toHex, type Address, type Hex } from "viem";
 import { audit } from "./audit.ts";
 import type { Allocation, Delivery, Ports } from "./ports.ts";
-import { FORWARD_GRACE_MS, step, type Move, type Outcome } from "./step.ts";
+import { ALLOCATION_DEADLINE_MS, ATTESTATION_DEADLINE_MS, FORWARD_GRACE_MS, step, type Move, type Outcome } from "./step.ts";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
@@ -106,6 +106,7 @@ interface World {
   height: bigint;
   funded: boolean;
   allocation: Allocation | undefined;
+  allocationFails: boolean;
 }
 
 function worldWith(changes: Partial<World> = {}) {
@@ -117,6 +118,7 @@ function worldWith(changes: Partial<World> = {}) {
     height: 100n,
     funded: true,
     allocation: undefined,
+    allocationFails: false,
     ...changes,
   };
   const reattested: string[] = [];
@@ -134,7 +136,10 @@ function worldWith(changes: Partial<World> = {}) {
     }),
     allocator: {
       hasFunds: async () => world.funded,
-      prepare: async () => ({ hash: "allocation", send: async () => {} }),
+      async prepare() {
+        if (world.allocationFails) throw new Error("simulation failed: RulePaused");
+        return { hash: "allocation", send: async () => {} };
+      },
       lookUp: async () => world.finding,
       read: async () => world.allocation,
       findByInvoice: async () => world.allocation,
@@ -295,4 +300,33 @@ test("the reconciler accepts a true record and names every false one", async () 
     "mint",
     "split",
   ]);
+});
+
+test("an expired burn that Circle saw is followed, not marked as never sent", async () => {
+  // #given the node can't find the burn and its time bound has passed
+  // #when Circle still holds a message for it
+  const outcome = await run(transfer(), { finding: "expired", messages: [iris(encode())] });
+  // #then the transfer waits for the attestation instead of being rejected
+  movesTo(outcome, "ATTESTATION_PENDING");
+});
+
+test("a confirmed burn that never gets a message stops for a person after the deadline", async () => {
+  // #given a confirmed burn waiting on Circle
+  const fresh = transfer({ state: "ATTESTATION_PENDING", stateSince: ago(ATTESTATION_DEADLINE_MS - 1_000) });
+  const stale = transfer({ state: "ATTESTATION_PENDING", stateSince: ago(ATTESTATION_DEADLINE_MS + 1_000) });
+  // #when Circle has no message for it
+  // #then it keeps waiting until the deadline, then needs action
+  isWaiting(await run(fresh));
+  movesTo(await run(stale), "ACTION_REQUIRED");
+});
+
+test("an allocation that keeps failing stops for a person after a day", async () => {
+  // #given delivered income whose allocation fails, as with a paused rule
+  const recent = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(60_000) });
+  const dayOld = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(ALLOCATION_DEADLINE_MS + 1_000) });
+  // #when the worker tries again
+  // #then it retries at first, and asks for a person once the day has passed
+  await assert.rejects(run(recent, { allocationFails: true }), /RulePaused/);
+  const stopped = movesTo(await run(dayOld, { allocationFails: true }), "ACTION_REQUIRED");
+  assert.match(stopped.patch?.problem ?? "", /RulePaused/);
 });
