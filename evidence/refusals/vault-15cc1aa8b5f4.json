@@ -1,0 +1,90 @@
+{
+  "gate": "vault-15cc1aa8b5f4",
+  "network": "testnet",
+  "recordedAt": "2026-12-24T18:57:29.251Z",
+  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "wasm": "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094",
+  "meaning": "Each refusal was sent as a real transaction. `simulated` is the contract error simulation returned for the same call, and `result` is the ledger's result code.",
+  "refusals": {
+    "InvalidAmount": {
+      "call": "withdraw_cash",
+      "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "simulated": "Error(Contract, #1)",
+      "hash": "75dc8aa970c267a5ee25c13a7a6461c22a4c7aaab3492a1fb0551453aa3e473c",
+      "status": "FAILED",
+      "ledger": 6422990,
+      "result": "invokeHostFunctionTrapped"
+    },
+    "InvalidRule": {
+      "call": "set_rule",
+      "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "simulated": "Error(Contract, #2)",
+      "hash": "5ed8cf72c87e5bb92fc2cc962cf3997b29ae1f536dc1b9dfe8afcfa73d89e08e",
+      "status": "FAILED",
+      "ledger": 6422991,
+      "result": "invokeHostFunctionTrapped"
+    },
+    "InsufficientCash": {
+      "call": "withdraw_cash",
+      "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "simulated": "Error(Contract, #6)",
+      "hash": "04977efe52d1fd18199444c8483b7825355514169b330d46a5ff8b90af13d51e",
+      "status": "FAILED",
+      "ledger": 6422993,
+      "result": "invokeHostFunctionTrapped"
+    },
+    "InsufficientReserve": {
+      "call": "release_reserve",
+      "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "simulated": "Error(Contract, #7)",
+      "hash": "20366aa43fe6a03d1c40abeae921620f8828768052f1d167e1faaa252f065bd0",
+      "status": "FAILED",
+      "ledger": 6422994,
+      "result": "invokeHostFunctionTrapped"
+    },
+    "NotCctpPrecision": {
+      "call": "pay_out",
+      "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "simulated": "Error(Contract, #8)",
+      "hash": "b876503479f096484e3983b46fac358d3620a265fabcd41e8f1b69a2615013fb",
+      "status": "FAILED",
+      "ledger": 6422995,
+      "result": "invokeHostFunctionTrapped"
+    },
+    "InvalidSale": {
+      "call": "sell",
+      "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "simulated": "Error(Contract, #9)",
+      "hash": "8948ffe9549a9cbfd69f0531ffec1906d23c0ae4865b46545302c282c1917716",
+      "status": "FAILED",
+      "ledger": 6422996,
+      "result": "invokeHostFunctionTrapped"
+    }
+  },
+  "notTheOwner": {
+    "call": "withdraw_cash",
+    "signer": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+    "hash": "0a9d7a14ce8405070e11e69c33b7f059f35a591b181f6cf34c40d022cf3a7dfc",
+    "status": "FAILED",
+    "ledger": 6422997,
+    "result": "invokeHostFunctionTrapped"
+  },
+  "vaultBefore": {
+    "cash": "588785",
+    "reserve": "1999740",
+    "rule": {
+      "max_repay": "1000000000",
+      "repay_bps": 5000,
+      "reserve_bps": 2000
+    }
+  },
+  "vaultAfter": {
+    "cash": "588785",
+    "reserve": "1999740",
+    "rule": {
+      "max_repay": "1000000000",
+      "repay_bps": 5000,
+      "reserve_bps": 2000
+    }
+  }
+}
