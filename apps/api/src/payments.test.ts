@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { getAddress } from "viem";
+import { EVM_CHAINS } from "@veltrin/chains/registry";
 import type { SaleMarket } from "@veltrin/domain/planner";
 import { POOL, POSITIONS, USDC, XLM } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
@@ -119,14 +120,18 @@ test("a plan that cannot be used is refused, and a quote is fixed to one plan", 
   ]);
 });
 
-test("a chain with no proven payout isn't offered, and an unknown one is refused", async () => {
+test("a quote is made for every chain with a proven payout and refused for any other", async () => {
   // #given a vault that could pay
   const { chain } = fakeChain(60_000_000n);
-  // #when the quote names Arbitrum Sepolia before any payout there is proven, or a chain that doesn't exist
-  const [status, message] = await refusal(createQuote(sql, chain, { ...request, destination: "arbitrum-sepolia" }, NOW));
-  // #then neither is quoted
-  assert.equal(status, 400);
-  assert.match(message, /aren't offered/);
+
+  // #when each registry chain, and one that doesn't exist, is named as the destination
+  for (const candidate of Object.values(EVM_CHAINS)) {
+    const quoted = createQuote(sql, chain, { ...request, destination: candidate.key }, NOW);
+
+    // #then a proven chain is quoted and an unproven one is refused as not offered
+    if (candidate.proof.payout) assert.equal((await quoted).destinationChain, candidate.key);
+    else assert.match((await refusal(quoted))[1], /aren't offered/);
+  }
   assert.equal((await refusal(createQuote(sql, chain, { ...request, destination: "nowhere" }, NOW)))[0], 400);
 });
 
