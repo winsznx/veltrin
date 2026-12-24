@@ -214,7 +214,7 @@ export async function prepareTransaction(sql: Database, chain: PaymentChain, id:
     console.error(error);
     return refuse("the network would refuse this payment now. Ask for a new quote", 409);
   }
-  if (!(await choosePlan(sql, id, kind, built.transaction, built.hash))) refuse("the quote changed or expired", 409);
+  if (!(await choosePlan(sql, id, kind, built.transaction, built.hash, new Date(now)))) refuse("the quote changed or expired", 409);
   return { quote: id, plan: kind, transaction: built.transaction, hash: built.hash, validUntil: quote.validUntil.toISOString() };
 }
 
@@ -226,7 +226,7 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
   const signed = text(body, "transaction");
   const problem = chain.verify(signed, quote.transactionHash!, quote.owner);
   if (problem) refuse(problem, 422);
-  if (!(await useQuote(sql, quote.id, quote.transactionHash!))) refuse("this quote has already been paid or has expired", 409);
+  if (!(await useQuote(sql, quote.id, quote.transactionHash!, new Date(now)))) refuse("this quote has already been paid or has expired", 409);
 
   const { funding } = quote.body as ReturnType<typeof quoteBody>;
   const transfer = await register(sql, {

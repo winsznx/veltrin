@@ -49,25 +49,29 @@ export async function findQuote(sql: Database, id: string): Promise<Quote | unde
   return row && toQuote(row);
 }
 
-/** Fixes the quote to one plan and its transaction. Returns false if a plan was already chosen. */
+/**
+ * Fixes the quote to one plan and its transaction. Returns false if a plan was already chosen or the
+ * quote expired by `at`. The caller's clock decides expiry, so it agrees with the checks it made itself.
+ */
 export async function choosePlan(
   sql: Database,
   id: string,
   plan: string,
   transaction: string,
   hash: string,
+  at: Date,
 ): Promise<boolean> {
   const { count } = await sql`
     UPDATE quotes SET chosen_plan = ${plan}, transaction = ${transaction}, transaction_hash = ${hash}
-    WHERE id = ${id} AND chosen_plan IS NULL AND valid_until > now()`;
+    WHERE id = ${id} AND chosen_plan IS NULL AND valid_until > ${at}`;
   return count === 1;
 }
 
-/** Marks the quote used for exactly this transaction. Returns false if it was used, changed or expired. */
-export async function useQuote(sql: Database, id: string, hash: string): Promise<boolean> {
+/** Marks the quote used for exactly this transaction. Returns false if it was used, changed or expired by `at`. */
+export async function useQuote(sql: Database, id: string, hash: string, at: Date): Promise<boolean> {
   const { count } = await sql`
-    UPDATE quotes SET used_at = now()
-    WHERE id = ${id} AND transaction_hash = ${hash} AND used_at IS NULL AND valid_until > now()`;
+    UPDATE quotes SET used_at = ${at}
+    WHERE id = ${id} AND transaction_hash = ${hash} AND used_at IS NULL AND valid_until > ${at}`;
   return count === 1;
 }
 
