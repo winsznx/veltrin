@@ -4,6 +4,7 @@ import { requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
 import { find, history } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
+import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
 import { testnetChain } from "./testnet.ts";
@@ -20,6 +21,8 @@ const TRANSACTION_PATH = new RegExp(`^/quotes/(${UUID})/transaction$`);
 const sql = connect(requireEnv("DATABASE_URL"));
 await migrate(sql);
 const chain = testnetChain(requireEnv("READ_ACCOUNT"));
+/** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
+const posts = new RateLimiter({ burst: 6, perMinute: 12 });
 
 type Reply = [status: number, body: unknown];
 
@@ -69,7 +72,14 @@ const server = createServer(async (request, response) => {
   const path = request.url ?? "/";
   try {
     if (request.method === "GET") return send(response, ...(await get(path)));
-    if (request.method === "POST") return send(response, ...(await post(path, request)));
+    if (request.method === "POST") {
+      const wait = posts.take(clientOf(request));
+      if (wait > 0) {
+        response.setHeader("retry-after", String(wait));
+        return send(response, 429, { error: `too many requests. Try again in ${wait} seconds` });
+      }
+      return send(response, ...(await post(path, request)));
+    }
     send(response, 405, { error: "method not allowed" });
   } catch (error) {
     if (error instanceof RequestError) return send(response, error.status, { error: error.message });
