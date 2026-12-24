@@ -18,14 +18,22 @@ export function contractAddress(deployer: string, salt: Uint8Array): string {
   return StrKey.encodeContract(hash(preimage.toXDR()));
 }
 
+const vaultSalt = (generation: number): Uint8Array => createHash("sha256").update(`veltrin vault ${generation}`).digest();
+
 /**
  * Every owner deploys their vault under the same salt, so each account has exactly one vault
  * address. The salt changes with each vault code an owner may already hold a vault of, so they can
  * still open one that runs the current code: "2" brought the sale, "3" the sale that works on chain.
  */
-export const VAULT_SALT: Uint8Array = createHash("sha256").update("veltrin vault 3").digest();
+export const VAULT_SALT: Uint8Array = vaultSalt(3);
+
+/** The salts new vaults were deployed under before, newest first: "2" ran d5286a90, "1" ran 784bc0ba. */
+export const OLDER_VAULT_SALTS: readonly Uint8Array[] = [vaultSalt(2), vaultSalt(1)];
 
 export const vaultOf = (owner: string): string => contractAddress(owner, VAULT_SALT);
+
+/** Every address an owner's vault can have, the current salt's first. */
+export const vaultsOf = (owner: string): string[] => [VAULT_SALT, ...OLDER_VAULT_SALTS].map((salt) => contractAddress(owner, salt));
 
 /** The 32 bytes a vault deploys an invoice's collection under. */
 export const invoiceKey = (invoiceId: string): Uint8Array => createHash("sha256").update(`veltrin invoice ${invoiceId}`).digest();

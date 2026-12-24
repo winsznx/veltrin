@@ -1,5 +1,5 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import { vaultOf } from "@veltrin/chains/addresses";
+import { vaultOf, vaultsOf } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS, type EvmChain } from "@veltrin/chains/registry";
 import type { OwnerAction } from "@veltrin/chains/owner";
@@ -167,10 +167,15 @@ export async function readActivity(sql: Database, vault: string) {
   );
 }
 
-/** The one vault address an account can have, and whether it has been deployed yet. */
+/**
+ * The account's vault: the newest one it deployed under any salt the project used, so an owner of
+ * an older vault still finds it, or else the address a new one would get.
+ */
 export async function vaultFor(chain: VaultChain, account: string) {
-  const vault = vaultOf(requireAccount(account));
-  return { owner: account, vault, deployed: await chain.exists(vault) };
+  const addresses = vaultsOf(requireAccount(account));
+  const deployed = await Promise.all(addresses.map((vault) => chain.exists(vault)));
+  const found = addresses.find((_, index) => deployed[index]);
+  return { owner: account, vault: found ?? vaultOf(account), deployed: found !== undefined };
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -262,9 +267,10 @@ export async function prepareAction(chain: VaultChain, prepared: Prepared, vault
   return prepare(prepared, owner, LABELS[action.kind], (validUntil) => chain.buildOwnerCall(owner, vault, action, validUntil), now);
 }
 
+/** Builds the deployment of a vault on the current code. An owner of an older vault may still open one. */
 export async function prepareDeploy(chain: VaultChain, prepared: Prepared, account: string, now = Date.now()) {
-  const { vault, deployed } = await vaultFor(chain, account);
-  if (deployed) refuse("this account already has a vault", 409);
+  const vault = vaultOf(requireAccount(account));
+  if (await chain.exists(vault)) refuse("this account already has a vault on the current code", 409);
   return { vault, ...(await prepare(prepared, account, "Create your vault", (validUntil) => chain.buildDeploy(account, validUntil), now)) };
 }
 

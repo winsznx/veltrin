@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { collectionOf, invoiceKey, vaultOf } from "./addresses.ts";
+import { collectionOf, invoiceKey, vaultOf, vaultsOf } from "./addresses.ts";
 
 const DEMO_VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 
@@ -15,4 +15,16 @@ test("each owner has one vault address and two owners never share one", () => {
   assert.equal(vaultOf(owner), vaultOf(owner));
   assert.notEqual(vaultOf(owner), vaultOf(other));
   assert.match(vaultOf(owner), /^C[A-Z2-7]{55}$/);
+});
+
+test("an owner's vault addresses at every salt match the vaults deployed under them", () => {
+  // #given the owner of the vaults recorded in evidence/deploy, salt 3 then 2 then 1
+  const owner = "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT";
+
+  // #then salt 3 gives the selling vault, salt 2 the broken sale's, and salt 1 the address it held first
+  assert.deepEqual(vaultsOf(owner), [
+    "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+    "CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A",
+    "CC64HL5QUJ2Z5UGHN6FZWAS6OTGPYB5HI2LFCY6FM3YJSTS7ZU5MREDS",
+  ]);
 });

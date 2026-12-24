@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
+import { vaultOf, vaultsOf } from "@veltrin/chains/addresses";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import { NOW, OWNER, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
-import { Prepared, prepareAction, prepareDeploy, readAction, readPosition, relay } from "./vaults.ts";
+import { Prepared, prepareAction, prepareDeploy, readAction, readPosition, relay, vaultFor } from "./vaults.ts";
 
 const STRANGER = Keypair.random().publicKey();
 
@@ -76,6 +77,51 @@ test("an account gets one vault: a second deployment is refused", async () => {
   assert.equal(deploy.signer, OWNER);
   state.deployed = true;
   assert.equal((await refusal(prepareDeploy(chain, prepared, OWNER, NOW)))[0], 409);
+});
+
+/** The account's vault address at each salt the project used. */
+function salted(owner: string): { current: string; second: string; first: string } {
+  const [current, second, first] = vaultsOf(owner);
+  assert.ok(current && second && first);
+  return { current, second, first };
+}
+
+test("an owner whose only vault sits at the first salt finds it", async () => {
+  // #given an account that deployed its vault before the salt last changed
+  const { chain, open } = fakeChain();
+  const { first } = salted(OWNER);
+  open.add(first);
+
+  // #then the lookup returns that vault as deployed
+  assert.deepEqual(await vaultFor(chain, OWNER), { owner: OWNER, vault: first, deployed: true });
+});
+
+test("an owner with vaults at several salts is shown the newest", async () => {
+  // #given an account with a vault at the first salt and one at the current salt
+  const { chain, open } = fakeChain();
+  const { current, first } = salted(OWNER);
+  open.add(first);
+  open.add(current);
+
+  // #then the current one is the vault
+  assert.equal((await vaultFor(chain, OWNER)).vault, current);
+});
+
+test("an account with no vault is given the current salt's address to deploy", async () => {
+  const { chain } = fakeChain();
+  assert.deepEqual(await vaultFor(chain, OWNER), { owner: OWNER, vault: vaultOf(OWNER), deployed: false });
+});
+
+test("an owner of an older vault can still open one on the current code", async () => {
+  // #given an account whose vault sits at the second salt
+  const { chain, open } = fakeChain();
+  open.add(salted(OWNER).second);
+
+  // #when it asks to deploy
+  const deploy = await prepareDeploy(chain, new Prepared(), OWNER, NOW);
+
+  // #then the deployment is for the current salt's address
+  assert.equal(deploy.vault, vaultOf(OWNER));
 });
 
 test("the position counts only money still moving as in transit", async () => {
