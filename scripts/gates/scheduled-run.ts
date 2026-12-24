@@ -1,5 +1,6 @@
 /**
- * Scheduled-run gate: a weekly payout set up through the real API, its open run quoted on the schedule's own terms,
+ * Scheduled-run gate: a weekly payout set up through the real API and confirmed with the owner's signature, its open
+ * run quoted on the schedule's own terms,
  * signed by the owner as a wallet would and settled by the real worker. A second quote for the same run is refused,
  * and the receipt names the schedule and the run it paid.
  */
@@ -23,6 +24,8 @@ const SETTLE_MS = 6 * 60_000;
 
 interface ScheduleBody {
   id: string;
+  confirmed: boolean;
+  transaction?: string;
   open: string | null;
   claimedTotal: string;
   funding: string;
@@ -40,6 +43,7 @@ interface ReceiptBody {
 
 const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
+const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 const today = new Date().toISOString().slice(0, 10);
@@ -63,8 +67,15 @@ try {
     memo: MEMO,
     allowCredit: false,
   });
-  assert(created.status === 201, `schedule: ${JSON.stringify(created.body)}`);
-  const schedule = created.body;
+  assert(created.status === 201 && created.body.transaction !== undefined, `schedule: ${JSON.stringify(created.body)}`);
+  assert(!created.body.confirmed, "a schedule counted before its owner signed for it");
+  const unconfirmed = await call<QuoteBody>("POST", "/quotes", { schedule: created.body.id });
+  assert(unconfirmed.status === 409, `an unconfirmed schedule's run got ${unconfirmed.status}`);
+  const forged = await call<ScheduleBody>("POST", `/schedules/${created.body.id}/confirm`, { transaction: sign(created.body.transaction, stranger) });
+  assert(forged.status === 422, `a stranger's confirmation got ${forged.status}`);
+  const confirmed = await call<ScheduleBody>("POST", `/schedules/${created.body.id}/confirm`, { transaction: sign(created.body.transaction, owner) });
+  assert(confirmed.status === 200 && confirmed.body.confirmed, `confirm: ${JSON.stringify(confirmed.body)}`);
+  const schedule = confirmed.body;
   assert(schedule.open === today, `expected today's run open, got ${schedule.open}`);
 
   const quote = await call<QuoteBody>("POST", "/quotes", { schedule: schedule.id });
@@ -102,7 +113,7 @@ try {
     {
       schedule: { id: schedule.id, memo: MEMO, amount: AMOUNT, everyDays: 7, startsOn: today, maxTotal: LIMIT, allowCredit: false, funding: schedule.funding },
       run: { dueOn: today, quote: quote.body.id, transfer: settled.id, status: run.status },
-      refused: { secondQuoteForTheRun: again.body.error },
+      refused: { runBeforeConfirmation: unconfirmed.body.error, strangersConfirmation: forged.body.error, secondQuoteForTheRun: again.body.error },
       burn: settled.sourceTx,
       mint: settled.destinationTx,
       receipt: { path: `/receipts/${settled.id}`, chain: receipt.body.chain, scheduled: receipt.body.scheduled, burn: receipt.body.transactions.burn.url, mint: receipt.body.transactions.mint?.url ?? null },
