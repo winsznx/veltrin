@@ -239,3 +239,21 @@ export async function history(sql: Database, id: string): Promise<TransferEvent[
     at: row.at as Date,
   }));
 }
+
+/** A vault's transfers, newest first. */
+export async function listByVault(sql: Database, vault: string, limit: number): Promise<Transfer[]> {
+  const rows = await sql<Row[]>`SELECT * FROM transfers WHERE vault = ${vault} ORDER BY created_at DESC LIMIT ${limit}`;
+  return rows.map(toTransfer);
+}
+
+/** Every payment that reached an invoice's collection, oldest first. */
+export async function listByInvoice(sql: Database, invoice: Uint8Array): Promise<Transfer[]> {
+  const rows = await sql<Row[]>`SELECT * FROM transfers WHERE invoice = ${invoice} ORDER BY created_at`;
+  return rows.map(toTransfer);
+}
+
+/** When the worker last moved any transfer, the clearest sign it is running. */
+export async function lastStepAt(sql: Database): Promise<Date | null> {
+  const [row] = await sql<{ at: Date | null }[]>`SELECT max(at) AS at FROM transfer_events`;
+  return row?.at ?? null;
+}
