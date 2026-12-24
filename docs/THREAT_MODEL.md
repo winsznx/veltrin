@@ -52,7 +52,8 @@ Anyone can call these routes without a signature, so each is limited:
   refused. Without that, a stranger could put their own address in the owner's
   list of runs to sign.
 - `POST /invoices/:id/payments` reports a payment, which is tracked only once the source chain shows
-  a burn to that invoice's address.
+  a confirmed burn of its USDC by Circle's messenger, minted to and relayed only by Circle's
+  forwarder, with that invoice's address in the hook.
 
 ## The worker
 

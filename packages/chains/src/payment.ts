@@ -1,4 +1,4 @@
-import { TransactionReceiptNotFoundError, encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex } from "viem";
+import { TransactionReceiptNotFoundError, encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
 import { FEE_HEADROOM, FINALITY, feeForBps, invoiceBurn, type Speed } from "@veltrin/domain/finality";
 import { evmClient } from "./evm.ts";
 import { contractBytes, forwarderHook } from "./cctp.ts";
@@ -79,25 +79,34 @@ export type BurnReading =
   | { status: "pending" | "failed" | "not_a_payment" }
   | { status: "burned"; amount: bigint; speed: Speed; depositor: Address };
 
+/** The one read `readCollectionBurn` makes, so a saved receipt can stand in for the chain. */
+export interface ReceiptReader {
+  getTransactionReceipt(args: { hash: Hex }): Promise<Pick<TransactionReceipt, "status" | "logs">>;
+}
+
 /**
  * What a transaction on `source` did for `collection`: a confirmed burn of that chain's USDC headed
- * to Stellar through the forwarder with this collection in its hook, or why it isn't one.
+ * to Stellar, minted to the forwarder and relayed only by it, with this collection in its hook, or
+ * why it isn't one.
  */
-export async function readCollectionBurn(tx: Hex, collection: string, source: EvmChain = BASE): Promise<BurnReading> {
+export async function readCollectionBurn(tx: Hex, collection: string, source: EvmChain = BASE, client: ReceiptReader = evmClient(source)): Promise<BurnReading> {
   let receipt;
   try {
-    receipt = await evmClient(source).getTransactionReceipt({ hash: tx });
+    receipt = await client.getTransactionReceipt({ hash: tx });
   } catch (error) {
     if (error instanceof TransactionReceiptNotFoundError) return { status: "pending" };
     throw error;
   }
   if (receipt.status !== "success") return { status: "failed" };
   const hook = forwarderHook(collection).toLowerCase();
+  const forwarder = contractBytes(STELLAR.forwarder).toLowerCase();
   const burn = parseEventLogs({ abi: messengerAbi, eventName: "DepositForBurn", logs: receipt.logs }).find(
     ({ address, args }) =>
       isAddressEqual(address, source.messenger) &&
       isAddressEqual(args.burnToken, source.usdc) &&
       args.destinationDomain === STELLAR.domain &&
+      args.mintRecipient.toLowerCase() === forwarder &&
+      args.destinationCaller.toLowerCase() === forwarder &&
       args.hookData.toLowerCase() === hook,
   );
   if (!burn) return { status: "not_a_payment" };
