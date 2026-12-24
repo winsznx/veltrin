@@ -4,7 +4,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
 import { STELLAR } from "@veltrin/chains/network";
 import { payInvoice } from "@veltrin/chains/payment";
-import { requireEnv } from "@veltrin/chains/util";
+import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
 import { find, history, lastStepAt } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
@@ -173,6 +173,10 @@ const server = createServer(async (request, response) => {
     send(response, 405, { error: "method not allowed" });
   } catch (error) {
     if (error instanceof RequestError) return send(response, error.status, { error: error.message });
+    if (isPreflightBusy(error)) {
+      response.setHeader("retry-after", "5");
+      return send(response, 503, { error: "Stellar's RPC is busy. Try again in a few seconds" });
+    }
     console.error(error);
     send(response, 500, { error: "internal error" });
   }

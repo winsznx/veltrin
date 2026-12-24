@@ -11,7 +11,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { sleep } from "./util.ts";
+import { sleep, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
 export const server = new rpc.Server(STELLAR.rpcUrl, { timeout: 15_000 });
@@ -60,7 +60,8 @@ async function build(source: string, call: Call) {
 }
 
 export async function simulate(source: string, call: Call) {
-  const simulation = await server.simulateTransaction(await build(source, call));
+  const transaction = await build(source, call);
+  const simulation = await whilePreflightBusy(() => server.simulateTransaction(transaction));
   if (rpc.Api.isSimulationError(simulation)) throw new Error(`${call.method}: ${simulation.error}`);
   return simulation;
 }
@@ -76,7 +77,8 @@ export async function invoke(signer: Keypair, call: Call): Promise<Receipt> {
 }
 
 async function sign(signer: Keypair, call: Call) {
-  const prepared = await server.prepareTransaction(await build(signer.publicKey(), call));
+  const unsigned = await build(signer.publicKey(), call);
+  const prepared = await whilePreflightBusy(() => server.prepareTransaction(unsigned));
   prepared.sign(signer);
   return prepared;
 }
@@ -98,7 +100,7 @@ export async function buildUnsignedOperation(source: string, operation: xdr.Oper
     .addOperation(operation)
     .setTimebounds(0, Math.floor(validUntil.getTime() / 1000))
     .build();
-  const prepared = await server.prepareTransaction(unsigned);
+  const prepared = await whilePreflightBusy(() => server.prepareTransaction(unsigned));
   return { transaction: prepared.toXDR(), hash: Buffer.from(prepared.hash()).toString("hex") };
 }
 
