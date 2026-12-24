@@ -245,7 +245,7 @@ export interface Quote {
 export interface Status {
   ready: boolean;
   database: { healthy: boolean };
-  stellar: { healthy: boolean };
+  stellar: { healthy: boolean; ledger?: number; ledgerAgeSeconds?: number };
   worker: { lastStepAt: string | null };
   demoPayer: { available: boolean; perPayment: string; perVault: string; leftToday: string };
 }
