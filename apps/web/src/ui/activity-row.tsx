@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { ActivityItem } from "../lib/api.ts";
 import { clock, day, fromUnits, money, short } from "../lib/format.ts";
 import { Avatar } from "./avatar.tsx";
-import { BaseTag } from "./brand.tsx";
+import { ChainTag } from "./brand.tsx";
 import { TransferPill } from "./status.tsx";
 
 function note(item: ActivityItem): string {
@@ -33,7 +33,7 @@ export function ActivityRow({ item, linked = true, timeZone }: { item: ActivityI
       <span className="act-who">
         <b>
           {out ? `Paid ${short(item.recipient)}` : item.invoice ? `Got paid for ${item.invoice.title}` : "Got paid"}
-          <BaseTag />
+          <ChainTag chain={item.chain?.key ?? "base-sepolia"} label={(item.chain?.name ?? "Base Sepolia").replace(/ Sepolia$/, "")} />
         </b>
         <small>
           {when}, {note(item)}

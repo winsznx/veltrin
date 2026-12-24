@@ -97,6 +97,8 @@ export interface ChainTransaction {
 export interface Receipt {
   id: string;
   direction: "in" | "out";
+  /** The EVM side of the payment: where a payout landed, or where income came from. */
+  chain: { key: string; name: string } | null;
   speed: "fast" | "standard";
   state: TransferState;
   funds: FundsState;

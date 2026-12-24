@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Receipt, TransferState } from "../lib/api.ts";
 import { fromUnits, money, owed, short } from "../lib/format.ts";
 import { Avatar } from "./avatar.tsx";
-import { BaseTag, Logo, StellarTag } from "./brand.tsx";
+import { ChainTag, Logo, StellarTag } from "./brand.tsx";
 import { CopyButton, TxLink } from "./copy.tsx";
 import { FUNDS_LABEL, TransferPill } from "./status.tsx";
 
@@ -25,16 +25,21 @@ const STATE_LABEL: Record<TransferState, string> = {
 
 const time = (iso: string): string => new Date(iso).toISOString().slice(11, 19);
 
+/** Receipts from before the API named the chain were all Base. */
+const BASE = { key: "base-sepolia", name: "Base Sepolia" };
+
 interface Stage {
   label: string;
   detail: string;
   reached: TransferState;
 }
 
+const evmName = (receipt: Receipt): string => (receipt.chain ?? BASE).name.replace(/ Sepolia$/, "");
+
 function stages(receipt: Receipt): Stage[] {
   const out = receipt.direction === "out";
-  const from = out ? "Stellar" : "Base";
-  const to = out ? "Base" : "Stellar";
+  const from = out ? "Stellar" : evmName(receipt);
+  const to = out ? evmName(receipt) : "Stellar";
   const list: Stage[] = [
     { label: `Sent on ${from}`, detail: out ? "Your vault burned the USDC" : "The payer burned the USDC", reached: "ATTESTATION_PENDING" },
     { label: "Signed by Circle", detail: "Circle attested the burn", reached: "ATTESTED" },
@@ -75,17 +80,18 @@ export function Stages({ receipt }: { receipt: Receipt }): ReactNode {
 export function receiptHeadline(receipt: Receipt): string {
   const value = receipt.delivered ?? receipt.sent;
   const amountText = value ? `${money(value)} USDC` : "USDC";
+  const evm = evmName(receipt);
   if (receipt.direction === "out") {
-    const to = `${short(receipt.recipient)} on Base`;
+    const to = `${short(receipt.recipient)} on ${evm}`;
     if (receipt.funds === "not_sent") return "Nothing left the vault.";
     if (receipt.funds === "delivered") return `${amountText} delivered to ${to}.`;
     if (receipt.funds === "needs_attention") return `${amountText} to ${to} needs a look.`;
     return `${amountText} on its way to ${to}.`;
   }
-  if (receipt.funds === "delivered") return `Got paid ${amountText} from Base.`;
-  if (receipt.funds === "needs_attention") return `A payment of ${amountText} from Base needs a look.`;
-  if (receipt.funds === "not_sent") return "That payment never left Base.";
-  return `${amountText} on its way from Base.`;
+  if (receipt.funds === "delivered") return `Got paid ${amountText} from ${evm}.`;
+  if (receipt.funds === "needs_attention") return `A payment of ${amountText} from ${evm} needs a look.`;
+  if (receipt.funds === "not_sent") return `That payment never left ${evm}.`;
+  return `${amountText} on its way from ${evm}.`;
 }
 
 /** Every digit the contract moved, so the three parts visibly add up to what was received. */
@@ -129,6 +135,7 @@ function Split({ allocation }: { allocation: NonNullable<Receipt["allocation"]> 
 /** The proof of one transfer: amounts, the split, and every hash on both chains. */
 export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoiceTitle?: string }): ReactNode {
   const out = receipt.direction === "out";
+  const evm = receipt.chain ?? BASE;
   const link = `${window.location.origin}/receipt/${receipt.id}`;
   return (
     <article className="rcpt" aria-label="Receipt">
@@ -142,12 +149,13 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
             </span>
           )}
           <div>
-            <b>{out ? (invoiceTitle ?? "Payment to Base") : invoiceTitle ? `Income for ${invoiceTitle}` : "Income from Base"}</b>
+            <b>{out ? (receipt.scheduled?.memo ?? invoiceTitle ?? `Payment to ${evm.name}`) : invoiceTitle ? `Income for ${invoiceTitle}` : `Income from ${evm.name}`}</b>
             <span className="rcpt-route">
-              {out ? <StellarTag /> : <BaseTag />}
+              {out ? <StellarTag /> : <ChainTag chain={evm.key} label={evm.name} />}
               <Send className="i" aria-hidden="true" />
-              {out ? <BaseTag /> : <StellarTag />}
+              {out ? <ChainTag chain={evm.key} label={evm.name} /> : <StellarTag />}
             </span>
+            {receipt.scheduled && <small className="rcpt-run">Scheduled run due {receipt.scheduled.dueOn}</small>}
           </div>
         </div>
         <TransferPill state={receipt.state} direction={receipt.direction} />
@@ -195,7 +203,7 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
             </dd>
           </div>
           <div>
-            <dt>Mint on {out ? "Base Sepolia" : "Stellar testnet"}</dt>
+            <dt>Mint on {out ? (receipt.chain ?? BASE).name : "Stellar testnet"}</dt>
             <dd>{receipt.transactions.mint ? <TxLink tx={receipt.transactions.mint} /> : <span className="muted">Not yet</span>}</dd>
           </div>
           {!out && (
