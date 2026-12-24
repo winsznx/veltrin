@@ -1,20 +1,59 @@
 # Veltrin
 
+vel: and/or · trinus: threefold<br>
+Pay with cash or credit. Every payment back splits three ways.
+
+[![ci](https://github.com/winsznx/veltrin/actions/workflows/ci.yml/badge.svg)](https://github.com/winsznx/veltrin/actions/workflows/ci.yml)
+
 I'm paid in stablecoins on one chain and asked to pay on another, and the only fast way to cover a bill has been selling something I wanted to keep. Veltrin lets me pay from credit against what I hold, and lets my next payment clear the debt.
 
-Pay across chains from credit backed by your assets, and let your income repay it.
+Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold, and your next payment in repays it by your rule.
 
-The owner deploys a vault on Stellar. The vault holds its own Blend position, pays a Base
-address through Circle's CCTP, and divides incoming payments by a rule only the owner can set.
+Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 8 crash and race runs paid nothing twice.
 
-This repository runs on testnet only. It holds the vault, the per-invoice collection contract, a
-worker that settles transfers in both directions, an API that quotes payments and relays the
-owner's signed transactions, the web app, and scripts that prove each step with real transactions.
+## See it work in a minute
+
+Open [veltrin.xyz/demo](https://veltrin.xyz/demo) for the funded demo vault, read-only, with no wallet. Or ask the live API, with no key:
+
+```sh
+API=https://api.veltrin.xyz
+curl -s $API/health/ready
+curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
+  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+  "amount": "2",
+  "destination": "arbitrum-sepolia",
+  "allowBorrow": true
+}'
+curl -s $API/receipts/c8508918-6d03-44c7-a6ae-649e529a4e80
+```
+
+The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is that payment, paid with the mix: both chains' hashes, what was sent, what arrived and Circle's fee.
+
+Quotes never move money. Paying needs the vault owner's signature in their own wallet.
+
+## What it does
+
+The owner deploys a vault on Stellar, a Soroban contract that holds its own Blend position.
+
+- Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base, Arbitrum or Ethereum Sepolia.
+- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base or Arbitrum Sepolia, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
+- Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient on a fixed day each week or month, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
+
+Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
+
+| Chain | Payouts | Income |
+|---|---|---|
+| Base Sepolia | [proof](evidence/gate-zero/G0.3.json) | [proof](evidence/gate-zero/G0.4-fast.json) |
+| Arbitrum Sepolia | [proof](evidence/chains/arbitrum-sepolia-payout.json) | [proof](evidence/chains/arbitrum-sepolia-income.json) |
+| Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | Not offered |
+
+Ethereum Sepolia income isn't offered. Its test burn was sent as a gasless call through Pimlico's public bundler, which dropped it, so no inbound transfer from Ethereum has landed.
 
 ## Run it
 
 You need Node 22.18 or newer, pnpm 10, Docker, and Stellar CLI 30.0.1. `rust-toolchain.toml`
-selects the Rust version.
+selects the Rust version. `pnpm build:contracts` stops with one line if the CLI is another version.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -31,6 +70,15 @@ nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They
 gas, so it stays off until you put funded keys in `.env` and run
 `docker compose --profile worker up -d`.
 
+`READ_ACCOUNT` must be a funded testnet account. The API simulates its reads from it and never signs with it. A local stack starts with an empty database, so it has no receipts until it settles a payment. The receipt above is on the live API.
+
+Two checks need no keys:
+
+```sh
+pnpm check:wasm      # builds the contracts and checks the live vault runs exactly that code
+pnpm check:sources   # reads every third-party address below on chain
+```
+
 ## The web app
 
 ```sh
@@ -39,21 +87,20 @@ VITE_API_URL=http://localhost:4000 pnpm --filter web dev
 
 The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separated list that
 defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
-The owner signs every vault change in their own Stellar wallet. The app builds the transaction
-through the API, the wallet signs it, and the API checks the signer before it sends it.
+The app works read-only with no wallet. The owner signs every vault change in Freighter or another
+Stellar wallet: the app builds the transaction through the API, the wallet signs it, and the API
+checks the signer before it sends it.
 
 Public pages: `/` (the landing), `/start`, `/connect`, `/checkout/:id` for someone paying an
 invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status` and `/limits`. `/demo` opens
 the funded demo vault read-only.
 
-The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new` and `pay/:id`, `receive`,
-`invoices/new` and `invoices/:id`, `credit`, `rules`, `activity` and `activity/:id`, and
+The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new`, `pay/scheduled` and `pay/:id`,
+`receive`, `invoices/new` and `invoices/:id`, `credit`, `rules`, `activity` and `activity/:id`, and
 `settings`.
 
 The demo invoice payer pays checkout invoices from a testnet Base key, at most 5 USDC a payment
 and 30 USDC a day. It is off unless `DEMO_PAYER_SECRET` is set.
-
-The pages carry `noindex` until submission.
 
 ## What was measured
 
@@ -62,34 +109,65 @@ Every row links to the recorded hashes, amounts and timings.
 | Step | Result | Evidence |
 |---|---|---|
 | The vault owns its Blend collateral and debt | Passed | [G0.2](evidence/gate-zero/G0.2.json) |
-| Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint | [G0.3](evidence/gate-zero/G0.3.json) |
+| Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint. 1.000000 USDC sent, 0.947365 arrived, after Circle's fast fee of 0.052635 | [G0.3](evidence/gate-zero/G0.3.json) |
 | Base Sepolia to an invoice address | 11 seconds from burn to receipt with fast finality | [G0.4](evidence/gate-zero/G0.4-fast.json) |
 | The same route at standard finality | 15 minutes 27 seconds, with no Circle fee | [G0.4](evidence/gate-zero/G0.4-standard.json) |
 | A W address payment carries its ID in the event | Passed | [G0.5](evidence/gate-zero/G0.5.json) |
 | A failed burn rolls back the borrow | Passed, with the failed transaction on the ledger | [G0.6](evidence/gate-zero/G0.6.json) |
 | Any account can apply the owner's rule, and nothing else | Passed | [G0.7](evidence/gate-zero/G0.7.json) |
 | Pool price against two independent feeds | Within 72 basis points | [G0.8](evidence/gate-zero/G0.8.json) |
+| Vault to Ethereum Sepolia, paid by selling XLM | Sold 7.4743836 XLM for 3.3411174 USDC in [`2c22c07d`](https://stellar.expert/explorer/testnet/tx/2c22c07dafbcddee639ca0fdb1fd83b6f2e85fb59dfaa4470279810f2076bd59). 3.000000 arrived in [`0x661c1a76`](https://sepolia.etherscan.io/tx/0x661c1a76b25bf68bc666ae2de28c4e448a255e10de0c86f632400d56d0d10916) | [run](evidence/chains/ethereum-sepolia-payout.json) |
+| Vault to Arbitrum Sepolia, half sold and half borrowed | Sold 3.4792389 XLM and borrowed 1.539844 USDC in one transaction. 3.000000 arrived, attested in 5.6 seconds and minted 1.1 seconds later | [run](evidence/chains/arbitrum-sepolia-payout.json) |
+| Arbitrum Sepolia to an invoice address | 1.000000 sent, 0.999870 arrived. Split 0.499935 repaid, 0.199974 reserved, 0.299961 to the owner | [run](evidence/chains/arbitrum-sepolia-income.json) |
 
-## Paying from credit
+## Sell or borrow
 
-`POST /quotes` takes a vault, a Base address and the amount the recipient should get. It reads the
-vault's cash, its Blend position and the pool's prices, then prices three plans: cash, cash plus
-credit, and credit. Each plan shows what is borrowed, debt and health before and after, the
-borrow rate, and why it can't be used if it can't. Health is computed with the pool's own rounding,
-and new credit is refused when the pool's price is over two hours old or more than 200 basis
-points from Reflector or RedStone.
+`POST /quotes` takes a vault, a recipient, a destination chain and the amount the recipient should
+get. It reads the vault's cash, its Blend position and the pool's prices, then prices every plan:
+cash, a sale, cash plus credit, credit, and a sale plus credit. Each shows what it sells and
+borrows, the debt and health before and after, the borrow rate, what the sale costs against the
+pool's price, and why it can't be used if it can't. Borrowing is off unless the request sets
+`allowBorrow`. Health is computed with the pool's own rounding. New credit is refused when a price is
+stale or more than 200 basis points from Reflector or RedStone. Collateral needs two fresh feeds,
+and RedStone counts as fresh for two hours for XLM and a day for USDC.
+
+Sales go through the Soroswap router to its XLM and Circle USDC pair, called by the vault itself,
+with a minimum out 1% under the quote. Soroswap's testnet pair holds real depth, so no Stellar DEX
+path payment is used.
 
 The owner picks a plan, and `POST /quotes/:id/transaction` returns the one transaction to sign.
 `POST /payments` accepts it only if it is that exact transaction, signed by the vault's owner,
-before the quote expires two minutes after it was given. A quote pays once. The API never holds
-a key.
+before the quote expires two minutes after it was given, and only if the prices still pass. A quote
+pays once. The API never holds a key. Calling the vault contract directly skips the API's price
+checks. The contract itself enforces only the pool's health limit.
 
 | Check | Result | Evidence |
 |---|---|---|
+| One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6995894 XLM, or borrow 2.079917 USDC, or sell 2.3497919 XLM and borrow 1.0399585. The owner paid the mix: debt 1.0399 to 2.0799, XLM 989.05 to 986.70. 2.000000 arrived, reconciled in 13.9 seconds | [run](evidence/payments/three-plans.json) |
 | Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 0.2502633 to 0.8028534 and health from 884.55 to 275.73, as reviewed. Reconciled in 18.7 seconds | [run](evidence/payments/payment-from-credit.json) |
 | The same quote, signed by another account | Refused, nothing sent | [run](evidence/payments/payment-from-credit.json) |
 | The same signed transaction sent twice | Refused the second time | [run](evidence/payments/payment-from-credit.json) |
 | The planner's borrow limit | The pool accepted 0.01 USDC under it and refused 0.01 over it with `InvalidHf` | [run](evidence/payments/credit-limit.json) |
+
+## Invoices and schedules
+
+`GET /invoices/:id.pdf` and `GET /vaults/:id/invoices.csv` export invoices. A schedule is created
+with `POST /schedules`, which returns an unsent transaction for the owner to sign. Its memo carries
+a digest of the schedule's terms, and `POST /schedules/:id/confirm` checks that the vault's owner
+signed it. Until then the schedule isn't listed and can't be quoted. Each run has an ID derived from
+the schedule and its due day, so a run is quoted and paid once. A run stays open for three days, or
+until the next one is due if that comes first. After that it is skipped, never paid late or twice.
+The calendar only shows runs the total limit still has room for.
+
+| Check | Result | Evidence |
+|---|---|---|
+| A weekly 1 USDC schedule for invoice VT-2026-012, cash only | The run due 24 Dec was quoted from the schedule and paid: burn [`e4863e32`](https://stellar.expert/explorer/testnet/tx/e4863e3243532014bcc855dec6e1681888eeec15aa9bd30a26222bcb87e46f43), 1.000000 minted on Base in [`0x3e7595f9`](https://sepolia.basescan.org/tx/0x3e7595f9dcf105e5ea7abc154e15f890c0d3b141775803efba180569cffa0e00), reconciled in 15.8 seconds | [run](evidence/payments/scheduled-run.json) |
+| A run before the owner confirmed the schedule | Refused | [run](evidence/payments/scheduled-run.json) |
+| A confirmation signed by someone else | Refused: the vault's owner did not sign it | [run](evidence/payments/scheduled-run.json) |
+| A second quote for the same run | Refused | [run](evidence/payments/scheduled-run.json) |
+
+A Stellar payout can't pay a Veltrin invoice, since both sit on Stellar and CCTP only crosses
+chains. The scheduled run pays the invoice it names in its memo to the recipient's Base address.
 
 ## How a transfer survives a crash
 
@@ -98,6 +176,11 @@ worker looks that hash up and carries on. It never burns twice, because the owne
 and the worker only follows it. It can't deliver twice, because CCTP accepts each message once.
 If somebody else delivers a payment or applies the rule first, the worker finds their transaction
 and records it.
+
+Payout burns ask Circle's forwarding service to mint on the destination chain. If no mint lands
+within two minutes, the worker mints it with an EIP-7702 gasless call: Circle's paymaster takes the
+gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. A worker also polls
+every invoice address once a minute and allocates any USDC that no transfer is following.
 
 These runs used the real worker as its own process and real testnet transfers. A crash means the
 process was killed with SIGKILL. Times start when the transfer is recorded.
@@ -116,27 +199,67 @@ process was killed with SIGKILL. Times start when the transfer is recorded.
 Two paths have only been tested without a network: renewing a fast attestation, which lapses after
 about a day, and answering a rate limit from Circle.
 
+## What the vault refuses
+
+Each contract error has a test that hits it, and the ones a call can reach without changing the
+vault were sent to testnet as real transactions against the selling vault, wasm `15cc1aa8`. Each
+failed with `invokeHostFunctionTrapped` and left the vault's cash, reserve and rule unchanged
+([run](evidence/refusals/vault-15cc1aa8b5f4.json)).
+
+| Error | Test | Failed on testnet |
+|---|---|---|
+| `InvalidAmount` (1) | `zero_and_negative_amounts_are_refused`, `a_negative_borrow_in_a_mix_is_refused` | [`75dc8aa9`](https://stellar.expert/explorer/testnet/tx/75dc8aa970c267a5ee25c13a7a6461c22a4c7aaab3492a1fb0551453aa3e473c) |
+| `InvalidRule` (2) | `rejects_a_rule_over_one_hundred_percent` | [`5ed8cf72`](https://stellar.expert/explorer/testnet/tx/5ed8cf72c87e5bb92fc2cc962cf3997b29ae1f536dc1b9dfe8afcfa73d89e08e) |
+| `RuleNotSet` (3) | `allocate_needs_a_rule` | Test only |
+| `RulePaused` (4) | `a_paused_rule_leaves_funds_for_the_owner_to_recover` | Test only |
+| `NothingToAllocate` (5) | `a_receipt_is_allocated_once` | Test only |
+| `InsufficientCash` (6) | `pay_out_needs_the_cash_it_burns`, `repay_needs_cash_outside_the_reserve` | [`04977efe`](https://stellar.expert/explorer/testnet/tx/04977efe52d1fd18199444c8483b7825355514169b330d46a5ff8b90af13d51e) |
+| `InsufficientReserve` (7) | `releasing_more_than_the_reserve_is_refused` | [`20366aa4`](https://stellar.expert/explorer/testnet/tx/20366aa43fe6a03d1c40abeae921620f8828768052f1d167e1faaa252f065bd0) |
+| `NotCctpPrecision` (8) | `rejects_amounts_cctp_cannot_represent` | [`b8765034`](https://stellar.expert/explorer/testnet/tx/b876503479f096484e3983b46fac358d3620a265fabcd41e8f1b69a2615013fb) |
+| `InvalidSale` (9) | `selling_usdc_or_with_no_floor_is_refused` | [`8948ffe9`](https://stellar.expert/explorer/testnet/tx/8948ffe9549a9cbfd69f0531ffec1906d23c0ae4865b46545302c282c1917716) |
+| Not the owner | a `mock_auths` test for each owner-only function | [`0a9d7a14`](https://stellar.expert/explorer/testnet/tx/0a9d7a14ce8405070e11e69c33b7f059f35a591b181f6cf34c40d022cf3a7dfc), a stranger's `withdraw_cash` |
+
+The three test-only errors need a vault with no rule, a paused rule, or an empty invoice address.
+Simulation refuses those calls, and no call that passes reads the same ledger entries, so the
+failed transaction can't be built from one.
+
 ## Where things are
 
-- `contracts/stellar/vault`: the vault, its income rule, and its Blend and CCTP calls
+- `contracts/stellar/vault`: the vault, its income rule, and its Blend, Soroswap and CCTP calls
 - `contracts/stellar/collection`: one receiving address per invoice
 - `packages/domain`: settlement states, finality settings, Blend's health and rate math, the
-  funding planner and the price checks
-- `packages/chains`: Stellar, Base, CCTP, Blend and price feed calls
-- `packages/store`: transfers, leases, history and quotes in Postgres
-- `apps/worker`: the settlement worker, and `reconcile`, which checks finished transfers on chain again
-- `apps/api`: health, quotes, payments, receipts, vault positions, invoices and the relay for the
-  owner's signed transactions
+  funding planner, schedules and the price checks
+- `packages/chains`: Stellar, the EVM chains, CCTP, Blend, Soroswap and price feed calls, the chain
+  registry and the official sources
+- `packages/store`: transfers, leases, history, quotes, invoices and schedules in Postgres
+- `apps/worker`: the settlement worker, the invoice poller, and `reconcile`, which checks finished
+  transfers on chain again
+- `apps/api`: health, quotes, payments, receipts, vault positions, invoices, schedules and the relay
+  for the owner's signed transactions
 - `apps/web`: the landing and the app, in React with Vite
 - `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
   testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): both payment sequences and the transfer state
+  machine. [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): what each party could do and what stops it
 
 ## Testnet contracts
 
-| Contract | Address |
-|---|---|
-| Vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` |
-| Blend v2 pool it uses | `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` |
+| Contract | Address | Code |
+|---|---|---|
+| Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79` |
+| Its invoice address | `CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA` | `dba4f5e1` from commit `15b7b79` |
+| Demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale |
+| Blend v2 pool it uses | `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` | Blend's |
+
+`pnpm check:wasm` builds the contracts and checks the selling vault and its invoice address run the
+code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
+the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
+Each evidence file names the wasm it ran against. Older files ran against `784bc0ba`.
+
+One deploy is a dead end. `CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A` runs
+`d5286a90`, built from a stale `target/` that no commit builds. Its release build read the vault's
+USDC balance between authorising the router's transfer and the swap, so every sale failed on chain.
+The fix is in commit `ab880ec`, the API refuses that code, and nothing uses the vault.
 
 The pool isn't Blend's own testnet pool. Blend's factory deployed it, in transaction
 `e0c6be31…`, for a third party who administers it and runs the oracle that prices it. Veltrin
@@ -146,7 +269,7 @@ Reflector and RedStone before lending against it.
 
 Testnet rent is paid ahead. `pnpm gate scripts/extend-ttl.ts` extends every code and instance
 entry due within 60 days to 90 days and records each live-until ledger under
-[`evidence/rent/`](evidence/rent).
+[`evidence/rent/`](evidence/rent). Each collection also extends its own instance on every sweep.
 
 ## Official sources
 
@@ -187,12 +310,13 @@ the transaction that created the contract.
 
 This build has fixed limits, and the web app's `/limits` page lists the same ones.
 
-- Stellar testnet and Base Sepolia only. No real money moves.
-- One collateral asset, XLM, held in one Blend pool. Credit is in USDC.
-- Payments go to Base addresses only. Income comes from Base.
+- Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves.
+- Payouts go to Base, Arbitrum or Ethereum Sepolia. Income comes from Base or Arbitrum Sepolia.
+- One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
 - A quote must be signed within two minutes and can be paid once.
-- The demo payer pays invoices of up to 5 USDC, and 30 USDC a day in total.
-- Requests that write are limited to a burst of 6, then 12 a minute per client.
+- The demo payer pays invoices of up to 5 USDC, and 30 USDC a day in total, from Base.
+- Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
+  to a burst of 60, then 120 a minute.
 - Owners sign with a Stellar wallet. There are no API keys or webhooks.
 - Invoices only: no carts, products or refunds.
 
@@ -203,9 +327,17 @@ report.
 
 ## Where the code came from
 
-All code in this repository was written here, starting on 20 December 2026.
+All code in this repository was written here, starting on 20 December 2026. The first tree was
+built locally and committed in ordered slices, and the chain dates it: the owner's first testnet
+transaction was at 11:48 UTC on 20 Dec 2026, and the first vault was deployed at 12:01 UTC.
 
-Icons are [Lucide](https://lucide.dev), under the ISC licence. The Stellar, Base and USDC logos
-come from each project's official brand kit and are used to name the chain or asset they stand
-for. The typeface is Switzer from Indian Type Foundry, loaded from Fontshare's API under the
-Fontshare licence. No font file is in this repository.
+The web app's motion adapts seven React Bits components, listed with their licence in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Icons are [Lucide](https://lucide.dev), under
+the ISC licence. The typeface is Switzer from Indian Type Foundry, loaded from Fontshare's API
+under the Fontshare licence. No font file is in this repository.
+
+Logos name the chain, asset or project they stand for, unaltered. Stellar, Base, Circle and USDC
+come from each project's brand kit. Ethereum is from ethereum.org's brand assets, Blend from its
+media kit, Soroswap and Reflector from their own sites, and RedStone from its brand page, which
+asks that the logo not be changed or used to imply endorsement. Arbitrum's kit needs written
+permission, so Arbitrum appears by name only.
