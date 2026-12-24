@@ -28,7 +28,6 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://veltrin:${POSTGRES_PASSWORD:-veltrin}@db:5432/veltrin
-      STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
       # Any funded testnet account. The API only simulates reads with it and never signs.
       # The default is the demo vault's owner, a public account that is funded on testnet.
       READ_ACCOUNT: ${READ_ACCOUNT:-GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT}

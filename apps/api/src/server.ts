@@ -20,7 +20,6 @@ import { testnetChain } from "./testnet.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
 const PORT = Number(process.env.PORT ?? 4000);
-const RPC_URL = process.env.STELLAR_RPC_URL ?? STELLAR.rpcUrl;
 const MAX_BODY_BYTES = 64 * 1024;
 /** Browsers on these origins may call the API. Everything else still works from a server or curl. */
 const WEB_ORIGINS = new Set((process.env.WEB_ORIGINS ?? "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean));
@@ -59,7 +58,7 @@ let readiness: { at: number; value: ReturnType<typeof checkReadiness> } | undefi
 function cachedReadiness(): ReturnType<typeof checkReadiness> {
   const now = Date.now();
   if (readiness && now - readiness.at < READINESS_CACHE_MS) return readiness.value;
-  const value = checkReadiness(RPC_URL, () => sql`SELECT 1`);
+  const value = checkReadiness(STELLAR.rpcUrl, () => sql`SELECT 1`);
   readiness = { at: now, value };
   return value;
 }
