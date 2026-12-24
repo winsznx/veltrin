@@ -118,4 +118,7 @@ end and a total limit. Each run has an ID made of the schedule and its UTC due d
 open for three days, or less on a daily schedule. After that it's skipped and never caught up.
 The owner still signs every run: `POST /quotes` with the schedule quotes the open run on the
 schedule's terms, cash only unless the owner allowed credit, and `POST /payments` claims the run
-before it sends, so a run pays once even if two quotes for it exist.
+before it sends, so a run pays once even if two quotes for it exist. If the network refuses the
+payment, or the worker later finds its burn expired or failed (`SOURCE_REJECTED`), the run is
+released: it stops counting toward the total limit and can be quoted again while it's open. A run
+whose burn may still land stays claimed.

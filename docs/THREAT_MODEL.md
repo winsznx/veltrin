@@ -101,5 +101,7 @@ that's thin or moved before the quote gives a poor price, which the owner sees a
 ## Schedules
 
 A schedule never pays by itself. Each run is a quote the owner reviews and signs. A run claims its
-due date when it's sent, so two quotes for one run can't both pay. A missed run is skipped after
+due date when it's sent, so two quotes for one run can't both pay. The claim is released only once
+the run's transaction can no longer land: refused by the network, or found expired or failed by
+the worker. A missed run is skipped after
 three days and never caught up. To stop a schedule, the owner stops signing its runs.

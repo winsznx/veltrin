@@ -6,7 +6,7 @@ import { CADENCES, RUN_WINDOW_DAYS, openRun, pastRuns, upcomingRuns, type Cadenc
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
-import { claimedRuns, confirmSchedule as markConfirmed, createSchedule as saveSchedule, findSchedule, listSchedules, type Schedule } from "@veltrin/store/schedules";
+import { claimedRuns, confirmSchedule as markConfirmed, createSchedule as saveSchedule, findSchedule, listSchedules, releaseRun, type ClaimedRun, type Schedule } from "@veltrin/store/schedules";
 import { amount, record, refuse, text, type PaymentChain } from "./payments.ts";
 
 const CCTP_DECIMALS = 6;
@@ -90,9 +90,21 @@ export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "
   return show(sql, (await findSchedule(sql, id))!, now);
 }
 
+/**
+ * The runs a quote still holds. A run whose burn the worker found expired or failed can never land,
+ * so it's released, stops counting toward the limit, and can be quoted again while it's open. A run
+ * whose burn may still land stays held.
+ */
+async function heldRuns(sql: Database, schedule: string): Promise<ClaimedRun[]> {
+  const claimed = await claimedRuns(sql, schedule);
+  const neverLands = (run: ClaimedRun) => run.state !== null && fundsState(run.state) === "not_sent";
+  await Promise.all(claimed.filter(neverLands).map((run) => releaseRun(sql, run.quote)));
+  return claimed.filter((run) => !neverLands(run));
+}
+
 /** The schedule with its calendar: what fell due, what each run became, and what comes next. */
 async function show(sql: Database, schedule: Schedule, now: number) {
-  const claimed = await claimedRuns(sql, schedule.id);
+  const claimed = await heldRuns(sql, schedule.id);
   const byDate = new Map(claimed.map((run) => [run.dueOn, run]));
   const due = openRun(schedule, new Date(now));
   const paid = claimed.reduce((total, run) => total + run.net, 0n);
@@ -154,7 +166,7 @@ export async function runToQuote(sql: Database, id: string, now: number): Promis
     const [next] = upcomingRuns(schedule, new Date(now), 1);
     return refuse(next ? `no run of this schedule is open now. The next is due on ${next}` : "this schedule has no runs left", 409);
   }
-  const claimed = await claimedRuns(sql, schedule.id);
+  const claimed = await heldRuns(sql, schedule.id);
   if (claimed.some((run) => run.dueOn === dueOn)) refuse(`the run due on ${dueOn} is already paid or on its way`, 409);
   const paid = claimed.reduce((total, run) => total + run.net, 0n);
   if (paid + schedule.amount > schedule.maxTotal) refuse(`this run would take the schedule past its ${cctp(schedule.maxTotal)} USDC limit`, 409);

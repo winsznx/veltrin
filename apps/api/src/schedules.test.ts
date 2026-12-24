@@ -146,6 +146,48 @@ test("a payment the network refused frees its run", async () => {
   assert.equal(retried.sent, "sent");
 });
 
+/** What the worker records once it finds the run's burn can't land, or can't tell yet. */
+const markTransfer = (transfer: string, state: "SOURCE_REJECTED" | "SOURCE_UNKNOWN") => sql`UPDATE transfers SET state = ${state} WHERE id = ${transfer}`;
+
+test("a run whose burn expired without landing can be paid again", async () => {
+  // #given a sent run whose burn the worker found expired
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain);
+  const { paid } = await payRun(chain, schedule.id, START);
+  await markTransfer(paid.transfer, "SOURCE_REJECTED");
+
+  // #when the run is quoted and paid again within its window
+  const { paid: retried } = await payRun(chain, schedule.id, START + DAY);
+
+  // #then it reaches the network
+  assert.equal(retried.sent, "sent");
+});
+
+test("a run whose burn expired stops counting toward the schedule's limit", async () => {
+  // #given a sent run whose burn the worker found expired
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain);
+  const { paid } = await payRun(chain, schedule.id, START);
+  await markTransfer(paid.transfer, "SOURCE_REJECTED");
+
+  // #when the schedule is read
+  const shown = await getSchedule(sql, schedule.id, START);
+
+  // #then nothing is claimed against its limit
+  assert.equal(shown.claimedTotal, "0.000000");
+});
+
+test("a run whose burn may still land stays claimed", async () => {
+  // #given a sent run whose burn the worker can't find yet
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain);
+  const { paid } = await payRun(chain, schedule.id, START);
+  await markTransfer(paid.transfer, "SOURCE_UNKNOWN");
+
+  // #then it can't be quoted again
+  assert.match((await refusal(createQuote(sql, chain, { schedule: schedule.id }, START + DAY)))[1], /already paid or on its way/);
+});
+
 test("no run is quoted outside its window or past the schedule's limit, and a missed run shows as skipped", async () => {
   // #given a weekly schedule whose limit covers two runs, paid in its first week
   const { chain } = fakeChain();
