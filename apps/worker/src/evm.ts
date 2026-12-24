@@ -1,7 +1,7 @@
 import { TransactionReceiptNotFoundError, encodeFunctionData, isAddressEqual, parseAbi, parseEventLogs, type Hex } from "viem";
-import { base } from "@veltrin/chains/base";
+import { evmClient } from "@veltrin/chains/evm";
 import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
-import { BASE_SEPOLIA } from "@veltrin/chains/network";
+import type { EvmChain } from "@veltrin/chains/registry";
 import type { Chain } from "./ports.ts";
 
 const USED = 1n;
@@ -13,19 +13,20 @@ const abi = parseAbi([
   "event MintAndWithdraw(address indexed mintRecipient, uint256 amount, address indexed mintToken, uint256 feeCollected)",
 ]);
 
-async function receiptOf(tx: string) {
-  try {
-    return await base.getTransactionReceipt({ hash: tx as Hex });
-  } catch (error) {
-    if (error instanceof TransactionReceiptNotFoundError) return undefined;
-    throw error;
-  }
-}
-
 /** `relayerKey` pays for a mint only when Circle's forwarder has not delivered it. */
-export function baseChain(relayerKey: Hex): Chain {
+export function evmChainPort(chain: EvmChain, relayerKey: Hex): Chain {
+  const client = evmClient(chain);
+  async function receiptOf(tx: string) {
+    try {
+      return await client.getTransactionReceipt({ hash: tx as Hex });
+    } catch (error) {
+      if (error instanceof TransactionReceiptNotFoundError) return undefined;
+      throw error;
+    }
+  }
+
   return {
-    height: () => base.getBlockNumber(),
+    height: () => client.getBlockNumber(),
 
     async lookUp(tx) {
       const receipt = await receiptOf(tx);
@@ -34,8 +35,8 @@ export function baseChain(relayerKey: Hex): Chain {
     },
 
     isDelivered: async ({ nonce }) =>
-      (await base.readContract({
-        address: BASE_SEPOLIA.transmitter,
+      (await client.readContract({
+        address: chain.transmitter,
         abi,
         functionName: "usedNonces",
         args: [nonce],
@@ -49,7 +50,7 @@ export function baseChain(relayerKey: Hex): Chain {
           functionName: "receiveMessage",
           args: [message as Hex, attestation as Hex],
         });
-        await sendPayingGasInUsdc(relayerKey, [{ to: BASE_SEPOLIA.transmitter, data }]);
+        await sendPayingGasInUsdc(relayerKey, [{ to: chain.transmitter, data }], chain);
       },
     }),
 
@@ -58,13 +59,13 @@ export function baseChain(relayerKey: Hex): Chain {
       const received = logs.findIndex(
         (log) =>
           log.eventName === "MessageReceived" &&
-          isAddressEqual(log.address, BASE_SEPOLIA.transmitter) &&
+          isAddressEqual(log.address, chain.transmitter) &&
           log.args.nonce === nonce,
       );
       // One transaction may carry several messages. Each mint is logged just before its own message.
       const mint = logs.slice(0, Math.max(received, 0)).at(-1);
-      if (mint?.eventName !== "MintAndWithdraw" || !isAddressEqual(mint.address, BASE_SEPOLIA.messenger)) return undefined;
-      if (!isAddressEqual(mint.args.mintToken, BASE_SEPOLIA.usdc)) return undefined;
+      if (mint?.eventName !== "MintAndWithdraw" || !isAddressEqual(mint.address, chain.messenger)) return undefined;
+      if (!isAddressEqual(mint.args.mintToken, chain.usdc)) return undefined;
       return { tx, recipient: mint.args.mintRecipient, amount: mint.args.amount };
     },
   };
