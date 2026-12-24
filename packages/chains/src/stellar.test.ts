@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { buildConsent, verifySigned } from "./stellar.ts";
+import { buildConsent, transactionValidUntil, verifySigned } from "./stellar.ts";
 
 const owner = Keypair.random();
 const stranger = Keypair.random();
@@ -70,4 +70,16 @@ test("the owner's signature on a schedule consent still verifies against its has
 
   // #then it is the reviewed transaction, signed by the owner
   assert.equal(verifySigned(transaction.toXDR(), consent.hash, owner.publicKey()), null);
+});
+
+test("a consent's time bound reads back as the moment it was built to end", () => {
+  // #given a consent valid until ten past twelve
+  const consent = buildConsent(owner.publicKey(), "veltrin schedule", DIGEST, IN_TEN_MINUTES);
+
+  // #then that is when it ends
+  assert.equal(transactionValidUntil(consent.transaction)?.toISOString(), IN_TEN_MINUTES.toISOString());
+});
+
+test("text that is not a transaction has no time bound", () => {
+  assert.equal(transactionValidUntil("not xdr"), null);
 });

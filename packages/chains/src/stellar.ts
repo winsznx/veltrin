@@ -129,6 +129,19 @@ export function transactionHash(envelope: string): string | null {
   }
 }
 
+/** When a transaction envelope's time bound ends, or null if it can't be read or has no end. */
+export function transactionValidUntil(envelope: string): Date | null {
+  let parsed;
+  try {
+    parsed = TransactionBuilder.fromXDR(envelope, STELLAR.passphrase);
+  } catch {
+    return null;
+  }
+  if ("innerTransaction" in parsed) return null;
+  const maxTime = Number(parsed.timeBounds?.maxTime ?? 0);
+  return maxTime > 0 ? new Date(maxTime * 1000) : null;
+}
+
 /** Sends a transaction someone else signed and waits for the ledger's verdict. */
 export function sendSignedAndWait(envelope: string): Promise<Receipt> {
   return submit(TransactionBuilder.fromXDR(envelope, STELLAR.passphrase));

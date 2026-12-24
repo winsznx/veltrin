@@ -46,7 +46,9 @@ export interface PaymentChain {
   /** Simulates the call as `owner` and returns the unsigned transaction. Throws if it would fail. */
   build(owner: string, vault: string, call: VaultCall, validUntil: Date): Promise<{ transaction: string; hash: string }>;
   verify(transaction: string, hash: string, owner: string): string | null;
-  /** An unsent transaction from `owner` whose signature stands for agreeing to `digest`. */
+  /** When a signed transaction's time bound ends, or null if it has none. */
+  validUntil(transaction: string): Date | null;
+  /** A transaction from `owner` the network can never accept, whose signature stands for agreeing to `digest`. */
   buildConsent(owner: string, digest: Buffer, validUntil: Date): Promise<{ transaction: string; hash: string }>;
   /** Sends, retrying while the network is busy until shortly before `validUntil`. */
   send(transaction: string, validUntil: Date): Promise<void>;

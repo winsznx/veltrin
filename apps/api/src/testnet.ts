@@ -14,6 +14,7 @@ import {
   sendSigned,
   sendSignedAndWait,
   transactionHash,
+  transactionValidUntil,
   verifySigned,
 } from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
@@ -105,6 +106,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     },
 
     verify: verifySigned,
+    validUntil: transactionValidUntil,
     buildConsent: async (owner, digest, validUntil) => buildConsent(owner, SCHEDULE_CONSENT, digest, validUntil),
     send: sendSigned,
 

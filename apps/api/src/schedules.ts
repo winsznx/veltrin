@@ -76,13 +76,16 @@ export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "r
 }
 
 /** Lists and quotes the schedule from now on, once the transaction it came with is signed by the vault's owner. */
-export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "verify">, id: string, input: unknown, now = Date.now()) {
+export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil">, id: string, input: unknown, now = Date.now()) {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
   if (schedule.confirmedAt) refuse("this schedule is already confirmed", 409);
   const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
   const { owner } = await chain.readVault(schedule.vault, destination);
-  const problem = chain.verify(text(record(input), "transaction"), schedule.consentHash, owner);
+  const signed = text(record(input), "transaction");
+  const problem = chain.verify(signed, schedule.consentHash, owner);
   if (problem) refuse(problem, 422);
+  const validUntil = chain.validUntil(signed);
+  if (validUntil === null || validUntil.getTime() <= now) refuse(`the time to confirm this schedule has passed. Set it up again and sign within ${CONSENT_VALID_MS / 60_000} minutes`, 409);
   if (!(await markConfirmed(sql, id))) refuse("this schedule is already confirmed", 409);
   return show(sql, (await findSchedule(sql, id))!, now);
 }

@@ -20,6 +20,7 @@ const CASH = 5_000_000_000n;
 /** The chains as the vault sees them. A "signed" transaction is `signer:hash`. */
 function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
   const sent: string[] = [];
+  const consentWindows = new Map<string, Date>();
   const chain: PaymentChain = {
     readVault: async () => ({
       owner,
@@ -28,11 +29,13 @@ function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
     }),
     creditBlockers: async () => [],
     build: async (_owner, _vault, call) => ({ transaction: `unsigned:${call.method}`, hash: randomUUID() }),
-    buildConsent: async () => {
+    buildConsent: async (_owner, _digest, validUntil) => {
       const hash = randomUUID();
+      consentWindows.set(hash, validUntil);
       return { transaction: `consent:${hash}`, hash };
     },
     verify: (transaction, hash, signer) => (transaction === `${signer}:${hash}` ? null : "not signed by the owner"),
+    validUntil: (transaction) => consentWindows.get(transaction.split(":")[1] ?? "") ?? null,
     send: async (transaction) => {
       if (refuseSends) throw new SubmissionRejected("stale sequence number");
       sent.push(transaction);
@@ -203,4 +206,16 @@ test("a schedule counts only once the vault's owner signs for it", async () => {
   assert.equal(confirmed.confirmed, true);
   assert.equal((await vaultSchedules(sql, VAULT, START)).some(({ id }) => id === asked.id), true);
   assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START)))[0], 409);
+});
+
+test("a schedule confirmation signed after its ten minutes is refused", async () => {
+  // #given a schedule the owner asked for
+  const { chain } = fakeChain();
+  const asked = await createSchedule(sql, chain, terms(), START);
+
+  // #when the owner's signature arrives eleven minutes later
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START + 11 * 60_000));
+
+  // #then the confirmation's time bound has passed, so it doesn't count
+  assert.equal(status, 409);
 });
