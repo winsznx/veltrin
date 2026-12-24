@@ -1,6 +1,6 @@
 import { Address, Operation, type xdr } from "@stellar/stellar-sdk";
 import { VAULT_SALT } from "./addresses.ts";
-import { BLEND_POOL, COLLECTION_WASM, STELLAR, VAULT_WASM } from "./network.ts";
+import { BLEND_POOL, COLLECTION_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "./network.ts";
 import { arg, type Call } from "./stellar.ts";
 
 /** Everything an owner can ask their vault to do. Amounts are in the asset's smallest unit. */
@@ -47,6 +47,7 @@ export function vaultConfigArg(owner: string): xdr.ScVal {
     pool: arg.address(BLEND_POOL),
     usdc: arg.address(STELLAR.usdc),
     messenger: arg.address(STELLAR.messenger),
+    router: arg.address(SOROSWAP.router),
     collection_wasm: arg.bytes(Buffer.from(COLLECTION_WASM, "hex")),
   });
 }
