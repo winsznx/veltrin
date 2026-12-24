@@ -29,7 +29,8 @@ the owner signs every payout, and any account can finish a transfer the worker l
   holds to the vault.
 - `apps/api`: quotes, builds the exact transaction for a quote, checks the owner's signature and
   relays it, serves receipts, invoices with their PDF and CSV, schedules and the chain registry.
-  It never holds a key.
+  It holds no Stellar key and never the owner's. Its one key is the optional demo payer, a
+  testnet Base key that pays checkout invoices.
 - `apps/worker`: takes transfers from Postgres under a lease, follows each one through the states
   below, and every minute sweeps invoice addresses that hold USDC no transfer is following.
 - `packages/chains/src/registry.ts`: the EVM chains, each with its CCTP domain, contracts and the

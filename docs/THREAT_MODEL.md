@@ -25,7 +25,11 @@ repay. Nothing else.
 
 ## The API
 
-The API never holds a key. It quotes, builds the exact transaction for a quote, checks that the
+The API holds no Stellar key and never the owner's. Its only key is the optional demo payer, a
+testnet Base key that pays checkout invoices up to 5 USDC a payment and 30 USDC a day. In
+`compose.yaml` it is the worker's Base key, so whoever takes over the API process can spend that
+key's test USDC and stall the mints the worker relays itself. They still can't move a vault's
+money. The API quotes, builds the exact transaction for a quote, checks that the
 vault's owner signed that transaction, and relays it. A stranger's signature, a changed
 transaction, an expired quote or a second payment of the same quote is refused, and each of those
 is in `evidence/payments/`.

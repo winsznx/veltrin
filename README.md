@@ -100,7 +100,9 @@ The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new`, `pay/scheduled`
 `settings`.
 
 The demo invoice payer pays checkout invoices from a testnet Base key, at most 5 USDC a payment
-and 30 USDC a day. It is off unless `DEMO_PAYER_SECRET` is set.
+and 30 USDC a day. It is off unless `DEMO_PAYER_SECRET` is set. `compose.yaml` sets it to the
+worker's own `BASE_SECRET`, so a demo payment and a mint the worker relays itself can collide on
+that account's nonce, and then one of them fails.
 
 ## What was measured
 
@@ -138,7 +140,8 @@ path payment is used.
 The owner picks a plan, and `POST /quotes/:id/transaction` returns the one transaction to sign.
 `POST /payments` accepts it only if it is that exact transaction, signed by the vault's owner,
 before the quote expires two minutes after it was given, and only if the prices still pass. A quote
-pays once. The API never holds a key. Calling the vault contract directly skips the API's price
+pays once. The API holds no Stellar key and never the owner's. Its one key is the optional demo
+payer's testnet Base key above. Calling the vault contract directly skips the API's price
 checks. The contract itself enforces only the pool's health limit.
 
 | Check | Result | Evidence |
