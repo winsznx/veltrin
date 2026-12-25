@@ -8,9 +8,11 @@ import { summarize } from "@veltrin/domain/position";
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
+import { payoutsOutsideApp, refusalsOutsideApp } from "@veltrin/store/chain-activity";
 import { findInvoiceByKey } from "@veltrin/store/invoices";
 import { history, listByVault, paymentsAllocatedBy, type Transfer } from "@veltrin/store/transfers";
 import { RequestError, type VaultReading } from "./payments.ts";
+import { payoutOutsideApp, refusalOutsideApp } from "./chain-activity.ts";
 import { receiptFor } from "./receipt.ts";
 
 const STELLAR_DECIMALS = 7;
@@ -153,18 +155,32 @@ export async function readPosition(sql: Database, chain: VaultChain, vault: stri
 }
 
 /** A vault's transfers as receipts, newest first, each with the invoice it paid if any. */
+/**
+ * The vault's payments through the app, and what the worker read from the chain that the app didn't
+ * make: payouts the owner signed some other way and calls the vault refused. Newest first.
+ */
 export async function readActivity(sql: Database, vault: string) {
-  const transfers = await listByVault(sql, requireVault(vault), ACTIVITY_LIMIT);
-  return Promise.all(
+  const known = requireVault(vault);
+  const [transfers, payouts, refusals] = await Promise.all([
+    listByVault(sql, known, ACTIVITY_LIMIT),
+    payoutsOutsideApp(sql, known, ACTIVITY_LIMIT),
+    refusalsOutsideApp(sql, known, ACTIVITY_LIMIT),
+  ]);
+  const made = await Promise.all(
     transfers.map(async (transfer) => {
       const invoice = transfer.invoice && (await findInvoiceByKey(sql, transfer.invoice));
       return {
+        kind: "transfer" as const,
+        madeOutsideApp: false as const,
         ...receiptFor(transfer, await history(sql, transfer.id), transfer.allocationTx ? Math.max(await paymentsAllocatedBy(sql, transfer.allocationTx), 1) : 1),
         createdAt: transfer.createdAt.toISOString(),
         invoice: invoice ? { id: invoice.id, title: invoice.title } : null,
       };
     }),
   );
+  return [...made, ...payouts.map(payoutOutsideApp), ...refusals.map(refusalOutsideApp)]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, ACTIVITY_LIMIT);
 }
 
 /**

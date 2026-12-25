@@ -18,7 +18,7 @@ const CCTP_DECIMALS = 6;
 
 export const formatUsdc = (units: bigint): string => formatUnits(units, CCTP_DECIMALS);
 
-function transactionOn(domain: number, hash: string) {
+export function transactionOn(domain: number, hash: string) {
   const chain = CHAINS[domain];
   if (!chain) throw new Error(`no explorer for CCTP domain ${domain}`);
   return { chain: chain.name, hash, url: chain.transaction(hash) };
