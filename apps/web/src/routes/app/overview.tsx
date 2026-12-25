@@ -74,9 +74,9 @@ function Stats({ position }: { position: Position }): ReactNode {
         </dd>
         <p>
           {isPositive(position.debt) ? (
-            <>
+            <span>
               {yearly(position.borrowRateYearly)} a year<span className="hide-s">, repaid from income</span>
-            </>
+            </span>
           ) : (
             "Nothing borrowed"
           )}
