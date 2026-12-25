@@ -202,8 +202,10 @@ chains. The scheduled run pays the invoice it names in its memo to the recipient
 
 A vault's activity lists its payments through the app, and what the chain shows that the app
 didn't make: payouts the owner signed some other way, and calls the vault refused. The API marks
-those two `madeOutsideApp`, and each row links to its Stellar transaction. A payout's event proves
-the burn. Nothing follows its mint.
+those two `madeOutsideApp`. The worker registers each payout it finds as a payment and follows it to
+its mint the way it follows the app's, so its row reaches Delivered and opens a receipt with both
+chains' hashes, what arrived and Circle's fee. A refused call opens its Stellar transaction. A
+payout to a chain the registry doesn't list stays an event, with only its burn.
 
 The worker follows every vault the app has a payment, invoice or schedule for. Every 10 seconds it
 reads each vault's events from Stellar RPC and stores them, the first time from the oldest ledger
