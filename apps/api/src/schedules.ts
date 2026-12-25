@@ -6,7 +6,18 @@ import { CADENCES, RUN_WINDOW_DAYS, openRun, pastRuns, upcomingRuns, type Cadenc
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
-import { claimedRuns, confirmSchedule as markConfirmed, createSchedule as saveSchedule, findSchedule, listSchedules, releaseRun, type ClaimedRun, type Schedule } from "@veltrin/store/schedules";
+import {
+  askToCancel,
+  cancelSchedule as markCancelled,
+  claimedRuns,
+  confirmSchedule as markConfirmed,
+  createSchedule as saveSchedule,
+  findSchedule,
+  listSchedules,
+  releaseRun,
+  type ClaimedRun,
+  type Schedule,
+} from "@veltrin/store/schedules";
 import { amount, record, refuse, text, type PaymentChain } from "./payments.ts";
 
 const CCTP_DECIMALS = 6;
@@ -91,6 +102,38 @@ export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "
 }
 
 /**
+ * Returns a transaction for the vault's owner to sign to stop the schedule. Like the confirmation it
+ * can never land, and its data entry names this schedule, so a confirmation's signature can't cancel.
+ */
+export async function askToCancelSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "buildConsent">, id: string, now = Date.now()) {
+  const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
+  if (!schedule.confirmedAt) refuse("this schedule was never confirmed, so there's nothing to cancel", 409);
+  if (schedule.cancelledAt) refuse("this schedule is already cancelled", 409);
+  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
+  const { owner } = await chain.readVault(schedule.vault, destination);
+  const digest = createHash("sha256").update(`cancel schedule ${schedule.id}`).digest();
+  const consent = await chain.buildConsent(owner, digest, new Date(now + CONSENT_VALID_MS));
+  await askToCancel(sql, id, consent.hash);
+  return { ...(await show(sql, schedule, now)), transaction: consent.transaction };
+}
+
+/** Stops the schedule once the transaction from `askToCancelSchedule` is signed by the vault's owner. Paid runs stay paid. */
+export async function cancelSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil">, id: string, input: unknown, now = Date.now()) {
+  const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
+  if (schedule.cancelledAt) refuse("this schedule is already cancelled", 409);
+  const cancelHash = schedule.cancelHash ?? refuse("ask to cancel this schedule first, then sign the transaction that comes back", 409);
+  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
+  const { owner } = await chain.readVault(schedule.vault, destination);
+  const signed = text(record(input), "transaction");
+  const problem = chain.verify(signed, cancelHash, owner);
+  if (problem) refuse(problem, 422);
+  const validUntil = chain.validUntil(signed);
+  if (validUntil === null || validUntil.getTime() <= now) refuse(`the time to cancel has passed. Ask again and sign within ${CONSENT_VALID_MS / 60_000} minutes`, 409);
+  if (!(await markCancelled(sql, id))) refuse("this schedule is already cancelled", 409);
+  return show(sql, (await findSchedule(sql, id))!, now);
+}
+
+/**
  * The runs a quote still holds. A run whose burn the worker found expired or failed can never land,
  * so it's released, stops counting toward the limit, and can be quoted again while it's open. A run
  * whose burn may still land stays held.
@@ -106,7 +149,8 @@ async function heldRuns(sql: Database, schedule: string): Promise<ClaimedRun[]> 
 async function show(sql: Database, schedule: Schedule, now: number) {
   const claimed = await heldRuns(sql, schedule.id);
   const byDate = new Map(claimed.map((run) => [run.dueOn, run]));
-  const due = openRun(schedule, new Date(now));
+  const cancelled = schedule.cancelledAt !== null;
+  const due = cancelled ? null : openRun(schedule, new Date(now));
   const paid = claimed.reduce((total, run) => total + run.net, 0n);
   const withinLimit = paid + schedule.amount <= schedule.maxTotal;
   const open = due !== null && !byDate.has(due) && withinLimit ? due : null;
@@ -139,8 +183,9 @@ async function show(sql: Database, schedule: Schedule, now: number) {
     missedRuns: `skipped after ${RUN_WINDOW_DAYS} days, never paid late`,
     open,
     runs: runs.reverse(),
-    upcoming: upcomingRuns(schedule, new Date(now), Math.max(0, Math.min(UPCOMING, roomFor))),
+    upcoming: cancelled ? [] : upcomingRuns(schedule, new Date(now), Math.max(0, Math.min(UPCOMING, roomFor))),
     confirmed: schedule.confirmedAt !== null,
+    cancelled,
     createdAt: schedule.createdAt.toISOString(),
   };
 }
@@ -161,6 +206,7 @@ export async function vaultSchedules(sql: Database, vault: string, now = Date.no
 export async function runToQuote(sql: Database, id: string, now: number): Promise<{ schedule: Schedule; dueOn: string }> {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
   if (!schedule.confirmedAt) refuse("the vault's owner hasn't confirmed this schedule", 409);
+  if (schedule.cancelledAt) refuse("the vault's owner cancelled this schedule", 409);
   const dueOn = openRun(schedule, new Date(now));
   if (dueOn === null) {
     const [next] = upcomingRuns(schedule, new Date(now), 1);

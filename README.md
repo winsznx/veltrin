@@ -177,7 +177,9 @@ the schedule's terms, and `POST /schedules/:id/confirm` checks that the vault's 
 before its ten-minute time bound ran out. Until then the schedule isn't listed and can't be quoted.
 Each run has an ID derived from the schedule and its due day, so a run is quoted and paid once. A
 run stays open for three days, or until the next one is due if that comes first. After that it is skipped, never paid late or twice.
-The calendar only shows runs the total limit still has room for.
+The calendar only shows runs the total limit still has room for. The owner stops a schedule the same way: `POST /schedules/:id/cancel`
+returns a sequence-0 transaction naming that schedule, and `POST /schedules/:id/cancel/confirm`
+checks the owner signed it. Paid runs stay paid, and the schedule is no longer listed or quoted.
 
 | Check | Result | Evidence |
 |---|---|---|

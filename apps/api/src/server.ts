@@ -15,7 +15,7 @@ import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openIn
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
-import { confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
+import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 import { testnetChain } from "./testnet.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
@@ -164,6 +164,8 @@ const POST: [RegExp, Handler][] = [
   [/^\/payments$/, async (_, request) => [202, await submitPayment(sql, chain, await readJson(request))]],
   [/^\/schedules$/, async (_, request) => created(await createSchedule(sql, chain, await readJson(request)))],
   [new RegExp(`^/schedules/(${UUID})/confirm$`), async ([id], request) => ok(await confirmSchedule(sql, chain, id!, await readJson(request)))],
+  [new RegExp(`^/schedules/(${UUID})/cancel$`), async ([id]) => created(await askToCancelSchedule(sql, chain, id!))],
+  [new RegExp(`^/schedules/(${UUID})/cancel/confirm$`), async ([id], request) => ok(await cancelSchedule(sql, chain, id!, await readJson(request)))],
   [new RegExp(`^/vaults/(${CONTRACT})/transactions$`), async ([vault], request) => created(await prepareAction(chain, prepared, vault!, readAction(await readJson(request))))],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
   [

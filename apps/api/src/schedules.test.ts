@@ -7,7 +7,7 @@ import type { Database } from "@veltrin/store/database";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain } from "./payments.ts";
-import { confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
+import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 const OWNER = Keypair.random().publicKey();
@@ -260,4 +260,43 @@ test("a schedule confirmation signed after its ten minutes is refused", async ()
 
   // #then the confirmation's time bound has passed, so it doesn't count
   assert.equal(status, 409);
+});
+
+test("only the vault's owner can cancel a schedule, and a cancelled one is no longer listed or quoted", async () => {
+  // #given a confirmed schedule and a cancellation asked for
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain, { memo: "Cancelled after one run" });
+  const asked = await askToCancelSchedule(sql, chain, schedule.id, START);
+
+  // #then neither a stranger's signature nor the owner's confirmation signature cancels it
+  const stranger = Keypair.random().publicKey();
+  assert.equal((await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(stranger, asked.transaction) }, START)))[0], 422);
+  const confirmation = await createSchedule(sql, chain, terms(), START);
+  assert.equal((await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, confirmation.transaction) }, START)))[0], 422);
+
+  // #when the owner signs the cancellation
+  const cancelled = await cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, asked.transaction) }, START);
+
+  // #then it shows no open or upcoming runs, drops out of the list and can't be quoted
+  assert.equal(cancelled.cancelled, true);
+  assert.equal(cancelled.open, null);
+  assert.deepEqual(cancelled.upcoming, []);
+  assert.equal((await vaultSchedules(sql, VAULT, START)).some(({ id }) => id === schedule.id), false);
+  assert.match((await refusal(createQuote(sql, chain, { schedule: schedule.id }, START)))[1], /cancelled/);
+});
+
+test("a cancellation needs to be asked for first and signed within its ten minutes", async () => {
+  // #given a confirmed schedule
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain, { memo: "Cancelled too late" });
+
+  // #when a signature arrives with no cancellation asked for, then one signed eleven minutes after asking
+  const [unasked] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, "consent:anything") }, START));
+  const asked = await askToCancelSchedule(sql, chain, schedule.id, START);
+  const [late] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, asked.transaction) }, START + 11 * 60_000));
+
+  // #then both are refused and the schedule still runs
+  assert.equal(unasked, 409);
+  assert.equal(late, 409);
+  assert.equal((await getSchedule(sql, schedule.id, START)).cancelled, false);
 });
