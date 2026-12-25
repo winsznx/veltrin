@@ -10,13 +10,11 @@ import { evmClient } from "@veltrin/chains/evm";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
-import { connect, LOCAL_DATABASE_URL } from "@veltrin/store/database";
-import { find, history } from "@veltrin/store/transfers";
-import { sign, startApi, type BuiltBody, type PaymentBody } from "./lib/api.ts";
+import { sign, type BuiltBody, type PaymentBody } from "./lib/api.ts";
+import { backend } from "./lib/backend.ts";
 import { record } from "./lib/evidence.ts";
 import { deployedVault, RUN } from "./lib/vault.ts";
 import { position as vaultPosition } from "./lib/position.ts";
-import { startWorker, waitForState } from "./lib/worker.ts";
 
 const NET = "2";
 const CHOSEN = "sell_and_credit";
@@ -32,17 +30,14 @@ interface PlansBody {
   plans: (Record<string, unknown> & { kind: string; feasible: boolean })[];
 }
 
-const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
 const SELLING_VAULT = await deployedVault();
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 
 const usdcHeld = () => evmClient(chain).readContract({ address: chain.usdc, abi: erc20Abi, functionName: "balanceOf", args: [payee] });
 
-const api = await startApi(databaseUrl, owner.publicKey());
-const call = api.call;
-const worker = startWorker(databaseUrl);
-const sql = connect(databaseUrl);
+const server = await backend(owner.publicKey());
+const call = server.call;
 try {
   const before = await vaultPosition(owner, SELLING_VAULT);
   const heldBefore = await usdcHeld();
@@ -57,14 +52,13 @@ try {
   const paid = await call<PaymentBody>("POST", "/payments", { quote: quote.body.id, transaction: sign(built.body.transaction, owner) });
   assert(paid.status === 202 && paid.body.sent === "sent", `payment: ${JSON.stringify(paid.body)}`);
 
-  const settled = await waitForState(sql, paid.body.transfer, ["DELIVERY_CONFIRMED", "RECONCILED"], SETTLE_MS);
+  const settled = await server.waitFor(paid.body.transfer, ["DELIVERY_CONFIRMED", "RECONCILED"], SETTLE_MS);
   const after = await vaultPosition(owner, SELLING_VAULT);
   const received = (await usdcHeld()) - heldBefore;
   const promised = parseUnits(quote.body.recipientGetsAtLeast, 6);
   assert(received >= promised, `the payee received ${received}, promised at least ${promised}`);
 
-  const events = await history(sql, settled.id);
-  const start = events[0]!.at.getTime();
+  const start = settled.timeline[0]!.at.getTime();
   await record(
     `three-plans-${RUN}`,
     {
@@ -87,13 +81,12 @@ try {
         debtBefore: formatUnits(before.debt, 7),
         debtAfter: formatUnits(after.debt, 7),
       },
-      timeline: events.map(({ to, at }) => ({ state: to, atMs: at.getTime() - start })),
-      state: (await find(sql, settled.id))!.state,
+      timeline: settled.timeline.map(({ state, at }) => ({ state, atMs: at.getTime() - start })),
+      state: await server.stateOf(settled.id),
+      api: server.api,
     },
     "payments",
   );
 } finally {
-  await worker.stop();
-  await api.stop();
-  await sql.end();
+  await server.stop();
 }
