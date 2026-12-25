@@ -39,7 +39,7 @@ interface ReceiptBody {
 
 /**
  * With `VELTRIN_API` set, a gate runs against that deployed API and its own worker, as a user's browser would, and
- * follows each transfer through the public receipt. Otherwise it starts the API and worker from this tree on a local
+ * follows each transfer through the public receipt. A rate-limited call waits as long as the API asks and goes again. Otherwise it starts the API and worker from this tree on a local
  * database, which is what the crash and race runs need.
  */
 export async function backend(readAccount: string): Promise<Backend> {
@@ -49,13 +49,16 @@ export async function backend(readAccount: string): Promise<Backend> {
 
 function deployed(base: string): Backend {
   async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<Reply<T>> {
-    const response = await fetch(`${base}${path}`, {
-      method,
-      headers: body === undefined ? {} : { "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const reply: T & { error?: string } = await response.json();
-    return { status: response.status, body: reply };
+    for (;;) {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: body === undefined ? {} : { "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const reply: T & { error?: string } = await response.json();
+      if (response.status !== 429) return { status: response.status, body: reply };
+      await sleep(Number(response.headers.get("retry-after") ?? 5) * 1_000);
+    }
   }
   return {
     api: base,
