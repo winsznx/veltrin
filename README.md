@@ -119,6 +119,16 @@ invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status`, `/limits` an
 sources table below. `/demo` opens
 the funded demo vault read-only.
 
+The docs are Markdown in [`packages/docs/content/`](packages/docs/content), in the order
+[`packages/docs/src/manifest.ts`](packages/docs/src/manifest.ts) gives them. The build parses them
+once and prerenders every public page to HTML with its own title, description, share image and
+JSON-LD, so each one reads with JavaScript off. It also writes each docs page as Markdown at
+`/docs/<slug>.md`, an index at `/llms.txt`, every page in one file at `/llms-full.txt`, and
+`sitemap.xml` and `robots.txt` from the same route list. The API serves the same docs to assistants
+over MCP at `https://api.veltrin.xyz/mcp` (Streamable HTTP, read only, no sign-in) with six tools:
+`search`, `fetch`, `get_status`, `get_vault`, `get_receipt` and `list_contracts`. The
+[AI assistants page](https://veltrin.xyz/docs/ai-assistants) shows how to add it to Claude or ChatGPT.
+
 The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new`, `pay/scheduled` and `pay/:id`,
 `receive`, `invoices/new` and `invoices/:id`, `credit`, `rules`, `activity` and `activity/:id`, and
 `settings`.
