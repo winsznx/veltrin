@@ -136,8 +136,8 @@ export function FooterBand({ children }: { children?: ReactNode }): ReactNode {
         </div>
         <div>
           <h2>Proof</h2>
-          <Link to="/docs#evidence">Evidence</Link>
-          <Link to="/docs#contracts">Contracts</Link>
+          <Link to="/docs/evidence">Evidence</Link>
+          <Link to="/docs/contracts">Contracts</Link>
           <Link to="/sources">Official sources</Link>
           <Link to="/status">Status</Link>
         </div>

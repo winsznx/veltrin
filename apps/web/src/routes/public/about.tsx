@@ -33,7 +33,7 @@ export function About(): ReactNode {
 
       <InfoChapter id="state" title="Where it stands">
         <p>
-          It runs on Stellar testnet and Base Sepolia, with a funded demo vault anyone can open without signing up. The <Link to="/limits">limits</Link> page lists what it doesn't do yet, and the <Link to="/docs#evidence">evidence</Link> lists every run it was measured on.
+          It runs on Stellar testnet and Base Sepolia, with a funded demo vault anyone can open without signing up. The <Link to="/limits">limits</Link> page lists what it doesn't do yet, and the <Link to="/docs/evidence">evidence</Link> lists every run it was measured on.
         </p>
         <p>
           Every contract, the API, the worker and this site are in one repository.

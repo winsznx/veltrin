@@ -120,7 +120,7 @@ export const fund = {
   label: "Fund a payment",
   title: "Choose to sell, borrow or both.",
   body: "Each quote prices every way to pay: cash, a sale of XLM on Soroswap, a Blend loan, or a mix, with the debt and health after each. You sign one transaction. If any step fails, nothing is sold, borrowed or sent.",
-  link: { label: "Read how quotes work", to: "/docs#payments" },
+  link: { label: "Read how quotes work", to: "/docs/fund-a-payment" },
   caption: `The plans one real quote priced for ${money(quotedPayment.recipientGets)} USDC to ${quotedPayment.destination} on ${day(quotedPayment.recordedAt)}. The owner chose to sell ${money(sellAndBorrow?.sold?.amount ?? "0")} XLM and borrow ${owed(sellAndBorrow?.borrowed ?? "0")}.`,
   head: `${money(quotedPayment.recipientGets)} USDC to ${quotedPayment.destination}`,
   shown: PLANS_SHOWN,
@@ -188,7 +188,7 @@ export const survives = {
   label: "Survives failure",
   title: "Kill the worker. Nothing pays twice.",
   body: "The worker saves each Stellar hash before it sends, so a new worker picks up where the last one stopped. We killed it after a burn, killed it twice during an income, and ran two at once. Each payment landed once.",
-  link: { label: "Read every crash run", to: "/docs#evidence" },
+  link: { label: "Read every crash run", to: "/docs/evidence" },
   footnote: "Where less arrived than left, the gap is Circle's fee. Recorded 20 Dec 2026, the worker killed with SIGKILL.",
   rows: crashes.map((crash) => ({
     what: crash.what,
@@ -279,10 +279,10 @@ export const checkOurWork = {
   title: "Check our work before you trust it.",
   cards: [
     { title: "How Veltrin works, with a transaction for every step", body: "The vault, the planner, income and the rule, each with the testnet hash that proves it.", to: "/docs" },
-    { title: "Every crash run, with both chains' hashes", body: "Workers killed mid-payment, raced and beaten to a step, and where every unit ended up.", to: "/docs#evidence" },
+    { title: "Every crash run, with both chains' hashes", body: "Workers killed mid-payment, raced and beaten to a step, and where every unit ended up.", to: "/docs/evidence" },
     { title: "What each party could do, and what stops them", body: "Only the owner moves money, the API never holds a key, and prices are checked before credit.", to: "/security" },
     { title: "The limits of this build", body: "Testnet only, one collateral asset, quotes valid for two minutes, and a capped demo payer.", to: "/limits" },
-    { title: "The contracts every vault runs", body: "The uploaded code hashes for the vault and the collection, to check against a build.", to: "/docs#contracts" },
+    { title: "The contracts every vault runs", body: "The uploaded code hashes for the vault and the collection, to check against a build.", to: "/docs/contracts" },
     { title: "Live status of the API, the worker and Stellar", body: "Readiness, the latest ledger and the demo payer's allowance for today.", to: "/status" },
   ],
 };
