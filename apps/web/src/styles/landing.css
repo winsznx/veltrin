@@ -112,9 +112,13 @@
 .lp-card-visual .aside-card { position: static; box-shadow: inset 0 0 0 1px var(--rule); padding: 18px; }
 .lp-card-visual .split-card > .link, .lp-specimen .split-card > .link { display: none; }
 .lp-route { display: grid; justify-items: start; padding: 16px 16px 20px; }
-.lp-route ul { list-style: none; display: grid; gap: 10px; margin: 0 0 0 11px; padding-top: 12px; border-left: 2px solid var(--signal-ink); }
-.lp-route li { display: flex; align-items: center; }
-.lp-route li::before { content: ""; width: 16px; height: 2px; margin-right: 6px; background: var(--signal-ink); flex: none; }
+.lp-route ul { list-style: none; display: grid; gap: 14px; justify-self: stretch; margin: 0 0 0 11px; padding-top: 14px; border-left: 2px solid var(--signal-ink); }
+.lp-route li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; min-width: 0; padding-left: 22px; }
+.lp-route li::before { content: ""; position: absolute; left: 0; top: 9px; width: 16px; height: 2px; background: var(--signal-ink); }
+.lp-route li .hash { justify-self: end; font-size: 12.5px; }
+.lp-route-paid { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); }
+.lp-route-paid b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lp-route-paid time { white-space: nowrap; }
 .lp-invoice { padding: 16px; display: grid; gap: 14px; }
 .lp-invoice-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; font-size: 15px; }
 .lp-invoice-head > span:first-child { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
@@ -370,6 +374,7 @@
 @media (max-width: 480px) {
   .lp-tx { grid-template-columns: 36px minmax(0, 1fr); }
   .lp-tx-amt { grid-column: 2; display: flex; align-items: center; justify-content: space-between; }
+  .lp-route li .hash { grid-row: 3; grid-column: 1 / -1; justify-self: start; }
 }
 
 @media (max-width: 400px) {
