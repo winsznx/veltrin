@@ -211,8 +211,10 @@ the RPC holds, about 7 days back, then from where the last pass stopped. A faile
 events, so the worker also reads the failed transactions of each vault's owner, and of the accounts
 in `FOLLOW_ACCOUNTS`, from Horizon. `compose.yaml` sets that to the demo payer. What it stores stays
 listed after the RPC drops it. Anything older than the RPC's window when the worker first read a
-vault is only in the evidence files and this README. Each signer's history is read once for all
-vaults, so a vault the app learns of later lists refused calls from then on.
+vault is only in the evidence files and this README. When the worker learns of a vault, it also
+reads its owner's and those accounts' whole Horizon history once for refused calls on it. Testnet
+Horizon at `horizon-testnet.stellar.org` keeps every ledger since the last testnet reset, so that
+reaches each account's first transaction.
 
 `scripts/gates/outside-app.ts` checks it end to end against a deployed API: the owner pays out
 straight to the demo vault, a stranger sends a call it refuses, and the gate waits until the

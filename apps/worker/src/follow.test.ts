@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { readCursor, refusalsOutsideApp, type VaultEvent } from "@veltrin/store/chain-activity";
+import { readCursor, refusalsOutsideApp, saveRefusals, type VaultEvent } from "@veltrin/store/chain-activity";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { listByVault, register } from "@veltrin/store/transfers";
@@ -188,4 +188,42 @@ test("a payout to a chain the registry doesn't know stays an event", () => {
   // #when it's read as a payment
   // #then there is none to follow
   assert.equal(payoutOf({ ...paidOut("9".repeat(64), 6_426_837), topics: ["paid_out", 99, "00".repeat(32)] }), undefined);
+});
+
+test("a vault the app learns of late gets its owner's earlier refusals, read from the start of Horizon once", async () => {
+  // #given the owner's history was already followed past a refusal on a vault the app didn't know yet
+  const late = await temporaryDatabase();
+  const NEW_VAULT = "CBE4MCWSDG36WXWZSVEUBLKIUVHHFE5PC6WTRLAZWTDQAWE4R4ZBCNCW";
+  await saveRefusals(late.sql, [], { source: `calls:${OWNER}`, position: "27603604487614464" });
+  await register(late.sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx: "8".repeat(64),
+    sourceValidUntil: null,
+    vault: NEW_VAULT,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 1_000_000n,
+  });
+  const fromStart: string[] = [];
+  const { history } = fakeHistory([], {});
+  const horizon: ChainHistory = {
+    ...history,
+    async failedCalls(account, cursor) {
+      if (cursor !== null) return { items: [], cursor, full: false };
+      fromStart.push(account);
+      return { items: [failed(OWNER, NEW_VAULT, "7".repeat(64))], cursor: "27603604487614464", full: false };
+    },
+  };
+
+  // #when the worker follows twice
+  await followOnce(late.sql, { history: horizon, accounts: [] }, new Map(), quiet);
+  await followOnce(late.sql, { history: horizon, accounts: [] }, new Map(), quiet);
+  const refused = await refusalsOutsideApp(late.sql, NEW_VAULT, 10);
+  await late.drop();
+
+  // #then the earlier refusal is listed, and the owner's history was read from the start only once
+  assert.deepEqual({ refused: refused.map(({ txHash, byOwner }) => ({ txHash, byOwner })), fromStart }, { refused: [{ txHash: "7".repeat(64), byOwner: true }], fromStart: [OWNER] });
 });

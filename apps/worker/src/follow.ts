@@ -106,12 +106,36 @@ async function followCalls(sql: Database, history: ChainHistory, account: string
   return saved;
 }
 
+const BACKFILLED = "done";
+
+/**
+ * Reads one signer's whole history on Horizon for one vault's refused calls, once, from the first
+ * transaction Horizon holds. The shared cursor in `followCalls` only reads forward from wherever it
+ * stood when the app learned of the vault, so without this a vault's earlier refusals would be missed.
+ */
+async function backfillCalls(sql: Database, history: ChainHistory, vault: string, account: string, owner: string): Promise<number> {
+  const source = `backfill:${vault}:${account}`;
+  let saved = 0;
+  for (let page = 0; page < PAGES_PER_PASS; page++) {
+    const cursor = await readCursor(sql, source);
+    if (cursor === BACKFILLED) break;
+    const { items, cursor: next, full } = await history.failedCalls(account, cursor);
+    const refusals = items
+      .filter(({ contract }) => contract === vault)
+      .map(({ contract, ...call }) => ({ ...call, vault: contract, byOwner: call.signer === owner }));
+    await saveRefusals(sql, refusals, { source, position: full ? next : BACKFILLED });
+    saved += refusals.length;
+    if (!full) break;
+  }
+  return saved;
+}
+
 /**
  * Reads every vault the app knows about: the events each published since the last pass, then the
  * failed calls of each owner and of the extra accounts. A source that fails is logged and tried
  * again next pass, so one bad read doesn't hold up the rest. `owners` carries over between passes,
- * since a vault's owner never changes. A signer's history is read once for all vaults, so a vault the
- * app learns of later gets its events from the RPC's whole window but refused calls only from then on.
+ * since a vault's owner never changes. A vault the app learns of gets its events from the RPC's whole
+ * window, and its signers' refused calls from the start of their history on Horizon.
  */
 export async function followOnce(sql: Database, { history, accounts }: Following, owners: Map<string, string>, log: Log): Promise<void> {
   const vaults = await knownVaults(sql);
@@ -132,5 +156,10 @@ export async function followOnce(sql: Database, { history, accounts }: Following
       });
   }
   const signers = [...new Set([...owners.values(), ...accounts])];
+  for (const vault of vaults) {
+    const owner = owners.get(vault);
+    if (owner === undefined) continue;
+    for (const account of new Set([owner, ...accounts])) await attempt(`backfill:${vault}:${account}`, () => backfillCalls(sql, history, vault, account, owner));
+  }
   for (const account of signers) await attempt(`calls:${account}`, () => followCalls(sql, history, account, owners));
 }
