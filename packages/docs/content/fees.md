@@ -1,0 +1,85 @@
+Veltrin doesn't charge a fee of its own. The vault burns what you pay out and divides what you're paid by your rule, and nothing in between goes to Veltrin. What a payment can carry is the Stellar network's fee, Circle's CCTP fee, Soroswap's swap fee when you sell, and Blend's interest when you borrow.
+
+This page lists each one, who takes it, what the recorded testnet runs paid, and where you see it before you sign.
+
+## Fees at a glance
+
+| Fee | When | Who takes it | Recorded on testnet | Where you see it before signing |
+| --- | --- | --- | --- | --- |
+| Stellar network fee | Every transaction you sign | The Stellar network, paid in XLM by your account | 0.0016511 to 0.0185101 XLM for a payout | In the transaction your wallet asks you to sign |
+| Circle's forwarding fee | Every payout | Circle | 0.052733 USDC to Base, 0.080149 to Arbitrum, 0.096741 to Ethereum | **Circle fee, at most** and **Leaves the vault** on the review |
+| Circle's fast transfer fee | An invoice paid at fast finality, which checkout uses | Circle | 0.000130 USDC on 1 USDC | **Circle fee, at most** at checkout |
+| Payer's gas | An invoice paid from checkout | The payer's EVM chain, paid in ETH | Set by the chain | The payer's own wallet |
+| Soroswap's swap fee | A plan that sells XLM | The Soroswap pair | 0.3% of what's sold | The plan's line on the review, with the sale's cost |
+| Blend interest | While you owe | The Blend pool | 0.0008723 a year on the demo pool | **Interest** and **Debt after** on the review |
+
+The worker's own gas, for relaying a mint or calling `allocate`, comes from the worker's keys and isn't charged to you.
+
+## Stellar network fee
+
+Every Stellar transaction pays a fee in XLM, set by the network from the resources the call uses. Your account pays it for each vault change you sign: creating the vault, depositing, paying out, repaying, setting your rule. The API builds each transaction with Stellar's base fee plus the resource fee it simulated, so the fee is fixed in the transaction before you sign it.
+
+The recorded payouts against the demo vault paid:
+
+- 0.0016511 XLM for a payout from cash, in [`d89e465f`](https://stellar.expert/explorer/testnet/tx/d89e465fa8028ec97cdbd6f53cd915abd9181ceeac7774a2d1af1516165c9d46) ([record](/records/activity/outside-app-c8738cdd856c.json))
+- 0.0036815 XLM for a payout that sold XLM, in [`fd0806f8`](https://stellar.expert/explorer/testnet/tx/fd0806f82edc93a8e44b6002fc75003eafb2b16de34c517847ad2acb4ae75d3d) ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json))
+- 0.0185101 XLM for a payout that sold half and borrowed half, in [`4703e422`](https://stellar.expert/explorer/testnet/tx/4703e42250cc4ed32e680c07753106a1e4ee3581873fb0e731d1ebdeb7d479a7) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json))
+
+A call that creates new ledger entries costs more. The first vault's first deposit into the pool paid 1.0983299 XLM in [`33ff9b65`](https://stellar.expert/explorer/testnet/tx/33ff9b65b19e452a538be284c973c1a086c85bd47bc82b0863aca7abf9422ecd) ([record](/records/gate-zero/G0.2.json)).
+
+> A transaction that fails on chain still pays its network fee. The failed burn in [`a9daa222`](https://stellar.expert/explorer/testnet/tx/a9daa22265521c8b70119cdebec044c3900dd3e014d9be35532cdaf6afd93d16) paid 0.0018756 XLM and changed nothing else ([record](/records/gate-zero/G0.6.json)).
+
+The review screen doesn't list the network fee. It's part of the transaction your wallet shows you.
+
+## Circle's fee on a payout
+
+Every payout asks Circle's forwarding service to submit the mint on the destination chain, and Circle charges for that. When you ask for a quote, the API reads Circle's highest forwarding fee for that route and adds it on top of what you're sending. The amount you type is what the recipient gets.
+
+On the review, **Circle fee, at most** is that fee and **Leaves the vault** is the amount plus the fee. The vault burns the total, and the burn names the fee as the most Circle may keep. Circle can charge less, and then the recipient gets a little more. In each payout below, Circle kept the full fee.
+
+| Payout | Sent | Arrived | Circle kept | Record |
+| --- | --- | --- | --- | --- |
+| To Base Sepolia | 1.052733 | 1.000000 | 0.052733 | [run](/records/activity/outside-app-c8738cdd856c.json) |
+| To Arbitrum Sepolia | 3.080149 | 3.000000 | 0.080149 | [run](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| To Ethereum Sepolia | 3.096741 | 3.000000 | 0.096741 | [run](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+
+The mints are [`0x4431da93`](https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6) on Base, [`0x7744c2b3`](https://sepolia.arbiscan.io/tx/0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7) on Arbitrum and [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) on Ethereum.
+
+Circle's fee changes with the route and over time, so the quote is the only figure that counts for your payment. A quote lasts two minutes.
+
+## Circle's fee on an invoice
+
+An invoice payer sends USDC from Base or Arbitrum Sepolia through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
+
+- Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)).
+- Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 15 minutes 20 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).
+
+Checkout adds Circle's fee on top, so the invoice arrives whole. It allows up to twice the quoted fee, in case it moves before the burn, and shows that as **Circle fee, at most**. Whatever Circle doesn't take lands in the vault with the payment and is divided by your rule. A 10 USDC demo invoice from Base arrived as 10.0013020 and was split from that ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+
+The payer also pays a little ETH for gas on their own chain, for two transactions: one allows Circle to move the amount, the next sends it.
+
+## Soroswap's fee and slippage when you sell
+
+A plan that sells XLM swaps it for USDC through Soroswap's router, on its XLM and Circle USDC pair. The pair takes 0.3% of what's sold, and the price moves against a larger sale as it uses up the pair's reserves.
+
+The planner reads the pair's reserves and sizes the sale to return 1% more than the payment needs. The vault refuses the swap if it returns less than the payment needs, so a price that moves more than that before your transaction runs fails the whole payment and nothing is sold. Anything over what's needed stays in the vault as cash. A sale of 6.9974992 XLM had a minimum of 3.0967410 USDC and returned 3.1277085, so 0.0309675 stayed as cash ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)).
+
+The plan's line on the review shows what the sale gives up against the Blend pool's oracle price, for example "costs 0.05 in fees and price impact". When the pair pays more than the oracle's price, it says "better than the oracle price" instead. On testnet the two prices can be far apart. In one recorded quote, selling 4.6997997 XLM was expected to return 2.1006859 USDC, 1.5369050 more than the oracle valued it at ([record](/records/payments/three-plans-c8738cdd856c.json)).
+
+No sale is refused for its cost alone. You see it and can pick another plan.
+
+## Blend interest when you borrow
+
+Borrowing takes USDC from the Blend pool, and the debt grows at the pool's variable rate until it's repaid. The rate moves with how much of the pool is lent out, so it isn't fixed.
+
+Each plan shows the rate after its borrow and an estimate of the new borrowing's cost per day if nothing changes, under **Interest** on the review, with **Debt after** below it. In the recorded three-plans quote, the pool's rate was 0.0008723 a year, and borrowing 2.0798870 USDC was estimated at 0.0000050 USDC a day ([record](/records/payments/three-plans-c8738cdd856c.json)). The **Credit** screen shows what you owe and the current yearly rate.
+
+Your income rule repays debt from each payment you get, and you can repay from cash at any time. See [Repay and withdraw](/docs/repay-and-withdraw).
+
+## What isn't a fee
+
+- Veltrin takes nothing from a payout, a sale, a borrow or an incoming payment.
+- The reserve your rule keeps back stays in your vault. You can turn it back into cash.
+- The worker pays its own gas when it relays a mint on an EVM chain, in USDC through Circle's paymaster, and its own Stellar fee when it submits a mint on Stellar or calls `allocate`.
+
+[Fund a payment](/docs/fund-a-payment) explains how the planner picks between cash, a sale and credit.

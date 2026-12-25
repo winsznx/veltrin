@@ -1,0 +1,101 @@
+Short answers to the questions people ask first. Each one links to the page with the full story, and claims about the system link to the recorded testnet run behind them.
+
+## Is this real money?
+
+No. Veltrin runs on Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. Every asset in it is a test asset from a faucet, with no value. Mainnet is off, and no setting turns it on. See [Chains and testnet](/docs/chains-and-testnet#what-testnet-means-for-you).
+
+## Can I try it without a wallet?
+
+Yes. Open [/demo](/demo) to watch the funded demo vault, read-only. You can see its balances, debt, rule, invoices and every receipt, and nothing asks you to sign. See [Getting started](/docs/getting-started#watch-the-demo-vault).
+
+## Which wallets work?
+
+Any Stellar wallet that Stellar Wallets Kit supports shows up in the wallet sheet, with the ones in your browser first. None has been run through Veltrin's own checks yet, so each is marked "Not tested here". Your wallet has to be set to Testnet. See [Getting started](/docs/getting-started#before-you-connect).
+
+## Do I need an account or an email?
+
+No. Your Stellar wallet is the only sign-in. Connecting shares your address and keeps no session on a server. See [Getting started](/docs/getting-started#connect-a-stellar-wallet).
+
+## How many vaults can I have?
+
+One per Stellar account on the current vault code. Its address follows from your account, so you always get the same vault. If you try to create a second, the API answers "This account already has a vault on the current code". See [Open a vault](/docs/open-a-vault).
+
+## Can Veltrin move my money without me?
+
+No. Every change to your vault needs your signature in your own wallet. The API holds no Stellar key and never yours, and it relays only a transaction it built for you, signed by your account. When a payment signed by another account was sent to it, it answered "The vault's owner did not sign it" and sent nothing ([record](/records/payments/payment-from-credit.json)). See [Security](/docs/security).
+
+## What can anyone else do to my vault?
+
+Any account can apply your income rule to an invoice's address, so income gets split even if Veltrin's worker is down. That call can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)). A [stranger account](/docs/glossary#stranger-account) that tried to withdraw the demo vault's cash had its call refused on chain, in [`2f7993f5`](https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07) ([record](/records/activity/outside-app-c8738cdd856c.json)). See [Security](/docs/security).
+
+## What happens if I lose my wallet?
+
+You lose control of the vault. Your Stellar key is the only thing that controls it, and nothing in Veltrin can recover it or stop someone who has it. Back up your wallet the way it tells you to. See [Security](/docs/security).
+
+## What does the person I pay need?
+
+An address on Base, Arbitrum or Ethereum Sepolia that starts with 0x. They don't sign up or install anything, and the USDC arrives at that address. See [Pay someone](/docs/pay-someone).
+
+## What does a client need to pay my invoice?
+
+An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on Base Sepolia or Arbitrum Sepolia. They open your checkout link and sign two transactions. If they don't have one, the demo payer can pay invoices of up to 5 USDC from Base. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+
+## Why can't my client pay from Ethereum?
+
+No test payment from Ethereum Sepolia has landed, so Veltrin doesn't offer it. A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet#why-you-cant-get-paid-from-ethereum-sepolia).
+
+## Should I sell XLM or borrow against it?
+
+The quote shows you every plan side by side, with what each sells and borrows, what it costs, and your debt and health after it. Selling leaves you with less XLM and no new debt. Borrowing keeps your XLM and adds debt that your income rule repays. One 2 USDC payment to Arbitrum was quoted as selling 4.6997997 XLM, borrowing 2.079887 USDC, or selling 2.3498971 XLM and borrowing 1.0399435 ([record](/records/payments/three-plans-c8738cdd856c.json)). See [Fund a payment](/docs/fund-a-payment).
+
+## How long does a payment take?
+
+Payouts recorded on 25 Dec 2026 were attested by Circle about 8 seconds after the burn on Stellar and minted 3.6 to 11.2 seconds after that ([Arbitrum](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [Ethereum](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 17.1 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
+
+## Why did my quote expire?
+
+A quote is good for two minutes and can be paid once, because prices and your vault can move. After that the API answers "The quote has expired. Ask for a new one". Getting a new quote takes a second. See [Pay someone](/docs/pay-someone).
+
+## How does income repay my debt?
+
+You set a rule in basis points: a share of each payment repays your debt, a share goes to your reserve, and the rest goes to your wallet, with a cap on how much one invoice can repay. When a payment lands, the vault applies it. The demo vault's rule is 50% to debt, 20% to reserve and 30% to the owner, and its 10 USDC invoice from Base split that way ([record](/records/demo/fund-vault-c8738cdd856c.json)). See [Your income rule](/docs/your-income-rule).
+
+## What if Circle doesn't deliver?
+
+Every payout asks Circle's forwarder to mint on the other chain. If no mint shows up within two minutes, Veltrin's worker submits it itself. If Circle has no attestation six hours after the burn, the payment's receipt shows "Needs a look". Funds that left your vault are never reported as cancelled. See [What happens when something fails](/docs/when-something-fails).
+
+## What if Veltrin's worker crashes?
+
+The worker saves each Stellar hash before it sends anything, so a new worker carries on where the old one stopped. When it was killed right after a burn and replaced 20 seconds later, the payout still landed once, 28.9 seconds in ([record](/records/settlement/out-crash-after-burn.json)). Runs with two workers, and with the worker killed twice during an income, also paid once. See [Evidence](/docs/evidence).
+
+## Can I pay without using the app?
+
+Yes. You can sign a call straight to your vault from any Stellar tool. Veltrin's API checks, like price checks and the two-minute quote, don't apply then. Only the vault's own rules do. The worker still finds the payout and follows it, and it shows in your activity as "made outside the app" ([record](/records/activity/outside-app-c8738cdd856c.json)). See [Receipts and activity](/docs/receipts-and-activity).
+
+## When does borrowing stop?
+
+When your health would fall below your floor, or when Veltrin can't trust the pool's prices. The API refuses new credit when a price is stale or more than 200 basis points from Reflector or RedStone. Paying from cash and selling XLM don't depend on those checks. See [Prices and health](/docs/prices-and-health).
+
+## What fees will I pay?
+
+Circle takes a fee on each CCTP transfer, and you see the most it can be before you sign. Each Stellar transaction also costs a small network fee in XLM. A 3.000000 USDC payout to Arbitrum left the vault as 3.080149, and Circle's fee was the difference ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). See [Fees](/docs/fees).
+
+## Who can see my receipts?
+
+Anyone you give the link to. Each receipt has a random ID and nothing lists them, so share the link only when you mean to. Your transactions themselves are public on the testnet ledgers. See [Receipts and activity](/docs/receipts-and-activity).
+
+## Can I delete my data?
+
+Not what's on chain. Payments, deposits and your vault live on Stellar and the EVM testnets, and no one can delete them, Veltrin included. Invoice titles and amounts are kept on Veltrin's server to show the invoice. See [Security](/docs/security).
+
+## Has Veltrin been audited?
+
+No. It runs on testnets only and hasn't had a third-party audit. No one outside the team has run a payment through it yet either. See [Security](/docs/security) and [Limits](/docs/limits).
+
+## How do I check any of this myself?
+
+Every record linked in these docs is served under /records, and every hash in it opens on a public explorer. [/status](/status) shows the API, the worker and Stellar live, and [/sources](/sources) lists every third-party address with its official page. See [Evidence](/docs/evidence).
+
+## Can I ask an AI assistant about Veltrin?
+
+Yes. Veltrin has an MCP server that Claude or ChatGPT can connect to, to search these docs and read live vaults and receipts. See [AI assistants and MCP](/docs/ai-assistants).

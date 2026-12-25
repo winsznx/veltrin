@@ -9,11 +9,14 @@
     "test": "node --test src/*.test.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@stellar/stellar-sdk": "17.5.0",
     "@veltrin/chains": "workspace:*",
+    "@veltrin/docs": "workspace:*",
     "@veltrin/domain": "workspace:*",
     "@veltrin/store": "workspace:*",
     "pdf-lib": "1.17.1",
-    "viem": "2.58.14"
+    "viem": "2.58.14",
+    "zod": "4.6.7"
   }
 }

@@ -1,0 +1,117 @@
+Credit in Veltrin is a Blend loan against the XLM your vault holds, so its safety depends on the price of XLM. Veltrin reads three kinds of price: the Blend pool's own oracle, which decides your health, two independent feeds that check the oracle before any new credit, and Soroswap's reserves, which set the price of a sale.
+
+This page covers where each comes from, how your borrowing health is worked out, when new credit stops and what the app says then, and what liquidation means for your collateral.
+
+## Where prices come from
+
+| Price | Read from | Used for |
+| --- | --- | --- |
+| The pool's oracle | The oracle the Blend pool names in its config, via its `lastprice` | Your health, your credit, and the value a sale is compared with |
+| Reflector | Reflector's testnet contract `CCYOZJCO…` | Checking the pool's price before credit |
+| RedStone | RedStone's testnet adapter `CBIHT4HV…` | Checking the pool's price before credit |
+| Soroswap | The XLM and USDC pair's `get_reserves` | What a sale returns |
+
+Every address is in [Official sources](/docs/official-sources), with the page it came from.
+
+### The pool's oracle
+
+Health is whatever the Blend pool says it is, so Veltrin uses the pool's own oracle price for it, never an outside one. The API reads the pool's config, then asks that oracle for the last price of each asset the vault holds or owes, with its timestamp.
+
+The pool, `CAPBMXIQ…`, was deployed through Blend's official factory by a third party, who administers it and runs its oracle. They can change its prices. That's why the API checks the oracle against two feeds it doesn't run before it lends. See [Security](/docs/security#what-veltrin-cant-protect-you-from).
+
+### Reflector and RedStone
+
+Both are price feeds on Stellar testnet that only the API reads. They never move money and never set your health. Each counts as fresh for a set time, based on how often it publishes.
+
+- Reflector is fresh for three of its publishing rounds.
+- RedStone publishes when a price moves, so it's fresh for 2 hours for XLM and 24 hours for USDC, which can go hours without moving.
+
+A feed that can't be read counts as missing, never as agreeing.
+
+### Soroswap reserves
+
+A sale goes through Soroswap's router to its XLM and Circle USDC pair. The planner reads the pair's two reserves and works out what a sale returns exactly as the pair's own `get_amount_out` does, after the pair's 0.3% fee. Soroswap's price never feeds into health. [Fees](/docs/fees#soroswaps-fee-and-slippage-when-you-sell) covers the sale's cost and its 1% allowance.
+
+## The price check
+
+Before it quotes any plan that borrows, and again when you send a signed payment that borrows, the API checks every asset involved.
+
+| Check | Rule |
+| --- | --- |
+| The pool's price is there | The oracle has a price above zero, with sane decimals |
+| The pool's price is recent | Under 2 hours old. Blend's own limit is 24 hours. |
+| Enough fresh feeds | XLM needs two fresh independent prices. USDC needs one. |
+| The prices agree | The pool's price is within 200 basis points of every fresh feed |
+
+The two-hour limit comes from the pool's oracle, which has published at least hourly in every reading so far, so two hours means it has missed one.
+
+The recorded check put the pool's XLM price at 0.117371 USD, 3474 seconds old, with Reflector 72 basis points away and RedStone 63 ([record](/records/gate-zero/G0.8.json)). Before a 0.5 USDC payment from credit, XLM was 68 basis points from Reflector and 26 from RedStone, and USDC 2 from each ([record](/records/payments/payment-from-credit.json)).
+
+The review shows the result as a pill, "Prices agree within" the widest gap, or "Prices need a look", with each feed's gap beside it.
+
+> The check runs in the API. The vault contract doesn't check prices, so a call made straight to the vault, without the API, skips it. Blend still refuses a borrow that would leave health below its minimum.
+
+## How health is worked out
+
+Health is your collateral's value over your debt's value, both at the pool's oracle prices and after the pool's factors:
+
+- Collateral counts at its oracle value times the pool's collateral factor for XLM.
+- Debt counts at its oracle value divided by the pool's liability factor for USDC.
+
+With no debt there's no health figure, and nothing can be liquidated. Veltrin computes it with the pool's own rounding at every step, so a preview agrees with what the pool will accept.
+
+Three numbers matter:
+
+| Number | Value | Who enforces it |
+| --- | --- | --- |
+| The pool's minimum | 1.0000100 | Blend refuses any borrow or withdrawal that would leave you below it |
+| Your floor | 1.25 unless you change it | The planner won't offer a plan that leaves you below it |
+| Your health now | Shown on **Credit** and on each plan | Moves with the price of XLM and your debt |
+
+Your credit is the most the pool would lend now while keeping health at your floor. The planner's borrow limit matched the pool's to the unit: the pool accepted a borrow of 220.5556299 USDC, 0.01 under the limit the planner worked out, and refused 220.5756299, 0.01 over, with `InvalidHf` ([record](/records/payments/credit-limit.json)).
+
+Each plan on the review shows health before and after, and the **Credit** screen shows how far XLM can fall before health reaches your floor, if the debt stays the same. A 0.5 USDC payment from credit took health from 884.55 to 275.73, as reviewed ([record](/records/payments/payment-from-credit.json)).
+
+A floor at or below the pool's minimum is refused with "minHealth must be above the pool's own minimum of 1.0000100".
+
+## When credit is blocked
+
+If any price check fails, plans that borrow can't be used, and the **Credit** screen shows **New credit is paused.** with each reason. The reasons name the asset first, for example "XLM: the pool's price is out of date".
+
+| Reason | Means |
+| --- | --- |
+| "the pool's oracle has no price" | The oracle returned nothing for that asset |
+| "the pool's oracle reports impossible decimals" | The oracle's price can't be read safely |
+| "the pool's price is out of date" | It's over 2 hours old |
+| "no independent price is recent enough to compare" | Neither Reflector nor RedStone is fresh |
+| "only 1 independent price is recent enough, and credit against it needs 2" | XLM has one fresh feed, and collateral needs two |
+| "the pool's price is N basis points from Reflector" | A fresh feed is more than 200 basis points away. The same for RedStone. |
+
+If prices fail between your quote and your signature, the payment is refused with "prices changed since the quote, so this credit can't go ahead:" followed by the reasons. Nothing is sent. Ask for a new quote once prices agree again.
+
+Other reasons a plan that borrows can't be used come from the pool or from your own settings:
+
+- "borrowing is off", when the quote didn't allow credit
+- "health would fall below your minimum"
+- "debt would pass your limit", when you set a most you'll owe
+- "the pool is not accepting new borrowing"
+- "the pool has disabled borrowing for this asset"
+- "the pool has too little left to lend"
+- "the collateral is too small"
+- "the collateral is below the pool's minimum"
+
+Paying from cash and selling don't depend on the price check, so they still work while credit is paused. A sale still has to leave enough collateral for any debt you already have, or it's refused with "the remaining collateral would not cover the debt".
+
+## Liquidation risk on Blend
+
+Your collateral sits in a Blend pool, under Blend's rules. If XLM's price at the pool's oracle falls far enough, or your debt grows enough, health can drop below 1, and Blend can liquidate part of your collateral to cover the debt. Veltrin's floor only decides what the planner offers. It doesn't stop a price from falling.
+
+Ways to keep room:
+
+- Keep your floor well above the pool's minimum. The **Credit** screen shows how far XLM can fall before you reach it.
+- Repay from cash, or let your [income rule](/docs/your-income-rule) repay a share of each payment you get.
+- Add XLM. See [Add funds](/docs/add-funds).
+
+> The pool's operator runs its oracle. A wrong price from them could get the vault liquidated, and Veltrin's price check only runs before new credit. It can't protect a position that's already open.
+
+[Repay and withdraw](/docs/repay-and-withdraw) covers paying debt down and taking collateral out.

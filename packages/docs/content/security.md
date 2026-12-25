@@ -1,0 +1,97 @@
+Your vault is a contract on Stellar testnet that answers to one Stellar account, yours. Every function that moves money or changes a setting checks that account's signature first. The API prepares transactions and the worker follows transfers, but neither holds your key or signs for you.
+
+This page lists what only your signature can do, what the API and the worker can and can't do, and the risks Veltrin can't remove. Each claim links to the recorded testnet run behind it. Veltrin runs on testnets only, no real money moves, and nothing here has had a third-party audit.
+
+## Only your signature moves money
+
+These vault functions all start by checking the owner's signature. A call signed by anyone else fails on chain.
+
+| Function | What it does |
+| --- | --- |
+| `deposit` | Moves XLM from your account into the Blend pool as the vault's collateral |
+| `withdraw` | Returns collateral to your account, if the pool's health check still passes |
+| `borrow` | Borrows USDC from the pool into the vault |
+| `repay` | Repays debt from the vault's cash |
+| `pay_out` | Burns cash through Circle CCTP for delivery on another chain |
+| `borrow_and_pay_out` | Borrows and burns in one call |
+| `sell` | Sells collateral on Soroswap, never for less than its minimum |
+| `sell_and_pay_out` | Sells, borrows the rest if asked, and burns in one call |
+| `withdraw_cash` | Sends cash, never the reserve, to your account |
+| `release_reserve` | Turns part of the reserve back into cash |
+| `set_rule`, `set_paused` | Sets or pauses your [income rule](/docs/your-income-rule) |
+| `open_collection` | Opens the receiving address for an invoice |
+| `recover` | Returns what an invoice address holds to you, without applying the rule |
+
+A stranger's `withdraw_cash` was sent to testnet against the demo vault as a real transaction. It failed in [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2) and the vault's cash, reserve and rule didn't change ([record](/records/refusals/vault-c8738cdd856c.json)). A second stranger's call made straight to the vault, outside the app, failed the same way in [`2f7993f5`](https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07), and the demo's activity listed it as a refused call ([record](/records/activity/outside-app-c8738cdd856c.json)).
+
+The calls that borrow or sell do it in the same call as the burn. If the burn fails, the borrow and the sale roll back with it. A failed burn left the vault's debt unchanged on testnet, with the failed transaction [`a9daa222`](https://stellar.expert/explorer/testnet/tx/a9daa22265521c8b70119cdebec044c3900dd3e014d9be35532cdaf6afd93d16) on the ledger ([record](/records/gate-zero/G0.6.json)).
+
+### The one function anyone can call
+
+`allocate` applies your income rule to what an invoice address has collected. Anyone can call it, so income still gets divided when the worker is down. The caller only picks which invoice. Your rule sets the split, the rule's cap limits how much one invoice repays, and the money can only go to your Blend debt, the vault's reserve or your own account. A caller can choose when it runs, which can change how much debt is still there to repay. Nothing else.
+
+When another account divided an incoming payment first, the worker found that transaction and sent none of its own ([record](/records/settlement/in-settled-by-others.json)). The original run that proved any account can apply the rule, and nothing more, is [G0.7](/records/gate-zero/G0.7.json).
+
+Each invoice address is its own small contract. Its one function, `sweep`, can only be called by the vault that opened it, and it moves everything it holds to that vault.
+
+## What the API can and can't do
+
+The API holds no Stellar key, and never yours. It reads the chain, quotes, builds the exact transaction for what you chose, checks your signature on it and relays it. It isn't an open relay. It only sends transactions it prepared itself, for the account that has to sign, before they expire.
+
+For a payment, the API accepts the signed transaction only when all of these hold:
+
+- Its hash matches the transaction prepared for the quote you picked a plan on. Otherwise: "the transaction differs from the one that was reviewed".
+- The vault's owner signed it. Otherwise: "the vault's owner did not sign it".
+- It isn't wrapped in a fee bump. Otherwise: "a fee-bump transaction is not accepted".
+- The quote is under two minutes old and hasn't been paid. Otherwise: "this quote has already been paid or has expired".
+- If the plan borrows, the prices still pass the [price check](/docs/prices-and-health#the-price-check) at the moment you send it.
+
+The stranger's signature and the second payment were both refused on testnet, against a real 0.5 USDC payment paid from credit ([record](/records/payments/payment-from-credit.json)).
+
+Other vault changes, such as a deposit or a repayment, go through the same check. The API keeps each one it prepared in its database until its five-minute signing window closes, and relays it once, whichever API instance receives it and even after a restart.
+
+### Routes anyone can call
+
+Some routes need no signature, so each is limited in what it can do.
+
+- `POST /quotes` creates a quote. A quote never moves money.
+- `POST /invoices` creates an invoice that isn't payable, listed, exported or watched until you sign the transaction that opens its address. One nobody opens within a day is dropped. A stranger can't put their words on your invoices.
+- `POST /schedules` creates a schedule that isn't listed and can't be quoted until you sign its confirmation within ten minutes. The confirmation has sequence number 0, so the network can never accept it. The API checks your signature and drops it.
+- `POST /invoices/:id/payments` reports a payment. It's tracked only once the source chain shows a confirmed burn by Circle, minted to and relayed only by Circle's forwarder, with that invoice's address in the hook.
+
+Every route is rate limited per client. See [Limits](/docs/limits).
+
+### The demo payer's key
+
+The API's one key is the optional demo payer, a testnet Base key that pays checkout invoices so you can watch income arrive without Base funds of your own. It sends at most 5 USDC a payment, 5 USDC a day to any one vault, and 30 USDC a day in total. Whoever took over the API could spend that key's test USDC. They still couldn't move a vault's money.
+
+## What the worker can and can't do
+
+The worker holds two testnet keys. A Stellar key submits CCTP mints and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither key can move a vault's money.
+
+- CCTP accepts each message once and mints to the recipient the burn named, so the worker can't redirect a payment or deliver one twice.
+- It never burns. You sign every burn, and the worker only follows it.
+- `allocate` applies your rule, whoever calls it.
+
+A compromised worker could stop working, spend its own gas, or deliver messages early. It couldn't redirect a payment. If it stops, anyone holding Circle's attestation can finish a delivery, as [What happens when something fails](/docs/when-something-fails#circle-doesnt-deliver-the-mint) explains.
+
+Relaying a payout costs the worker gas, and anyone can sign a payout straight to their own vault. So for payouts made outside the app, the worker relays only those from 1 USDC, and at most 5 a vault in any 24 hours.
+
+## Prices are checked before credit
+
+Credit depends on the price of XLM, so before it lends the API checks the Blend pool's own price against Reflector and RedStone. The pool's price has to be under two hours old and within 200 basis points of each fresh feed. If it isn't, new credit stops and the app says which check failed. Paying from cash and selling don't depend on this check. [Prices and health](/docs/prices-and-health) has the full rules and the recorded readings.
+
+> The price check runs in the API, not in the contract. If you call the vault directly and skip the API, Blend still refuses a borrow that would leave the position unhealthy, and the vault still refuses a sale that returns less than its minimum. The freshness and deviation checks, the two-minute quote and a schedule's run limits don't apply.
+
+## What Veltrin can't protect you from
+
+- Losing your key. Your Stellar key controls the vault. Nothing in Veltrin can recover it, or stop someone who has it.
+- Signing the wrong transaction. If the API or the web app were tampered with, they could ask you to sign something else. Your wallet shows the contract, function and arguments before you sign, and that's the defence. Veltrin keeps each transaction to one contract call so it's short to read.
+- The Blend pool's operator. The pool, `CAPBMXIQ…`, was deployed through Blend's official factory, but a third party administers it and runs the oracle that prices it. They could change prices, freeze the pool or change its parameters. A wrong price could let a borrow through that should fail, or get the vault liquidated. Veltrin uses this pool because it lends Circle's testnet USDC, which CCTP can burn. See [Contracts](/docs/contracts).
+- Circle. Circle's attestation service signs every CCTP message, and Circle sets the fee within the most you agreed to. If it stops, transfers wait. Veltrin trusts CCTP not to mint without a burn or refuse a valid one, as every CCTP user does.
+- A thin market. A sale goes through Soroswap's XLM and USDC pair. A pair that's thin, or moved before the quote, gives a poor price. The review shows the cost against the oracle's price, and you can decline. No sale is refused for that cost alone.
+- Liquidation. If XLM falls far enough, Blend can liquidate part of your collateral. See [Prices and health](/docs/prices-and-health#liquidation-risk-on-blend).
+
+## Testnet only
+
+Veltrin runs on Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. Nothing in it holds real money. The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. [Chains and testnet](/docs/chains-and-testnet) covers what testnet means for the balances you see.

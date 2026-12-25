@@ -1,0 +1,197 @@
+Veltrin has two Soroban contracts on Stellar testnet. The vault holds one owner's collateral, debt and cash, pays out through Circle CCTP, and divides incoming payments by the owner's rule. The collection is a receiving address for one invoice, which only its vault can empty. Everything else a vault touches belongs to someone else: Blend's pool, Circle's USDC and CCTP contracts, and Soroswap's router.
+
+This page lists both contracts' code hashes and deployments, every public function with who may call it, the events and errors, and the third-party contracts they call. Every address links to stellar.expert on testnet.
+
+## Code hashes
+
+Every new vault runs the same uploaded code, and so does every collection. The hash is the SHA-256 of the wasm, as the network stores it.
+
+| Contract | Wasm hash |
+|---|---|
+| Vault | `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724` |
+| Collection | `dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6` |
+
+Both are built with `pnpm build:contracts` and Stellar CLI 30.0.1. The deploy script refuses to deploy if the build gives other hashes. The vault code was uploaded in transaction [`b9c5f091`](https://stellar.expert/explorer/testnet/tx/b9c5f0914db58de3400ce2d01afda0e4d8bb5f7117ac58dae0c8ef554e7745af), recorded in [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json).
+
+Older vaults still run older code, and the API serves them too:
+
+| Code | Wasm hash | What's different |
+|---|---|---|
+| `15cc1aa8` | `15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094` | The first code whose sale worked on chain. It counts what a collection reports having swept instead of its own balance change, and publishes no events for the owner's own changes |
+| `d5286a90` | `d5286a90cc605fb082c4143f29660c2c6743d66f1c55bccf2f6a4db015bc6821` | Every sale fails on chain, because its build read the vault's USDC balance between authorising the router's transfer and the swap. The API serves it for everything but the sale |
+| `784bc0ba` | `784bc0baf173d686b4b70028eeefa3bef76c9ad19b0bf48e158f058db6406975` | The first code. It has no sale, and its repayment cap applies to each `allocate` call rather than to each invoice. Its collections run `cc935379abd51cfb9cbd29419527d5833242b7b96a7be72f7aa2144abcc27265` |
+
+## Deployed contracts
+
+| Contract | Address | Code | Record |
+|---|---|---|---|
+| Demo vault | [`CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`](https://stellar.expert/explorer/testnet/contract/CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6) | `c8738cdd` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) |
+| Its first invoice address | [`CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG`](https://stellar.expert/explorer/testnet/contract/CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG) | `dba4f5e1` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) |
+| Vault for the settlement reruns | [`CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN`](https://stellar.expert/explorer/testnet/contract/CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN) | `c8738cdd` | [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json) |
+| Selling vault | [`CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT`](https://stellar.expert/explorer/testnet/contract/CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT) | `15cc1aa8` | [deploy/vault-15cc1aa8b5f4.json](/records/deploy/vault-15cc1aa8b5f4.json) |
+| Retired vault that can't sell | [`CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A`](https://stellar.expert/explorer/testnet/contract/CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A) | `d5286a90` | [deploy/vault-d5286a90cc60.json](/records/deploy/vault-d5286a90cc60.json) |
+| First demo vault | [`CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR`](https://stellar.expert/explorer/testnet/contract/CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR) | `784bc0ba` | Recorded in the gate-zero runs, such as [gate-zero/G0.2.json](/records/gate-zero/G0.2.json) |
+
+Each deploy record holds the wasm hashes, the commit and CLI they were built with, the upload and deploy transactions, the vault's config and its first invoice address.
+
+## How a vault is deployed
+
+The owner's own account deploys the vault, with a fixed salt, `sha256("veltrin vault 4")`. A Stellar contract's address follows from its deployer and salt, so every account has exactly one vault address on the current code, and anyone can work it out without a registry. `GET /accounts/:account/vault` returns it. The salt changed with each code an owner may already hold a vault of, so an owner of an older vault can still open one on the current code.
+
+The constructor stores the vault's config once:
+
+| Field | Value on the demo vault |
+|---|---|
+| `owner` | The account that signs for the vault |
+| `pool` | The Blend pool, `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` |
+| `usdc` | Circle's USDC, `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+| `messenger` | Circle's CCTP token messenger, `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP` |
+| `router` | Soroswap's router, `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` |
+| `collection_wasm` | The collection code it opens invoice addresses with, `dba4f5e1...` |
+
+No function changes the config afterwards, and the vault has no upgrade function. There's no admin. The API refuses to serve a vault that runs code it doesn't know or names another pool, USDC or messenger.
+
+Each invoice address is deployed by its vault, with the salt `sha256("veltrin invoice <invoice id>")`, so it also follows from the vault and the invoice and can only be opened once.
+
+## Who may call what
+
+The vault calls `require_auth` on the owner in its config for every function that moves money or changes settings. Anyone may call the reads, and anyone may call `allocate`, because nothing a caller passes changes where the money goes. Amounts are in Stellar's smallest unit, seven decimals.
+
+### Reads
+
+| Function | Returns |
+|---|---|
+| `config()` | The config above |
+| `rule()` | The income rule, or nothing if none is set |
+| `paused()` | Whether the rule is paused |
+| `reserve()` | The USDC held back as reserve |
+| `cash()` | USDC in the vault outside the reserve |
+| `debt()` | What the vault owes the pool now, interest included |
+| `collection(invoice)` | The invoice address for a 32-byte invoice key |
+| `repaid(invoice)` | What allocations have repaid for that invoice so far |
+
+### Owner only
+
+| Function | What it does |
+|---|---|
+| `set_rule(rule)` | Sets the income rule: `repay_bps`, `reserve_bps` and `max_repay`, the most one invoice may repay. The two shares may total at most 10,000 basis points |
+| `set_paused(paused)` | Pauses or resumes the rule. While paused, `allocate` refuses and income waits in its invoice address |
+| `deposit(asset, amount)` | Moves collateral from the owner into the Blend pool as the vault's collateral |
+| `withdraw(asset, amount)` | Takes collateral out of the pool, subject to its health check, and sends the owner what the pool released |
+| `borrow(amount)` | Borrows USDC from the pool into the vault's cash |
+| `repay(amount)` | Repays up to `amount` from cash, never more than is owed. Returns what it repaid |
+| `pay_out(payout)` | Burns cash through Circle CCTP for delivery on another chain |
+| `borrow_and_pay_out(borrow, payout)` | Borrows and burns in one call, so a failed payment leaves no debt behind |
+| `sell(sale)` | Takes collateral out of the pool and swaps it for USDC on Soroswap, never for less than `sale.min_out` |
+| `sell_and_pay_out(sale, borrow, payout)` | Sells, borrows the rest if `borrow` is above zero, and burns, all in one call. If any step fails, nothing is sold, borrowed or sent |
+| `withdraw_cash(amount)` | Sends cash, never the reserve, to the owner |
+| `release_reserve(amount)` | Turns part of the reserve back into cash |
+| `open_collection(invoice)` | Deploys the invoice's receiving address and returns it |
+| `recover(invoice, asset)` | Sends whatever an invoice address holds to the owner, bypassing the rule |
+
+A payout names `amount`, `max_fee`, the CCTP `domain`, the 32-byte `recipient`, and `forward`, which asks Circle's forwarding service to submit the mint on the destination chain. Both amounts must be whole CCTP units, since CCTP carries six decimals and Stellar USDC seven. The vault approves the messenger for the amount for 50 ledgers, burns at standard finality, and leaves the destination mint open to any caller, so delivery never depends on one relayer.
+
+### Anyone
+
+| Function | What it does |
+|---|---|
+| `allocate(invoice)` | Empties the invoice address into the vault and applies the owner's rule to what arrived: repay, reserve, and the rest to the owner. The repayment is capped by the debt and by what the invoice has left of `max_repay`. If the owner can't receive USDC, their share stays in the vault as cash. Returns the split |
+
+The vault divides what its own balance gained, never the amount the collection reports. Calling `allocate` after each payment or once after several gives the same total repayment, because the cap counts what the invoice repaid before. [Your income rule](/docs/your-income-rule) explains the rule from the owner's side.
+
+### The collection
+
+| Function | Who may call | What it does |
+|---|---|---|
+| `vault()` | Anyone | The vault that deployed it |
+| `sweep(asset)` | Only its vault | Moves its full balance of `asset` to the vault and returns the amount |
+
+A collection extends its own storage on every sweep, so an invoice address stays alive while it's used.
+
+## Events
+
+Each event's first topic is its name. The remaining topics are listed in order.
+
+| Event | Topics | Data | Published by |
+|---|---|---|---|
+| `paid_out` | `domain`, `recipient` | `amount`, `borrowed`, `sold` | `pay_out`, `borrow_and_pay_out`, `sell_and_pay_out` |
+| `sold` | `asset` | `amount`, `received` | `sell`, `sell_and_pay_out` |
+| `allocated` | `invoice` | `received`, `repaid`, `reserved`, `released`, `kept` | `allocate` |
+| `recovered` | `invoice`, `asset` | `amount` | `recover`, when it moved anything |
+| `rule_set` | | `rule` | `set_rule` |
+| `pause_set` | | `paused` | `set_paused` |
+| `deposited` | `asset` | `amount` | `deposit` |
+| `withdrawn` | `asset` | `amount`, what the pool released | `withdraw` |
+| `borrowed` | | `amount` | `borrow` |
+| `debt_repaid` | | `amount`, what was really repaid | `repay` |
+| `reserve_released` | | `amount`, `reserve` left | `release_reserve` |
+| `cash_withdrawn` | | `amount` | `withdraw_cash` |
+
+`kept` in `allocated` is the part of `released` that stayed in the vault because the owner couldn't receive it. The worker reads `paid_out` to follow payouts the owner signed outside the app, which is how they show up in a vault's activity.
+
+## Errors
+
+A refused call fails the whole transaction, so nothing changes. Each error has a test that hits it. The ones a call can reach without changing the vault were also sent to testnet as real transactions against the demo vault, recorded in [refusals/vault-c8738cdd856c.json](/records/refusals/vault-c8738cdd856c.json).
+
+| Code | Error | When | Failed on testnet |
+|---|---|---|---|
+| 1 | `InvalidAmount` | An amount is zero or negative, including a negative borrow in a sale mix | [`397d9872`](https://stellar.expert/explorer/testnet/tx/397d9872c200712e87b4a55c89cffac611a1f46edc2ac53b34f61729ea700c80) |
+| 2 | `InvalidRule` | The shares total over 10,000 basis points, or the cap is negative | [`4db44338`](https://stellar.expert/explorer/testnet/tx/4db443387fee454d7b2534931b02c7811c30d5776dd2d64b7fb1e2a664abb95c) |
+| 3 | `RuleNotSet` | `allocate` on a vault with no rule | Test only |
+| 4 | `RulePaused` | `allocate` while the rule is paused | Test only |
+| 5 | `NothingToAllocate` | `allocate` on an empty invoice address | Test only |
+| 6 | `InsufficientCash` | A payout, repayment or withdrawal needs more cash than the vault holds outside its reserve | [`3a11c6ff`](https://stellar.expert/explorer/testnet/tx/3a11c6ff07ec062729ff92cd41dfb9a4e678c74fa94d6e91588e66077726f684) |
+| 7 | `InsufficientReserve` | Releasing more than the reserve | [`65c78e30`](https://stellar.expert/explorer/testnet/tx/65c78e3057a77b3ae519ac6ca820718f5fe4e34c3f63886fd7fe6f11532a13aa) |
+| 8 | `NotCctpPrecision` | A payout amount or fee isn't a whole CCTP unit | [`564190f4`](https://stellar.expert/explorer/testnet/tx/564190f4c514c4f85450afabecac8ceb5eef6913b0ebba97d7070e68a5f3bc14) |
+| 9 | `InvalidSale` | Selling USDC, a sale with no floor, or a swap that returned less than the floor | [`13969df2`](https://stellar.expert/explorer/testnet/tx/13969df2916f4453b3300bcedc8946d2f49d02cbef6c7549d9201286986ee705) |
+
+A call from anyone but the owner fails the host's own auth check rather than a vault error, as a stranger's `withdraw_cash` did in [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2). The three test-only errors need a vault with no rule, a paused rule or an empty invoice address, and simulation refuses those calls before they can be sent.
+
+The pool and the messenger have their own errors, which reach the vault's caller as they are. A borrow past the pool's health limit fails with `Error(Contract, #1205)`, which Blend calls `InvalidHf`, as [payments/credit-limit.json](/records/payments/credit-limit.json) recorded. See [Prices and health](/docs/prices-and-health).
+
+## Third-party contracts
+
+| Contract | Address | How Veltrin uses it |
+|---|---|---|
+| Blend v2 pool | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | Holds every vault's collateral and lends it USDC. The vault calls `submit`, `get_positions` and `get_reserve` |
+| Circle USDC | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | The vault's cash. The vault and collections call `balance`, `transfer` and `approve` |
+| XLM | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | The collateral the app offers |
+| CCTP token messenger | [`CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP`](https://stellar.expert/explorer/testnet/contract/CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP) | Burns a payout. The vault calls `deposit_for_burn_with_hook` or `deposit_for_burn` |
+| CCTP message transmitter | [`CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY) | Sends a payout's message and receives incoming ones. The vault doesn't call it directly |
+| CCTP forwarder | [`CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ) | Receives income from Base or Arbitrum and forwards it to the invoice address named in the burn's hook data |
+| Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | Sells collateral. The vault calls `router_pair_for` and `swap_exact_tokens_for_tokens` |
+| Soroswap XLM and USDC pair | [`CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Where a sale's XLM goes. The vault authorises exactly one transfer to it for each sale |
+
+The pool isn't Blend's own testnet pool. Blend's official v2 factory deployed it, in transaction [`e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae), for a third party who administers it and runs the oracle that prices it. Veltrin uses it because it lends Circle's testnet USDC, which CCTP can burn. Blend's own testnet pool lends Blend's test USDC, which CCTP can't. Its operator could change prices or freeze it, which is why the API checks Reflector and RedStone before it lends against it. [Official sources](/docs/official-sources) lists where each address came from.
+
+On the EVM side, payouts land through Circle's USDC, `TokenMessengerV2` and `MessageTransmitterV2` on Base, Arbitrum and Ethereum Sepolia. `GET /chains` returns those addresses, and [Chains and testnet](/docs/chains-and-testnet) explains which directions each chain is proven for.
+
+## Tests against Blend's and Circle's code
+
+The vault's main tests use stand-ins for the pool, the messenger and the router. A second set runs the vault against the code Blend and Circle really run on testnet. `pnpm test:contracts` first runs `scripts/fetch-testnet-wasm.ts`, which fetches each contract by its pinned wasm hash and stops if testnet returns anything else. Each test checks the hash again before it loads the code.
+
+| Code | Pinned wasm hash | Ran at |
+|---|---|---|
+| Blend pool | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CAPBMXIQ...` |
+| The pool's oracle | `66c0b87b5eb481be594175d59e66ec9a9ac8945be0fec4e09f6c28bf7a1708be` | `CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE` |
+| CCTP token messenger | `a04c09f4bf064cfafb7e4e931752de15a216af1d59373bdd9d53908e7d29a9fe` | `CDNG7HXA...` |
+| CCTP message transmitter | `8927f7389410044b35b1d3d0d7d42ea4ed0677dea18cb1bd89be4a980566c614` | `CBJ6MTCK...` |
+
+The tests, in `contracts/stellar/vault/src/test_testnet_code.rs`:
+
+- `blends_pool_takes_the_vaults_collateral_lends_against_it_and_releases_it_once_repaid`
+- `blends_pool_refuses_a_loan_its_own_health_check_wont_cover`
+- `circles_messenger_burns_a_payout_and_its_transmitter_sends_the_message`
+- `circles_messenger_refuses_a_payout_to_a_domain_it_doesnt_know`
+
+Only Blend's backstop is a stand-in there, because the pool asks it whether enough is staked to lend.
+
+## Check the code yourself
+
+Compare the code a vault runs with the hash on this page. stellar.expert shows it on the contract's page, or fetch it with the Stellar CLI, as each deploy record suggests:
+
+```sh
+stellar contract fetch --id CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6 --network testnet | shasum -a 256
+```
+
+It should print `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724`. Then open the deploy transaction from [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json), [`9dffd124`](https://stellar.expert/explorer/testnet/tx/9dffd1240e1194bf9573b10f115d2726af5bd8d360ae3f6884d149c03daee045), and check the config it passed matches the table above. [Evidence](/docs/evidence) covers the rest of the recorded runs.

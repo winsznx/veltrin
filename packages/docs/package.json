@@ -1,0 +1,16 @@
+{
+  "name": "@veltrin/docs",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "marked": "18.0.14"
+  }
+}

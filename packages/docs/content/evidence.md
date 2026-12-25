@@ -1,0 +1,147 @@
+Every claim in these docs about what Veltrin did on chain comes from a recorded run. Each run is a JSON file written by the script that made it, holding the transaction hashes, amounts and timings it observed on Stellar testnet and the EVM testnets. Every hash in a file can be opened on a public explorer, so you don't have to take the file's word for anything.
+
+This site serves each file at `/records/<path>`. The index of every file, with the script that wrote it, the vault code it ran against and the commit, is [README.md](/records/README.md).
+
+## How to read a record
+
+Files recorded from 25 Dec 2026 on carry `commit`, the commit whose code ran, and `uncommittedChanges`, whether code outside the evidence folder had changes that weren't committed at the time. Older files don't, so the index gives only the commit that added each one, which came after the run. The code that made an older file may differ from that commit's. On-chain timestamps are the only proof of when a run happened.
+
+A file's `unit` says how to read its amounts. Stellar USDC has seven decimals and EVM USDC six, so the same payment can show as `10527330` on one side and `1.052733` on the other.
+
+Vault code is the first 12 characters of the vault wasm's hash, and many file names carry it:
+
+| Vault code | Vault |
+|---|---|
+| `c8738cdd856c` | The demo vault, `CDAXBRMA...`, on today's code |
+| `15cc1aa8b5f4` | The selling vault, `CBE4MCWS...` |
+| `784bc0baf173` | The first demo vault, `CA3WDTUV...` |
+| `d5286a90cc60` | The retired vault that can't sell, `CB37XSPU...` |
+
+[Contracts](/docs/contracts#deployed-contracts) lists each vault's full address and what its code does differently. "Not named" below means the run didn't record which vault it used.
+
+## What each folder holds
+
+| Folder | What's in it |
+|---|---|
+| `activity/` | Calls made straight to the vault, outside the app, and how the API listed them |
+| `chains/` | The first payouts to Arbitrum and Ethereum Sepolia and the first income from Arbitrum Sepolia. A chain is offered only once a run here proves it |
+| `demo/` | Funding the demo vault through the live API |
+| `deploy/` | Every vault deploy: wasm hashes, the commit and CLI they were built with, the upload and deploy transactions, the config |
+| `gate-zero/` | The first checks, on 20 Dec 2026, that each piece works on testnet before anything was built on it |
+| `payments/` | Quotes, plans, credit limits and scheduled runs, end to end |
+| `refusals/` | Calls each vault must refuse, sent as real transactions |
+| `rent/` | Testnet storage rent paid ahead, with each entry's live-until ledger |
+| `settlement/` | The worker under crashes, a second worker, and payments settled by someone else |
+
+## Recorded runs
+
+### Activity
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [activity/outside-app-c8738cdd856c.json](/records/activity/outside-app-c8738cdd856c.json) | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused on chain. The deployed API listed both as made outside the app, and the worker followed the payout to its mint: 1.000000 arrived, after a 0.052733 fee | `c8738cdd856c` |
+
+### Chains
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [chains/arbitrum-sepolia-payout-c8738cdd856c.json](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) | A payout to Arbitrum Sepolia, half sold and half borrowed in one transaction: 3.4799848 XLM sold, 1.5400745 USDC borrowed, 3.000000 arrived | `c8738cdd856c` |
+| [chains/ethereum-sepolia-payout-c8738cdd856c.json](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) | A payout to Ethereum Sepolia paid by selling XLM: 6.9974992 XLM sold for 3.1277085 USDC, 3.000000 arrived | `c8738cdd856c` |
+| [chains/arbitrum-sepolia-payout.json](/records/chains/arbitrum-sepolia-payout.json) | The first payout to Arbitrum Sepolia, sold and borrowed in one transaction, 3.000000 arrived | `15cc1aa8b5f4` |
+| [chains/ethereum-sepolia-payout.json](/records/chains/ethereum-sepolia-payout.json) | The first payout to Ethereum Sepolia, paid by selling XLM, 3.000000 arrived | `15cc1aa8b5f4` |
+| [chains/arbitrum-sepolia-income.json](/records/chains/arbitrum-sepolia-income.json) | Income from Arbitrum Sepolia to an invoice address: 1.000000 sent, 0.999870 arrived, split 0.499935 repaid, 0.199974 reserved and 0.299961 to the owner | `15cc1aa8b5f4` |
+
+### Demo
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json) | 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum, each split by the rule, all through `api.veltrin.xyz`. Debt went from 1.5401 to 26.5959 after the payout and ended at 20.8452 | `c8738cdd856c` |
+| [demo/fund-vault.json](/records/demo/fund-vault.json) | An earlier funding run: a deposit, a 25 USDC payment from credit, and a 10 USDC income split by the rule | Not named |
+
+### Deploy
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) | The demo vault's code upload and deploy, and its first invoice address | `c8738cdd856c` |
+| [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json) | A fresh vault on the same code, `CD557YTM...`, deployed for the settlement reruns | `c8738cdd856c` |
+| [deploy/vault-15cc1aa8b5f4.json](/records/deploy/vault-15cc1aa8b5f4.json) | The selling vault's code upload and deploy | `15cc1aa8b5f4` |
+| [deploy/vault-d5286a90cc60.json](/records/deploy/vault-d5286a90cc60.json) | The deploy of the vault whose sales fail on chain | `d5286a90cc60` |
+
+### Gate zero
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [gate-zero/G0.1.json](/records/gate-zero/G0.1.json) | The tool versions, and a first template contract deployed and read on testnet. Recorded by hand | Not named |
+| [gate-zero/funding.json](/records/gate-zero/funding.json) | Two test accounts each bought 100 USDC on the Stellar testnet exchange | Not named |
+| [gate-zero/G0.2.json](/records/gate-zero/G0.2.json) | The vault itself owns its Blend collateral and debt: a deposit, a borrow and a repayment, each its own transaction | `784bc0baf173` |
+| [gate-zero/G0.3.json](/records/gate-zero/G0.3.json) | Three payouts from the vault to Base Sepolia. 1.000000 USDC sent, 0.947365 arrived, after Circle's forwarding fee of 0.052635 | `784bc0baf173` |
+| [gate-zero/G0.4-fast.json](/records/gate-zero/G0.4-fast.json) | Income from Base Sepolia to an invoice address at fast finality | Not named |
+| [gate-zero/G0.4-standard.json](/records/gate-zero/G0.4-standard.json) | The same route at standard finality, with no Circle fee | Not named |
+| [gate-zero/G0.5.json](/records/gate-zero/G0.5.json) | A direct USDC transfer to the vault's W address carries its invoice ID, `20261220001`, in the transfer event | `784bc0baf173` |
+| [gate-zero/G0.6.json](/records/gate-zero/G0.6.json) | A borrow and burn that failed on chain left the debt exactly as it was, and the retry went through | `784bc0baf173` |
+| [gate-zero/G0.7.json](/records/gate-zero/G0.7.json) | Another account applied the owner's rule and couldn't do anything else: its borrow and withdrawals failed, and allocating again was refused | `784bc0baf173` |
+| [gate-zero/G0.8.json](/records/gate-zero/G0.8.json) | The pool's XLM price against Reflector and RedStone, within 72 basis points | Not named |
+| [gate-zero/G0.9.json](/records/gate-zero/G0.9.json) | How the accounts were funded, and the API's first health checks answering over public HTTPS. Recorded by hand | Not named |
+
+### Payments
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json) | One 2 USDC payment to Arbitrum quoted every way: sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived | `c8738cdd856c` |
+| [payments/three-plans.json](/records/payments/three-plans.json) | The same three-way quote and paid mix on the selling vault | `15cc1aa8b5f4` |
+| [payments/scheduled-run-c8738cdd856c.json](/records/payments/scheduled-run-c8738cdd856c.json) | A weekly 1 USDC schedule, cash only. The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | `c8738cdd856c` |
+| [payments/scheduled-run.json](/records/payments/scheduled-run.json) | An earlier run of the same schedule test | Not named |
+| [payments/payment-from-credit.json](/records/payments/payment-from-credit.json) | A 0.5 USDC payment to Base from credit. A stranger's signature and a second submission of the same quote were refused | Not named |
+| [payments/credit-limit.json](/records/payments/credit-limit.json) | The modelled credit limit was 220.5656299 USDC. The pool accepted a borrow 0.01 under it and refused one 0.01 over it with `Error(Contract, #1205)`, because health would fall below 1 | Not named |
+
+### Refusals
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [refusals/vault-c8738cdd856c.json](/records/refusals/vault-c8738cdd856c.json) | Six contract errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault's cash, reserve and rule unchanged | `c8738cdd856c` |
+| [refusals/vault-15cc1aa8b5f4.json](/records/refusals/vault-15cc1aa8b5f4.json) | The same calls failing the same way on the selling vault | `15cc1aa8b5f4` |
+
+### Rent
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [rent/2026-12-24.json](/records/rent/2026-12-24.json) | The vault and collection code entries extended, with each new live-until ledger | Not named |
+| [rent/extend-2026-12-24T1743Z.json](/records/rent/extend-2026-12-24T1743Z.json) | Every code and instance entry due within 60 days extended to 90 days | `784bc0baf173`, `d5286a90cc60` |
+
+### Settlement
+
+These runs used the real worker as its own process and real testnet transfers. A crash means the process was killed. This folder is about to be replaced by a rerun on a fresh vault, the one recorded in [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json), so the file names below will stay and their contents will change.
+
+| Run | Scenario |
+|---|---|
+| [settlement/out-two-workers.json](/records/settlement/out-two-workers.json) | A payout with two workers running at once: one burn and one mint |
+| [settlement/out-crash-after-burn.json](/records/settlement/out-crash-after-burn.json) | The worker killed after the burn and replaced: one burn and one mint |
+| [settlement/out-own-relay-crash.json](/records/settlement/out-own-relay-crash.json) | The worker killed while it delivered a payout itself, then retrying the same message |
+| [settlement/out-never-sent.json](/records/settlement/out-never-sent.json) | A burn signed but never sent, reported as not sent once it expired, with the vault unchanged |
+| [settlement/in-fast.json](/records/settlement/in-fast.json) | An incoming payment at fast finality, received and divided by the rule |
+| [settlement/in-standard.json](/records/settlement/in-standard.json) | An incoming payment at standard finality, with no Circle fee |
+| [settlement/in-crash-twice.json](/records/settlement/in-crash-twice.json) | An incoming payment with the worker killed twice, picking up the same two transactions |
+| [settlement/in-settled-by-others.json](/records/settlement/in-settled-by-others.json) | A payment delivered and divided by another account. The worker found both transactions and sent none |
+
+[What happens when something fails](/docs/when-something-fails) explains what each of these means for a payment.
+
+## Check a run yourself
+
+Take the paid mix in [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json).
+
+1. Open the file and find `burnTx`, `cd6e019869ef05d37385dc07ed4a2b6ac46f5764b352b15ef733248978daef42`, and `mintTx`, `0xb892d4d7f3951af806f98cd9e30c7d3b2992a98e44ce8d75ccd4f0835ac57a82`.
+2. Open the burn on stellar.expert: [`cd6e0198`](https://stellar.expert/explorer/testnet/tx/cd6e019869ef05d37385dc07ed4a2b6ac46f5764b352b15ef733248978daef42). Check it succeeded, that it called `sell_and_pay_out` on the demo vault, and that its events show `sold` with the XLM it sold and `paid_out` with the amount burned and what was borrowed.
+3. Open the mint on Arbitrum Sepolia: [`0xb892d4d7`](https://sepolia.arbiscan.io/tx/0xb892d4d7f3951af806f98cd9e30c7d3b2992a98e44ce8d75ccd4f0835ac57a82). Check the USDC it minted to the recipient matches `recipientGot`, 2.000000.
+4. Compare the plan the file says was chosen, `sell_and_credit`, with the XLM sold and USDC borrowed on chain.
+
+Stellar transactions open at `https://stellar.expert/explorer/testnet/tx/<hash>`. EVM transactions open on the chain's own explorer:
+
+| Chain | Explorer |
+|---|---|
+| Base Sepolia | `https://sepolia.basescan.org/tx/<hash>` |
+| Arbitrum Sepolia | `https://sepolia.arbiscan.io/tx/<hash>` |
+| Ethereum Sepolia | `https://sepolia.etherscan.io/tx/<hash>` |
+
+A hash that starts with `0x` is on an EVM chain. Any other is on Stellar. To check the code a vault ran, compare its wasm hash with the file's vault code, as [Contracts](/docs/contracts#check-the-code-yourself) shows.
+
+A receipt from the API carries the same links. `GET /receipts/:id` returns each transaction's chain, hash and explorer URL, as [API](/docs/api#an-activity-entry) shows. [Receipts and activity](/docs/receipts-and-activity) walks through one from the app.

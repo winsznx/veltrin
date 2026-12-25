@@ -1,0 +1,191 @@
+Plain definitions of the words you'll meet in Veltrin and in these docs, from A to Z. Words in bold are labels exactly as the app shows them.
+
+## A
+
+### Attestation
+
+Circle's signature on a CCTP message, saying the USDC was burned on one chain and can be minted on the other. Nothing can be minted without it. A receipt shows the moment it arrives as "Signed by Circle", and while it's on its way the state reads "Waiting for Circle". On the demo vault's payout to Arbitrum on 25 Dec 2026, it arrived 8.0 seconds after the burn ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
+
+## B
+
+### Basis point
+
+One hundredth of a percent. 10000 basis points is 100%. Your [income rule](/docs/glossary#income-rule) is set in basis points, and price gaps between feeds are measured in them.
+
+### Blend
+
+The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2 pool in your vault's name, and the vault borrows USDC from the same pool. The pool, `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`, was deployed through Blend's official factory by a third party, who runs it and the oracle that prices it. Veltrin uses it because it lends Circle's testnet USDC ([deploy transaction](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae)). See [Prices and health](/docs/prices-and-health).
+
+### Burn
+
+The first half of a CCTP transfer. USDC is destroyed on the chain it leaves, and Circle signs an [attestation](/docs/glossary#attestation) so the same amount can be [minted](/docs/glossary#mint) on the other chain. A payout burns USDC on Stellar. An invoice payment burns it on Base or Arbitrum. A receipt shows the burn's hash.
+
+## C
+
+### Cash
+
+USDC held in your vault, shown as **Available cash** on **Overview**. You add it with **Add USDC** on **Add funds**, and payments spend cash before credit. Cash doesn't include your [reserve](/docs/glossary#reserve).
+
+### CCTP
+
+Circle's Cross-Chain Transfer Protocol, version 2. It moves USDC between chains by [burning](/docs/glossary#burn) it on one and [minting](/docs/glossary#mint) it on the other after Circle's [attestation](/docs/glossary#attestation). Veltrin uses it for every payout and every invoice payment from Base or Arbitrum. See [Chains and testnet](/docs/chains-and-testnet).
+
+### Circle's fee
+
+What Circle takes for a fast CCTP transfer. You see the most it can be as **Circle fee, at most** before you sign or pay. A 3.000000 USDC payout to Arbitrum on 25 Dec 2026 left the vault as 3.080149, so Circle's fee was 0.080149 ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). See [Fees](/docs/fees).
+
+### Collateral
+
+What you pledge so you can borrow. In Veltrin it's XLM, held in the [Blend](/docs/glossary#blend) pool in your vault's name. You add it with **Add XLM** on **Add funds**. It stays yours, and you can take it back while your [health](/docs/glossary#health) allows.
+
+### Collection
+
+The address on Stellar that one invoice is paid into, also called the invoice address. Each invoice gets its own, deployed by your vault when you tap **Open it**. It can only hand what it holds to the vault that made it. Checkout shows it under **Pays into**. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+
+### Credit
+
+How much more USDC your vault can borrow against its collateral while keeping your health above your floor. **Overview** shows it as **Available credit**. See [Fund a payment](/docs/fund-a-payment).
+
+## D
+
+### Debt
+
+The USDC your vault owes the Blend pool, plus the interest on it. **Overview** shows it as **Total debt**, with its yearly rate. Your income rule repays it from each payment you get, and you can repay from cash at any time. See [Repay and withdraw](/docs/repay-and-withdraw).
+
+### Demo payer
+
+A testnet Base key held by Veltrin's API that pays checkout invoices, so you can see a payment land and split without a Base wallet of your own. It pays from Base Sepolia only, at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. It's the API's only key, and it can't move any vault's money. On checkout its card is "No Base wallet? Use the demo payer". See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+
+### Demo vault
+
+A vault funded on testnet that anyone can watch at [/demo](/demo), with no wallet. Its address is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, and it was created on 25 Dec 2026 ([record](/records/deploy/vault-c8738cdd856c.json)). It's watch-only. Only its owner can sign for it. See [Getting started](/docs/getting-started#watch-the-demo-vault).
+
+## F
+
+### Forwarder
+
+Circle's service that mints a CCTP transfer on the destination chain for you. Every payout and every checkout payment asks it to deliver the mint. On Stellar, it calls Circle's CctpForwarder contract. If it hasn't delivered a payout within two minutes, Veltrin's worker does it instead. See [Self-relay](/docs/glossary#self-relay).
+
+## H
+
+### Health
+
+A number for how safe your borrowing is: what your collateral is worth to the pool, weighed by the pool's own factors, against what you owe. Higher is safer. The pool refuses any borrow that would take it below 1.00001, and a recorded run hit that limit to within 0.01 USDC ([record](/records/payments/credit-limit.json)). Veltrin keeps payments from credit above a floor you set, 1.25 unless you change it. **Credit** shows your health against your floor, and how far XLM could fall before you reach it. See [Prices and health](/docs/prices-and-health).
+
+## I
+
+### Income rule
+
+The rule your vault applies to every payment you get. A share in basis points repays your debt, a share goes to your reserve, and the rest is released to your Stellar wallet. A cap limits how much one invoice can repay, and repayment never takes more than you owe. You set it on **Your rule**. See [Your income rule](/docs/your-income-rule).
+
+### Invoice
+
+A request for a fixed amount of USDC, with a title and an optional due date. Each one has its own [collection](/docs/glossary#collection) address and a checkout link you share. Invoices export as PDF and CSV. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+
+## M
+
+### Made outside the app
+
+A label on activity the app didn't make: a payout the owner signed some other way, straight to the vault, or a call the vault refused. The worker follows those payouts to their mint like any other. The demo vault's activity lists one of each, and the deployed API showed both 11.4 seconds after the refusal landed ([record](/records/activity/outside-app-c8738cdd856c.json)). See [Receipts and activity](/docs/receipts-and-activity).
+
+### Mint
+
+The second half of a CCTP transfer. After Circle's [attestation](/docs/glossary#attestation), new USDC is created on the destination chain at the address the [burn](/docs/glossary#burn) named. A receipt shows the mint's hash on that chain's explorer.
+
+## P
+
+### Payout
+
+A payment from your vault to an EVM address on Base, Arbitrum or Ethereum Sepolia. The vault covers it by the [plan](/docs/glossary#plan) you pick and burns the USDC through CCTP in one Stellar transaction. In the app it starts on **Pay**. See [Pay someone](/docs/pay-someone).
+
+### Plan
+
+One way to cover a payout. A quote prices each of them: **All from cash**, **Cash first, then credit**, **Borrow against what you hold**, **Sell some of what you hold** and **Sell half, borrow half**. Each shows what it sells and borrows and your debt and health after it, and one that can't be used says why. See [Fund a payment](/docs/fund-a-payment).
+
+## Q
+
+### Quote
+
+Veltrin's price for one payout, worked out from your vault's cash, its Blend position and the pool's prices, with every [plan](/docs/glossary#plan) the vault could pay it by. A quote never moves money. It's good for two minutes and can be paid once. See [Pay someone](/docs/pay-someone).
+
+## R
+
+### Receipt
+
+The record of one payment, in or out. It shows the hash on Stellar and on the other chain, what was sent, what arrived, Circle's fee, each state the transfer went through and, for income, how your rule split it. Each receipt has a random ID, and anyone with its link can open it. See [Receipts and activity](/docs/receipts-and-activity).
+
+### RedStone
+
+An independent price feed on Stellar. The API reads it with [Reflector](/docs/glossary#reflector) to check the Blend pool's price before it lets a payment borrow. See [Prices and health](/docs/prices-and-health).
+
+### Reflector
+
+An independent price feed on Stellar. With [RedStone](/docs/glossary#redstone), it's one of the two feeds the API checks the pool's price against. On 20 Dec 2026 the pool's XLM price was 72 basis points from Reflector's and 63 from RedStone's ([record](/records/gate-zero/G0.8.json)).
+
+### Refusal
+
+A call that didn't go through, in the app or on chain. The API refuses a request with a sentence saying why, such as "The quote has expired. Ask for a new one". The vault refuses a call that breaks its rules, and the transaction fails on Stellar with nothing changed. Each vault error a call can reach without changing the vault was sent to testnet as a real transaction, and each one failed with the vault's cash, reserve and rule unchanged ([record](/records/refusals/vault-c8738cdd856c.json)). **Activity** lists refused calls on your vault. See [What happens when something fails](/docs/when-something-fails).
+
+### Reserve
+
+USDC your income rule sets aside from each payment, kept in the vault apart from your cash. **Overview** shows it under **Available cash**. You move it back to cash with **Move reserve to cash** on **Credit**. See [Repay and withdraw](/docs/repay-and-withdraw).
+
+## S
+
+### Schedule
+
+A payout to the same recipient that falls due every 1, 7, 14 or 30 days, up to a total you set. Each run waits for your signature, and a run is paid once or skipped, never late or twice. See [Scheduled payments](/docs/scheduled-payments).
+
+### Self-relay
+
+When Veltrin's worker mints a payout on the destination chain itself, because Circle's [forwarder](/docs/glossary#forwarder) hasn't delivered it within two minutes. It pays the gas in USDC through Circle's paymaster, so it holds no ETH. For a payout [made outside the app](/docs/glossary#made-outside-the-app), it does this only from 1 USDC and at most 5 times a vault in any 24 hours. Anyone holding Circle's attestation can still finish the rest. In a recorded run the worker was killed during a self-relay, retried the same message, and the payout landed once ([record](/records/settlement/out-own-relay-crash.json)).
+
+### Sepolia
+
+The name of the test networks for Ethereum, Base and Arbitrum that Veltrin uses: Ethereum Sepolia, Base Sepolia and Arbitrum Sepolia. Their USDC and ETH are test assets with no value. See [Chains and testnet](/docs/chains-and-testnet).
+
+### Soroswap
+
+The exchange on Stellar where your vault sells XLM for USDC, through its router and its XLM and USDC pair. The quote sets a minimum 1% under the price it quoted, and the vault refuses a sale that returns less. See [Fund a payment](/docs/fund-a-payment).
+
+### Split
+
+What your [income rule](/docs/glossary#income-rule) does when a payment lands: part repays debt, part goes to the reserve, and the rest goes to you. A finished income shows "Split" in activity. The demo vault's 10 USDC invoice from Base split 5.000651 to debt, 2.0002604 to the reserve and 3.0003906 to the owner ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+
+### Stellar
+
+The blockchain your vault lives on. Veltrin uses Stellar testnet. Your vault and each invoice's address are Soroban contracts there, and your wallet signs Stellar transactions.
+
+### Stranger account
+
+A Stellar account that isn't a vault's owner, used in Veltrin's test runs to show what the vault refuses. When it tried `withdraw_cash` on the demo vault, the call failed on chain in [`2f7993f5`](https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07) ([record](/records/activity/outside-app-c8738cdd856c.json)).
+
+## T
+
+### Testnet
+
+A public network that works like the real one but carries assets with no value. Veltrin runs only on testnets, Stellar testnet with Base, Arbitrum and Ethereum Sepolia, so no real money moves. See [Chains and testnet](/docs/chains-and-testnet).
+
+## U
+
+### USDC
+
+Circle's dollar stablecoin. It's what your vault holds as cash, what it borrows, and what every payout and invoice pays in. Veltrin uses Circle's testnet USDC on each chain. Stellar counts it with seven decimals and the EVM chains with six.
+
+## V
+
+### Vault
+
+Your Soroban contract on Stellar. It holds your XLM collateral and USDC cash, owns its position in the Blend pool, and pays out, gets paid and splits income by your rule. Only your Stellar account can move money out of it. Each account has one on the current code. See [Open a vault](/docs/open-a-vault).
+
+## W
+
+### Worker
+
+Veltrin's settlement worker. It follows every transfer through its states, from the burn to the mint and, for income, the split. It submits a mint itself when Circle's forwarder doesn't, and it checks invoice addresses once a minute for USDC to split. It saves each Stellar hash before it sends, so a replacement carries on after a crash. It can't move a vault's money. See [Security](/docs/security).
+
+## X
+
+### XLM
+
+Stellar's own asset, also called lumens. Your Stellar account pays network fees in it, and your vault holds it as collateral. Veltrin can sell some of it on Soroswap to cover a payout. **Overview** shows how much you hold and what it's worth.
