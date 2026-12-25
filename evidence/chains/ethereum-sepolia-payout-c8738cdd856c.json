@@ -1,0 +1,59 @@
+{
+  "gate": "ethereum-sepolia-payout-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T00:23:05.682Z",
+  "commit": "acf70c46967c702121ff41d3bdc0b5690432b6fd",
+  "uncommittedChanges": false,
+  "chain": {
+    "name": "Ethereum Sepolia",
+    "domain": 0,
+    "chainId": 11155111,
+    "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "vaultWasm": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "setup": {},
+  "payout": {
+    "plan": "sell",
+    "transaction": {
+      "hash": "fd0806f82edc93a8e44b6002fc75003eafb2b16de34c517847ad2acb4ae75d3d",
+      "status": "SUCCESS",
+      "ledger": 6426901,
+      "feeStroops": "36815",
+      "instructions": 11649630,
+      "confirmMs": 2315
+    },
+    "sale": {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amount": "69974992",
+      "minimum": "30967410",
+      "received": "31277085",
+      "quotedOut": "31277085"
+    },
+    "borrowed": "0",
+    "burn": "30967410",
+    "maxFee": "967410",
+    "cashBefore": "154008",
+    "debtBefore": "15400746",
+    "debtAfter": "15400746",
+    "attestation": {
+      "nonce": "0x04ed63f690a2047d770097682e8c2ec1e9a1ca686a5e4d99af33bc6694e45f28",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227",
+      "block": "12406278",
+      "url": "https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227"
+    },
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "3096741",
+    "arrived": "3000000",
+    "circleFee": "96741",
+    "heldBefore": "3000000",
+    "burnToAttestationMs": 7915,
+    "attestationToMintMs": 11217
+  }
+}
