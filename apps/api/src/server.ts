@@ -9,9 +9,11 @@ import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { connect, migrate } from "@veltrin/store/database";
 import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
+import { readDocs } from "@veltrin/docs/files";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
+import { handleMcp, rpcError, type McpSources } from "./mcp.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
@@ -51,6 +53,8 @@ const TRUST_PROXY = Boolean(process.env.TRUST_PROXY);
 const posts = new RateLimiter({ burst: 6, perMinute: 12 });
 /** Reads are cheaper, and the app polls a few of them, so the allowance is wider. */
 const gets = new RateLimiter({ burst: 60, perMinute: 120 });
+/** The MCP server answers assistants that may chain a few tool calls per question, each one a request. */
+const mcpCalls = new RateLimiter({ burst: 30, perMinute: 60 });
 /** Readiness pings the RPC. A loop on /health must not turn the API into a relay that hammers it. */
 const READINESS_CACHE_MS = 3_000;
 
@@ -73,6 +77,29 @@ function cachedPosition(vault: string): Promise<unknown> {
   value.catch(() => positions.delete(vault));
   return value;
 }
+
+async function status(): Promise<unknown> {
+  const [reading, step, demo] = await Promise.all([cachedReadiness(), lastStepAt(sql), demoAllowance(sql, demoPayer)]);
+  return { ...reading, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo };
+}
+
+async function receiptById(id: string): Promise<unknown> {
+  const transfer = await find(sql, id);
+  if (!transfer) return null;
+  const [shared, run] = await Promise.all([transfer.allocationTx ? paymentsAllocatedBy(sql, transfer.allocationTx) : 1, runOfTransfer(sql, id)]);
+  const scheduled = run && { schedule: run.schedule.id, dueOn: run.dueOn, memo: run.schedule.memo, everyDays: run.schedule.everyDays };
+  return { ...receiptFor(transfer, await history(sql, id), Math.max(shared, 1)), scheduled: scheduled ?? null };
+}
+
+const mcpSources: McpSources = {
+  docs: readDocs(),
+  status,
+  vault: async (vault) => {
+    const [position, activity] = await Promise.all([cachedPosition(vault), readActivity(sql, vault)]);
+    return { position, activity };
+  },
+  receipt: receiptById,
+};
 
 type Reply = [status: number, body: unknown];
 type Handler = (params: string[], request: IncomingMessage) => Promise<Reply>;
@@ -119,22 +146,13 @@ const GET: [RegExp, Handler][] = [
       return [reading.ready ? 200 : 503, reading];
     },
   ],
-  [
-    /^\/status$/,
-    async () => {
-      const [readiness, step, demo] = await Promise.all([cachedReadiness(), lastStepAt(sql), demoAllowance(sql, demoPayer)]);
-      return ok({ ...readiness, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo });
-    },
-  ],
+  [/^\/status$/, async () => ok(await status())],
   [new RegExp(`^/quotes/(${UUID})$`), async ([id]) => ok(await getQuote(sql, id!))],
   [
     new RegExp(`^/receipts/(${UUID})$`),
     async ([id]) => {
-      const transfer = await find(sql, id!);
-      if (!transfer) return [404, { error: "not found" }];
-      const [shared, run] = await Promise.all([transfer.allocationTx ? paymentsAllocatedBy(sql, transfer.allocationTx) : 1, runOfTransfer(sql, id!)]);
-      const scheduled = run && { schedule: run.schedule.id, dueOn: run.dueOn, memo: run.schedule.memo, everyDays: run.schedule.everyDays };
-      return ok({ ...receiptFor(transfer, await history(sql, id!), Math.max(shared, 1)), scheduled: scheduled ?? null });
+      const receipt = await receiptById(id!);
+      return receipt ? ok(receipt) : [404, { error: "not found" }];
     },
   ],
   [new RegExp(`^/vaults/(${CONTRACT})$`), async ([vault]) => ok(await cachedPosition(vault!))],
@@ -230,8 +248,41 @@ async function route(routes: [RegExp, Handler][], path: string, request: Incomin
   return [404, { error: "not found" }];
 }
 
+/** Any assistant may call the MCP server from anywhere, so it answers every origin, under its own allowance. */
+async function mcp(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  response.setHeader("access-control-allow-origin", "*");
+  response.setHeader("access-control-allow-methods", "POST, OPTIONS");
+  response.setHeader("access-control-allow-headers", "content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id");
+  response.setHeader("access-control-expose-headers", "mcp-session-id, mcp-protocol-version");
+  if (request.method === "OPTIONS") {
+    response.writeHead(204);
+    return void response.end();
+  }
+  const wait = mcpCalls.take(clientOf(request, TRUST_PROXY));
+  if (wait > 0) {
+    response.setHeader("retry-after", String(wait));
+    return rpcError(response, 429, -32000, `too many requests. Try again in ${wait} seconds`);
+  }
+  let body: unknown;
+  if (request.method === "POST") {
+    try {
+      body = await readJson(request);
+    } catch (error) {
+      if (error instanceof RequestError) return rpcError(response, error.status, error.status === 400 ? -32700 : -32600, error.message);
+      throw error;
+    }
+  }
+  await handleMcp(request, response, body, mcpSources);
+}
+
 const server = createServer(async (request, response) => {
   const path = (request.url ?? "/").split("?")[0]!;
+  if (path === "/mcp") {
+    return mcp(request, response).catch((error: unknown) => {
+      console.error(error);
+      if (!response.headersSent) rpcError(response, 500, -32603, "internal error");
+    });
+  }
   allowOrigin(request, response);
   try {
     if (request.method === "OPTIONS") {
