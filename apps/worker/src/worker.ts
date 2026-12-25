@@ -4,6 +4,7 @@ import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import type { InvoiceCursor } from "@veltrin/store/invoices";
 import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
+import { followOnce, type Following } from "./follow.ts";
 import type { Ports } from "./ports.ts";
 import { step } from "./step.ts";
 import { SWEEP_MS, sweepOnce } from "./sweep.ts";
@@ -16,6 +17,8 @@ const SETTLE_MS = 2_000;
 const FIRST_RETRY_MS = 2_000;
 const LONGEST_RETRY_MS = 5 * 60_000;
 const LANES = 4;
+/** About two ledgers, so a payout made outside the app shows within seconds of landing. */
+const FOLLOW_MS = 10_000;
 
 export type Log = (event: string, detail: Record<string, unknown>) => void;
 
@@ -74,6 +77,8 @@ export interface RunOptions {
   /** How many transfers this worker moves at once. */
   lanes?: number;
   sweepMs?: number;
+  /** Reads vaults' history from the chain. Left out, the worker only moves transfers. */
+  following?: Following;
 }
 
 /**
@@ -81,7 +86,7 @@ export interface RunOptions {
  * takes one step at a time, because a lane only works on a transfer while it holds the lease.
  * The sweeper keeps its own clock beside them.
  */
-export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS }: RunOptions = {}): Promise<void> {
+export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following }: RunOptions = {}): Promise<void> {
   async function work(): Promise<void> {
     while (!signal.aborted) {
       let worked = false;
@@ -104,5 +109,16 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(sweepMs, undefined, { signal }).catch(() => undefined);
     }
   }
-  await Promise.all([sweep(), ...Array.from({ length: lanes }, work)]);
+  async function follow(reading: Following): Promise<void> {
+    const owners = new Map<string, string>();
+    while (!signal.aborted) {
+      try {
+        await followOnce(sql, reading, owners, log);
+      } catch (error) {
+        log("follow failed", { problem: String(error) });
+      }
+      await delay(FOLLOW_MS, undefined, { signal }).catch(() => undefined);
+    }
+  }
+  await Promise.all([sweep(), ...(following ? [follow(following)] : []), ...Array.from({ length: lanes }, work)]);
 }

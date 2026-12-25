@@ -5,7 +5,7 @@
  */
 import { Keypair, type xdr } from "@stellar/stellar-sdk";
 import { STELLAR, VAULT_WASM } from "@veltrin/chains/network";
-import { arg, invokeUnchecked, server, simulate, type Call } from "@veltrin/chains/stellar";
+import { arg, failureCode, invokeUnchecked, server, simulate, type Call } from "@veltrin/chains/stellar";
 import { payoutArg, saleArg, vaultRead } from "@veltrin/chains/vault";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
@@ -45,11 +45,7 @@ async function simulatedError(signer: Keypair, failing: Call): Promise<string> {
 async function ledgerResult(hash: string): Promise<string> {
   const found = await server.getTransaction(hash);
   assert(found.status === "FAILED", `${hash} must fail`);
-  const outcome = found.resultXdr.result;
-  if (outcome.type !== "txFailed") return outcome.type;
-  const operation = outcome.results[0];
-  if (operation?.type !== "opInner") return operation?.type ?? "no operation";
-  return operation.tr.type === "invokeHostFunction" ? operation.tr.invokeHostFunctionResult.type : operation.tr.type;
+  return failureCode(found.resultXdr);
 }
 
 async function refuse(name: string, signer: Keypair, failing: Call, rehearsal: Call, expected: string) {

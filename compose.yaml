@@ -59,6 +59,9 @@ services:
       DATABASE_URL: postgres://veltrin:${POSTGRES_PASSWORD:-veltrin}@db:5432/veltrin
       KEEPER_SECRET: ${KEEPER_SECRET:-}
       BASE_SECRET: ${BASE_SECRET:-}
+      # Accounts whose refused vault calls show in the activity besides each vault's owner, comma separated.
+      # The default is the demo payer, the public account the refusal gates sign with.
+      FOLLOW_ACCOUNTS: ${FOLLOW_ACCOUNTS:-GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF}
     mem_limit: 256m
 
   # Tests get their own throwaway Postgres on another port, so they never touch the stack's database.

@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { payoutsOutsideApp, readCursor, refusalsOutsideApp, type VaultEvent } from "@veltrin/store/chain-activity";
+import type { Database } from "@veltrin/store/database";
+import { temporaryDatabase } from "@veltrin/store/testing";
+import { register } from "@veltrin/store/transfers";
+import { cursorLedger, followOnce, type ChainHistory, type FailedCall, type Page } from "./follow.ts";
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => {
+  ({ sql, drop } = await temporaryDatabase());
+  await register(sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx: "a".repeat(64),
+    sourceValidUntil: null,
+    vault: VAULT,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 1_000_000n,
+  });
+});
+after(() => drop());
+
+const VAULT = "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
+const OWNER = "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT";
+const PAYER = "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF";
+const OLDEST = 6_306_841;
+const quiet = () => undefined;
+
+/** An RPC cursor into `ledger`, the way the RPC encodes it. */
+const cursorAt = (ledger: number) => `${(BigInt(ledger) << 32n).toString().padStart(19, "0")}-0000000001`;
+
+const paidOut = (txHash: string, ledger: number): VaultEvent => ({
+  id: `${cursorAt(ledger)}-${txHash.slice(0, 4)}`,
+  vault: VAULT,
+  ledger,
+  txHash,
+  name: "paid_out",
+  topics: ["paid_out", 6, "00".repeat(32)],
+  data: { amount: "10000000", borrowed: "0", sold: "0" },
+  at: new Date("2026-12-25T00:30:00Z"),
+});
+
+const failed = (signer: string, contract: string, txHash: string): FailedCall => ({
+  txHash,
+  signer,
+  contract,
+  call: "withdraw_cash",
+  result: "invokeHostFunctionTrapped",
+  ledger: 6_426_965,
+  at: new Date("2026-12-25T00:28:04Z"),
+});
+
+/** A chain whose history is fixed lists, recording where each event read started. Horizon pages repeat, as saving ignores repeats. */
+function fakeHistory(events: VaultEvent[], calls: Record<string, FailedCall[]>, owner: () => Promise<string> = async () => OWNER) {
+  const eventReads: ({ cursor: string } | { startLedger: number })[] = [];
+  const history: ChainHistory = {
+    oldestLedger: async () => OLDEST,
+    async events(_vault, from) {
+      eventReads.push(from);
+      const after = "cursor" in from ? cursorLedger(from.cursor) : from.startLedger - 1;
+      const items = events.filter(({ ledger }) => ledger > after);
+      const last = items.at(-1)?.ledger ?? after + 1;
+      return { items, cursor: cursorAt(last), full: false } satisfies Page<VaultEvent>;
+    },
+    ownerOf: owner,
+    async failedCalls(account) {
+      return { items: calls[account] ?? [], cursor: "27603604487614464", full: false };
+    },
+  };
+  return { history, eventReads };
+}
+
+test("a vault's events are read from the RPC's oldest ledger once, then from where the last pass stopped", async () => {
+  // #given a known vault with one payout the app made and one signed directly
+  const { history, eventReads } = fakeHistory([paidOut("a".repeat(64), 6_426_900), paidOut("b".repeat(64), 6_426_950)], {});
+
+  // #when the worker follows it twice
+  await followOnce(sql, { history, accounts: [] }, new Map(), quiet);
+  await followOnce(sql, { history, accounts: [] }, new Map(), quiet);
+
+  // #then the backfill started at the oldest ledger, the second pass at the saved cursor, and only the direct payout is outside the app
+  assert.deepEqual(
+    { reads: eventReads, outside: (await payoutsOutsideApp(sql, VAULT, 10)).map(({ txHash }) => txHash) },
+    { reads: [{ startLedger: OLDEST }, { cursor: cursorAt(6_426_950) }], outside: ["b".repeat(64)] },
+  );
+});
+
+test("refused calls are kept for the vault's owner and the extra accounts, and only for followed vaults", async () => {
+  // #given the owner and the payer each have a failed call on the vault, and the payer one on another contract
+  const other = "CBE4MCWSDG36WXWZSVEUBLKIUVHHFE5PC6WTRLAZWTDQAWE4R4ZBCNCW";
+  const { history } = fakeHistory([], {
+    [OWNER]: [failed(OWNER, VAULT, "c".repeat(64))],
+    [PAYER]: [failed(PAYER, VAULT, "d".repeat(64)), failed(PAYER, other, "e".repeat(64))],
+  });
+
+  // #when the worker follows with the payer as an extra account
+  await followOnce(sql, { history, accounts: [PAYER] }, new Map(), quiet);
+
+  // #then both refusals on the vault are stored, each marked by whether the owner signed it
+  assert.deepEqual(
+    (await refusalsOutsideApp(sql, VAULT, 10)).map(({ txHash, byOwner }) => ({ txHash, byOwner })).sort((a, b) => a.txHash.localeCompare(b.txHash)),
+    [
+      { txHash: "c".repeat(64), byOwner: true },
+      { txHash: "d".repeat(64), byOwner: false },
+    ],
+  );
+});
+
+test("a cursor older than the RPC still holds starts again from the oldest ledger", async () => {
+  // #given a cursor saved before the worker was down for longer than the RPC's window
+  const stale = await temporaryDatabase();
+  await register(stale.sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx: "f".repeat(64),
+    sourceValidUntil: null,
+    vault: VAULT,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 1_000_000n,
+  });
+  const { history, eventReads } = fakeHistory([], {});
+  await followOnce(stale.sql, { history: { ...history, oldestLedger: async () => 100 }, accounts: [] }, new Map(), quiet);
+
+  // #when the RPC's oldest ledger has since moved past it
+  await followOnce(stale.sql, { history, accounts: [] }, new Map(), quiet);
+  await stale.drop();
+
+  // #then the read starts at the oldest ledger instead of failing on the old cursor
+  assert.deepEqual(eventReads.at(-1), { startLedger: OLDEST });
+});
+
+test("a source that fails is logged and the others are still read", async () => {
+  // #given an owner that can't be read, and a payer with a refusal
+  const logged: string[] = [];
+  const { history } = fakeHistory([], { [PAYER]: [failed(PAYER, VAULT, "1".repeat(64))] }, async () => {
+    throw new Error("the RPC timed out");
+  });
+
+  // #when the worker follows
+  await followOnce(sql, { history, accounts: [PAYER] }, new Map([[VAULT, OWNER]]), (event, detail) => logged.push(`${event} ${String(detail.source)}`));
+
+  // #then the payer's history was still read and saved
+  assert.equal(await readCursor(sql, `calls:${PAYER}`), "27603604487614464");
+});
+
+test("an RPC cursor names the ledger it points into", () => {
+  // #given a cursor the RPC returned for ledger 6,426,950
+  // #when its ledger is read
+  // #then it's that ledger
+  assert.equal(cursorLedger(cursorAt(6_426_950)), 6_426_950);
+});

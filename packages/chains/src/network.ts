@@ -2,6 +2,7 @@ import { EVM_CHAINS } from "./registry.ts";
 
 export const STELLAR = {
   rpcUrl: "https://soroban-testnet.stellar.org",
+  horizonUrl: "https://horizon-testnet.stellar.org",
   passphrase: "Test SDF Network ; September 2015",
   domain: 27,
   xlm: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",

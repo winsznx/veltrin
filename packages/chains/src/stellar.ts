@@ -246,6 +246,15 @@ export async function lookUp(hash: string, sentAfter: Date, validUntil: Date): P
   return Number(found.oldestLedgerCloseTime) < seconds(sentAfter) ? "expired" : "unknown";
 }
 
+/** The ledger's result code for a transaction that failed, such as invokeHostFunctionTrapped. */
+export function failureCode(transaction: xdr.TransactionResult): string {
+  const outcome = transaction.result.type === "txFeeBumpInnerFailed" ? transaction.result.innerResultPair.result.result : transaction.result;
+  if (outcome.type !== "txFailed") return outcome.type;
+  const operation = outcome.results[0];
+  if (operation?.type !== "opInner") return operation?.type ?? "no operation";
+  return operation.tr.type === "invokeHostFunction" ? operation.tr.invokeHostFunctionResult.type : operation.tr.type;
+}
+
 export interface ContractEvent {
   contract: string;
   topics: unknown[];
