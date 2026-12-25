@@ -49,4 +49,9 @@ export interface Ports {
   allocator: Allocator;
   messages(transfer: Transfer): Promise<IrisMessage[]>;
   reattest(nonce: string): Promise<void>;
+  /** How many payouts made outside the app for `vault`, other than `except`, the worker relayed itself since `since`. */
+  relaysOutsideApp(vault: string, since: Date, except: string): Promise<number>;
 }
+
+/** The ports that reach the chains and Circle. The worker's own records supply the rest. */
+export type ChainPorts = Omit<Ports, "relaysOutsideApp">;

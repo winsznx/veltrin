@@ -241,7 +241,7 @@ const allocator: Allocator = { hasFunds: unused, prepare: unused, lookUp: unused
 
 /** The worker's view of one chain, reading deliveries through the real parser. */
 function portsReading(chain: Chain): Ports {
-  return { chain: () => ({ ...chain, isDelivered: async () => true }), allocator, messages: async () => [], reattest: unused };
+  return { chain: () => ({ ...chain, isDelivered: async () => true }), allocator, messages: async () => [], reattest: unused, relaysOutsideApp: unused };
 }
 
 function transfer(changes: Partial<Transfer>): Transfer {

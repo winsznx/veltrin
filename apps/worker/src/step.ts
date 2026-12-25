@@ -20,6 +20,14 @@ const HOUR = 3_600 * SECOND;
 export const ATTESTATION_DEADLINE_MS = 6 * HOUR;
 /** An allocation that keeps failing, for a paused rule or none, stops for a person after this. */
 export const ALLOCATION_DEADLINE_MS = 24 * HOUR;
+/**
+ * Anyone can sign a payout straight to a vault, and relaying it costs the worker gas, so a payout made
+ * outside the app is relayed by the worker only from this amount, in CCTP units, and only this many
+ * times a vault in any 24 hours. Circle's forwarder, or anyone holding the attestation, can still finish the rest.
+ */
+export const OUTSIDE_RELAY_MIN = 1_000_000n;
+export const OUTSIDE_RELAYS_PER_DAY = 5;
+const DAY = 24 * HOUR;
 
 export interface Move {
   to: State;
@@ -124,6 +132,8 @@ async function deliver(transfer: Transfer, ports: Ports, now: number): Promise<O
   const circleDelivers = message.hookData === CIRCLE_FORWARD_HOOK;
   if (circleDelivers && now - transfer.createdAt.getTime() < FORWARD_GRACE_MS) return { waitMs: POLL_MS };
 
+  const refusal = await outsideRelayRefusal(transfer, ports, now);
+  if (refusal) return needsAction(refusal);
   const attested = await currentAttestation(transfer, ports);
   if (!attested) return { waitMs: SLOW_POLL_MS };
   const mint = await chain.prepareMint(attested.message, attested.attestation);
@@ -133,6 +143,19 @@ async function deliver(transfer: Transfer, ports: Ports, now: number): Promise<O
     detail: { tx: mint.hash, deliveredBy: "veltrin" },
     send: mint.send,
   };
+}
+
+/** Why the worker won't pay gas to relay this payout made outside the app, if it won't. */
+async function outsideRelayRefusal(transfer: Transfer, ports: Ports, now: number): Promise<string | undefined> {
+  if (!transfer.madeOutsideApp) return undefined;
+  if ((transfer.amount ?? 0n) < OUTSIDE_RELAY_MIN) {
+    return "this payout was made outside the app and is under the 1 USDC the worker relays itself. Anyone can finish it with Circle's attestation";
+  }
+  const relayed = await ports.relaysOutsideApp(transfer.vault, new Date(now - DAY), transfer.id);
+  if (relayed >= OUTSIDE_RELAYS_PER_DAY) {
+    return `the worker already relayed ${OUTSIDE_RELAYS_PER_DAY} payouts made outside the app for this vault in the last 24 hours. Anyone can finish this one with Circle's attestation`;
+  }
+  return undefined;
 }
 
 /** Fast attestations lapse after about a day. The burn still stands, so Circle signs the same nonce again. */

@@ -388,6 +388,9 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
 - A quote must be signed within two minutes and can be paid once.
 - The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
+- The worker relays a payout made outside the app itself only from 1 USDC, and at most 5 times a vault
+  in any 24 hours. A smaller or later one stops with the reason on its receipt, and anyone holding
+  Circle's attestation can still finish it. Payouts made in the app have no such limit.
 - Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
   to a burst of 60, then 120 a minute.
 - Owners sign with a Stellar wallet. There are no API keys or webhooks.

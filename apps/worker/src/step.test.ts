@@ -109,6 +109,7 @@ interface World {
   funded: boolean;
   allocation: Allocation | undefined;
   allocationFails: boolean;
+  relaysOutsideApp: number;
 }
 
 function worldWith(changes: Partial<World> = {}) {
@@ -121,6 +122,7 @@ function worldWith(changes: Partial<World> = {}) {
     funded: true,
     allocation: undefined,
     allocationFails: false,
+    relaysOutsideApp: 0,
     ...changes,
   };
   const reattested: string[] = [];
@@ -148,6 +150,7 @@ function worldWith(changes: Partial<World> = {}) {
     },
     messages: async () => world.messages,
     reattest: async (nonce) => void reattested.push(nonce),
+    relaysOutsideApp: async () => world.relaysOutsideApp,
   };
   return { ports, reattested, minted };
 }
@@ -199,6 +202,39 @@ test("Circle's forwarder gets time to deliver before we do", async () => {
   const late = await run(transfer({ ...forwarded, createdAt: ago(FORWARD_GRACE_MS) }));
   movesTo(late, "DESTINATION_SUBMITTING");
   movesTo(await run(transfer({ state: "ATTESTED" })), "DESTINATION_SUBMITTING");
+});
+
+test("a payout made outside the app under 1 USDC isn't relayed at the worker's cost", async () => {
+  // #given an attested payout of 0.000001 USDC signed straight to the vault, with no forwarding hook
+  const dust = transfer({ state: "ATTESTED", madeOutsideApp: true, amount: 1n });
+
+  // #when the worker comes to deliver it
+  const move = movesTo(await run(dust), "ACTION_REQUIRED");
+
+  // #then it stops and says anyone can finish it
+  assert.match(move.patch?.problem ?? "", /under the 1 USDC the worker relays itself/);
+});
+
+test("a vault's payouts made outside the app are relayed by the worker at most five times a day", async () => {
+  // #given a vault whose direct payouts the worker already relayed five times today
+  const sixth = transfer({ state: "ATTESTED", madeOutsideApp: true });
+
+  // #when the worker comes to deliver the sixth
+  const move = movesTo(await run(sixth, { relaysOutsideApp: 5 }), "ACTION_REQUIRED");
+
+  // #then it stops instead of paying gas again
+  assert.match(move.patch?.problem ?? "", /already relayed 5 payouts/);
+});
+
+test("a payout made outside the app within the limits is relayed like the app's own", async () => {
+  // #given a 1 USDC direct payout and four relays today
+  const fifth = transfer({ state: "ATTESTED", madeOutsideApp: true });
+
+  // #when the worker comes to deliver it
+  const outcome = await run(fifth, { relaysOutsideApp: 4 });
+
+  // #then it relays it
+  movesTo(outcome, "DESTINATION_SUBMITTING");
 });
 
 test("a message somebody else delivered is reconciled, not sent again", async () => {

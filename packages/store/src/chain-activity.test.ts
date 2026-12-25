@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { knownVaults, payoutsOutsideApp, type OutsidePayout, readCursor, refusalsOutsideApp, saveEvents, saveRefusals, type Refusal, type VaultEvent } from "./chain-activity.ts";
 import type { Database } from "./database.ts";
-import { listByVault, register } from "./transfers.ts";
+import { listByVault, register, relaysOutsideApp } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
 let sql: Database;
@@ -179,4 +179,34 @@ test("a payout the app registered has no time the worker began following it", as
 
   // #then the app's payout was followed from the start, so there is no later time to show
   assert.equal(transfers.find(({ sourceTx }) => sourceTx === APP_TX)?.followedAt, null);
+});
+
+test("the worker's own relays of payouts made outside the app are counted per vault, once each", async () => {
+  // #given two direct payouts on a vault, one relayed twice by the worker and one not relayed
+  const vault = "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT";
+  const direct = (sourceTx: string): OutsidePayout => ({
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx,
+    sourceValidUntil: new Date(),
+    vault,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 1_000_000n,
+    at: new Date(),
+  });
+  await saveEvents(sql, [], { source: `events:${vault}`, position: "cursor-relays" }, [direct("d1".repeat(32)), direct("d2".repeat(32))]);
+  const [relayed, waiting] = (await listByVault(sql, vault, 50)).sort((a, b) => a.sourceTx.localeCompare(b.sourceTx));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await sql`INSERT INTO transfer_events (transfer_id, to_state, at) VALUES (${relayed!.id}, 'DESTINATION_SUBMITTING', now())`;
+  }
+
+  // #when the relays since an hour ago are counted, for the waiting one and for the relayed one itself
+  const since = new Date(Date.now() - 3_600_000);
+  const counts = [await relaysOutsideApp(sql, vault, since, waiting!.id), await relaysOutsideApp(sql, vault, since, relayed!.id)];
+
+  // #then the relayed payout counts once, and never against itself
+  assert.deepEqual(counts, [1, 0]);
 });

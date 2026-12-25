@@ -293,6 +293,16 @@ export async function paymentsAllocatedBy(sql: Database, allocationTx: string): 
 }
 
 /** When the worker last moved any transfer, the clearest sign it is running. */
+/** Payouts made outside the app for `vault`, other than `except`, that the worker began relaying itself since `since`. */
+export async function relaysOutsideApp(sql: Database, vault: string, since: Date, except: string): Promise<number> {
+  const [row] = await sql<{ relayed: string }[]>`
+    SELECT count(DISTINCT t.id) AS relayed FROM transfers t
+    JOIN transfer_events e ON e.transfer_id = t.id
+    WHERE t.vault = ${vault} AND t.made_outside_app AND t.id <> ${except}
+      AND e.to_state = 'DESTINATION_SUBMITTING' AND e.at > ${since}`;
+  return Number(row?.relayed ?? 0);
+}
+
 export async function lastStepAt(sql: Database): Promise<Date | null> {
   const [row] = await sql<{ at: Date | null }[]>`SELECT max(at) AS at FROM transfer_events`;
   return row?.at ?? null;

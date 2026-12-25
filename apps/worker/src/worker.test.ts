@@ -25,6 +25,7 @@ const portsWith = (changes: { chain?: Partial<Chain>; allocator?: Partial<Alloca
   allocator: { ...allocator, ...changes.allocator },
   messages: unused,
   reattest: unused,
+  relaysOutsideApp: unused,
 });
 
 const incoming = () =>

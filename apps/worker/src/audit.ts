@@ -1,7 +1,7 @@
 import { decodeMessage } from "@veltrin/chains/cctp";
 import type { Transfer } from "@veltrin/store/transfers";
 import type { Hex } from "viem";
-import type { Ports } from "./ports.ts";
+import type { ChainPorts } from "./ports.ts";
 
 export interface Audit {
   id: string;
@@ -11,7 +11,7 @@ export interface Audit {
 }
 
 /** Checks a finished transfer against the chains again, trusting nothing the worker saved. */
-export async function audit(transfer: Transfer, ports: Ports): Promise<Audit> {
+export async function audit(transfer: Transfer, ports: ChainPorts): Promise<Audit> {
   const { id, sourceDomain, destinationDomain, sourceTx, destinationTx, createdAt, sourceValidUntil } = transfer;
   const result: Audit = { id, mismatches: [], forgotten: [] };
   const expectEqual = (what: string, recorded: unknown, onChain: unknown) => {
