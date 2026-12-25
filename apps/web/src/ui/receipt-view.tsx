@@ -50,17 +50,22 @@ function stages(receipt: Receipt): Stage[] {
   return list;
 }
 
-/** Where a transfer stands, stage by stage, with the time each one was confirmed. */
+/**
+ * Where a transfer stands, stage by stage, with the time each one was confirmed. A payout made
+ * outside the app is dated by its burn's own ledger, which can be hours before the worker found it.
+ */
 export function Stages({ receipt }: { receipt: Receipt }): ReactNode {
   const zone = useTimeZone();
   const stopped = receipt.state === "ACTION_REQUIRED" || receipt.state === "SOURCE_REJECTED";
   const reachedAt = (state: TransferState) => receipt.timeline.find((entry) => rank(entry.state) >= rank(state) && rank(entry.state) >= 0)?.at;
   const list = stages(receipt);
   const current = list.findIndex((stage) => !reachedAt(stage.reached));
+  const burnedAt = receipt.madeOutsideApp ? receipt.timeline[0]?.at : undefined;
   return (
     <ol className="stages">
       {list.map((stage, index) => {
-        const at = reachedAt(stage.reached);
+        const confirmedAt = reachedAt(stage.reached);
+        const at = index === 0 && confirmedAt ? (burnedAt ?? confirmedAt) : confirmedAt;
         const status = at ? "done" : index === current ? (stopped ? "stopped" : "now") : "later";
         return (
           <li key={stage.label} className={`stage stage-${status}`} aria-current={status === "now" ? "step" : undefined}>
