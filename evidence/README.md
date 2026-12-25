@@ -10,7 +10,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 
 | File | Written by | Vault code | Recorded at | Commit that ran it | Commit that added it |
 |---|---|---|---|---|---|
-| [activity/outside-app-c8738cdd856c.json](activity/outside-app-c8738cdd856c.json) | [`scripts/gates/outside-app.ts`](../scripts/gates/outside-app.ts) | `c8738cdd856c` | 2026-12-25T01:53:32.538Z | `4312f42` | `246d459` |
+| [activity/outside-app-c8738cdd856c.json](activity/outside-app-c8738cdd856c.json) | [`scripts/gates/outside-app.ts`](../scripts/gates/outside-app.ts) | `c8738cdd856c` | 2026-12-25T11:06:18.629Z | `3ddb19a` | `246d459` |
 | [chains/arbitrum-sepolia-income.json](chains/arbitrum-sepolia-income.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:19:40.077Z | not stated | `1e4322d` |
 | [chains/arbitrum-sepolia-payout-c8738cdd856c.json](chains/arbitrum-sepolia-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-25T00:22:28.526Z | `acf70c4` | `4f1df18` |
 | [chains/arbitrum-sepolia-payout.json](chains/arbitrum-sepolia-payout.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:19:13.497Z | not stated | `1e4322d` |
