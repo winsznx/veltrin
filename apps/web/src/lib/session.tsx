@@ -4,7 +4,7 @@ import { api } from "./api.ts";
 import { connectWallet, disconnectWallet, signTransaction, type Wallet } from "./wallet.ts";
 
 /** The funded demo vault on Stellar testnet. Anyone can watch it. Only its owner can sign for it. */
-export const DEMO_VAULT = import.meta.env.VITE_DEMO_VAULT ?? "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+export const DEMO_VAULT = import.meta.env.VITE_DEMO_VAULT ?? "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
 
 type Stored = { kind: "demo" } | { kind: "owner"; account: string; wallet: Pick<Wallet, "id" | "name" | "icon"> };
 
