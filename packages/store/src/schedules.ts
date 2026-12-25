@@ -24,8 +24,6 @@ export interface Schedule extends NewSchedule {
   createdAt: Date;
   /** When the owner's signature was checked. Until then the schedule isn't listed or quoted. */
   confirmedAt: Date | null;
-  /** The hash of the transaction the owner signs to cancel the schedule, once asked for. It's never sent. */
-  cancelHash: string | null;
   /** When the owner's cancellation was checked. From then on the schedule isn't listed or quoted. */
   cancelledAt: Date | null;
 }
@@ -60,7 +58,6 @@ function toSchedule(row: Row): Schedule {
     consentHash: (row.consent_hash as string | null) ?? "",
     createdAt: row.created_at as Date,
     confirmedAt: (row.confirmed_at as Date | null) ?? null,
-    cancelHash: (row.cancel_hash as string | null) ?? null,
     cancelledAt: (row.cancelled_at as Date | null) ?? null,
   };
 }
@@ -88,11 +85,6 @@ export async function createSchedule(sql: Database, input: NewSchedule): Promise
 export async function confirmSchedule(sql: Database, id: string): Promise<boolean> {
   const rows = await sql`UPDATE schedules SET confirmed_at = now() WHERE id = ${id} AND confirmed_at IS NULL RETURNING id`;
   return rows.length === 1;
-}
-
-/** Keeps the consent the owner signs to cancel. A new ask replaces an unsigned one. */
-export async function askToCancel(sql: Database, id: string, cancelHash: string): Promise<void> {
-  await sql`UPDATE schedules SET cancel_hash = ${cancelHash} WHERE id = ${id} AND cancelled_at IS NULL`;
 }
 
 /** Marks the owner's cancellation as checked. Returns false if it already was. */

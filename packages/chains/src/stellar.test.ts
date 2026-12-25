@@ -72,6 +72,17 @@ test("the owner's signature on a schedule consent still verifies against its has
   assert.equal(verifySigned(transaction.toXDR(), consent.hash, owner.publicKey()), null);
 });
 
+test("a consent rebuilt from its own time bound is the same transaction", () => {
+  // #given a consent built a few seconds ago, with a time bound that isn't on a whole second
+  const consent = buildConsent(owner.publicKey(), "veltrin schedule", DIGEST, new Date(IN_TEN_MINUTES.getTime() + 750));
+
+  // #when it is built again from the time bound it carries
+  const again = buildConsent(owner.publicKey(), "veltrin schedule", DIGEST, transactionValidUntil(consent.transaction)!);
+
+  // #then the hash the owner signed is the one rebuilt
+  assert.equal(again.hash, consent.hash);
+});
+
 test("a consent's time bound reads back as the moment it was built to end", () => {
   // #given a consent valid until ten past twelve
   const consent = buildConsent(owner.publicKey(), "veltrin schedule", DIGEST, IN_TEN_MINUTES);

@@ -184,7 +184,9 @@ Each run has an ID derived from the schedule and its due day, so a run is quoted
 run stays open for three days, or until the next one is due if that comes first. After that it is skipped, never paid late or twice.
 The calendar only shows runs the total limit still has room for. The owner stops a schedule the same way: `POST /schedules/:id/cancel`
 returns a sequence-0 transaction naming that schedule, and `POST /schedules/:id/cancel/confirm`
-checks the owner signed it. Paid runs stay paid, and the schedule is no longer listed or quoted.
+checks the owner signed it. It checks the signed transaction against what it says, the schedule it
+names and a time bound ending within ten minutes, so a stranger asking to cancel again can't replace
+the one the owner is signing. Paid runs stay paid, and the schedule is no longer listed or quoted.
 
 | Check | Result | Evidence |
 |---|---|---|

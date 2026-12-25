@@ -7,7 +7,6 @@ import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import {
-  askToCancel,
   cancelSchedule as markCancelled,
   claimedRuns,
   confirmSchedule as markConfirmed,
@@ -28,6 +27,8 @@ const UPCOMING = 4;
 const CONSENT_VALID_MS = 10 * 60_000;
 
 const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
+/** What the owner's cancellation of one schedule commits to, so its signature can stop only that schedule. */
+const cancelDigest = (id: string): Buffer => createHash("sha256").update(`cancel schedule ${id}`).digest();
 const today = (now: number) => new Date(now).toISOString().slice(0, 10);
 
 function date(body: Record<string, unknown>, field: string): string {
@@ -104,6 +105,7 @@ export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "
 /**
  * Returns a transaction for the vault's owner to sign to stop the schedule. Like the confirmation it
  * can never land, and its data entry names this schedule, so a confirmation's signature can't cancel.
+ * Nothing is stored, so anyone asking again can't replace the one the owner is signing.
  */
 export async function askToCancelSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "buildConsent">, id: string, now = Date.now()) {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
@@ -111,24 +113,35 @@ export async function askToCancelSchedule(sql: Database, chain: Pick<PaymentChai
   if (schedule.cancelledAt) refuse("this schedule is already cancelled", 409);
   const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
   const { owner } = await chain.readVault(schedule.vault, destination);
-  const digest = createHash("sha256").update(`cancel schedule ${schedule.id}`).digest();
-  const consent = await chain.buildConsent(owner, digest, new Date(now + CONSENT_VALID_MS));
-  await askToCancel(sql, id, consent.hash);
+  const consent = await chain.buildConsent(owner, cancelDigest(schedule.id), new Date(now + CONSENT_VALID_MS));
   return { ...(await show(sql, schedule, now)), transaction: consent.transaction };
 }
 
-/** Stops the schedule once the transaction from `askToCancelSchedule` is signed by the vault's owner. Paid runs stay paid. */
-export async function cancelSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil">, id: string, input: unknown, now = Date.now()) {
+/**
+ * Stops the schedule once the vault's owner signs a transaction from `askToCancelSchedule`. The
+ * signed transaction is rebuilt from its own time bound, which must end within the next ten minutes,
+ * so it is checked against what it says rather than against whichever ask came last. Paid runs stay paid.
+ */
+export async function cancelSchedule(
+  sql: Database,
+  chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil" | "buildConsent">,
+  id: string,
+  input: unknown,
+  now = Date.now(),
+) {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
+  if (!schedule.confirmedAt) refuse("this schedule was never confirmed, so there's nothing to cancel", 409);
   if (schedule.cancelledAt) refuse("this schedule is already cancelled", 409);
-  const cancelHash = schedule.cancelHash ?? refuse("ask to cancel this schedule first, then sign the transaction that comes back", 409);
   const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
   const { owner } = await chain.readVault(schedule.vault, destination);
   const signed = text(record(input), "transaction");
-  const problem = chain.verify(signed, cancelHash, owner);
+  const passed = `the time to cancel has passed. Ask again and sign within ${CONSENT_VALID_MS / 60_000} minutes`;
+  const validUntil = chain.validUntil(signed) ?? refuse(passed, 409);
+  if (validUntil.getTime() <= now) refuse(passed, 409);
+  if (validUntil.getTime() > now + CONSENT_VALID_MS) refuse("the transaction differs from the one that was reviewed", 422);
+  const expected = await chain.buildConsent(owner, cancelDigest(schedule.id), validUntil);
+  const problem = chain.verify(signed, expected.hash, owner);
   if (problem) refuse(problem, 422);
-  const validUntil = chain.validUntil(signed);
-  if (validUntil === null || validUntil.getTime() <= now) refuse(`the time to cancel has passed. Ask again and sign within ${CONSENT_VALID_MS / 60_000} minutes`, 409);
   if (!(await markCancelled(sql, id))) refuse("this schedule is already cancelled", 409);
   return show(sql, (await findSchedule(sql, id))!, now);
 }

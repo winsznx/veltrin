@@ -53,6 +53,8 @@ Anyone can call these routes without a signature, so each is limited:
   network can never accept it, and a signature that arrives after its ten-minute time bound is
   refused. Without that, a stranger could put their own address in the owner's
   list of runs to sign.
+- `POST /schedules/:id/cancel` builds a cancellation and stores nothing. The confirmation is checked
+  against what the signed transaction says, so a stranger asking again can't block the owner's.
 - `POST /invoices/:id/payments` reports a payment, which is tracked only once the source chain shows
   a confirmed burn of its USDC by Circle's messenger, minted to and relayed only by Circle's
   forwarder, with that invoice's address in the hook.

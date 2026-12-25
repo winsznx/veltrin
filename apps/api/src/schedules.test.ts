@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
@@ -29,8 +29,9 @@ function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
     }),
     creditBlockers: async () => [],
     build: async (_owner, _vault, call) => ({ transaction: `unsigned:${call.method}`, hash: randomUUID() }),
-    buildConsent: async (_owner, _digest, validUntil) => {
-      const hash = randomUUID();
+    // Like the real one, the same owner, terms and time bound always build the same consent.
+    buildConsent: async (consentOwner, digest, validUntil) => {
+      const hash = createHash("sha256").update(`${consentOwner} ${digest.toString("hex")} ${Math.floor(validUntil.getTime() / 1000)}`).digest("hex");
       consentWindows.set(hash, validUntil);
       return { transaction: `consent:${hash}`, hash };
     },
@@ -285,12 +286,40 @@ test("only the vault's owner can cancel a schedule, and a cancelled one is no lo
   assert.match((await refusal(createQuote(sql, chain, { schedule: schedule.id }, START)))[1], /cancelled/);
 });
 
-test("a cancellation needs to be asked for first and signed within its ten minutes", async () => {
+test("a stranger asking to cancel again doesn't stop the owner's cancellation", async () => {
+  // #given the owner asked to cancel, then a stranger asked again a few seconds later
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain, { memo: "Cancelled despite a stranger" });
+  const ownersAsk = await askToCancelSchedule(sql, chain, schedule.id, START);
+  await askToCancelSchedule(sql, chain, schedule.id, START + 5_000);
+
+  // #when the owner sends the one they signed
+  const cancelled = await cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, ownersAsk.transaction) }, START + 10_000);
+
+  // #then the schedule stops
+  assert.equal(cancelled.cancelled, true);
+});
+
+test("a cancellation whose time bound runs past ten minutes is refused", async () => {
+  // #given a cancellation the owner signed with a time bound an hour out
+  const { chain } = fakeChain();
+  const schedule = await setUp(chain, { memo: "Cancelled with a long bound" });
+  const digest = createHash("sha256").update(`cancel schedule ${schedule.id}`).digest();
+  const long = await chain.buildConsent(OWNER, digest, new Date(START + 60 * 60_000));
+
+  // #when it is sent
+  const [status] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, long.transaction) }, START));
+
+  // #then it is refused, since the API never asks for one that long
+  assert.equal(status, 422);
+});
+
+test("a cancellation the API didn't build, or one signed after its ten minutes, is refused", async () => {
   // #given a confirmed schedule
   const { chain } = fakeChain();
   const schedule = await setUp(chain, { memo: "Cancelled too late" });
 
-  // #when a signature arrives with no cancellation asked for, then one signed eleven minutes after asking
+  // #when the owner signs something the API never built, then a cancellation eleven minutes after asking
   const [unasked] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, "consent:anything") }, START));
   const asked = await askToCancelSchedule(sql, chain, schedule.id, START);
   const [late] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, asked.transaction) }, START + 11 * 60_000));
