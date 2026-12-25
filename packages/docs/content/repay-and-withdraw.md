@@ -53,6 +53,8 @@ Your account has to be able to hold USDC. If it can't, for example because it ha
 
 The card says "Takes XLM out of the pool to your wallet. Less collateral means less credit and lower health." With nothing pledged, it says "No XLM is pledged."
 
+In a recorded run, the demo vault's owner withdrew 10 XLM through the same API calls the card makes, in [`e75e9b76`](https://stellar.expert/explorer/testnet/tx/e75e9b7605619f50e6a98f55d8ecc17873b77c737530f815361a5ac2b7ad38e5). Pledged XLM went from 987.17 to 977.17, health from 5.10 to 5.05 with the debt unchanged, and the 10 XLM reached the owner's wallet ([record](/records/payments/withdraw-collateral-c8738cdd856c.json)).
+
 The line under the amount changes with what you type.
 
 | What the screen says | What it means |

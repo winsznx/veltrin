@@ -19,7 +19,7 @@ Veltrin offers a direction on a chain only once a real transfer on it is on reco
 
 | Chain | Pay someone there | Get paid from there | Record |
 | --- | --- | --- | --- |
-| Stellar testnet | Your vault lives here. Payouts leave from here. | Yes, as a direct USDC transfer to an invoice's address | [direct transfer to a vault](/records/gate-zero/G0.5.json) |
+| Stellar testnet | Your vault lives here. Payouts leave from here. | Yes, as a direct USDC transfer to an invoice's address | [income](/records/payments/stellar-transfer-c8738cdd856c.json) |
 | Base Sepolia | Yes | Yes | [payout](/records/gate-zero/G0.3.json), [income](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | Yes | Yes | [payout](/records/chains/arbitrum-sepolia-payout.json), [income](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | Yes | Not offered | [payout](/records/chains/ethereum-sepolia-payout.json) |
@@ -94,7 +94,7 @@ A payer with no Base wallet can tap the demo payer's button on checkout, "Ask th
 
 ### Paying straight on Stellar
 
-Someone on Stellar can send USDC directly to an invoice's address, which checkout shows under **Pays into** with a copy button. No CCTP transfer is involved, so there's no receipt with two chains. The worker checks invoice addresses once a minute and applies your rule to any USDC it finds there. There's no recorded run of a direct transfer to an invoice's address yet. A recorded run did show a direct USDC transfer on Stellar to a vault's W address, `WA3WDTUV...`, carrying its payment ID in the transfer's event, in [`69dcc2ec`](https://stellar.expert/explorer/testnet/tx/69dcc2ec2d0a0a9e87086f697015022bcf36d74fc660c8e9c0eac3aa5231bcba) ([record](/records/gate-zero/G0.5.json)).
+Someone on Stellar can send USDC directly to an invoice's address, which checkout shows under **Pays into** with a copy button. No CCTP transfer is involved, so there's no receipt with two chains. The worker checks invoice addresses once a minute and applies your rule to any USDC it finds there. In a recorded run, an account on Stellar sent 1 USDC to an invoice's address in [`03bcfea4`](https://stellar.expert/explorer/testnet/tx/03bcfea4592f1dc8ad884c2c225f0b7513e7b6b7c3f91574707a0e086c434f2a), and the worker swept it into the vault 81 seconds later in [`546222c6`](https://stellar.expert/explorer/testnet/tx/546222c6c47b89d6ee0fc66aed64f1a6eb0befd56e9c01b1ac282ed915bed0e6) ([record](/records/payments/stellar-transfer-c8738cdd856c.json)). An earlier run showed a direct USDC transfer on Stellar to a vault's W address, `WA3WDTUV...`, carrying its payment ID in the transfer's event, in [`69dcc2ec`](https://stellar.expert/explorer/testnet/tx/69dcc2ec2d0a0a9e87086f697015022bcf36d74fc660c8e9c0eac3aa5231bcba) ([record](/records/gate-zero/G0.5.json)).
 
 ### What one payment from each chain looked like
 
