@@ -1,0 +1,76 @@
+{
+  "gate": "arbitrum-sepolia-payout-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T00:22:28.526Z",
+  "commit": "acf70c46967c702121ff41d3bdc0b5690432b6fd",
+  "uncommittedChanges": false,
+  "chain": {
+    "name": "Arbitrum Sepolia",
+    "domain": 3,
+    "chainId": 421614,
+    "usdc": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "vaultWasm": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "setup": {
+    "rule": {
+      "hash": "4765d91b72f21cd64c108f24e70449fe6ec0cfa1e57e5ecc69bce6088c0f1a97",
+      "status": "SUCCESS",
+      "ledger": 6426892,
+      "feeStroops": "169284",
+      "instructions": 747966,
+      "confirmMs": 4284
+    },
+    "deposit": {
+      "hash": "c50d06a2ee7ebdcfa0c3ee76e47971127553230cd33b332a5fdc630d1d8c45d1",
+      "status": "SUCCESS",
+      "ledger": 6426893,
+      "feeStroops": "980168",
+      "instructions": 2883912,
+      "confirmMs": 3007
+    }
+  },
+  "payout": {
+    "plan": "sell_and_credit",
+    "transaction": {
+      "hash": "4703e42250cc4ed32e680c07753106a1e4ee3581873fb0e731d1ebdeb7d479a7",
+      "status": "SUCCESS",
+      "ledger": 6426895,
+      "feeStroops": "185101",
+      "instructions": 13316521,
+      "confirmMs": 4606
+    },
+    "sale": {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amount": "34799848",
+      "minimum": "15400745",
+      "received": "15554753",
+      "quotedOut": "15554753"
+    },
+    "borrowed": "15400745",
+    "burn": "30801490",
+    "maxFee": "801490",
+    "cashBefore": "0",
+    "debtBefore": "0",
+    "debtAfter": "15400746",
+    "attestation": {
+      "nonce": "0xc6f56340d6c93206ef894b31a366499d012c6b5033b037c8ae7c882bad2d7619",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7",
+      "block": "340728527",
+      "url": "https://sepolia.arbiscan.io/tx/0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7"
+    },
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "3080149",
+    "arrived": "3000000",
+    "circleFee": "80149",
+    "heldBefore": "1983499",
+    "burnToAttestationMs": 8021,
+    "attestationToMintMs": 3573
+  }
+}
