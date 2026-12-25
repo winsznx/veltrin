@@ -2,6 +2,7 @@
 .rcpt-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
 .rcpt-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .rcpt-who b { display: block; font-weight: 600; font-size: 15.5px; }
+.rcpt-note { display: block; margin-top: 2px; color: var(--ink-2); font-size: 13px; }
 .rcpt-route { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .rcpt-route .i { width: 13px; height: 13px; color: var(--ink-3); }
 .rcpt-in { width: 44px; height: 44px; border-radius: 50%; background: var(--done-wash); color: var(--done); display: grid; place-items: center; flex: none; }

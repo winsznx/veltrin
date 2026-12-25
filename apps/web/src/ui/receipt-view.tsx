@@ -152,6 +152,7 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
           )}
           <div>
             <b>{out ? (receipt.scheduled?.memo ?? invoiceTitle ?? `Payment to ${evm.name}`) : invoiceTitle ? `Income for ${invoiceTitle}` : `Income from ${evm.name}`}</b>
+            {receipt.madeOutsideApp && <small className="rcpt-note">Made outside the app</small>}
             <span className="rcpt-route">
               {out ? <StellarTag /> : <ChainTag chain={evm.key} label={evm.name} />}
               <Send className="i" aria-hidden="true" />
