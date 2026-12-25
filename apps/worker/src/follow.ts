@@ -1,7 +1,16 @@
 import { STELLAR } from "@veltrin/chains/network";
 import { evmChainByDomain } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
-import { knownVaults, readCursor, saveEvents, saveRefusals, type OutsidePayout, type VaultEvent } from "@veltrin/store/chain-activity";
+import {
+  knownVaults,
+  payoutsOutsideApp,
+  readCursor,
+  registerPayouts,
+  saveEvents,
+  saveRefusals,
+  type OutsidePayout,
+  type VaultEvent,
+} from "@veltrin/store/chain-activity";
 import { getAddress } from "viem";
 import type { Log } from "./worker.ts";
 
@@ -76,9 +85,14 @@ export function payoutOf(event: VaultEvent): OutsidePayout | undefined {
   };
 }
 
+/** Stored payouts with no transfer to follow them, at most this many a pass. */
+const UNFOLLOWED_PER_PASS = 50;
+
 async function followEvents(sql: Database, history: ChainHistory, vault: string): Promise<number> {
   const source = `events:${vault}`;
-  let saved = 0;
+  const unfollowed = (await payoutsOutsideApp(sql, vault, UNFOLLOWED_PER_PASS)).flatMap((event) => payoutOf(event) ?? []);
+  if (unfollowed.length > 0) await registerPayouts(sql, unfollowed);
+  let saved = unfollowed.length;
   for (let page = 0; page < PAGES_PER_PASS; page++) {
     const cursor = await readCursor(sql, source);
     const oldest = await history.oldestLedger();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { readCursor, refusalsOutsideApp, saveRefusals, type VaultEvent } from "@veltrin/store/chain-activity";
+import { readCursor, refusalsOutsideApp, saveEvents, saveRefusals, type VaultEvent } from "@veltrin/store/chain-activity";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { listByVault, register } from "@veltrin/store/transfers";
@@ -226,4 +226,31 @@ test("a vault the app learns of late gets its owner's earlier refusals, read fro
 
   // #then the earlier refusal is listed, and the owner's history was read from the start only once
   assert.deepEqual({ refused: refused.map(({ txHash, byOwner }) => ({ txHash, byOwner })), fromStart }, { refused: [{ txHash: "7".repeat(64), byOwner: true }], fromStart: [OWNER] });
+});
+
+test("a payout stored as an event before payouts were followed gets followed on the next pass", async () => {
+  // #given a direct payout's event saved with no transfer, as the first version of the worker did
+  const earlier = await temporaryDatabase();
+  await register(earlier.sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx: "6".repeat(64),
+    sourceValidUntil: null,
+    vault: VAULT,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 1_000_000n,
+  });
+  await saveEvents(earlier.sql, [paidOut("4".repeat(64), 6_426_837)], { source: `events:${VAULT}`, position: cursorAt(6_426_837) });
+  const { history } = fakeHistory([], {});
+
+  // #when the worker follows
+  await followOnce(earlier.sql, { history, accounts: [] }, new Map(), quiet);
+  const followed = (await listByVault(earlier.sql, VAULT, 10)).find(({ sourceTx }) => sourceTx === "4".repeat(64));
+  await earlier.drop();
+
+  // #then the payout is a transfer to follow, made outside the app
+  assert.equal(followed?.madeOutsideApp, true);
 });

@@ -89,28 +89,37 @@ export async function saveEvents(sql: Database, events: VaultEvent[], cursor: Cu
         VALUES (${id}, ${vault}, ${ledger}, ${txHash}, ${name}, ${tx.json(toJson(topics))}, ${tx.json(toJson(data))}, ${at})
         ON CONFLICT (id) DO NOTHING`;
     }
-    for (const { at, ...payout } of payouts) {
-      const [created] = await tx<{ id: string }[]>`
-        INSERT INTO transfers ${tx({
-          direction: payout.direction,
-          speed: payout.speed,
-          source_domain: payout.sourceDomain,
-          destination_domain: payout.destinationDomain,
-          source_tx: payout.sourceTx,
-          source_valid_until: payout.sourceValidUntil,
-          vault: payout.vault,
-          recipient: payout.recipient,
-          invoice: payout.invoice,
-          amount: payout.amount === null ? null : payout.amount.toString(),
-          made_outside_app: true,
-          created_at: at,
-        })}
-        ON CONFLICT (source_domain, source_tx) DO NOTHING
-        RETURNING id`;
-      if (created) await tx`INSERT INTO transfer_events (transfer_id, to_state, at) VALUES (${created.id}, 'SOURCE_SUBMITTING', ${at})`;
-    }
+    await insertPayouts(tx, payouts);
     await moveCursor(tx, cursor);
   });
+}
+
+/** Registers payouts already stored as events but not yet followed, such as those saved before the worker followed payouts. */
+export async function registerPayouts(sql: Database, payouts: OutsidePayout[]): Promise<void> {
+  await sql.begin((tx) => insertPayouts(tx, payouts));
+}
+
+async function insertPayouts(tx: postgres.TransactionSql, payouts: OutsidePayout[]): Promise<void> {
+  for (const { at, ...payout } of payouts) {
+    const [created] = await tx<{ id: string }[]>`
+      INSERT INTO transfers ${tx({
+        direction: payout.direction,
+        speed: payout.speed,
+        source_domain: payout.sourceDomain,
+        destination_domain: payout.destinationDomain,
+        source_tx: payout.sourceTx,
+        source_valid_until: payout.sourceValidUntil,
+        vault: payout.vault,
+        recipient: payout.recipient,
+        invoice: payout.invoice,
+        amount: payout.amount === null ? null : payout.amount.toString(),
+        made_outside_app: true,
+        created_at: at,
+      })}
+      ON CONFLICT (source_domain, source_tx) DO NOTHING
+      RETURNING id`;
+    if (created) await tx`INSERT INTO transfer_events (transfer_id, to_state, at) VALUES (${created.id}, 'SOURCE_SUBMITTING', ${at})`;
+  }
 }
 
 /** Saves a page of refusals and where it ended together. Repeats are ignored. */
