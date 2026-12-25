@@ -1,18 +1,20 @@
 {
   "gate": "out-crash-after-burn",
   "network": "testnet",
-  "recordedAt": "2026-12-20T13:37:03.009Z",
+  "recordedAt": "2026-12-25T14:03:08.524Z",
+  "commit": "6d447f161e4922717cb4a97a8a1a82c2089686f3",
+  "uncommittedChanges": false,
   "unit": "USDC, six decimals",
   "state": "RECONCILED",
   "speed": "standard",
-  "burn": "215a260a5a10633a872b7c518c03ebb5d3906a5e110f30b5773bba1323dcbfde",
-  "mint": "0x73e05e42e7581b2ff95ea9d2dd6d79742bfb8f4f3c7b58872d9ff25db427ef99",
+  "burn": "f96eb3a6f98fedba99424cfa03717a1ffc8df0395dc2ba169c99124fbb537b72",
+  "mint": "0xba84fde0db6de746b7e813c5294503a67fca22dec8b0574807fb757e16b38225",
   "allocation": null,
   "burned": "1000000",
-  "delivered": "947331",
+  "delivered": "947299",
   "workerDownMs": 20000,
   "vaultPaid": "1000000",
-  "payeeReceived": "947331",
+  "payeeReceived": "947299",
   "timeline": [
     {
       "state": "SOURCE_SUBMITTING",
@@ -20,25 +22,25 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 5652
+      "atMs": 4188
     },
     {
       "state": "ATTESTED",
-      "atMs": 27108,
-      "fee": "52669",
-      "nonce": "0x3ede6c9e421202b67206417dc8a90b88c690a8b1ede02ca4e5e2ea460d0aee48",
+      "atMs": 27252,
+      "fee": "52701",
+      "nonce": "0xca1c10881fe2f05776fea7654fd32f30d92a434c10b57a977d7f7617a3eca134",
       "amount": "1000000",
       "finalityExecuted": 2000
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 28841,
-      "tx": "0x73e05e42e7581b2ff95ea9d2dd6d79742bfb8f4f3c7b58872d9ff25db427ef99",
-      "delivered": "947331"
+      "atMs": 28721,
+      "tx": "0xba84fde0db6de746b7e813c5294503a67fca22dec8b0574807fb757e16b38225",
+      "delivered": "947299"
     },
     {
       "state": "RECONCILED",
-      "atMs": 28853
+      "atMs": 28728
     }
   ]
 }

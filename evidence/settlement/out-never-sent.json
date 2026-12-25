@@ -1,11 +1,13 @@
 {
   "gate": "out-never-sent",
   "network": "testnet",
-  "recordedAt": "2026-12-20T13:31:05.372Z",
+  "recordedAt": "2026-12-25T14:05:23.733Z",
+  "commit": "6d447f161e4922717cb4a97a8a1a82c2089686f3",
+  "uncommittedChanges": false,
   "unit": "USDC, six decimals",
   "state": "SOURCE_REJECTED",
   "speed": "standard",
-  "burn": "f54b1b1461bde2ecde6a812da561206b9e171fa87bbdc07d471167a3be1634eb",
+  "burn": "46d14446d7cbe865d6bb28bea34cf0f8fd37a878d62c87a1a165565b8a8aee5e",
   "mint": null,
   "allocation": null,
   "burned": "1000000",
@@ -18,11 +20,11 @@
     },
     {
       "state": "SOURCE_UNKNOWN",
-      "atMs": 15411
+      "atMs": 16337
     },
     {
       "state": "SOURCE_REJECTED",
-      "atMs": 63334,
+      "atMs": 66394,
       "reason": "the burn expired without landing"
     }
   ]

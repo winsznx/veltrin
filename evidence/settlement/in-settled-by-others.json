@@ -1,20 +1,23 @@
 {
   "gate": "in-settled-by-others",
   "network": "testnet",
-  "recordedAt": "2026-12-20T13:38:27.256Z",
+  "recordedAt": "2026-12-25T14:05:57.379Z",
+  "commit": "6d447f161e4922717cb4a97a8a1a82c2089686f3",
+  "uncommittedChanges": false,
   "unit": "USDC, six decimals",
   "state": "RECONCILED",
   "speed": "fast",
-  "burn": "0x993ecf538475938fe533eee2dfb5672457c70fd98719d737a3a31a58dfb1326b",
-  "mint": "718dea3006a8df113a0ba0689a39b4806a8e54240e9e14442c6ec88875744679",
-  "allocation": "0699ba36a0ed4055de94d3e34d4371bbfb7d4d9fcaf6e21ee7a2dcc38e815d10",
+  "burn": "0x0d143cae3f179febf6f1559e2e773c54b2b902836e6801e5fafb0cdd460d644b",
+  "mint": "5e959c5fb9f35c84ab26da6a4a8b83e5a11eeb7d2038fc37540a36bc0b127603",
+  "allocation": "80873c65ae7d48adb1ef808f518232dbf700be2c871d6f3a23b4d0895f109c1d",
   "burned": "500000",
   "delivered": "499935",
   "splitStellarUnits": {
-    "repaid": "2499675",
+    "kept": "0",
+    "repaid": "0",
     "received": "4999350",
-    "released": "1499805",
-    "reserved": "999870"
+    "released": "4999350",
+    "reserved": "0"
   },
   "settledBy": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
   "timeline": [
@@ -24,30 +27,31 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 16821
+      "atMs": 16505
     },
     {
       "state": "ATTESTED",
-      "atMs": 17733,
+      "atMs": 18020,
       "fee": "65",
-      "nonce": "0xbd5e900a4b16d43b457f4a475742a9cafad5db45aa5611d3c097326aacab5f7c",
+      "nonce": "0x2e99d7b8eea45e590b4cc0f0db80f8a5633e3e67fd036d18e1cbed54f54ec8a8",
       "amount": "500000",
       "finalityExecuted": 1000
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 19382,
-      "tx": "718dea3006a8df113a0ba0689a39b4806a8e54240e9e14442c6ec88875744679",
+      "atMs": 19973,
+      "tx": "5e959c5fb9f35c84ab26da6a4a8b83e5a11eeb7d2038fc37540a36bc0b127603",
       "delivered": "499935"
     },
     {
       "state": "RECONCILED",
-      "atMs": 20488,
-      "tx": "0699ba36a0ed4055de94d3e34d4371bbfb7d4d9fcaf6e21ee7a2dcc38e815d10",
-      "repaid": "2499675",
+      "atMs": 21253,
+      "tx": "80873c65ae7d48adb1ef808f518232dbf700be2c871d6f3a23b4d0895f109c1d",
+      "kept": "0",
+      "repaid": "0",
       "received": "4999350",
-      "released": "1499805",
-      "reserved": "999870",
+      "released": "4999350",
+      "reserved": "0",
       "allocatedBy": "somebody else"
     }
   ]
