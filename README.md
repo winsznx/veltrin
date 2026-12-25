@@ -44,6 +44,7 @@ The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
+| A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 5.6 seconds after the refusal landed | [run](evidence/activity/outside-app-c8738cdd856c.json) |
 
 The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The two payouts and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence. The worker reads them from the chain, so the demo lists them too, each marked as made outside the app. The first try of the schedule run hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, so the demo lists one schedule, and its activity still shows both 1 USDC runs to Base.
 
@@ -212,6 +213,11 @@ in `FOLLOW_ACCOUNTS`, from Horizon. `compose.yaml` sets that to the demo payer. 
 listed after the RPC drops it. Anything older than the RPC's window when the worker first read a
 vault is only in the evidence files and this README. Each signer's history is read once for all
 vaults, so a vault the app learns of later lists refused calls from then on.
+
+`scripts/gates/outside-app.ts` checks it end to end against a deployed API: the owner pays out
+straight to the demo vault, a stranger sends a call it refuses, and the gate waits until the
+activity that `/demo` renders lists both
+([run](evidence/activity/outside-app-c8738cdd856c.json)).
 
 ## How a transfer survives a crash
 

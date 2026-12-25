@@ -27,6 +27,7 @@ const SOURCES: [RegExp, string][] = [
   [/^gate-zero\/funding\.json$/, "scripts/gates/fund.ts"],
   [/^settlement\//, "scripts/gates/settlement.ts"],
   [/^refusals\//, "scripts/gates/refusals.ts"],
+  [/^activity\/outside-app-[0-9a-f]{12}\.json$/, "scripts/gates/outside-app.ts"],
   [/^payments\/three-plans(-[0-9a-f]{12})?\.json$/, "scripts/gates/three-plans.ts"],
   [/^payments\/payment-from-credit\.json$/, "scripts/gates/payment.ts"],
   [/^payments\/credit-limit\.json$/, "scripts/gates/credit-limit.ts"],
