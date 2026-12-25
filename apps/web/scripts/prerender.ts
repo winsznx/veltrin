@@ -52,7 +52,7 @@ for (const meta of entry.PUBLIC_PAGES) {
   if (meta.path.startsWith("/docs") && !html.includes('id="doc-title"')) throw new Error(`${meta.path} rendered without its article`);
   if (html.includes("\u2014")) throw new Error(`${meta.path} has an em dash`);
   const file = fileFor(meta.path);
-  write(file, shell.replace(HEAD, entry.headTags(meta)).replace(SLOT, `<div id="root">${html}</div>`));
+  write(file, shell.replace(HEAD, entry.headTags(meta)).replace(SLOT, `<div id="root" data-path="${meta.path}">${html}</div>`));
   pages.push({ path: meta.path, file, kb: Math.round(html.length / 1024) });
 }
 write("app.html", shell.replace(HEAD, entry.headTags(entry.metaFor("/app"))));

@@ -33,8 +33,9 @@ function initialized(data: DataRouter): Promise<void> {
   });
 }
 
-// Public pages arrive prerendered and hydrate. The app's paths get the empty shell and render from scratch.
-if (root.hasChildNodes()) {
+// Public pages arrive prerendered and hydrate. The app's paths get the empty shell and render from scratch,
+// as does any page served HTML written for another path.
+if (root.dataset.path === location.pathname) {
   await initialized(router);
   hydrateRoot(root, app);
 } else {
