@@ -81,6 +81,7 @@ function transfer(changes: Partial<Transfer> = {}): Transfer {
     failures: 0,
     stateSince: ago(0),
     createdAt: ago(0),
+    madeOutsideApp: false,
     ...changes,
   };
 }

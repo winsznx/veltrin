@@ -96,3 +96,33 @@ test("the activity lists app payments beside what the chain shows the app didn't
     ],
   );
 });
+
+test("a payout the worker registered from the chain is a payment marked as made outside the app", async () => {
+  // #given the direct payout registered as a transfer to follow, as the worker does
+  const followed = "5".repeat(64);
+  await saveEvents(sql, [], { source: `events:${VAULT}`, position: "0027603321019695103-4294967295" }, [
+    {
+      direction: "out",
+      speed: "standard",
+      sourceDomain: 27,
+      destinationDomain: 3,
+      sourceTx: followed,
+      sourceValidUntil: DIRECT.at,
+      vault: VAULT,
+      recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+      invoice: null,
+      amount: 3_080_149n,
+      at: DIRECT.at,
+    },
+  ]);
+
+  // #when the vault's activity is read
+  const entry = (await readActivity(sql, VAULT)).find((item) => item.kind === "transfer" && item.transactions.burn.hash === followed);
+
+  // #then it's a payment like the app's, with its receipt, marked as made outside the app
+  assert.deepEqual(entry && { kind: entry.kind, madeOutsideApp: entry.madeOutsideApp, sent: "sent" in entry ? entry.sent : null }, {
+    kind: "transfer",
+    madeOutsideApp: true,
+    sent: "3.080149",
+  });
+});

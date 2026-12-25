@@ -16,8 +16,8 @@ interface PaidOutData {
 const usdc = (stellarUnits: string): string => formatUsdc(BigInt(stellarUnits) / STELLAR_UNITS_PER_CCTP_UNIT);
 
 /**
- * A payout the vault published that no payment the app registered accounts for: the owner signed
- * the vault call some other way. The event proves the burn on Stellar. Nothing here follows the mint.
+ * A payout the vault published that no transfer accounts for. The worker registers one for every
+ * payout to a chain it can follow, so this is one to a chain it can't: only the burn is known.
  */
 export function payoutOutsideApp(event: VaultEvent) {
   const [, domain, recipient] = event.topics as [string, number, string];

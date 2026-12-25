@@ -97,6 +97,8 @@ export interface ChainTransaction {
 export interface Receipt {
   id: string;
   direction: "in" | "out";
+  /** The owner paid without the app, and the worker found the payout in the vault's events. */
+  madeOutsideApp: boolean;
   /** The EVM side of the payment: where a payout landed, or where income came from. */
   chain: { key: string; name: string } | null;
   speed: "fast" | "standard";
@@ -160,12 +162,11 @@ export interface Schedule {
 /** A payment the app made or registered. Its row opens the receipt. */
 export interface TransferActivity extends Receipt {
   kind: "transfer";
-  madeOutsideApp: false;
   createdAt: string;
   invoice: { id: string; title: string } | null;
 }
 
-/** A payout the vault published on Stellar that the app didn't make. Only the burn is known. */
+/** A payout the vault published to a chain the worker can't follow. Only the burn is known. */
 export interface PayoutActivity {
   kind: "payout";
   id: string;

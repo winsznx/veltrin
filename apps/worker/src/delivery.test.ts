@@ -269,6 +269,7 @@ function transfer(changes: Partial<Transfer>): Transfer {
     failures: 0,
     stateSince: new Date(),
     createdAt: new Date(),
+    madeOutsideApp: false,
     ...changes,
   };
 }

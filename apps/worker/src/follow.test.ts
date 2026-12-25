@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { payoutsOutsideApp, readCursor, refusalsOutsideApp, type VaultEvent } from "@veltrin/store/chain-activity";
+import { readCursor, refusalsOutsideApp, type VaultEvent } from "@veltrin/store/chain-activity";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { register } from "@veltrin/store/transfers";
-import { cursorLedger, followOnce, type ChainHistory, type FailedCall, type Page } from "./follow.ts";
+import { listByVault, register } from "@veltrin/store/transfers";
+import { cursorLedger, followOnce, payoutOf, type ChainHistory, type FailedCall, type Page } from "./follow.ts";
 
 let sql: Database;
 let drop: () => Promise<void>;
@@ -83,10 +83,17 @@ test("a vault's events are read from the RPC's oldest ledger once, then from whe
   await followOnce(sql, { history, accounts: [] }, new Map(), quiet);
   await followOnce(sql, { history, accounts: [] }, new Map(), quiet);
 
-  // #then the backfill started at the oldest ledger, the second pass at the saved cursor, and only the direct payout is outside the app
+  // #then the backfill started at the oldest ledger, the second pass at the saved cursor, and the direct payout is a transfer to follow, made outside the app
+  const transfers = await listByVault(sql, VAULT, 10);
   assert.deepEqual(
-    { reads: eventReads, outside: (await payoutsOutsideApp(sql, VAULT, 10)).map(({ txHash }) => txHash) },
-    { reads: [{ startLedger: OLDEST }, { cursor: cursorAt(6_426_950) }], outside: ["b".repeat(64)] },
+    { reads: eventReads, transfers: transfers.map(({ sourceTx, madeOutsideApp, state }) => ({ sourceTx, madeOutsideApp, state })).sort((a, b) => a.sourceTx.localeCompare(b.sourceTx)) },
+    {
+      reads: [{ startLedger: OLDEST }, { cursor: cursorAt(6_426_950) }],
+      transfers: [
+        { sourceTx: "a".repeat(64), madeOutsideApp: false, state: "SOURCE_SUBMITTING" },
+        { sourceTx: "b".repeat(64), madeOutsideApp: true, state: "SOURCE_SUBMITTING" },
+      ],
+    },
   );
 });
 
@@ -156,4 +163,29 @@ test("an RPC cursor names the ledger it points into", () => {
   // #when its ledger is read
   // #then it's that ledger
   assert.equal(cursorLedger(cursorAt(6_426_950)), 6_426_950);
+});
+
+test("a PaidOut event becomes a payment to follow, with the burn's amount, recipient and landing time", () => {
+  // #given the Arbitrum Sepolia payout new-chain.ts signed straight to the demo vault
+  const event: VaultEvent = {
+    ...paidOut("4703e422".padEnd(64, "0"), 6_426_837),
+    topics: ["paid_out", 3, "0000000000000000000000009d1422e3cc4ff32d34b703be6c0d0b15539352e7"],
+    data: { amount: "30801490", borrowed: "15400745", sold: "15554753" },
+  };
+
+  // #when it's read as a payment
+  const payout = payoutOf(event);
+
+  // #then it burned 3.080149 USDC from Stellar to the checksummed recipient on Arbitrum Sepolia, and could land no later than it did
+  assert.deepEqual(
+    payout && { to: payout.destinationDomain, recipient: payout.recipient, amount: payout.amount, validUntil: payout.sourceValidUntil },
+    { to: 3, recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7", amount: 3_080_149n, validUntil: event.at },
+  );
+});
+
+test("a payout to a chain the registry doesn't know stays an event", () => {
+  // #given a PaidOut event to CCTP domain 99
+  // #when it's read as a payment
+  // #then there is none to follow
+  assert.equal(payoutOf({ ...paidOut("9".repeat(64), 6_426_837), topics: ["paid_out", 99, "00".repeat(32)] }), undefined);
 });

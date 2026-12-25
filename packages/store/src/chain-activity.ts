@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import type { Database } from "./database.ts";
 import { toJson } from "./json.ts";
+import type { NewTransfer } from "./transfers.ts";
 
 export type Json = postgres.JSONValue;
 
@@ -69,14 +70,44 @@ async function moveCursor(tx: postgres.TransactionSql, { source, position }: Cur
     ON CONFLICT (source) DO UPDATE SET position = EXCLUDED.position, updated_at = now()`;
 }
 
-/** Saves a page of events and where it ended together, so a crash between them can't skip any. Repeats are ignored. */
-export async function saveEvents(sql: Database, events: VaultEvent[], cursor: Cursor): Promise<void> {
+/** A payout read from the chain, to be followed to its mint like one the app made. */
+export interface OutsidePayout extends NewTransfer {
+  /** When the burn landed, which is when the payment started. */
+  at: Date;
+}
+
+/**
+ * Saves a page of events, the payouts among them to follow, and where the page ended, together, so a
+ * crash between them can't skip any. Repeats are ignored. The API registers every payout it sends
+ * before sending it, so a payout with no transfer yet was made outside the app.
+ */
+export async function saveEvents(sql: Database, events: VaultEvent[], cursor: Cursor, payouts: OutsidePayout[] = []): Promise<void> {
   await sql.begin(async (tx) => {
     for (const { id, vault, ledger, txHash, name, topics, data, at } of events) {
       await tx`
         INSERT INTO vault_events (id, vault, ledger, tx_hash, name, topics, data, at)
         VALUES (${id}, ${vault}, ${ledger}, ${txHash}, ${name}, ${tx.json(toJson(topics))}, ${tx.json(toJson(data))}, ${at})
         ON CONFLICT (id) DO NOTHING`;
+    }
+    for (const { at, ...payout } of payouts) {
+      const [created] = await tx<{ id: string }[]>`
+        INSERT INTO transfers ${tx({
+          direction: payout.direction,
+          speed: payout.speed,
+          source_domain: payout.sourceDomain,
+          destination_domain: payout.destinationDomain,
+          source_tx: payout.sourceTx,
+          source_valid_until: payout.sourceValidUntil,
+          vault: payout.vault,
+          recipient: payout.recipient,
+          invoice: payout.invoice,
+          amount: payout.amount === null ? null : payout.amount.toString(),
+          made_outside_app: true,
+          created_at: at,
+        })}
+        ON CONFLICT (source_domain, source_tx) DO NOTHING
+        RETURNING id`;
+      if (created) await tx`INSERT INTO transfer_events (transfer_id, to_state, at) VALUES (${created.id}, 'SOURCE_SUBMITTING', ${at})`;
     }
     await moveCursor(tx, cursor);
   });

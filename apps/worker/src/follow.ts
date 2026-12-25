@@ -1,5 +1,8 @@
+import { STELLAR } from "@veltrin/chains/network";
+import { evmChainByDomain } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
-import { knownVaults, readCursor, saveEvents, saveRefusals, type VaultEvent } from "@veltrin/store/chain-activity";
+import { knownVaults, readCursor, saveEvents, saveRefusals, type OutsidePayout, type VaultEvent } from "@veltrin/store/chain-activity";
+import { getAddress } from "viem";
 import type { Log } from "./worker.ts";
 
 /** A call that reached the ledger and failed, as the signer's history on Horizon shows it. */
@@ -46,6 +49,33 @@ export function cursorLedger(cursor: string): number {
   return Number(BigInt(toid ?? "0") >> 32n);
 }
 
+const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
+
+/**
+ * The payment a PaidOut event starts, so the worker follows it to its mint like one the app made.
+ * Its burn has landed, so it can't land later than that. Vault payouts all ask for standard finality.
+ * A destination the registry doesn't know has no adapter to follow it with, so it stays an event only.
+ */
+export function payoutOf(event: VaultEvent): OutsidePayout | undefined {
+  if (event.name !== "paid_out") return undefined;
+  const [, domain, recipient] = event.topics as [string, number, string];
+  if (!evmChainByDomain(domain)) return undefined;
+  const { amount } = event.data as { amount: string };
+  return {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: STELLAR.domain,
+    destinationDomain: domain,
+    sourceTx: event.txHash,
+    sourceValidUntil: event.at,
+    vault: event.vault,
+    recipient: getAddress(`0x${recipient.slice(-40)}`),
+    invoice: null,
+    amount: BigInt(amount) / STELLAR_UNITS_PER_CCTP_UNIT,
+    at: event.at,
+  };
+}
+
 async function followEvents(sql: Database, history: ChainHistory, vault: string): Promise<number> {
   const source = `events:${vault}`;
   let saved = 0;
@@ -54,7 +84,7 @@ async function followEvents(sql: Database, history: ChainHistory, vault: string)
     const oldest = await history.oldestLedger();
     const from = cursor !== null && cursorLedger(cursor) >= oldest ? { cursor } : { startLedger: oldest };
     const { items, cursor: next, full } = await history.events(vault, from);
-    await saveEvents(sql, items, { source, position: next });
+    await saveEvents(sql, items, { source, position: next }, items.flatMap((event) => payoutOf(event) ?? []));
     saved += items.length;
     if (!full) break;
   }

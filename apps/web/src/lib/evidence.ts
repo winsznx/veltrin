@@ -250,6 +250,7 @@ function toReceipt(raw: RecordedReceipt): Receipt {
   return {
     id: raw.id,
     direction: oneOf(DIRECTIONS, raw.direction, "direction"),
+    madeOutsideApp: false,
     chain: raw.chain,
     speed: oneOf(SPEEDS, raw.speed, "speed"),
     state: oneOf(TRANSFER_STATES, raw.state, "transfer state"),
@@ -335,6 +336,7 @@ function chainPayout(file: PayoutFile): ChainPayout {
     receipt: {
       id: file.gate,
       direction: "out",
+      madeOutsideApp: false,
       chain: { key: chainKey(file.chain.name), name: file.chain.name },
       speed: "standard",
       state: "RECONCILED",
@@ -400,6 +402,7 @@ export const arbitrumIncome = (() => {
   const receipt: Receipt = {
     id: arbitrumIncomeFile.gate,
     direction: "in",
+    madeOutsideApp: false,
     chain: { key: chainKey(arbitrumIncomeFile.chain.name), name: arbitrumIncomeFile.chain.name },
     speed: "fast",
     state: "RECONCILED",

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { knownVaults, payoutsOutsideApp, readCursor, refusalsOutsideApp, saveEvents, saveRefusals, type Refusal, type VaultEvent } from "./chain-activity.ts";
+import { knownVaults, payoutsOutsideApp, type OutsidePayout, readCursor, refusalsOutsideApp, saveEvents, saveRefusals, type Refusal, type VaultEvent } from "./chain-activity.ts";
 import type { Database } from "./database.ts";
-import { register } from "./transfers.ts";
+import { listByVault, register } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
 let sql: Database;
@@ -109,4 +109,37 @@ test("known vaults come from the app's own records", async () => {
 
   // #then only the vault with a payment is known, since events alone don't make a vault known
   assert.deepEqual(vaults, [VAULT]);
+});
+
+test("a payout read from the chain is registered once, dated when it landed, and never over the app's own", async () => {
+  // #given the app's payout and a direct one, both read from the chain with the page that holds them
+  const outside = (sourceTx: string, at: string): OutsidePayout => ({
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 3,
+    sourceTx,
+    sourceValidUntil: new Date(at),
+    vault: VAULT,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 3_080_149n,
+    at: new Date(at),
+  });
+  const direct = "f".repeat(64);
+  const page = [outside(APP_TX, "2026-12-25T00:20:00Z"), outside(direct, "2026-12-25T00:22:14Z")];
+
+  // #when the page is saved twice
+  await saveEvents(sql, [], { source: `events:${VAULT}`, position: "cursor-3" }, page);
+  await saveEvents(sql, [], { source: `events:${VAULT}`, position: "cursor-3" }, page);
+
+  // #then the direct payout is one transfer made outside the app, dated by its burn, and the app's stays the app's
+  const transfers = await listByVault(sql, VAULT, 50);
+  assert.deepEqual(
+    transfers.filter(({ sourceTx }) => sourceTx === direct || sourceTx === APP_TX).map(({ sourceTx, madeOutsideApp, createdAt }) => ({ sourceTx, madeOutsideApp, createdAt })),
+    [
+      { sourceTx: APP_TX, madeOutsideApp: false, createdAt: transfers.find(({ sourceTx }) => sourceTx === APP_TX)!.createdAt },
+      { sourceTx: direct, madeOutsideApp: true, createdAt: new Date("2026-12-25T00:22:14Z") },
+    ],
+  );
 });

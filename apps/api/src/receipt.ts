@@ -32,6 +32,8 @@ export function receiptFor(transfer: Transfer, events: TransferEvent[], payments
   return {
     id: transfer.id,
     direction: transfer.direction,
+    /** The owner paid without the app, and the worker found the payout in the vault's events. */
+    madeOutsideApp: transfer.madeOutsideApp,
     /** The EVM side of the payment: where a payout landed, or where income came from. */
     chain: evm ? { key: evm.key, name: evm.name } : null,
     speed: transfer.speed,

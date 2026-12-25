@@ -30,7 +30,7 @@ const CALLS: Record<string, string> = {
 const OUTSIDE = "made outside the app";
 
 function note(item: TransferActivity): string {
-  if (item.direction === "out") return item.funds === "not_sent" ? "Nothing left the vault" : "From your vault on Stellar";
+  if (item.direction === "out") return item.madeOutsideApp ? OUTSIDE : item.funds === "not_sent" ? "Nothing left the vault" : "From your vault on Stellar";
   if (item.allocation) {
     const repaid = `${money(fromUnits(item.allocation.repaid, 7))} repaid by your rule`;
     return item.paymentsInAllocation > 1 ? `${repaid}, across ${item.paymentsInAllocation} payments` : repaid;

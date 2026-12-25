@@ -30,6 +30,8 @@ export interface Transfer extends NewTransfer {
   failures: number;
   stateSince: Date;
   createdAt: Date;
+  /** Registered by the worker from the vault's own event, because the owner paid without the app. */
+  madeOutsideApp: boolean;
 }
 
 /** What a step may change besides the state itself. */
@@ -95,6 +97,7 @@ function toTransfer(row: Row): Transfer {
     failures: row.failures as number,
     stateSince: row.state_since as Date,
     createdAt: row.created_at as Date,
+    madeOutsideApp: row.made_outside_app as boolean,
   };
 }
 
@@ -273,7 +276,7 @@ export async function deliveryTimes(sql: Database, destinationDomain: number) {
       FROM transfers t
       JOIN transfer_events registered ON registered.transfer_id = t.id AND registered.from_state IS NULL
       JOIN transfer_events delivered ON delivered.transfer_id = t.id AND delivered.to_state = 'DELIVERY_CONFIRMED'
-      WHERE t.direction = 'out' AND t.destination_domain = ${destinationDomain}
+      WHERE t.direction = 'out' AND t.destination_domain = ${destinationDomain} AND NOT t.made_outside_app
     ) settled`;
   const runs = Number(row?.runs ?? 0);
   return runs === 0 ? null : { fastestSeconds: row!.fastest!, slowestSeconds: row!.slowest!, runs };

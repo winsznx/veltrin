@@ -171,7 +171,6 @@ export async function readActivity(sql: Database, vault: string) {
       const invoice = transfer.invoice && (await findInvoiceByKey(sql, transfer.invoice));
       return {
         kind: "transfer" as const,
-        madeOutsideApp: false as const,
         ...receiptFor(transfer, await history(sql, transfer.id), transfer.allocationTx ? Math.max(await paymentsAllocatedBy(sql, transfer.allocationTx), 1) : 1),
         createdAt: transfer.createdAt.toISOString(),
         invoice: invoice ? { id: invoice.id, title: invoice.title } : null,
