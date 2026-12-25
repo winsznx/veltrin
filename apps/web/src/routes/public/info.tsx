@@ -1,6 +1,5 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
-import "../../styles/info.css";
 import { short } from "../../lib/format.ts";
 import type { RecordedTx } from "../../lib/evidence.ts";
 

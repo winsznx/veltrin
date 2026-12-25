@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, type ReactNode } from "react";
-import { RouterProvider, type DataRouter } from "react-router";
 import { ApiError } from "./lib/api.ts";
 import { SessionProvider } from "./lib/session.tsx";
 
@@ -17,13 +16,13 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-/** The one tree both the browser and the build-time prerender render, so the landing's HTML hydrates as it was written. */
-export function Root({ client, router }: { client: QueryClient; router: DataRouter }): ReactNode {
+/** The one tree both the browser and the build-time prerender render, so each prerendered page hydrates as it was written. */
+export function Root({ client, children }: { client: QueryClient; children: ReactNode }): ReactNode {
   return (
     <StrictMode>
       <QueryClientProvider client={client}>
         <SessionProvider>
-          <RouterProvider router={router} />
+          {children}
         </SessionProvider>
       </QueryClientProvider>
     </StrictMode>

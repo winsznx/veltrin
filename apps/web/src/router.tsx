@@ -1,6 +1,7 @@
 import { Compass } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { Link, Navigate, useRouteError, type RouteObject } from "react-router";
+import { Link, Navigate, Outlet, useRouteError, type RouteObject } from "react-router";
+import { HeadSync } from "./lib/head.tsx";
 import { useSession } from "./lib/session.tsx";
 import { Landing } from "./routes/landing/landing.tsx";
 import { AppShell, type RouteHandle } from "./shell/app-shell.tsx";
@@ -58,8 +59,28 @@ function Booting(): ReactNode {
 
 const titled = (title: string, extra: Omit<RouteHandle, "title"> = {}): RouteHandle => ({ title, ...extra });
 
-export const routes: RouteObject[] = [
+/** Wraps every page, so the head follows each move. */
+function Frame(): ReactNode {
+  return (
+    <>
+      <HeadSync />
+      <Outlet />
+    </>
+  );
+}
+
+const pages: RouteObject[] = [
   { path: "/", element: <Landing />, errorElement: <RouteError /> },
+  {
+    path: "/docs",
+    lazy: page(() => import("./routes/docs/docs-shell.tsx"), "DocsShell"),
+    errorElement: <RouteError />,
+    hydrateFallbackElement: <Booting />,
+    children: [
+      { index: true, lazy: () => import("./routes/docs/doc-page.tsx") },
+      { path: ":slug", lazy: () => import("./routes/docs/doc-page.tsx") },
+    ],
+  },
   { path: "/demo", element: <Demo /> },
   {
     element: <PublicShell />,
@@ -68,7 +89,6 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/security", lazy: page(() => import("./routes/public/security.tsx"), "Security") },
       { path: "/about", lazy: page(() => import("./routes/public/about.tsx"), "About") },
-      { path: "/docs", lazy: page(() => import("./routes/public/docs.tsx"), "Docs") },
       { path: "/status", lazy: page(() => import("./routes/public/status.tsx"), "StatusPage") },
       { path: "/limits", lazy: page(() => import("./routes/public/limits.tsx"), "Limits") },
       { path: "/sources", lazy: page(() => import("./routes/public/sources.tsx"), "Sources") },
@@ -128,3 +148,4 @@ export const routes: RouteObject[] = [
   },
 ];
 
+export const routes: RouteObject[] = [{ element: <Frame />, children: pages }];
