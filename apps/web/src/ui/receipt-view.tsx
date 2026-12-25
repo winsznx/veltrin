@@ -165,8 +165,11 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
         <dl className="kv">
           <div>
             <dt>{out ? "Recipient" : "Paid into"}</dt>
-            <dd className="rcpt-addr">
-              <code>{receipt.recipient}</code>
+            <dd>
+              <span className="addr">
+                <code title={receipt.recipient}>{short(receipt.recipient)}</code>
+                <CopyButton value={receipt.recipient} label={out ? "Copy the recipient's address" : "Copy the address it was paid into"} />
+              </span>
             </dd>
           </div>
           <div>

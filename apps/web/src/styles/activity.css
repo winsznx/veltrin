@@ -9,8 +9,6 @@
 .rcpt-block h2 { font-size: 14.5px; font-weight: 600; margin-bottom: 12px; }
 .rcpt-block .kv .total { padding-top: 11px; border-top: 1px solid var(--rule); }
 .rcpt-block .kv .total dt { color: var(--ink); font-weight: 600; }
-.rcpt-addr code { font-size: 13px; overflow-wrap: anywhere; }
-.rcpt-addr dt { white-space: nowrap; }
 .rcpt-split { margin-bottom: 14px; height: 8px; }
 .key-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .rcpt-share { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 14px 20px; font-size: 13px; color: var(--ink-2); background: var(--sunk); }

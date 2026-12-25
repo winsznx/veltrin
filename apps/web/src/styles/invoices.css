@@ -53,10 +53,6 @@ a.pay-row:hover { background: var(--sunk); }
 .pay-row small { display: block; color: var(--ink-3); font-size: 12.5px; }
 .pay-row .pay-right { display: grid; justify-items: end; gap: 4px; }
 
-.addr { display: inline-flex; align-items: center; gap: 4px; }
-.addr code { font-weight: 600; font-size: 13.5px; }
-.addr .icon-btn { width: 30px; height: 30px; box-shadow: none; }
-.addr .icon-btn .i { width: 15px; height: 15px; }
 
 .inv-preview { display: grid; gap: 12px; }
 .inv-preview .chip { justify-self: start; }
