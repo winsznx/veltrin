@@ -4,7 +4,7 @@ import { PRICE_POLICY } from "../../../../../packages/domain/src/prices.ts";
 import { gates, payment } from "../../lib/evidence.ts";
 import { InfoChapter, InfoPage, TxProof } from "./info.tsx";
 
-const OWNER_ONLY = ["deposit", "withdraw", "borrow", "repay", "pay_out", "borrow_and_pay_out", "withdraw_cash", "release_reserve", "set_rule", "set_paused", "open_collection", "recover"];
+const OWNER_ONLY = ["deposit", "withdraw", "borrow", "repay", "pay_out", "borrow_and_pay_out", "sell", "sell_and_pay_out", "withdraw_cash", "release_reserve", "set_rule", "set_paused", "open_collection", "recover"];
 
 const CHAPTERS = [
   { id: "owner", title: "Only the owner moves money" },
@@ -57,12 +57,12 @@ export function Security(): ReactNode {
       </InfoChapter>
 
       <InfoChapter id="testnet" title="Testnet only">
-        <p>Veltrin runs on Stellar testnet and Base Sepolia. Nothing in it holds real money.</p>
+        <p>Veltrin runs on Stellar testnet and pays out on Base, Arbitrum and Ethereum Sepolia. Nothing in it holds real money.</p>
         <p>The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. See the <Link to="/limits">limits</Link> for the rest.</p>
       </InfoChapter>
 
       <InfoChapter id="limits" title="Rate limits">
-        <p>Every request that writes is rate limited per client: a burst of 6, then 12 a minute. Reads aren't limited, and a vault's position is cached for 5 seconds.</p>
+        <p>Every request is rate limited per client. Writes get a burst of 6, then 12 a minute. Reads get a burst of 60, then 120 a minute, and a vault's position is cached for 5 seconds, so several tabs share one reading.</p>
       </InfoChapter>
     </InfoPage>
   );
