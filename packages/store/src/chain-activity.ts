@@ -2,6 +2,8 @@ import type postgres from "postgres";
 import type { Database } from "./database.ts";
 import { toJson } from "./json.ts";
 
+export type Json = postgres.JSONValue;
+
 /** One event a vault published, decoded so JSON can hold it: integers as decimal strings, bytes as hex. */
 export interface VaultEvent {
   id: string;
