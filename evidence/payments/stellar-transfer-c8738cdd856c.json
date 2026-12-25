@@ -1,0 +1,64 @@
+{
+  "gate": "stellar-transfer-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T20:39:38.142Z",
+  "commit": "c6a5112e4123baa9489cbe658ccf7a1f763bd4d3",
+  "uncommittedChanges": false,
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "api": "https://api.veltrin.xyz",
+  "meaning": "An invoice paid by a plain USDC transfer on Stellar, with no checkout and nothing reported to Veltrin. The production worker found the USDC at the invoice's address and swept it with `allocate`, which applied the owner's rule. `paidAfterMs` counts from the transfer landing to the deployed API calling the invoice paid.",
+  "invoice": {
+    "id": "b6bb6a8d-baf8-4067-96ce-cb5c378b0010",
+    "amount": "1.00",
+    "collection": "CAA4O7OHQBFZO56VTQ22LBT5ZAGZVMBCG4HAXZ3WZW34F4J3CAOPOSCQ",
+    "key": "07f32d6cac451e7b57277daae547abae6be456b0ec23576dca7e25e4bf7e3713",
+    "opened": {
+      "label": "Open the invoice's address",
+      "hash": "4038b021406e59fdf220f102960accbfcd04b75f4a2448b0177b4335994bb9b6",
+      "ledger": 6441486,
+      "result": "CAA4O7OHQBFZO56VTQ22LBT5ZAGZVMBCG4HAXZ3WZW34F4J3CAOPOSCQ",
+      "confirmed": true
+    }
+  },
+  "transfer": {
+    "hash": "03bcfea4592f1dc8ad884c2c225f0b7513e7b6b7c3f91574707a0e086c434f2a",
+    "status": "SUCCESS",
+    "ledger": 6441487,
+    "feeStroops": "102040",
+    "instructions": 289658,
+    "confirmMs": 3320,
+    "from": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+    "to": "CAA4O7OHQBFZO56VTQ22LBT5ZAGZVMBCG4HAXZ3WZW34F4J3CAOPOSCQ",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "amount": "10000000",
+    "url": "https://stellar.expert/explorer/testnet/tx/03bcfea4592f1dc8ad884c2c225f0b7513e7b6b7c3f91574707a0e086c434f2a"
+  },
+  "sweep": {
+    "hash": "546222c6c47b89d6ee0fc66aed64f1a6eb0befd56e9c01b1ac282ed915bed0e6",
+    "ledger": 6441492,
+    "signer": "GCVERV67OLPOASM2KF4URGUVXBA3P4LKE57FZIAI77VJCJIRUJHKMEGP",
+    "split": {
+      "kept": "0",
+      "received": "10000000",
+      "released": "3000000",
+      "repaid": "5000000",
+      "reserved": "2000000"
+    },
+    "url": "https://stellar.expert/explorer/testnet/tx/546222c6c47b89d6ee0fc66aed64f1a6eb0befd56e9c01b1ac282ed915bed0e6"
+  },
+  "paid": {
+    "id": "b6bb6a8d-baf8-4067-96ce-cb5c378b0010",
+    "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+    "title": "Straight transfer on Stellar",
+    "amount": "1.000000",
+    "dueOn": "2027-01-08",
+    "createdAt": "2026-12-25T20:38:06.346Z",
+    "collection": "CAA4O7OHQBFZO56VTQ22LBT5ZAGZVMBCG4HAXZ3WZW34F4J3CAOPOSCQ",
+    "network": "Base Sepolia or Arbitrum Sepolia",
+    "destination": "Stellar testnet",
+    "status": "paid",
+    "received": "1.000000",
+    "payments": []
+  },
+  "paidAfterMs": 80922
+}
