@@ -21,6 +21,9 @@ import plans from "../../../../evidence/payments/three-plans.json" with { type: 
 import arbitrumIncomeFile from "../../../../evidence/chains/arbitrum-sepolia-income.json" with { type: "json" };
 import arbitrumPayoutFile from "../../../../evidence/chains/arbitrum-sepolia-payout.json" with { type: "json" };
 import ethereumPayoutFile from "../../../../evidence/chains/ethereum-sepolia-payout.json" with { type: "json" };
+import latestEthereumPayout from "../../../../evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json" with { type: "json" };
+import latestScheduledRun from "../../../../evidence/payments/scheduled-run-c8738cdd856c.json" with { type: "json" };
+import latestPlans from "../../../../evidence/payments/three-plans-c8738cdd856c.json" with { type: "json" };
 import vaultRefusals from "../../../../evidence/refusals/vault-c8738cdd856c.json" with { type: "json" };
 import type { FundsState, Invoice, InvoiceStatus, Plan, PlanKind, Receipt, Schedule, TransferState } from "./api.ts";
 import { fromUnits } from "./format.ts";
@@ -361,6 +364,35 @@ function chainPayout(file: PayoutFile): ChainPayout {
 }
 
 export const chainPayouts = { arbitrum: chainPayout(arbitrumPayoutFile), ethereum: chainPayout(ethereumPayoutFile) };
+
+export interface LatestPayout {
+  chain: { key: string; name: string };
+  delivered: string;
+  mint: RecordedTx;
+  at: string;
+}
+
+/** The demo vault's most recent payout to each chain, as the runs on vault code c8738cdd recorded them. */
+export const latestPayouts: LatestPayout[] = [
+  {
+    chain: { key: "base-sepolia", name: "Base Sepolia" },
+    delivered: latestScheduledRun.outcome.recipientGot,
+    mint: evmTx("Base Sepolia", latestScheduledRun.mint),
+    at: latestScheduledRun.recordedAt,
+  },
+  {
+    chain: { key: "arbitrum-sepolia", name: "Arbitrum Sepolia" },
+    delivered: latestPlans.outcome.recipientGot,
+    mint: evmTx("Arbitrum Sepolia", latestPlans.mintTx),
+    at: latestPlans.recordedAt,
+  },
+  {
+    chain: { key: "ethereum-sepolia", name: "Ethereum Sepolia" },
+    delivered: fromUnits(latestEthereumPayout.payout.arrived, 6),
+    mint: evmTx("Ethereum Sepolia", latestEthereumPayout.payout.mint.hash),
+    at: latestEthereumPayout.recordedAt,
+  },
+];
 
 /** An invoice on the selling vault paid from Arbitrum Sepolia, minted on Stellar and split by the rule. */
 export const arbitrumIncome = (() => {

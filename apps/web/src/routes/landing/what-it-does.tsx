@@ -1,6 +1,6 @@
 import { FileText } from "lucide-react";
 import type { ReactNode } from "react";
-import { chainPayouts, demo, demoRule, quotedPayment, recordedInvoice, roundTrip } from "../../lib/evidence.ts";
+import { demoRule, latestPayouts, quotedPayment, recordedInvoice, roundTrip } from "../../lib/evidence.ts";
 import { day, money } from "../../lib/format.ts";
 import { ChainTag, StellarTag } from "../../ui/brand.tsx";
 import { TxLink } from "../../ui/copy.tsx";
@@ -30,12 +30,6 @@ function Card({ title, body, to, wide = false, children }: { title: string; body
 }
 
 /** The last recorded payout to each chain the vault pays, with the mint that delivered it. */
-const lastPayouts = [
-  { receipt: roundTrip.out, at: roundTrip.out.timeline.at(-1)?.at ?? demo.recordedAt },
-  { receipt: chainPayouts.arbitrum.receipt, at: chainPayouts.arbitrum.recordedAt },
-  { receipt: chainPayouts.ethereum.receipt, at: chainPayouts.ethereum.recordedAt },
-].flatMap(({ receipt, at }) => (receipt.chain ? [{ chain: receipt.chain, delivered: receipt.delivered ?? "0", mint: receipt.transactions.mint, at }] : []));
-
 export function WhatItDoes(): ReactNode {
   const { cards } = whatItDoes;
   const credit = quotedPayment.plans.find(({ kind }) => kind === "credit");
@@ -50,10 +44,10 @@ export function WhatItDoes(): ReactNode {
           <div className="lp-route card">
             <StellarTag label="Your vault" />
             <ul>
-              {lastPayouts.map(({ chain, delivered, mint, at }) => (
+              {latestPayouts.map(({ chain, delivered, mint, at }) => (
                 <li key={chain.key}>
                   <ChainTag chain={chain.key} label={chain.name} />
-                  {mint && <TxLink tx={mint} chars={4} />}
+                  <TxLink tx={mint} chars={4} />
                   <span className="lp-route-paid">
                     Last paid <b>{money(delivered)} USDC</b> on <time dateTime={at}>{day(at)}</time>
                   </span>
