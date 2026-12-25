@@ -8,6 +8,7 @@ import { useSession } from "../lib/session.tsx";
 import { ReceiptView, receiptHeadline, Stages } from "./receipt-view.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "./states.tsx";
 import { FUNDS_LABEL } from "./status.tsx";
+import { useTimeZone, zoneName } from "../lib/time-zone.tsx";
 
 function Problem({ receipt }: { receipt: Receipt }): ReactNode {
   if (receipt.state === "SOURCE_REJECTED")
@@ -68,6 +69,7 @@ function DetailSkeleton(): ReactNode {
 
 /** One transfer, either as a live tracker or as a settled receipt. */
 export function TransferDetail({ id, mode }: { id: string | undefined; mode: "track" | "receipt" }): ReactNode {
+  const zone = useTimeZone();
   const { vault } = useSession();
   const receipt = useReceipt(id);
   const activity = useActivity(vault);
@@ -102,6 +104,7 @@ export function TransferDetail({ id, mode }: { id: string | undefined; mode: "tr
         Checked {ago(new Date(receipt.dataUpdatedAt).toISOString())}
       </span>
       {!settled && <span>Checking every few seconds</span>}
+      <span>Times in {zoneName(zone)}</span>
     </div>
   );
 

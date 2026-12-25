@@ -237,7 +237,7 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
         </div>
         <div>
           <dt>Coming up</dt>
-          <dd>{schedule.upcoming.length > 0 ? schedule.upcoming.map(day).join(", ") : schedule.endsOn ? `Ends ${day(schedule.endsOn)}` : "None"}</dd>
+          <dd>{schedule.upcoming.length > 0 ? schedule.upcoming.map((dueOn) => day(dueOn)).join(", ") : schedule.endsOn ? `Ends ${day(schedule.endsOn)}` : "None"}</dd>
         </div>
       </dl>
       {schedule.runs.length > 0 && (

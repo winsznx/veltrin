@@ -10,6 +10,7 @@ import { Logo, Usdc } from "../../ui/brand.tsx";
 import { RouteLoop } from "../../ui/route-loop.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
+import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 
 function headline(position: Position): string {
   const held = position.collateral.filter(({ amount: units }) => isPositive(units));
@@ -23,7 +24,8 @@ function headline(position: Position): string {
 }
 
 function Lede({ position }: { position: Position }): ReactNode {
-  const read = `Read at ${clock(new Date(position.prices.checkedAt * 1000).toISOString(), "UTC")} UTC.`;
+  const zone = useTimeZone();
+  const read = `Read at ${clock(new Date(position.prices.checkedAt * 1000).toISOString(), zone)}, times in ${zoneName(zone)}.`;
   const held = position.collateral.find(({ amount: units }) => isPositive(units));
   if (!held) return <p>{read}</p>;
   return (

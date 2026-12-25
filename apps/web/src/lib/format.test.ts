@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { amount, compare, fromUnits, money, owed, percent, saleTerms, short } from "./format.ts";
+import { amount, clock, clockSeconds, compare, day, fromUnits, money, owed, percent, saleTerms, short } from "./format.ts";
 
 test("a sale that beats the oracle is said plainly, never as a negative cost", () => {
   // #given a sale that fetched 0.7684931 more than the oracle price
@@ -56,4 +56,17 @@ test("what is owed rounds up, so a debt is never shown as less", () => {
   assert.equal(owed("20.8500000"), "20.85");
   assert.equal(owed("999.999"), "1,000.00");
   assert.equal(owed("0.0000001"), "0.01");
+});
+
+test("a time is read in the zone the screen names, and a due date stays the day it was written", () => {
+  // #given an instant just after midnight UTC
+  const at = "2026-12-25T00:23:05.000Z";
+
+  // #when it's shown in UTC and in a zone an hour behind
+  const utc = [clock(at, "UTC"), clockSeconds(at, "UTC"), day(at)];
+  const behind = [clock(at, "Atlantic/Azores"), clockSeconds(at, "Atlantic/Azores"), day(at, "Atlantic/Azores")];
+
+  // #then each reads its own zone's clock and calendar, and day() defaults to UTC
+  assert.deepEqual(utc, ["00:23", "00:23:05", "25 Dec 2026"]);
+  assert.deepEqual(behind, ["23:23", "23:23:05", "24 Dec 2026"]);
 });

@@ -13,6 +13,7 @@ import { Qr } from "../../ui/qr.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { InvoicePill } from "../../ui/status.tsx";
 import "../../styles/invoices.css";
+import { useTimeZone } from "../../lib/time-zone.tsx";
 
 export const checkoutUrl = (id: string): string => `${window.location.origin}/checkout/${id}`;
 
@@ -83,6 +84,7 @@ function Share({ invoice }: { invoice: Invoice }): ReactNode {
 }
 
 function Facts({ invoice }: { invoice: Invoice }): ReactNode {
+  const zone = useTimeZone();
   return (
     <section className="aside-card">
       <dl className="kv">
@@ -100,7 +102,7 @@ function Facts({ invoice }: { invoice: Invoice }): ReactNode {
         </div>
         <div>
           <dt>Made</dt>
-          <dd>{day(invoice.createdAt)}</dd>
+          <dd>{day(invoice.createdAt, zone)}</dd>
         </div>
         <div>
           <dt>Paid from</dt>

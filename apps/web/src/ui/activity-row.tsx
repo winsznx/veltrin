@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { ActivityItem } from "../lib/api.ts";
 import { clock, day, fromUnits, money, short } from "../lib/format.ts";
+import { useTimeZone } from "../lib/time-zone.tsx";
 import { Avatar } from "./avatar.tsx";
 import { ChainTag } from "./brand.tsx";
 import { TransferPill } from "./status.tsx";
@@ -17,10 +18,11 @@ function note(item: ActivityItem): string {
 }
 
 /** One payment in or out, with who, when, how much and where it stands. */
-export function ActivityRow({ item, linked = true, timeZone }: { item: ActivityItem; linked?: boolean; timeZone?: string }): ReactNode {
+export function ActivityRow({ item, linked = true }: { item: ActivityItem; linked?: boolean }): ReactNode {
+  const timeZone = useTimeZone();
   const out = item.direction === "out";
   const value = item.delivered ?? item.sent;
-  const when = Date.now() - Date.parse(item.createdAt) < 20 * 60 * 60 * 1000 ? clock(item.createdAt, timeZone) : day(item.createdAt);
+  const when = Date.now() - Date.parse(item.createdAt) < 20 * 60 * 60 * 1000 ? clock(item.createdAt, timeZone) : day(item.createdAt, timeZone);
   const body = (
     <>
       {out ? (

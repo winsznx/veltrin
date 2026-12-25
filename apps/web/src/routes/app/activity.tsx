@@ -6,6 +6,7 @@ import { useSession } from "../../lib/session.tsx";
 import { ActivityRow } from "../../ui/activity-row.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/activity.css";
+import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 
 type Filter = "all" | "out" | "in";
 const FILTERS: { id: Filter; label: string }[] = [
@@ -37,6 +38,7 @@ function Rows(): ReactNode {
 }
 
 export function Activity(): ReactNode {
+  const zone = useTimeZone();
   const { vault } = useSession();
   const activity = useActivity(vault);
   const [filter, setFilter] = useState<Filter>("all");
@@ -59,7 +61,7 @@ export function Activity(): ReactNode {
             </button>
           ))}
         </div>
-        {activity.data && <p>{total === 1 ? "1 payment" : `${total} payments`}, newest first</p>}
+        {activity.data && <p>{total === 1 ? "1 payment" : `${total} payments`}, newest first, times in {zoneName(zone)}</p>}
       </div>
       {activity.isError ? (
         <div className="card">

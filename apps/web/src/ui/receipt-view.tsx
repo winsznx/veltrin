@@ -1,11 +1,12 @@
 import { ArrowDownLeft, CircleCheck, Clock, Link2, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Receipt, TransferState } from "../lib/api.ts";
-import { fromUnits, money, owed, short } from "../lib/format.ts";
+import { clockSeconds, fromUnits, money, owed, short } from "../lib/format.ts";
 import { Avatar } from "./avatar.tsx";
 import { ChainTag, Logo, StellarTag } from "./brand.tsx";
 import { CopyButton, TxLink } from "./copy.tsx";
 import { FUNDS_LABEL, TransferPill } from "./status.tsx";
+import { useTimeZone } from "../lib/time-zone.tsx";
 
 const ORDER: TransferState[] = ["SOURCE_SUBMITTING", "SOURCE_UNKNOWN", "ATTESTATION_PENDING", "ATTESTED", "DESTINATION_SUBMITTING", "DELIVERY_CONFIRMED", "ALLOCATING", "RECONCILED"];
 const rank = (state: TransferState): number => ORDER.indexOf(state);
@@ -23,7 +24,6 @@ const STATE_LABEL: Record<TransferState, string> = {
   ACTION_REQUIRED: "Stopped for a look",
 };
 
-const time = (iso: string): string => new Date(iso).toISOString().slice(11, 19);
 
 /** Receipts from before the API named the chain were all Base. */
 const BASE = { key: "base-sepolia", name: "Base Sepolia" };
@@ -51,6 +51,7 @@ function stages(receipt: Receipt): Stage[] {
 
 /** Where a transfer stands, stage by stage, with the time each one was confirmed. */
 export function Stages({ receipt }: { receipt: Receipt }): ReactNode {
+  const zone = useTimeZone();
   const stopped = receipt.state === "ACTION_REQUIRED" || receipt.state === "SOURCE_REJECTED";
   const reachedAt = (state: TransferState) => receipt.timeline.find((entry) => rank(entry.state) >= rank(state) && rank(entry.state) >= 0)?.at;
   const list = stages(receipt);
@@ -68,7 +69,7 @@ export function Stages({ receipt }: { receipt: Receipt }): ReactNode {
             </span>
             <span className="stage-text">
               <b>{stage.label}</b>
-              <small>{at ? `${stage.detail}, ${time(at)} UTC` : status === "now" ? "Happening now" : status === "stopped" ? "Didn't happen" : "Next"}</small>
+              <small>{at ? `${stage.detail}, ${clockSeconds(at, zone)}` : status === "now" ? "Happening now" : status === "stopped" ? "Didn't happen" : "Next"}</small>
             </span>
           </li>
         );
@@ -134,6 +135,7 @@ export function Split({ allocation }: { allocation: NonNullable<Receipt["allocat
 
 /** The proof of one transfer: amounts, the split, and every hash on both chains. */
 export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoiceTitle?: string }): ReactNode {
+  const zone = useTimeZone();
   const out = receipt.direction === "out";
   const evm = receipt.chain ?? BASE;
   const link = `${window.location.origin}/receipt/${receipt.id}`;
@@ -224,12 +226,12 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
           <ol className="timeline">
             {receipt.timeline.map((entry, index) => (
               <li key={`${entry.state}-${index}`}>
-                <time dateTime={entry.at}>{time(entry.at)}</time>
+                <time dateTime={entry.at}>{clockSeconds(entry.at, zone)}</time>
                 <span>{STATE_LABEL[entry.state]}</span>
               </li>
             ))}
           </ol>
-          <p className="hint">Times in UTC, as the worker recorded each step.</p>
+          <p className="hint">Each step as the worker recorded it.</p>
         </section>
       )}
 

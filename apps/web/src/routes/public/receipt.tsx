@@ -37,7 +37,7 @@ export function PublicReceipt(): ReactNode {
         {receipt.data ? <h1>{receiptHeadline(receipt.data)}</h1> : <Skeleton width="80%" height={40} style={{ marginTop: 10 }} />}
         <p>
           <ShieldCheck className="i" aria-hidden="true" style={{ display: "inline", verticalAlign: "-3px", marginRight: 6 }} />
-          Every amount below comes from the chains. Open each hash to check it on the chain's own explorer.
+          Every amount below comes from the chains. Open each hash to check it on the chain's own explorer. Times are in UTC.
         </p>
       </header>
       {receipt.data ? (

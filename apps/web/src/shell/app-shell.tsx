@@ -23,6 +23,7 @@ import { short } from "../lib/format.ts";
 import { usePosition } from "../lib/queries.ts";
 import { useSession } from "../lib/session.tsx";
 import { setTheme, useTheme } from "../lib/theme.ts";
+import { localZone, TimeZoneProvider } from "../lib/time-zone.tsx";
 import { Logo, Wordmark } from "../ui/brand.tsx";
 import { CopyButton } from "../ui/copy.tsx";
 import { Sheet } from "../ui/sheet.tsx";
@@ -187,60 +188,62 @@ function Crumb(): ReactNode {
 export function AppShell(): ReactNode {
   const [more, setMore] = useState(false);
   return (
-    <div className="app">
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <aside className="side">
-        <Link to="/" className="side-brand" aria-label="Veltrin home">
-          <Wordmark size={26} />
-        </Link>
-        <nav className="nav" aria-label="App">
-          <NavLinks items={NAV} />
-        </nav>
-        <div className="side-foot">
-          <VaultCard />
-        </div>
-      </aside>
-      <div className="app-main">
-        <header className="top">
-          <Crumb />
-          <div className="top-right">
-            <span className="net">
-              <Logo name="stellar" size={15} decorative />
-              Stellar testnet
-            </span>
-            <ThemeToggle />
-            <Account compact={false} />
-          </div>
-        </header>
-        <header className="m-top">
-          <Link to="/" aria-label="Veltrin home">
-            <Wordmark size={24} />
+    <TimeZoneProvider zone={localZone()}>
+      <div className="app">
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <aside className="side">
+          <Link to="/" className="side-brand" aria-label="Veltrin home">
+            <Wordmark size={26} />
           </Link>
-          <div className="top-right">
-            <ThemeToggle />
-            <Account compact />
+          <nav className="nav" aria-label="App">
+            <NavLinks items={NAV} />
+          </nav>
+          <div className="side-foot">
+            <VaultCard />
           </div>
-        </header>
-        <main id="main" className="page" tabIndex={-1}>
-          <AppGate>
-            <Outlet />
-          </AppGate>
-        </main>
-      </div>
-      <nav className="tabs" aria-label="App">
-        <NavLinks items={TABS} />
-        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog">
-          <Ellipsis className="i" aria-hidden="true" />
-          <span>More</span>
-        </button>
-      </nav>
-      <Sheet open={more} onClose={() => setMore(false)} title="More">
-        <nav className="more-nav" aria-label="More">
-          <NavLinks items={MORE} onPick={() => setMore(false)} />
+        </aside>
+        <div className="app-main">
+          <header className="top">
+            <Crumb />
+            <div className="top-right">
+              <span className="net">
+                <Logo name="stellar" size={15} decorative />
+                Stellar testnet
+              </span>
+              <ThemeToggle />
+              <Account compact={false} />
+            </div>
+          </header>
+          <header className="m-top">
+            <Link to="/" aria-label="Veltrin home">
+              <Wordmark size={24} />
+            </Link>
+            <div className="top-right">
+              <ThemeToggle />
+              <Account compact />
+            </div>
+          </header>
+          <main id="main" className="page" tabIndex={-1}>
+            <AppGate>
+              <Outlet />
+            </AppGate>
+          </main>
+        </div>
+        <nav className="tabs" aria-label="App">
+          <NavLinks items={TABS} />
+          <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog">
+            <Ellipsis className="i" aria-hidden="true" />
+            <span>More</span>
+          </button>
         </nav>
-      </Sheet>
-    </div>
+        <Sheet open={more} onClose={() => setMore(false)} title="More">
+          <nav className="more-nav" aria-label="More">
+            <NavLinks items={MORE} onPick={() => setMore(false)} />
+          </nav>
+        </Sheet>
+      </div>
+    </TimeZoneProvider>
   );
 }

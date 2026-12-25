@@ -6,6 +6,7 @@ import { useStatus } from "../../lib/queries.ts";
 import { ErrorState, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { InfoPage } from "./info.tsx";
+import { UTC } from "../../lib/time-zone.tsx";
 
 /** The API only knows when the worker last moved a transfer, so a quiet worker reads as idle, never as down. */
 const RECENT_STEP_MS = 5 * 60_000;
@@ -47,7 +48,7 @@ function Board({ status, checkedAt }: { status: Status; checkedAt: number }): Re
         {healthy ? <CircleCheck className="i" aria-hidden="true" /> : <CircleX className="i" aria-hidden="true" />}
         <div>
           <b>{healthy ? "Everything is working." : "Something is down."}</b>
-          <span>Checked at {clock(new Date(checkedAt).toISOString())}. This page checks again every 30 seconds.</span>
+          <span>Checked at {clock(new Date(checkedAt).toISOString(), UTC)} UTC. This page checks again every 30 seconds.</span>
         </div>
       </div>
       <ul className="status-list">

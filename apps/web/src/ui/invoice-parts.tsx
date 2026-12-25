@@ -7,6 +7,7 @@ import { compare, day, money, owed, percent } from "../lib/format.ts";
 import { useStatus } from "../lib/queries.ts";
 import { InlineError, Skeleton } from "./states.tsx";
 import { FUNDS_LABEL, Pill, TransferPill } from "./status.tsx";
+import { useTimeZone } from "../lib/time-zone.tsx";
 
 /** How the vault splits each payment that lands, from the rule as it stands on chain. */
 export function SplitCard({ rule, paused }: { rule: Rule | null; paused: boolean }): ReactNode {
@@ -82,6 +83,7 @@ export function InvoiceProgress({ invoice }: { invoice: Invoice }): ReactNode {
 
 /** Payments into an invoice. Paid means delivered and counted, never just sent. */
 export function PaymentRows({ invoice, href }: { invoice: Invoice; href: (transfer: string) => string }): ReactNode {
+  const zone = useTimeZone();
   return (
     <div className="pay-rows">
       {invoice.payments.map((payment) => (
@@ -89,7 +91,7 @@ export function PaymentRows({ invoice, href }: { invoice: Invoice; href: (transf
           <span>
             <b>{payment.delivered ? `${money(payment.delivered)} USDC delivered` : payment.sent ? `${money(payment.sent)} USDC sent` : "Reading the amount"}</b>
             <small>
-              {day(payment.createdAt)}, {FUNDS_LABEL[payment.funds]}
+              {day(payment.createdAt, zone)}, {FUNDS_LABEL[payment.funds]}
             </small>
           </span>
           <span className="pay-right">

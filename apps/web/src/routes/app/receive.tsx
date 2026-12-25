@@ -9,8 +9,10 @@ import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { InvoicePill } from "../../ui/status.tsx";
 import { SplitCard, WatchOnly } from "../../ui/invoice-parts.tsx";
 import "../../styles/invoices.css";
+import { useTimeZone } from "../../lib/time-zone.tsx";
 
 function InvoiceRow({ invoice }: { invoice: Invoice }): ReactNode {
+  const zone = useTimeZone();
   const partly = compare(invoice.received, "0") > 0 && invoice.status !== "paid";
   return (
     <Link className="inv-row" to={`/app/invoices/${invoice.id}`}>
@@ -19,7 +21,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }): ReactNode {
       </span>
       <span className="inv-what">
         <b>{invoice.title}</b>
-        <small>{invoice.dueOn ? `Due ${day(invoice.dueOn)}` : `Made ${day(invoice.createdAt)}`}</small>
+        <small>{invoice.dueOn ? `Due ${day(invoice.dueOn)}` : `Made ${day(invoice.createdAt, zone)}`}</small>
       </span>
       <span className="inv-amt">
         <b>

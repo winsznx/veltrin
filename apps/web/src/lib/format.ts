@@ -79,12 +79,18 @@ export function yearly(rate: string): string {
   return `${money((Number(rate) * 100).toFixed(4), 2)}%`;
 }
 
-export function clock(iso: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
+export function clock(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(new Date(iso));
 }
 
-export function day(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
+/** A time to the second, for the steps of one transfer. */
+export function clockSeconds(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone }).format(new Date(iso));
+}
+
+/** A calendar day. Due dates are days, not instants, so they're read in UTC, where they were written. */
+export function day(iso: string, timeZone = "UTC"): string {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(iso));
 }
 
 export function ago(iso: string, now = Date.now()): string {
