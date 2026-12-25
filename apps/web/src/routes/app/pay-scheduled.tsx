@@ -209,7 +209,7 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
         <div>
           <h3>{schedule.memo}</h3>
           <p>
-            {money(schedule.amount)} USDC to <code>{short(schedule.recipient)}</code> on <ChainTag chain={schedule.destinationChain} label={schedule.destination} />, {cadence(schedule.everyDays)}
+            {money(schedule.amount)} USDC {cadence(schedule.everyDays)} to <code>{short(schedule.recipient)}</code> on <ChainTag chain={schedule.destinationChain} label={schedule.destination} />
           </p>
         </div>
         {schedule.open && canSign && (
