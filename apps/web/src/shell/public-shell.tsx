@@ -1,5 +1,5 @@
 import { Menu, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { clock, short } from "../lib/format.ts";
 import { useActivity, useChains, useStatus } from "../lib/queries.ts";
@@ -21,6 +21,17 @@ const LINKS = [
 export function PublicNav({ floating = false }: { floating?: boolean }): ReactNode {
   const [menu, setMenu] = useState(false);
   const [picker, setPicker] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      setMenu(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [menu]);
   return (
     <header className={`pnav ${floating ? "pnav-float" : ""}`}>
       <Link to="/" aria-label="Veltrin home">
@@ -32,6 +43,16 @@ export function PublicNav({ floating = false }: { floating?: boolean }): ReactNo
             {label}
           </NavLink>
         ))}
+        <button
+          type="button"
+          className="pnav-menu-connect"
+          onClick={() => {
+            setMenu(false);
+            setPicker(true);
+          }}
+        >
+          Connect wallet
+        </button>
       </nav>
       <div className="pnav-right">
         <ThemeToggle />
@@ -41,7 +62,7 @@ export function PublicNav({ floating = false }: { floating?: boolean }): ReactNo
         <Link className="btn btn-signal btn-sm" to="/demo">
           Open the demo
         </Link>
-        <button type="button" className="icon-btn pnav-menu" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={menu ? "Close menu" : "Menu"}>
+        <button ref={menuButton} type="button" className="icon-btn pnav-menu" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={menu ? "Close menu" : "Menu"}>
           {menu ? <X className="i" aria-hidden="true" /> : <Menu className="i" aria-hidden="true" />}
         </button>
       </div>
