@@ -1,14 +1,19 @@
 /**
- * Writes evidence/README.md: for every recorded file, the script that writes it, when it was
- * recorded, the commit that ran it where the file says, and the commit that added it to the repo.
+ * Writes evidence/README.md: for every recorded file, the script that writes it, the vault code it ran
+ * against, when it was recorded, the commit that ran it where the file says, and the commit that added
+ * it to the repo.
  * Run with `pnpm evidence:index` after recording anything new.
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { FIRST_VAULT_WASM } from "@veltrin/chains/network";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const BY_HAND = "by hand, with the Stellar CLI and HTTP checks. No script writes it";
+/** The first demo vault, deployed by the gate-zero runs before scripts/deploy.ts recorded deploys. */
+const FIRST_VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const WASM_SUFFIX = /-([0-9a-f]{12})\.json$/;
 
 const SOURCES: [RegExp, string][] = [
   [/^gate-zero\/G0\.(1|9)\.json$/, BY_HAND],
@@ -22,12 +27,12 @@ const SOURCES: [RegExp, string][] = [
   [/^gate-zero\/funding\.json$/, "scripts/gates/fund.ts"],
   [/^settlement\//, "scripts/gates/settlement.ts"],
   [/^refusals\//, "scripts/gates/refusals.ts"],
-  [/^payments\/three-plans\.json$/, "scripts/gates/three-plans.ts"],
+  [/^payments\/three-plans(-[0-9a-f]{12})?\.json$/, "scripts/gates/three-plans.ts"],
   [/^payments\/payment-from-credit\.json$/, "scripts/gates/payment.ts"],
   [/^payments\/credit-limit\.json$/, "scripts/gates/credit-limit.ts"],
-  [/^payments\/scheduled-run\.json$/, "scripts/gates/scheduled-run.ts"],
+  [/^payments\/scheduled-run(-[0-9a-f]{12})?\.json$/, "scripts/gates/scheduled-run.ts"],
   [/^chains\//, "scripts/gates/new-chain.ts"],
-  [/^demo\/fund-vault\.json$/, "scripts/demo/fund-vault.ts"],
+  [/^demo\/fund-vault(-[0-9a-f]{12})?\.json$/, "scripts/demo/fund-vault.ts"],
   [/^deploy\//, "scripts/deploy.ts"],
   [/^rent\//, "scripts/extend-ttl.ts"],
 ];
@@ -44,14 +49,36 @@ function field(json: unknown, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
+/** Each vault this repo deployed, by address, to the first 12 characters of the code it runs. */
+const VAULT_CODE = new Map<string, string>([
+  [FIRST_VAULT, FIRST_VAULT_WASM.slice(0, 12)],
+  ...files(`${ROOT}evidence/deploy`).flatMap((name): [string, string][] => {
+    const code = WASM_SUFFIX.exec(name)?.[1];
+    const vault = field(Reflect.get(JSON.parse(readFileSync(`${ROOT}evidence/deploy/${name}`, "utf8")), "vault"), "address");
+    return code && vault ? [[vault, code]] : [];
+  }),
+]);
+
+/**
+ * The vault code a run used: the file's own `wasm` field, else the code its name carries (gates name
+ * their files after the code they ran against), else the code of every known vault the file names.
+ */
+function vaultCode(file: string, json: unknown, text: string): string {
+  const stated = field(json, "wasm") ?? WASM_SUFFIX.exec(file)?.[1];
+  if (stated) return `\`${stated.slice(0, 12)}\``;
+  const named = [...new Set([...VAULT_CODE].filter(([vault]) => text.includes(vault)).map(([, code]) => `\`${code}\``))];
+  return named.length > 0 ? named.join(", ") : "not named in the file";
+}
+
 const rows = files(`${ROOT}evidence`).map((file) => {
-  const json: unknown = JSON.parse(readFileSync(`${ROOT}evidence/${file}`, "utf8"));
+  const text = readFileSync(`${ROOT}evidence/${file}`, "utf8");
+  const json: unknown = JSON.parse(text);
   const source = SOURCES.find(([pattern]) => pattern.test(file))?.[1];
   if (!source) throw new Error(`no source listed for evidence/${file}`);
   const added = execFileSync("git", ["log", "--diff-filter=A", "--format=%h", "--", `evidence/${file}`], { cwd: ROOT, encoding: "utf8" }).trim().split("\n").at(-1) || "not committed yet";
   const ran = field(json, "commit");
   const recorded = field(json, "recordedAt") ?? "not stated";
-  return `| [${file}](${file}) | ${source.startsWith("scripts/") ? `[\`${source}\`](../${source})` : source} | ${recorded} | ${ran ? `\`${ran.slice(0, 7)}\`` : "not stated"} | \`${added}\` |`;
+  return `| [${file}](${file}) | ${source.startsWith("scripts/") ? `[\`${source}\`](../${source})` : source} | ${vaultCode(file, json, text)} | ${recorded} | ${ran ? `\`${ran.slice(0, 7)}\`` : "not stated"} | \`${added}\` |`;
 });
 
 writeFileSync(
@@ -64,8 +91,10 @@ Files recorded from 25 Dec 2026 on name the commit whose code ran (\`commit\`) a
 
 G0.1 (tool versions and a first contract) and G0.9 (funding and the first health checks) were recorded by hand. No script writes them.
 
-| File | Written by | Recorded at | Commit that ran it | Commit that added it |
-|---|---|---|---|---|
+Vault code is the first 12 characters of the vault wasm's hash. A file states it, or carries it in its name, or names a vault this repo deployed: \`c8738cdd856c\` is the demo vault CDAXBRMA and today's code, \`15cc1aa8b5f4\` the selling vault CBE4MCWS, \`784bc0baf173\` the first demo vault CA3WDTUV and \`d5286a90cc60\` the retired CB37XSPU. "Not named in the file" means the run didn't record which vault it used.
+
+| File | Written by | Vault code | Recorded at | Commit that ran it | Commit that added it |
+|---|---|---|---|---|---|
 ${rows.join("\n")}
 
 This table is generated by \`pnpm evidence:index\` (\`scripts/evidence-index.ts\`).
