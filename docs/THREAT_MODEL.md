@@ -33,7 +33,7 @@ money. The API quotes, builds the exact transaction for a quote, checks that the
 vault's owner signed that transaction, and relays it. A stranger's signature, a changed
 transaction, an expired quote or a second payment of the same quote is refused, and each of those
 is in `evidence/payments/`. The same holds for the owner actions it builds, which it keeps in the
-database until their two-minute signing window closes, so it relays each one once, whichever API
+database until their five-minute signing window closes, so it relays each one once, whichever API
 instance receives it and even after a restart.
 
 If the API or the web app were compromised, they could ask the owner to sign a different
