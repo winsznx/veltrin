@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { knownVaults, payoutsOutsideApp, readCursor, refusalsOutsideApp, saveEvents, saveRefusals, type Refusal, type VaultEvent } from "./chain-activity.ts";
+import type { Database } from "./database.ts";
+import { register } from "./transfers.ts";
+import { temporaryDatabase } from "../test/temporary-database.ts";
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+
+const VAULT = "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
+const OTHER_VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
+const APP_TX = "a".repeat(64);
+const DIRECT_TX = "b".repeat(64);
+
+const paidOut = (id: string, txHash: string, at: string, vault = VAULT): VaultEvent => ({
+  id,
+  vault,
+  ledger: 6_426_900,
+  txHash,
+  name: "paid_out",
+  topics: ["paid_out", 6, "00".repeat(32)],
+  data: { amount: "10000000", borrowed: "0", sold: "0" },
+  at: new Date(at),
+});
+
+const refusal = (txHash: string, at: string): Refusal => ({
+  txHash,
+  vault: VAULT,
+  signer: "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+  byOwner: false,
+  call: "withdraw_cash",
+  result: "invokeHostFunctionTrapped",
+  ledger: 6_426_965,
+  at: new Date(at),
+});
+
+const registerPayout = (sourceTx: string) =>
+  register(sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 27,
+    destinationDomain: 6,
+    sourceTx,
+    sourceValidUntil: null,
+    vault: VAULT,
+    recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    invoice: null,
+    amount: 1_000_000n,
+  });
+
+test("a payout the app registered isn't listed as made outside it", async () => {
+  // #given one payout through the app and one signed directly, both seen on chain
+  await registerPayout(APP_TX);
+  await saveEvents(sql, [paidOut("1", APP_TX, "2026-12-25T00:20:00Z"), paidOut("2", DIRECT_TX, "2026-12-25T00:21:00Z")], {
+    source: `events:${VAULT}`,
+    position: "cursor-1",
+  });
+
+  // #when the vault's payouts outside the app are listed
+  const outside = await payoutsOutsideApp(sql, VAULT, 10);
+
+  // #then only the direct one is there, and the reader's place is kept
+  assert.deepEqual(
+    outside.map(({ txHash }) => txHash),
+    [DIRECT_TX],
+  );
+  assert.equal(await readCursor(sql, `events:${VAULT}`), "cursor-1");
+});
+
+test("reading the same page twice keeps one copy and moves the cursor on", async () => {
+  // #given a page already saved
+  const page = [paidOut("3", "c".repeat(64), "2026-12-25T00:22:00Z", OTHER_VAULT)];
+  await saveEvents(sql, page, { source: `events:${OTHER_VAULT}`, position: "cursor-1" });
+
+  // #when a restarted worker saves it again
+  await saveEvents(sql, page, { source: `events:${OTHER_VAULT}`, position: "cursor-2" });
+
+  // #then the event is stored once and the cursor is the newer one
+  assert.equal((await payoutsOutsideApp(sql, OTHER_VAULT, 10)).length, 1);
+  assert.equal(await readCursor(sql, `events:${OTHER_VAULT}`), "cursor-2");
+});
+
+test("refusals list newest first, without one the app sent itself", async () => {
+  // #given two refusals read from Horizon, one of them a payment the app registered that failed
+  const appFailure = "d".repeat(64);
+  await registerPayout(appFailure);
+  await saveRefusals(sql, [refusal("e".repeat(64), "2026-12-25T00:28:00Z"), refusal(appFailure, "2026-12-25T00:29:00Z")], {
+    source: "horizon:GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+    position: "27603604487614464",
+  });
+
+  // #when the vault's refusals are listed
+  const refused = await refusalsOutsideApp(sql, VAULT, 10);
+
+  // #then only the one the app didn't send is there
+  assert.deepEqual(
+    refused.map(({ txHash, byOwner }) => ({ txHash, byOwner })),
+    [{ txHash: "e".repeat(64), byOwner: false }],
+  );
+});
+
+test("known vaults come from the app's own records", async () => {
+  // #given payments registered for one vault and events stored for another
+  // #when the vaults to follow are listed
+  const vaults = await knownVaults(sql);
+
+  // #then only the vault with a payment is known, since events alone don't make a vault known
+  assert.deepEqual(vaults, [VAULT]);
+});
