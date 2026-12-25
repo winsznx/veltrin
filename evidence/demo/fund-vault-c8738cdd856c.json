@@ -1,0 +1,109 @@
+{
+  "gate": "fund-vault-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T00:25:13.407Z",
+  "commit": "9bde23cd48e5807b615e18ab8f3aacd60a98a631",
+  "uncommittedChanges": false,
+  "unit": "USDC",
+  "before": {
+    "cash": "0.0463683",
+    "reserve": "0.0000000",
+    "debt": "1.5400746",
+    "credit": "89.6607669",
+    "health": "74.0230710"
+  },
+  "deposit": {
+    "amount": "39.9536317",
+    "hash": "9a327cb8a615e22645fcee1bd814263fbcbfd7d4b63b4b801dfad9131fcf9311"
+  },
+  "credit": {
+    "amount": "25",
+    "transfer": "bf88d1bd-4944-4f4b-b860-ad40e9bac1e9",
+    "state": "RECONCILED",
+    "source": "90790a4a67b361096e90e83b3d768f542c555111f5a5cc008fed6772f7eccb07",
+    "destination": "0x9ab1816c578cc60d69d5ca223c598d5d829a34c5049ba86d01248ca6d8fd1661",
+    "allocation": null,
+    "split": null
+  },
+  "afterCredit": {
+    "cash": "40.0000000",
+    "reserve": "0.0000000",
+    "debt": "26.5959177",
+    "credit": "64.6049237",
+    "health": "4.2864116"
+  },
+  "incomes": [
+    {
+      "invoice": "db450ab0-2435-4e26-a733-5b599f4487b7",
+      "title": "Brand refresh, first milestone",
+      "amount": "10",
+      "chain": "base-sepolia",
+      "opened": "c6990c0b279caf379f1d250edc297100cb6b6a9799f71f08a4500dff5478dbb8",
+      "transfer": "274f2e5c-1aef-4eeb-87b6-e68b37d4b893",
+      "state": "RECONCILED",
+      "source": "0x58c653d12c08cbaa74e315734238a0fd5d5572f95c15c71eacd1e0fd36580197",
+      "destination": "74a3975bb32527de1f77463bde70fd59e04992caa8c0625943bbe96ddd705483",
+      "allocation": "9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24",
+      "split": {
+        "kept": "0",
+        "repaid": "50006510",
+        "received": "100013020",
+        "released": "30003906",
+        "reserved": "20002604"
+      }
+    },
+    {
+      "invoice": "a668a37b-d64d-4d1a-9cd3-a444322d3992",
+      "title": "Copy review",
+      "amount": "1.5",
+      "chain": "arbitrum-sepolia",
+      "opened": "9b5b54225077face25c4e0ed5ce4af26f86e2f03708fa8af04434c05a1fecb58",
+      "transfer": "eb51a478-5572-453e-975e-911cbcc804dd",
+      "state": "RECONCILED",
+      "source": "0xf07f0910fd1bcf5743de8caa30ac21e0293eab826fc6e38bd92b932357ce3311",
+      "destination": "2abb1761b49b034e2c546f161ffd8a41f282258d70d1403d8914ab6379953b2c",
+      "allocation": "f45f4202e2227b99cfd2f5e40462700a80900bea7888e4ded90823056c1b2643",
+      "split": {
+        "kept": "0",
+        "repaid": "7500985",
+        "received": "15001970",
+        "released": "4500591",
+        "reserved": "3000394"
+      }
+    }
+  ],
+  "afterIncome": {
+    "cash": "40.0000000",
+    "reserve": "2.3002998",
+    "debt": "20.8451683",
+    "credit": "70.3556731",
+    "health": "5.4689437"
+  },
+  "inFlight": {
+    "cash": "34.9441560",
+    "reserve": "2.3002998",
+    "debt": "20.8451683",
+    "credit": "70.3556732",
+    "health": "5.4689437",
+    "inTransit": "5.055844",
+    "state": "ATTESTATION_PENDING",
+    "at": "2026-12-25T00:25:03.892Z"
+  },
+  "landed": {
+    "amount": "5",
+    "transfer": "fe09f3a1-b658-41b9-9abe-4d4ad5e48594",
+    "state": "RECONCILED",
+    "source": "157886448617d1a4c9e3a7fc4fc751b181e7110cd89522036dd59a9b14aee818",
+    "destination": "0xe12f8fe36164f4893bea46e16c912a362e6d7380fceb7cb866f9f25dfaf12208",
+    "allocation": null,
+    "split": null
+  },
+  "after": {
+    "cash": "34.9441560",
+    "reserve": "2.3002998",
+    "debt": "20.8451683",
+    "credit": "70.3556732",
+    "health": "5.4689437"
+  },
+  "api": "https://api.veltrin.xyz"
+}
