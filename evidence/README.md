@@ -19,6 +19,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | [demo/fund-vault-c8738cdd856c.json](demo/fund-vault-c8738cdd856c.json) | [`scripts/demo/fund-vault.ts`](../scripts/demo/fund-vault.ts) | `c8738cdd856c` | 2026-12-25T00:25:13.407Z | `9bde23c` | `a974dd1` |
 | [demo/fund-vault.json](demo/fund-vault.json) | [`scripts/demo/fund-vault.ts`](../scripts/demo/fund-vault.ts) | not named in the file | 2026-12-24T08:41:05.490Z | not stated | `7289a45` |
 | [deploy/vault-15cc1aa8b5f4.json](deploy/vault-15cc1aa8b5f4.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | `15cc1aa8b5f4` | 2026-12-24T17:59:35.531Z | not stated | `bd46929` |
+| [deploy/vault-c8738cdd856c-CD557YTM.json](deploy/vault-c8738cdd856c-CD557YTM.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | not named in the file | 2026-12-25T14:00:46.036Z | `f5b0364` | `6d447f1` |
 | [deploy/vault-c8738cdd856c.json](deploy/vault-c8738cdd856c.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | `c8738cdd856c` | 2026-12-25T00:12:15.158Z | `5431fbd` | `8cbd5e6` |
 | [deploy/vault-d5286a90cc60.json](deploy/vault-d5286a90cc60.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | `d5286a90cc60` | 2026-12-24T17:18:44.699Z | not stated | `ca55dd2` |
 | [gate-zero/G0.1.json](gate-zero/G0.1.json) | by hand, with the Stellar CLI and HTTP checks. No script writes it | not named in the file | 2026-12-20T12:10:48.874Z | not stated | `23cb675` |
@@ -42,13 +43,13 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | [refusals/vault-c8738cdd856c.json](refusals/vault-c8738cdd856c.json) | [`scripts/gates/refusals.ts`](../scripts/gates/refusals.ts) | `c8738cdd856c` | 2026-12-25T00:28:07.989Z | `748b28d` | `2940611` |
 | [rent/2026-12-24.json](rent/2026-12-24.json) | [`scripts/extend-ttl.ts`](../scripts/extend-ttl.ts) | not named in the file | 2026-12-24T00:30:23.144Z | not stated | `ecd0721` |
 | [rent/extend-2026-12-24T1743Z.json](rent/extend-2026-12-24T1743Z.json) | [`scripts/extend-ttl.ts`](../scripts/extend-ttl.ts) | `784bc0baf173`, `d5286a90cc60` | 2026-12-24T17:43:20.722Z | not stated | `7588b77` |
-| [settlement/in-crash-twice.json](settlement/in-crash-twice.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:40:49.020Z | not stated | `d8524eb` |
-| [settlement/in-fast.json](settlement/in-fast.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:39:18.012Z | not stated | `0596a39` |
-| [settlement/in-settled-by-others.json](settlement/in-settled-by-others.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:38:27.256Z | not stated | `0596a39` |
-| [settlement/in-standard.json](settlement/in-standard.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:54:27.918Z | not stated | `64d754b` |
-| [settlement/out-crash-after-burn.json](settlement/out-crash-after-burn.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:37:03.009Z | not stated | `0596a39` |
-| [settlement/out-never-sent.json](settlement/out-never-sent.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:31:05.372Z | not stated | `0596a39` |
-| [settlement/out-own-relay-crash.json](settlement/out-own-relay-crash.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:37:58.173Z | not stated | `0596a39` |
-| [settlement/out-two-workers.json](settlement/out-two-workers.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-20T13:36:30.055Z | not stated | `0596a39` |
+| [settlement/in-crash-twice.json](settlement/in-crash-twice.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:06:54.839Z | `6d447f1` | `d8524eb` |
+| [settlement/in-fast.json](settlement/in-fast.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:07:22.047Z | `6d447f1` | `0596a39` |
+| [settlement/in-settled-by-others.json](settlement/in-settled-by-others.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:05:57.379Z | `6d447f1` | `0596a39` |
+| [settlement/in-standard.json](settlement/in-standard.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:26:41.600Z | `6d447f1` | `64d754b` |
+| [settlement/out-crash-after-burn.json](settlement/out-crash-after-burn.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:03:08.524Z | `6d447f1` | `0596a39` |
+| [settlement/out-never-sent.json](settlement/out-never-sent.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:05:23.733Z | `6d447f1` | `0596a39` |
+| [settlement/out-own-relay-crash.json](settlement/out-own-relay-crash.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:04:11.884Z | `6d447f1` | `0596a39` |
+| [settlement/out-two-workers.json](settlement/out-two-workers.json) | [`scripts/gates/settlement.ts`](../scripts/gates/settlement.ts) | not named in the file | 2026-12-25T14:02:23.487Z | `6d447f1` | `0596a39` |
 
 This table is generated by `pnpm evidence:index` (`scripts/evidence-index.ts`).
