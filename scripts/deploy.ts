@@ -1,13 +1,14 @@
 /**
  * Builds the contracts from this checkout, deploys a vault and one collection for the owner in
  * `.env` from that wasm, and records both hashes, the source commit and every transaction in
- * `evidence/deploy/`. It builds itself so a wasm left in `target/` by an uncommitted tree can't be
+ * `evidence/deploy/vault-<code>-<vault>.json`, never over an earlier record. It builds itself so a wasm left in `target/` by an uncommitted tree can't be
  * deployed under a commit that doesn't build it, which once happened (see BROKEN_SALE_VAULT_WASM).
  *
  *   pnpm gate scripts/deploy.ts
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { BASE_FEE, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { invoiceKey, vaultOf } from "@veltrin/chains/addresses";
@@ -68,13 +69,17 @@ const collectionCode = await builtHash("veltrin_collection.wasm", COLLECTION_WAS
 const code = [await upload("vault", vaultCode.bytes, vaultCode.hash), await upload("collection", collectionCode.bytes, collectionCode.hash)];
 
 const vault = vaultOf(owner.publicKey());
+const recordName = `vault-${VAULT_WASM.slice(0, 12)}-${vault.slice(0, 8)}`;
+if (existsSync(new URL(`../evidence/deploy/${recordName}.json`, import.meta.url))) {
+  throw new Error(`evidence/deploy/${recordName}.json already records this vault, and a deploy record is never overwritten`);
+}
 const deployed = (await contractExists(vault)) ? "already deployed" : summarize(await send(deployVaultOperation(owner.publicKey())));
 
 const invoice = invoiceKey(`deploy check ${commit}`);
 const opened = await invoke(owner, ownerCall(owner.publicKey(), vault, { kind: "open_collection", invoice }));
 
 await record(
-  `vault-${VAULT_WASM.slice(0, 12)}`,
+  recordName,
   {
     builtFrom: { commit, stellarCli: "30.0.1", command: "pnpm build:contracts" },
     code,
