@@ -48,7 +48,7 @@ Your XLM and any debt sit in the Blend pool `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNON
 
 Paying out, borrowing, selling, repaying, withdrawing, changing your income rule and opening an invoice address all need your account's signature. The one call anyone can make is the split of an invoice's income, and it can only send that money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)). A stranger's attempt to withdraw cash from the demo vault was sent to testnet as a real transaction and failed in [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2), leaving the vault's cash, reserve and rule as they were ([record](/records/refusals/vault-c8738cdd856c.json)).
 
-> Your wallet's key is the vault's only key. If you lose it, nothing in Veltrin can get the vault back, and anyone who has it can empty the vault. [Security](/docs/security) covers what the API and the worker can and can't do.
+Your wallet's key is the vault's only key. If you lose it, nothing in Veltrin can get the vault back, and anyone who has it can empty the vault. [Security](/docs/security) covers what the API and the worker can and can't do.
 
 Disconnecting in **Settings** only makes this browser forget the wallet. Your vault and anything already sent stay as they are.
 

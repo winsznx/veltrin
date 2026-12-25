@@ -38,7 +38,7 @@ The form checks the address as you type.
 
 An address in all small letters passes, and Veltrin writes it with its checksum capitals from then on. The check is about format only. It can't tell whether the address belongs to the person you mean, or whether they can use USDC on that chain.
 
-> Once the burn lands on Stellar, the payment can't come back to your vault. Check the address against the one your recipient gave you before you sign.
+Once the burn lands on Stellar, the payment can't come back to your vault. Check the address against the one your recipient gave you before you sign.
 
 The amount has checks of its own. "Enter how much the recipient gets." means the field is empty. "Use a number with at most 6 decimals, like 60 or 12.50." means it has more decimals than USDC on the other chain carries. "The amount has to be above zero." and "One payment can be at most 1,000,000 USDC." mark the two ends.
 

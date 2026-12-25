@@ -52,7 +52,7 @@ The panel beside the forms, **Your vault on Stellar**, shows your vault's addres
 - USDC that another Stellar wallet sends straight to this address counts as cash as soon as it lands, the same as **Add USDC**.
 - This is an address on Stellar. USDC on Base or Arbitrum can't be sent to it. Use an invoice instead.
 
-> Only add XLM with **Add XLM**. XLM sent straight to the vault address isn't pledged, because only `deposit` puts XLM into the pool, so it doesn't count toward your credit. The app has no button that sends it back.
+Only add XLM with **Add XLM**. XLM sent straight to the vault address isn't pledged, because only `deposit` puts XLM into the pool, so it doesn't count toward your credit. The app has no button that sends it back.
 
 ## What changes after
 

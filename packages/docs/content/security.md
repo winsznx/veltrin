@@ -81,7 +81,7 @@ Relaying a payout costs the worker gas, and anyone can sign a payout straight to
 
 Credit depends on the price of XLM, so before it lends the API checks the Blend pool's own price against Reflector and RedStone. The pool's price has to be under two hours old and within 200 basis points of each fresh feed. If it isn't, new credit stops and the app says which check failed. Paying from cash and selling don't depend on this check. [Prices and health](/docs/prices-and-health) has the full rules and the recorded readings.
 
-> The price check runs in the API, not in the contract. If you call the vault directly and skip the API, Blend still refuses a borrow that would leave the position unhealthy, and the vault still refuses a sale that returns less than its minimum. The freshness and deviation checks, the two-minute quote and a schedule's run limits don't apply.
+The price check runs in the API, not in the contract. If you call the vault directly and skip the API, Blend still refuses a borrow that would leave the position unhealthy, and the vault still refuses a sale that returns less than its minimum. The freshness and deviation checks, the two-minute quote and a schedule's run limits don't apply.
 
 ## What Veltrin can't protect you from
 

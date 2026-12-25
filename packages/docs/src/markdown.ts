@@ -131,9 +131,6 @@ function createRenderer(ids: WeakMap<Token, string>): Marked {
         const language = token.lang ? ` data-lang="${escapeHtml(token.lang)}"` : "";
         return `<pre class="doc-code" tabindex="0"${language}><code>${escapeHtml(token.text)}</code></pre>\n`;
       },
-      blockquote({ tokens }) {
-        return `<aside class="doc-note">${this.parser.parse(tokens)}</aside>\n`;
-      },
       html({ text }) {
         return escapeHtml(text);
       },

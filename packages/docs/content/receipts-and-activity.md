@@ -62,7 +62,7 @@ In a recorded run, the owner signed a 1 USDC payout to Base straight to the demo
 
 A refused call is a transaction that reached the ledger and failed, such as a stranger trying to take cash out. A failed call publishes no event, so the worker reads failed transactions from Horizon instead. It reads them for each vault's owner and for the accounts Veltrin is set to follow, and the first time it learns of a vault it reads those accounts' whole history once. The app checks every transaction against the vault before your wallet sees it, so a call made in the app never fails this way.
 
-> A refused call from an account the worker doesn't follow doesn't appear in your activity. It's still on the ledger, so look up the vault on Stellar Expert to see every call.
+A refused call from an account the worker doesn't follow doesn't appear in your activity. It's still on the ledger, so look up the vault on Stellar Expert to see every call.
 
 A refused call's row reads "Refused:" and the call's name, then "made outside the app" and who signed it, either "signed by the owner" or "signed by" an address and "not the owner". Its status is **Refused**. Tapping it opens the transaction on Stellar Expert, where the result shows why it failed.
 

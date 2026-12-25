@@ -91,7 +91,7 @@ If the wallet asks to add the network, approve it. The page adds Base Sepolia or
 
 The last step reports the burn to Veltrin. Veltrin reads the transaction from the chain and records it only if it really pays this invoice's address, never on the payer's word. If the chain hasn't confirmed it yet, the page asks again up to six times, three seconds apart.
 
-> Once the page says "Your payment left Base Sepolia. Don't pay again." the USDC has left the payer's wallet, even if the report to Veltrin failed. Tap **Report it again**, or copy the hash with the button beside it. Don't pay a second time. A payment Veltrin never heard about still reaches the invoice's address, and the worker's sweep counts it. See [A straight USDC transfer on Stellar](#a-straight-usdc-transfer-on-stellar).
+Once the page says "Your payment left Base Sepolia. Don't pay again." the USDC has left the payer's wallet, even if the report to Veltrin failed. Tap **Report it again**, or copy the hash with the button beside it. Don't pay a second time. A payment Veltrin never heard about still reaches the invoice's address, and the worker's sweep counts it. See [A straight USDC transfer on Stellar](#a-straight-usdc-transfer-on-stellar).
 
 | What the screen says | What it means | What to do |
 | --- | --- | --- |

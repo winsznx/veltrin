@@ -11,7 +11,7 @@ Testnets are public networks that work like the real ones but carry assets with 
 - Veltrin signs on testnet only. If your Stellar wallet is set to another network, the app says "Your wallet is set to another network. Switch it to Testnet and sign again." and doesn't use it.
 - Contracts on Stellar pay rent to stay on the ledger. Veltrin pays it ahead on testnet and records each extension ([record](/records/rent/extend-2026-12-24T1743Z.json)).
 
-> Never send real assets to any address you see in Veltrin. Every address on this site is on a testnet, and the same address on a mainnet may belong to no one, or to someone else.
+Never send real assets to any address you see in Veltrin. Every address on this site is on a testnet, and the same address on a mainnet may belong to no one, or to someone else.
 
 ## Which chains do what
 

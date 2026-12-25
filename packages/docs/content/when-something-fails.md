@@ -138,7 +138,7 @@ When the API sends a signed transaction and the network says to try later, it ke
 
 Each client can make a burst of 6 requests that write, then 12 a minute, and a burst of 60 reads, then 120 a minute. Over that, the API answers 429 with a `retry-after` header and "too many requests. Try again in N seconds".
 
-> A 429 on a later request doesn't undo a payment that already went out. Once you've signed and sent, check your activity before you pay again. A recorded schedule run hit the rate limit after its payment had gone out, and the payment still arrived.
+A 429 on a later request doesn't undo a payment that already went out. Once you've signed and sent, check your activity before you pay again. A recorded schedule run hit the rate limit after its payment had gone out, and the payment still arrived.
 
 ## The quote expired
 

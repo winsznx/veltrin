@@ -49,7 +49,7 @@ The recorded check put the pool's XLM price at 0.117371 USD, 3474 seconds old, w
 
 The review shows the result as a pill, "Prices agree within" the widest gap, or "Prices need a look", with each feed's gap beside it.
 
-> The check runs in the API. The vault contract doesn't check prices, so a call made straight to the vault, without the API, skips it. Blend still refuses a borrow that would leave health below its minimum.
+The check runs in the API. The vault contract doesn't check prices, so a call made straight to the vault, without the API, skips it. Blend still refuses a borrow that would leave health below its minimum.
 
 ## How health is worked out
 
@@ -112,6 +112,6 @@ Ways to keep room:
 - Repay from cash, or let your [income rule](/docs/your-income-rule) repay a share of each payment you get.
 - Add XLM. See [Add funds](/docs/add-funds).
 
-> The pool's operator runs its oracle. A wrong price from them could get the vault liquidated, and Veltrin's price check only runs before new credit. It can't protect a position that's already open.
+The pool's operator runs its oracle. A wrong price from them could get the vault liquidated, and Veltrin's price check only runs before new credit. It can't protect a position that's already open.
 
 [Repay and withdraw](/docs/repay-and-withdraw) covers paying debt down and taking collateral out.

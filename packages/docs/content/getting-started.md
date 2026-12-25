@@ -27,7 +27,7 @@ You need three things.
 
 Connecting asks your wallet for two things: your address, to find your vault, and a signature on each transaction Veltrin built and showed you first. It doesn't ask for auth entries or signed messages, and connecting keeps no session on a server.
 
-> Veltrin never asks for your seed phrase or private key, and never stores them.
+Veltrin never asks for your seed phrase or private key, and never stores them.
 
 ## Connect a Stellar wallet
 
@@ -83,7 +83,7 @@ You can start with XLM alone. With no cash, the vault pays from credit against y
 
 Back on **Overview**, the headline tells you how much USDC you can pay today while keeping all your XLM. Until you add anything it says "Your vault is ready. Add XLM to start paying from credit." and shows **Add funds**.
 
-> The right side of **Add funds** shows your vault's address as a QR code. It's a contract address, so only a wallet that can send to contracts can pay it directly. Use **Add XLM** and **Add USDC** instead, which move funds through the vault and count them right away.
+The right side of **Add funds** shows your vault's address as a QR code. It's a contract address, so only a wallet that can send to contracts can pay it directly. Use **Add XLM** and **Add USDC** instead, which move funds through the vault and count them right away.
 
 ### If an amount is refused
 

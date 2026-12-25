@@ -34,6 +34,10 @@ test("no page has an em or en dash, or a word the house style bans", () => {
   assert.deepEqual(docs.filter(({ markdown }) => banned.test(markdown)).map(({ slug }) => slug), []);
 });
 
+test("no page sets text apart in a callout box", () => {
+  assert.deepEqual(docs.filter(({ markdown }) => /^ {0,3}>/m.test(markdown)).map(({ slug }) => slug), []);
+});
+
 test("every link to a docs page and its section resolves", () => {
   const broken = docs.flatMap((doc) =>
     [...doc.markdown.matchAll(/\]\((\/docs[^)\s]*|#[^)\s]+)\)/g)].flatMap(([, href]) => {

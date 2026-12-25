@@ -44,7 +44,7 @@ Every change to your vault goes through your own Stellar wallet. Veltrin builds 
 
 When the API was handed a payment signed by an account that isn't the vault's owner, it refused it with "The vault's owner did not sign it", and it refused the same signed payment sent a second time ([record](/records/payments/payment-from-credit.json)). [Security](/docs/security) covers what the API and worker can and can't do.
 
-> Veltrin never asks for a seed phrase or a private key. If anything claiming to be Veltrin does, close it.
+Veltrin never asks for a seed phrase or a private key. If anything claiming to be Veltrin does, close it.
 
 ## What you can do today
 

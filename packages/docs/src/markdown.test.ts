@@ -29,15 +29,15 @@ test("external links open in a new tab and the site's own don't", () => {
   assert.deepEqual([external, internal], [true, true]);
 });
 
-test("tables and code scroll in their own box, notes become asides, and raw HTML is escaped", () => {
-  // #given a page with a table, a code block, a note and an HTML tag
-  const { html } = parseDoc("| A | B |\n|---|---|\n| 1 | 2 |\n\n```sh\ncurl -s x\n```\n\n> Testnet only.\n\n<script>alert(1)</script>", "Kinds");
+test("tables and code scroll in their own box, and raw HTML is escaped", () => {
+  // #given a page with a table, a code block and an HTML tag
+  const { html } = parseDoc("| A | B |\n|---|---|\n| 1 | 2 |\n\n```sh\ncurl -s x\n```\n\n<script>alert(1)</script>", "Kinds");
 
   // #when it renders
-  const shapes = [html.includes('<div class="doc-table"'), html.includes('<pre class="doc-code" tabindex="0" data-lang="sh">'), html.includes('<aside class="doc-note">'), html.includes("&lt;script&gt;")];
+  const shapes = [html.includes('<div class="doc-table"'), html.includes('<pre class="doc-code" tabindex="0" data-lang="sh">'), html.includes("&lt;script&gt;")];
 
   // #then each takes its own shape
-  assert.deepEqual(shapes, [true, true, true, true]);
+  assert.deepEqual(shapes, [true, true, true]);
 });
 
 test("a script link is rendered as plain text", () => {

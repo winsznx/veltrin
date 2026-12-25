@@ -112,7 +112,7 @@ On the review screen, the price check reads "Prices agree within" the largest ga
 
 The check runs twice. Once for the quote, and again right before Veltrin sends a payment that borrows, since the vault contract doesn't check prices itself. If it fails the second time, the payment is refused with "Prices changed since the quote, so this credit can't go ahead:" and the reasons, and nothing is sent. For a 0.5 USDC payment from credit, the quote showed XLM's price 68 basis points from Reflector and 26 from RedStone, with the pool's price 3,038 seconds old, and credit went ahead ([record](/records/payments/payment-from-credit.json)). [Prices and health](/docs/prices-and-health) covers health and the pool's oracle in full.
 
-> A payout you sign straight to the vault contract, outside the app, skips these checks. The pool still refuses a borrow that would take health under its own limit. See [Security](/docs/security).
+A payout you sign straight to the vault contract, outside the app, skips these checks. The pool still refuses a borrow that would take health under its own limit. See [Security](/docs/security).
 
 ## The two-minute quote
 
