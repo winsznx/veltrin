@@ -45,7 +45,7 @@ The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
 
-The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The two payouts and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence, so the demo doesn't list them. The first try of the schedule run hit the API's rate limit after its payment had gone out, so the demo shows two weekly schedules and two 1 USDC runs to Base.
+The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The two payouts and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence, so the demo doesn't list them. The first try of the schedule run hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, so the demo lists one schedule, and its activity still shows both 1 USDC runs to Base.
 
 ## What it does
 
