@@ -18,7 +18,7 @@ const STATE_LABEL: Record<TransferState, string> = {
   ATTESTED: "Signed by Circle",
   DESTINATION_SUBMITTING: "Delivering on the destination chain",
   DELIVERY_CONFIRMED: "Delivered",
-  ALLOCATING: "Splitting by your rule",
+  ALLOCATING: "Splitting",
   RECONCILED: "Settled",
   ACTION_REQUIRED: "Stopped for a look",
 };
@@ -45,7 +45,7 @@ function stages(receipt: Receipt): Stage[] {
     { label: "Signed by Circle", detail: "Circle attested the burn", reached: "ATTESTED" },
     { label: `Delivered on ${to}`, detail: out ? "USDC minted to the recipient" : "USDC minted to the invoice's address", reached: "DELIVERY_CONFIRMED" },
   ];
-  if (!out) list.push({ label: "Split by your rule", detail: "Debt repaid, reserve topped up, the rest to you", reached: "RECONCILED" });
+  if (!out) list.push({ label: "Split", detail: "Debt repaid, reserve topped up, the rest to you", reached: "RECONCILED" });
   return list;
 }
 
@@ -107,7 +107,7 @@ export function Split({ allocation }: { allocation: NonNullable<Receipt["allocat
   ];
   return (
     <section className="rcpt-block">
-      <h2>Split by your rule</h2>
+      <h2>How this payment split</h2>
       <div className="split-bar rcpt-split" style={{ gridTemplateColumns: parts.map(({ value }) => `${Math.max(Number(value), 0.0001)}fr`).join(" ") }}>
         {parts.map(({ key, tone }) => (
           <span key={key} className={`tone-${tone}`} />

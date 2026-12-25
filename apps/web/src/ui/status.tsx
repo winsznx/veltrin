@@ -25,14 +25,14 @@ const TRANSFER: Record<TransferState, { tone: Tone; label: string; icon?: Lucide
   ATTESTED: { tone: "moving", label: "Signed by Circle" },
   DESTINATION_SUBMITTING: { tone: "moving", label: "Delivering" },
   DELIVERY_CONFIRMED: { tone: "done", label: "Delivered" },
-  ALLOCATING: { tone: "split", label: "Splitting by your rule" },
+  ALLOCATING: { tone: "split", label: "Splitting" },
   RECONCILED: { tone: "done", label: "Settled" },
   ACTION_REQUIRED: { tone: "warn", label: "Needs a look" },
 };
 
 export function TransferPill({ state, direction }: { state: TransferState; direction?: "in" | "out" }): ReactNode {
   const entry = TRANSFER[state];
-  const label = state === "RECONCILED" && direction === "in" ? "Split by your rule" : state === "RECONCILED" ? "Delivered" : entry.label;
+  const label = state === "RECONCILED" && direction === "in" ? "Split" : state === "RECONCILED" ? "Delivered" : entry.label;
   return (
     <Pill tone={state === "RECONCILED" && direction === "in" ? "split" : entry.tone} icon={state === "RECONCILED" && direction === "in" ? Split : entry.icon}>
       {label}
