@@ -4,7 +4,7 @@ import { EVM_CHAINS } from "../../../../../packages/chains/src/registry.ts";
 import { baselines, crashes, demo, gates, incomeFee, limit, muxed, payment } from "../../lib/evidence.ts";
 import { isPositive, money, owed, seconds } from "../../lib/format.ts";
 import { DEMO_VAULT } from "../../lib/session.tsx";
-import { REPO_URL } from "../../shell/public-shell.tsx";
+import { evidenceUrl } from "../../lib/repo.ts";
 import { Explorer, InfoChapter, InfoPage, TxProof, stellarContract } from "./info.tsx";
 
 const CHAPTERS = [
@@ -61,7 +61,6 @@ const CONTRACTS: { name: string; network: string; id: string; href: string }[] =
     ),
 ];
 
-const evidenceUrl = (path: string): string => `${REPO_URL}/blob/main/evidence/${path}`;
 
 /** Seconds read better up to two minutes; past that, minutes. */
 function took(secondsTaken: number): string {

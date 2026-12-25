@@ -103,12 +103,15 @@ VITE_API_URL=http://localhost:4000 pnpm --filter web dev
 
 The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separated list that
 defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
+`VITE_REPO_PUBLIC=true` turns on the links to this repository. Until then the site links to none
+and serves the evidence files itself, at `/records/`.
 The app works read-only with no wallet. The owner signs every vault change in Freighter or another
 Stellar wallet: the app builds the transaction through the API, the wallet signs it, and the API
 checks the signer before it sends it.
 
 Public pages: `/` (the landing), `/start`, `/connect`, `/checkout/:id` for someone paying an
-invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status` and `/limits`. `/demo` opens
+invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status`, `/limits` and `/sources`, the official
+sources table below. `/demo` opens
 the funded demo vault read-only.
 
 The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new`, `pay/scheduled` and `pay/:id`,

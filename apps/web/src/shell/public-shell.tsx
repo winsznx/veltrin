@@ -3,12 +3,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { clock, short } from "../lib/format.ts";
 import { useActivity, useChains, useStatus } from "../lib/queries.ts";
+import { REPO_URL } from "../lib/repo.ts";
 import { DEMO_VAULT } from "../lib/session.tsx";
 import { Mark, Wordmark } from "../ui/brand.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
 import { ThemeToggle } from "./app-shell.tsx";
 
-export const REPO_URL = "https://github.com/winsznx/veltrin";
 
 const LINKS = [
   { to: "/#how", label: "How it works" },
@@ -145,9 +145,11 @@ export function FooterBand({ children }: { children?: ReactNode }): ReactNode {
           <Link to="/about">About</Link>
           <Link to="/security">Security</Link>
           <Link to="/limits">Limits</Link>
-          <a href={REPO_URL} target="_blank" rel="noreferrer">
-            Source code
-          </a>
+          {REPO_URL && (
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              Source code
+            </a>
+          )}
         </div>
       </div>
       <p className="foot-note">Testnet only. No real money moves.</p>

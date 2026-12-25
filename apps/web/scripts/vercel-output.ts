@@ -2,6 +2,8 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+/** The recorded runs, served at /records/ so the docs can link each one while the repository is private. */
+const evidence = fileURLToPath(new URL("../../../evidence/", import.meta.url));
 const output = fileURLToPath(new URL("../../../.vercel/output/", import.meta.url));
 
 const headers = {
@@ -25,5 +27,6 @@ const config = {
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 cpSync(dist, `${output}static`, { recursive: true });
+cpSync(evidence, `${output}static/records`, { recursive: true });
 writeFileSync(`${output}config.json`, `${JSON.stringify(config, null, 2)}\n`);
 console.log(`Wrote ${output}`);

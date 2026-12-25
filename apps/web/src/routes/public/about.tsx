@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { REPO_URL } from "../../shell/public-shell.tsx";
+import { REPO_URL } from "../../lib/repo.ts";
 import { Mark } from "../../ui/brand.tsx";
 import { InfoChapter, InfoPage } from "./info.tsx";
 
@@ -36,11 +36,16 @@ export function About(): ReactNode {
           It runs on Stellar testnet and Base Sepolia, with a funded demo vault anyone can open without signing up. The <Link to="/limits">limits</Link> page lists what it doesn't do yet, and the <Link to="/docs#evidence">evidence</Link> lists every run it was measured on.
         </p>
         <p>
-          Every contract, the API, the worker and this site are in one repository.{" "}
-          <a href={REPO_URL} target="_blank" rel="noreferrer">
-            Read the source
-          </a>
-          .
+          Every contract, the API, the worker and this site are in one repository.
+          {REPO_URL && (
+            <>
+              {" "}
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
+                Read the source
+              </a>
+              .
+            </>
+          )}
         </p>
       </InfoChapter>
     </InfoPage>
