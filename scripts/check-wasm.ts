@@ -1,6 +1,7 @@
 /**
- * Builds the contracts from this tree and checks that the code new vaults are deployed with, and the code the live
- * selling vault and its invoice address run on testnet, is exactly what this tree builds. Needs no keys.
+ * Builds the contracts from this tree and checks that the code new vaults are deployed with, and the code the vault
+ * `scripts/deploy.ts` recorded for it and that vault's invoice address run on testnet, is exactly what this tree
+ * builds. Needs no keys.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -8,9 +9,12 @@ import { readFile } from "node:fs/promises";
 import { COLLECTION_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { contractWasm } from "@veltrin/chains/stellar";
 
-const LIVE_VAULT = "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT";
-const LIVE_COLLECTION = "CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA";
 const BUILT = new URL("../target/wasm32v1-none/release/", import.meta.url);
+const deployed: { vault: { address: string }; collection: { address: string } } = JSON.parse(
+  await readFile(new URL(`../evidence/deploy/vault-${VAULT_WASM.slice(0, 12)}.json`, import.meta.url), "utf8"),
+);
+const LIVE_VAULT = deployed.vault.address;
+const LIVE_COLLECTION = deployed.collection.address;
 
 const sha256 = async (file: string): Promise<string> => createHash("sha256").update(await readFile(new URL(file, BUILT))).digest("hex");
 
@@ -21,7 +25,7 @@ const dirty = execFileSync("git", ["status", "--porcelain", "--", "contracts", "
 const rows: { what: string; expected: string; found: string }[] = [
   { what: "vault built from this tree", expected: VAULT_WASM, found: await sha256("veltrin_vault.wasm") },
   { what: "collection built from this tree", expected: COLLECTION_WASM, found: await sha256("veltrin_collection.wasm") },
-  { what: `live selling vault ${LIVE_VAULT}`, expected: VAULT_WASM, found: await contractWasm(LIVE_VAULT) },
+  { what: `live vault ${LIVE_VAULT}`, expected: VAULT_WASM, found: await contractWasm(LIVE_VAULT) },
   { what: `its invoice address ${LIVE_COLLECTION}`, expected: COLLECTION_WASM, found: await contractWasm(LIVE_COLLECTION) },
 ];
 

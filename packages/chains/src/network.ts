@@ -32,8 +32,16 @@ export const IRIS_URL = "https://iris-api-sandbox.circle.com";
  * The code every new Veltrin vault and collection runs, as `pnpm build:contracts` builds it with
  * Stellar CLI 30.0.1. `scripts/deploy.ts` refuses to deploy if the build gives other hashes.
  */
-export const VAULT_WASM = "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094";
+export const VAULT_WASM = "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724";
 export const COLLECTION_WASM = "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6";
+
+/**
+ * The first code whose sale worked on chain, built from commit 15b7b79 and deployed as
+ * CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT. It counts what a collection reports
+ * having swept instead of its own balance change, and publishes no events for the owner's own
+ * changes. Its entry points match the current code.
+ */
+export const SALE_VAULT_WASM = "15cc1aa8b5f4e9a88d2144f3011eef94df2ef739a11e6c693e2e20bab4385094";
 
 /** The first vault code, built from commit eef167d, which the first demo vault still runs. It has no sale. */
 export const FIRST_VAULT_WASM = "784bc0baf173d686b4b70028eeefa3bef76c9ad19b0bf48e158f058db6406975";

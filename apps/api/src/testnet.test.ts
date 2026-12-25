@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
@@ -116,6 +116,14 @@ test("an RPC failure is thrown as it is, never reported as no vault", async () =
   await assert.rejects(knownVault(VAULT, down), /fetch failed/);
 });
 
-test("the current code hash is the one the selling vault was deployed with", () => {
-  assert.equal(sellingVault.code.find(({ name }) => name === "vault")?.hash, VAULT_WASM);
+test("the code hash this API calls the first working sale is the one CBE4MCWS was deployed with", () => {
+  assert.equal(sellingVault.code.find(({ name }) => name === "vault")?.hash, SALE_VAULT_WASM);
+});
+
+test("a vault on the first working sale's code is still served with its sale", async () => {
+  // #given CBE4MCWS as recorded, running the code before measured sweeps and events
+  const { sells } = await knownVault(VAULT, reads({ wasm: SALE_VAULT_WASM }));
+
+  // #then its owner can still sell through it
+  assert.equal(sells, true);
 });

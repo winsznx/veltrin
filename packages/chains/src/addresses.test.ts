@@ -18,11 +18,11 @@ test("each owner has one vault address and two owners never share one", () => {
 });
 
 test("an owner's vault addresses at every salt match the vaults deployed under them", () => {
-  // #given the owner of the vaults recorded in evidence/deploy, salt 3 then 2 then 1
+  // #given the owner of the vaults recorded in evidence/deploy, salt 4 then 3, 2 and 1
   const owner = "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT";
 
-  // #then salt 3 gives the selling vault, salt 2 the broken sale's, and salt 1 the address it held first
-  assert.deepEqual(vaultsOf(owner), [
+  // #then salt 3 gives the first working sale's vault, salt 2 the broken sale's, and salt 1 the address it held first
+  assert.deepEqual(vaultsOf(owner).slice(1), [
     "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
     "CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A",
     "CC64HL5QUJ2Z5UGHN6FZWAS6OTGPYB5HI2LFCY6FM3YJSTS7ZU5MREDS",

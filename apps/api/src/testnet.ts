@@ -1,7 +1,7 @@
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
-import { BLEND_POOL, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { BLEND_POOL, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
@@ -51,11 +51,12 @@ export interface ContractReads {
 
 /**
  * Every vault code this API serves, the invoice-address code it was deployed with, and whether its
- * sale works. The other entry points are the same in all three, so an older vault can still be read,
+ * sale works. The other entry points are the same in all four, so an older vault can still be read,
  * funded, withdrawn from and paid out of.
  */
 const VAULT_CODES = new Map<string, { collection: string; sale: boolean }>([
   [VAULT_WASM, { collection: COLLECTION_WASM, sale: true }],
+  [SALE_VAULT_WASM, { collection: COLLECTION_WASM, sale: true }],
   [BROKEN_SALE_VAULT_WASM, { collection: COLLECTION_WASM, sale: false }],
   [FIRST_VAULT_WASM, { collection: FIRST_COLLECTION_WASM, sale: false }],
 ]);
