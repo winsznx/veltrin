@@ -5,7 +5,7 @@ import { isTransfer, type ActivityItem, type Position, type TransferActivity } f
 import { amount, clock, isPositive, money, owed, yearly } from "../../lib/format.ts";
 import { useActivity, usePosition } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
-import { ActivityRow } from "../../ui/activity-row.tsx";
+import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
 import { RouteLoop } from "../../ui/route-loop.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
@@ -142,6 +142,8 @@ export function OverviewBoard({
 }): ReactNode {
   const zone = useTimeZone();
   const attention = activity.filter(isTransfer).find(({ state }) => state === "ACTION_REQUIRED");
+  const payments = activity.filter(({ kind }) => kind !== "refusal");
+  const refused = activity.length - payments.length;
   return (
     <div className="overview">
       <section className="page-head">
@@ -177,7 +179,7 @@ export function OverviewBoard({
         <section>
           <div className="section-head">
             <h2>Activity</h2>
-            {activity.length > 0 && (
+            {payments.length > 0 && (
               <Link className="link" to="/app/activity">
                 See all
                 <ChevronRight className="i" aria-hidden="true" />
@@ -188,9 +190,9 @@ export function OverviewBoard({
             <div className="activity activity-empty">
               <ErrorState title="Your activity didn't load" error={activityFailed.error} retry={activityFailed.retry} />
             </div>
-          ) : activity.length > 0 ? (
+          ) : payments.length > 0 ? (
             <div className="activity">
-              {activity.slice(0, 4).map((item) => (
+              {payments.slice(0, 4).map((item) => (
                 <ActivityRow key={item.id} item={item} />
               ))}
             </div>
@@ -200,6 +202,14 @@ export function OverviewBoard({
                 Every payment you send and every payment you get lands here, each with both chains' hashes.
               </EmptyState>
             </div>
+          )}
+          {refused > 0 && (
+            <p className="hint">
+              <Link className="link" to={`/app/activity?show=${REFUSED_FILTER}`}>
+                {refused === 1 ? "1 refused call" : `${refused} refused calls`}, see why
+                <ChevronRight className="i" aria-hidden="true" />
+              </Link>
+            </p>
           )}
           <p className="hint">Times in {zoneName(zone)}.</p>
         </section>

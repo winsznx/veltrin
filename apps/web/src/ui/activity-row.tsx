@@ -29,6 +29,9 @@ const CALLS: Record<string, string> = {
 
 const OUTSIDE = "made outside the app";
 
+/** The activity page's filter for refused calls, as its URL names it: `/app/activity?show=refused`. */
+export const REFUSED_FILTER = "refused";
+
 function note(item: TransferActivity): string {
   if (item.direction === "out") return item.madeOutsideApp ? OUTSIDE : item.funds === "not_sent" ? "Nothing left the vault" : "From your vault on Stellar";
   if (item.allocation) {

@@ -1,20 +1,30 @@
 import { Receipt as ReceiptIcon, Send } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
-import { directionOf } from "../../lib/api.ts";
+import type { ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
+import { directionOf, type ActivityItem } from "../../lib/api.ts";
 import { useActivity } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
-import { ActivityRow } from "../../ui/activity-row.tsx";
+import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/activity.css";
 import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 
-type Filter = "all" | "out" | "in";
+type Filter = "all" | "out" | "in" | typeof REFUSED_FILTER;
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "out", label: "Paid" },
   { id: "in", label: "Got paid" },
+  { id: REFUSED_FILTER, label: "Refused" },
 ];
+
+const EMPTY: Record<Exclude<Filter, "all">, { title: string; body: string }> = {
+  out: { title: "Nothing paid out yet", body: "Payments you send show up here, with the chain they landed on." },
+  in: { title: "No income yet", body: "Income that lands on one of your invoices shows up here." },
+  [REFUSED_FILTER]: { title: "No refused calls", body: "A call the vault turns down, such as a stranger trying to withdraw, shows up here." },
+};
+
+const matches = (item: ActivityItem, filter: Filter): boolean =>
+  filter === "all" || (filter === REFUSED_FILTER ? item.kind === "refusal" : directionOf(item) === filter);
 
 function Rows(): ReactNode {
   return (
@@ -42,8 +52,10 @@ export function Activity(): ReactNode {
   const zone = useTimeZone();
   const { vault } = useSession();
   const activity = useActivity(vault);
-  const [filter, setFilter] = useState<Filter>("all");
-  const items = (activity.data ?? []).filter((item) => filter === "all" || directionOf(item) === filter);
+  const [params, setParams] = useSearchParams();
+  const filter = FILTERS.find(({ id }) => id === params.get("show"))?.id ?? "all";
+  const setFilter = (id: Filter) => setParams(id === "all" ? {} : { show: id }, { replace: true });
+  const items = (activity.data ?? []).filter((item) => matches(item, filter));
   const total = activity.data?.length ?? 0;
   const refused = activity.data?.filter(({ kind }) => kind === "refusal").length ?? 0;
   const payments = total - refused;
@@ -93,9 +105,11 @@ export function Activity(): ReactNode {
               Every payment you send and every payment you get shows up here.
             </EmptyState>
           ) : (
-            <EmptyState icon={ReceiptIcon} title={filter === "out" ? "Nothing paid out yet" : "No income yet"}>
-              {filter === "out" ? "Payments you send show up here, with the chain they landed on." : "Income that lands on one of your invoices shows up here."}
-            </EmptyState>
+            filter !== "all" && (
+              <EmptyState icon={ReceiptIcon} title={EMPTY[filter].title}>
+                {EMPTY[filter].body}
+              </EmptyState>
+            )
           )}
         </div>
       ) : (
