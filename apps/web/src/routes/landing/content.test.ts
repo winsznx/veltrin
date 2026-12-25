@@ -123,7 +123,7 @@ test("every date the landing names is the day a run was recorded", () => {
 
 test("the hero's loop is the demo vault's recorded debt, up on the payout and down on the income", () => {
   // #given the demo vault's three readings
-  const vault = evidenceFile("demo/fund-vault.json");
+  const vault = evidenceFile("demo/fund-vault-c8738cdd856c.json");
   const debt = (when: string): number => Number(text(vault, when, "debt"));
 
   // #when the hero's figures are read

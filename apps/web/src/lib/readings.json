@@ -1,9 +1,9 @@
 {
-  "readAt": "2026-12-24T22:54:00Z",
+  "readAt": "2026-12-25T00:30:23Z",
   "source": "GET responses from https://api.veltrin.xyz, saved so the prerendered landing shows recorded payments with no network. The scheduled run's payee is the USDC mint in its Base Sepolia transaction.",
   "receipts": [
     {
-      "id": "ec012a5b-8afc-4188-87db-827ccf66ce63",
+      "id": "bf88d1bd-4944-4f4b-b860-ad40e9bac1e9",
       "direction": "out",
       "chain": {
         "key": "base-sepolia",
@@ -14,19 +14,19 @@
       "funds": "delivered",
       "problem": null,
       "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
-      "sent": "25.054515",
+      "sent": "25.055843",
       "delivered": "25.000000",
-      "fee": "0.054515",
+      "fee": "0.055843",
       "transactions": {
         "burn": {
           "chain": "Stellar testnet",
-          "hash": "cf3eed3bba4ea967558dad3d0b1a7bed2a3d09a8daef76d9835238893fd971fe",
-          "url": "https://stellar.expert/explorer/testnet/tx/cf3eed3bba4ea967558dad3d0b1a7bed2a3d09a8daef76d9835238893fd971fe"
+          "hash": "90790a4a67b361096e90e83b3d768f542c555111f5a5cc008fed6772f7eccb07",
+          "url": "https://stellar.expert/explorer/testnet/tx/90790a4a67b361096e90e83b3d768f542c555111f5a5cc008fed6772f7eccb07"
         },
         "mint": {
           "chain": "Base Sepolia",
-          "hash": "0x0032938762d62b8935387657fcf5041500adadadc31f0b8d42ba8e55d268742c",
-          "url": "https://sepolia.basescan.org/tx/0x0032938762d62b8935387657fcf5041500adadadc31f0b8d42ba8e55d268742c"
+          "hash": "0x9ab1816c578cc60d69d5ca223c598d5d829a34c5049ba86d01248ca6d8fd1661",
+          "url": "https://sepolia.basescan.org/tx/0x9ab1816c578cc60d69d5ca223c598d5d829a34c5049ba86d01248ca6d8fd1661"
         },
         "allocation": null
       },
@@ -35,29 +35,29 @@
       "timeline": [
         {
           "state": "SOURCE_SUBMITTING",
-          "at": "2026-12-24T08:39:44.293Z"
+          "at": "2026-12-25T00:23:34.374Z"
         },
         {
           "state": "ATTESTATION_PENDING",
-          "at": "2026-12-24T08:39:50.377Z"
+          "at": "2026-12-25T00:23:41.153Z"
         },
         {
           "state": "ATTESTED",
-          "at": "2026-12-24T08:39:55.881Z"
+          "at": "2026-12-25T00:23:45.652Z"
         },
         {
           "state": "DELIVERY_CONFIRMED",
-          "at": "2026-12-24T08:39:59.423Z"
+          "at": "2026-12-25T00:23:48.321Z"
         },
         {
           "state": "RECONCILED",
-          "at": "2026-12-24T08:39:59.433Z"
+          "at": "2026-12-25T00:23:48.328Z"
         }
       ],
       "scheduled": null
     },
     {
-      "id": "32f25755-6c00-47fd-b02a-b80172d2bd69",
+      "id": "274f2e5c-1aef-4eeb-87b6-e68b37d4b893",
       "direction": "in",
       "chain": {
         "key": "base-sepolia",
@@ -67,62 +67,63 @@
       "state": "RECONCILED",
       "funds": "delivered",
       "problem": null,
-      "recipient": "CBZ24MPXBCOVBLHUIFXUVOFXPMTEJOYJ4QBHQUJXPFFLZZUEZKI6VS6R",
-      "sent": "10.000000",
-      "delivered": "9.998700",
+      "recipient": "CCY5ZGVXQOCXUQTBPJWZPEDUDILCR6YB7DJ33ING7PAQCS2C6EXYX7VG",
+      "sent": "10.002602",
+      "delivered": "10.001302",
       "fee": "0.001300",
       "transactions": {
         "burn": {
           "chain": "Base Sepolia",
-          "hash": "0x029f73479b4df8defc9ae402b965eb441b7bdaed6a6dfcc9e2a40090c700721c",
-          "url": "https://sepolia.basescan.org/tx/0x029f73479b4df8defc9ae402b965eb441b7bdaed6a6dfcc9e2a40090c700721c"
+          "hash": "0x58c653d12c08cbaa74e315734238a0fd5d5572f95c15c71eacd1e0fd36580197",
+          "url": "https://sepolia.basescan.org/tx/0x58c653d12c08cbaa74e315734238a0fd5d5572f95c15c71eacd1e0fd36580197"
         },
         "mint": {
           "chain": "Stellar testnet",
-          "hash": "30e055d4cce16cc32a8f8989e3bb6e7ed5d5bad46bd670f9fe254f8e6b2bf5e1",
-          "url": "https://stellar.expert/explorer/testnet/tx/30e055d4cce16cc32a8f8989e3bb6e7ed5d5bad46bd670f9fe254f8e6b2bf5e1"
+          "hash": "74a3975bb32527de1f77463bde70fd59e04992caa8c0625943bbe96ddd705483",
+          "url": "https://stellar.expert/explorer/testnet/tx/74a3975bb32527de1f77463bde70fd59e04992caa8c0625943bbe96ddd705483"
         },
         "allocation": {
           "chain": "Stellar testnet",
-          "hash": "9697e15cf9d6e61172dccde71aaac582679639382245271ef6806396a1daee16",
-          "url": "https://stellar.expert/explorer/testnet/tx/9697e15cf9d6e61172dccde71aaac582679639382245271ef6806396a1daee16"
+          "hash": "9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24",
+          "url": "https://stellar.expert/explorer/testnet/tx/9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24"
         }
       },
       "allocation": {
-        "repaid": "49993500",
-        "received": "99987000",
-        "released": "29996100",
-        "reserved": "19997400"
+        "kept": "0",
+        "repaid": "50006510",
+        "received": "100013020",
+        "released": "30003906",
+        "reserved": "20002604"
       },
       "paymentsInAllocation": 1,
       "timeline": [
         {
           "state": "SOURCE_SUBMITTING",
-          "at": "2026-12-24T08:40:15.153Z"
+          "at": "2026-12-25T00:24:00.754Z"
         },
         {
           "state": "ATTESTATION_PENDING",
-          "at": "2026-12-24T08:40:16.749Z"
+          "at": "2026-12-25T00:24:00.909Z"
         },
         {
           "state": "ATTESTED",
-          "at": "2026-12-24T08:40:22.129Z"
+          "at": "2026-12-25T00:24:05.369Z"
         },
         {
           "state": "DESTINATION_SUBMITTING",
-          "at": "2026-12-24T08:40:24.608Z"
+          "at": "2026-12-25T00:24:06.253Z"
         },
         {
           "state": "DELIVERY_CONFIRMED",
-          "at": "2026-12-24T08:40:33.755Z"
+          "at": "2026-12-25T00:24:11.306Z"
         },
         {
           "state": "ALLOCATING",
-          "at": "2026-12-24T08:40:35.317Z"
+          "at": "2026-12-25T00:24:11.840Z"
         },
         {
           "state": "RECONCILED",
-          "at": "2026-12-24T08:40:40.812Z"
+          "at": "2026-12-25T00:24:16.347Z"
         }
       ],
       "scheduled": null

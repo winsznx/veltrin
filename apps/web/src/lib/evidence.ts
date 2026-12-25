@@ -1,4 +1,4 @@
-import fundVault from "../../../../evidence/demo/fund-vault.json" with { type: "json" };
+import fundVault from "../../../../evidence/demo/fund-vault-c8738cdd856c.json" with { type: "json" };
 import paymentFromCredit from "../../../../evidence/payments/payment-from-credit.json" with { type: "json" };
 import creditLimit from "../../../../evidence/payments/credit-limit.json" with { type: "json" };
 import payouts from "../../../../evidence/gate-zero/G0.3.json" with { type: "json" };
@@ -21,6 +21,7 @@ import plans from "../../../../evidence/payments/three-plans.json" with { type: 
 import arbitrumIncomeFile from "../../../../evidence/chains/arbitrum-sepolia-income.json" with { type: "json" };
 import arbitrumPayoutFile from "../../../../evidence/chains/arbitrum-sepolia-payout.json" with { type: "json" };
 import ethereumPayoutFile from "../../../../evidence/chains/ethereum-sepolia-payout.json" with { type: "json" };
+import vaultRefusals from "../../../../evidence/refusals/vault-c8738cdd856c.json" with { type: "json" };
 import type { FundsState, Invoice, InvoiceStatus, Plan, PlanKind, Receipt, Schedule, TransferState } from "./api.ts";
 import { fromUnits } from "./format.ts";
 import readings from "./readings.json" with { type: "json" };
@@ -57,7 +58,20 @@ interface Snapshot {
   health: string;
 }
 
-/** The demo vault's readings around one payment from credit and one income, recorded 24 Dec 2026. */
+const baseIncome = (() => {
+  const found = fundVault.incomes.find(({ chain }) => chain === "base-sepolia");
+  if (!found) throw new Error("evidence/demo/fund-vault has no invoice paid from Base");
+  return found;
+})();
+
+/** What left Base for the invoice, fee included, as the API's receipt reports it. */
+const baseIncomeSent = (() => {
+  const sent = readings.receipts.find(({ id }) => id === baseIncome.transfer)?.sent;
+  if (!sent) throw new Error(`receipt ${baseIncome.transfer} is not in readings.json`);
+  return sent;
+})();
+
+/** The demo vault's readings around one payment from credit and one invoice paid from Base, recorded 25 Dec 2026. */
 export const demo = {
   recordedAt: fundVault.recordedAt,
   before: fundVault.before as Snapshot,
@@ -65,16 +79,16 @@ export const demo = {
   afterIncome: fundVault.afterIncome as Snapshot,
   credit: { amount: fundVault.credit.amount, burn: recordedTx(fundVault.credit.source), mint: recordedTx(fundVault.credit.destination) },
   income: {
-    amount: fundVault.income.amount,
-    transfer: fundVault.income.transfer,
-    burn: recordedTx(fundVault.income.source),
-    mint: recordedTx(fundVault.income.destination),
-    allocation: recordedTx(fundVault.income.allocation),
+    amount: baseIncomeSent,
+    transfer: baseIncome.transfer,
+    burn: recordedTx(baseIncome.source),
+    mint: recordedTx(baseIncome.destination),
+    allocation: recordedTx(baseIncome.allocation),
     split: {
-      received: fromUnits(fundVault.income.split.received, 7),
-      repaid: fromUnits(fundVault.income.split.repaid, 7),
-      reserved: fromUnits(fundVault.income.split.reserved, 7),
-      released: fromUnits(fundVault.income.split.released, 7),
+      received: fromUnits(baseIncome.split.received, 7),
+      repaid: fromUnits(baseIncome.split.repaid, 7),
+      reserved: fromUnits(baseIncome.split.reserved, 7),
+      released: fromUnits(baseIncome.split.released, 7),
     },
   },
 };
@@ -84,7 +98,7 @@ function fee(sentSixDecimals: string, receivedSevenDecimals: string): string {
   return fromUnits(String(sent - BigInt(receivedSevenDecimals)), 7);
 }
 
-export const incomeFee = fee(fundVault.income.amount, fundVault.income.split.received);
+export const incomeFee = fee(baseIncomeSent, baseIncome.split.received);
 
 /** A W address: the vault's contract address with an invoice ID in it, paid directly on Stellar. */
 export const muxed = {
@@ -257,22 +271,25 @@ function recordedReceipt(id: string): Receipt {
 }
 
 /**
- * The demo vault's round trip on 24 Dec 2026 as the API's receipts tell it: 25.00 USDC paid to Base from
- * credit, then 10.00 USDC from Base split by the rule. The hashes must match evidence/demo/fund-vault.json.
+ * The demo vault's round trip on 25 Dec 2026 as the API's receipts tell it: 25.00 USDC paid to Base from
+ * credit, then a 10.00 USDC invoice paid from Base and split by the rule. The hashes must match evidence/demo/fund-vault-c8738cdd856c.json.
  */
 export const roundTrip = (() => {
   const out = recordedReceipt(fundVault.credit.transfer);
-  const income = recordedReceipt(fundVault.income.transfer);
+  const income = recordedReceipt(baseIncome.transfer);
   expectSame(out.transactions.burn.hash, fundVault.credit.source, "the payout's burn");
   expectSame(out.transactions.mint?.hash ?? "", fundVault.credit.destination, "the payout's mint");
-  expectSame(income.transactions.burn.hash, fundVault.income.source, "the income's burn");
-  expectSame(income.transactions.allocation?.hash ?? "", fundVault.income.allocation, "the income's split");
-  expectSame(income.allocation?.repaid ?? "", fundVault.income.split.repaid, "the repaid share");
+  expectSame(income.transactions.burn.hash, baseIncome.source, "the income's burn");
+  expectSame(income.transactions.allocation?.hash ?? "", baseIncome.allocation, "the income's split");
+  expectSame(income.allocation?.repaid ?? "", baseIncome.split.repaid, "the repaid share");
   return { out, income };
 })();
 
-/** The rule the demo vault splits income by, as G0.7 set it on chain. */
-export const demoRule = { repayBps: split.rule.repayBps, reserveBps: split.rule.reserveBps, maxRepay: fromUnits(split.rule.maxRepay, 7) };
+/** The rule the demo vault splits income by, as the refusals run read it from the vault. */
+export const demoRule = (() => {
+  const { rule } = vaultRefusals.vaultBefore;
+  return { repayBps: rule.repay_bps, reserveBps: rule.reserve_bps, maxRepay: fromUnits(rule.max_repay, 7) };
+})();
 
 export interface ChainPayout {
   receipt: Receipt;

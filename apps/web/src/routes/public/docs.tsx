@@ -244,8 +244,8 @@ export function Docs(): ReactNode {
           </p>
         </li>
         <li>
-          <Explorer href={evidenceUrl("demo/fund-vault.json")}>
-            <code>demo/fund-vault.json</code>
+          <Explorer href={evidenceUrl("demo/fund-vault-c8738cdd856c.json")}>
+            <code>demo/fund-vault-c8738cdd856c.json</code>
           </Explorer>
           <p>
             Funding the demo vault: debt went from {owed(demo.before.debt)} to {owed(demo.afterCredit.debt)} after a {demo.credit.amount} USDC payment from credit, then to {owed(demo.afterIncome.debt)} after {money(demo.income.amount)} USDC of income.
