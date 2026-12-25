@@ -26,6 +26,8 @@ a.act:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 
 .act-who { display: grid; gap: 2px; min-width: 0; }
 .act-who b { font-weight: 600; font-size: 14.5px; display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; overflow: hidden; }
 .act-who small { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-who small.act-wrap { white-space: normal; overflow: visible; }
+.act-addr { white-space: nowrap; }
 .act-amt { display: grid; justify-items: end; gap: 4px; }
 .act-amt b { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .act-amt b.plus { color: var(--done); }
@@ -64,6 +66,10 @@ a.act:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 
   .section-head h2 { font-size: 17px; }
   .activity { padding: 2px 14px; }
   a.act { margin: 0 -14px; padding: 12px 14px; }
+}
+
+@container app (max-width: 560px) {
+  .act-signer { display: block; }
 }
 
 @container app (max-width: 360px) {

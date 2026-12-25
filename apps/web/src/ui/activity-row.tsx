@@ -109,7 +109,13 @@ function PayoutBody({ item }: { item: PayoutActivity }): ReactNode {
 
 function RefusalBody({ item }: { item: RefusalActivity }): ReactNode {
   const when = useWhen(item.createdAt);
-  const signer = item.byOwner ? "signed by the owner" : `signed by ${short(item.signer)}, not the owner`;
+  const signer = item.byOwner ? (
+    "signed by the owner"
+  ) : (
+    <>
+      signed by <span className="act-addr">{short(item.signer)}</span>, not the owner
+    </>
+  );
   return (
     <>
       <span className="act-refused">
@@ -117,8 +123,8 @@ function RefusalBody({ item }: { item: RefusalActivity }): ReactNode {
       </span>
       <span className="act-who">
         <b>Refused: {CALLS[item.call] ?? item.call}</b>
-        <small>
-          {when}, {OUTSIDE}, {signer}
+        <small className="act-wrap">
+          {when}, {OUTSIDE}, <span className="act-signer">{signer}</span>
         </small>
       </span>
       <span className="act-amt">
