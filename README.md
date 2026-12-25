@@ -258,17 +258,22 @@ gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH.
 every invoice address once a minute and allocates any USDC that no transfer is following.
 
 These runs used the real worker as its own process and real testnet transfers. A crash means the
-process was killed with SIGKILL. Times start when the transfer is recorded.
+process was killed with SIGKILL. Times start when the transfer is recorded. They were recorded on
+25 Dec 2026 against vault `CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN`, on the current
+vault code `c8738cdd`, under a disposable owner key made for them
+([deploy record](evidence/deploy/vault-c8738cdd856c-CD557YTM.json)). The production worker doesn't
+follow that vault, so the runs' own workers were the only ones racing for each payment, and a run
+that kills its worker can't be finished early by the deployed one.
 
 | Scenario | Result | Evidence |
 |---|---|---|
-| Payout with two workers running | Reconciled in 14.4 seconds, one burn and one mint | [run](evidence/settlement/out-two-workers.json) |
-| Worker killed after the burn, replaced 20 seconds later | Reconciled 28.9 seconds in, one burn and one mint | [run](evidence/settlement/out-crash-after-burn.json) |
-| Worker killed as it delivered a payout itself | Retried the same message, reconciled in 51.7 seconds | [run](evidence/settlement/out-own-relay-crash.json) |
-| Burn signed but never sent | Reported as not sent after it expired at 63 seconds, vault unchanged | [run](evidence/settlement/out-never-sent.json) |
-| Incoming payment, fast finality | Received and divided by the rule in 17.1 seconds | [run](evidence/settlement/in-fast.json) |
-| Incoming payment, standard finality | Received and divided by the rule in 20 minutes 21 seconds, with no Circle fee | [run](evidence/settlement/in-standard.json) |
-| Incoming payment, worker killed twice | Same two transactions picked up, 37.8 seconds | [run](evidence/settlement/in-crash-twice.json) |
+| Payout with two workers running | Reconciled in 11.4 seconds, one burn and one mint | [run](evidence/settlement/out-two-workers.json) |
+| Worker killed after the burn, replaced 20 seconds later | Reconciled 28.7 seconds in, one burn and one mint | [run](evidence/settlement/out-crash-after-burn.json) |
+| Worker killed as it delivered a payout itself | Retried the same message, reconciled in 56.8 seconds | [run](evidence/settlement/out-own-relay-crash.json) |
+| Burn signed but never sent | Reported as not sent after it expired, at 66 seconds, vault unchanged | [run](evidence/settlement/out-never-sent.json) |
+| Incoming payment, fast finality | Received and divided by the rule in 16.6 seconds | [run](evidence/settlement/in-fast.json) |
+| Incoming payment, standard finality | Received and divided by the rule in 19 minutes 4 seconds, with no Circle fee | [run](evidence/settlement/in-standard.json) |
+| Incoming payment, worker killed twice | Same two transactions picked up, 39.2 seconds | [run](evidence/settlement/in-crash-twice.json) |
 | Delivered and divided by another account | Found both transactions and sent none | [run](evidence/settlement/in-settled-by-others.json) |
 
 Two paths have only been tested without a network: renewing a fast attestation, which lapses after
