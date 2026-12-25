@@ -25,7 +25,7 @@ function headline(position: Position): string {
 
 function Lede({ position }: { position: Position }): ReactNode {
   const zone = useTimeZone();
-  const read = `Read at ${clock(new Date(position.prices.checkedAt * 1000).toISOString(), zone)}, times in ${zoneName(zone)}.`;
+  const read = `Read at ${clock(new Date(position.prices.checkedAt * 1000).toISOString(), zone)}.`;
   const held = position.collateral.find(({ amount: units }) => isPositive(units));
   if (!held) return <p>{read}</p>;
   return (
@@ -140,6 +140,7 @@ export function OverviewBoard({
   activity: ActivityItem[];
   activityFailed?: { error: unknown; retry: () => void };
 }): ReactNode {
+  const zone = useTimeZone();
   const attention = activity.find(({ state }) => state === "ACTION_REQUIRED");
   return (
     <div className="overview">
@@ -200,6 +201,7 @@ export function OverviewBoard({
               </EmptyState>
             </div>
           )}
+          <p className="hint">Times in {zoneName(zone)}.</p>
         </section>
       </div>
     </div>
