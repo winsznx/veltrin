@@ -64,7 +64,7 @@ export function Activity(): ReactNode {
     <div className="activity-page">
       <section className="page-head">
         <div>
-          <h1>Every payment, with both chains' hashes.</h1>
+          <h1>Every payment and every refused call, with its hashes.</h1>
           <p>Each payment opens a receipt you can check on both chains. Anything made outside the app opens its transaction on Stellar.</p>
         </div>
       </section>
