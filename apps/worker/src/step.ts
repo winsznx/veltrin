@@ -12,7 +12,7 @@ const SLOW_POLL_MS = 15 * SECOND;
 /** How long Circle's own forwarder gets before we deliver the message ourselves. */
 export const FORWARD_GRACE_MS = 120 * SECOND;
 /** Our own Stellar submissions are valid for a minute from signing. */
-const SUBMISSION_VALID_MS = 60 * SECOND;
+export const SUBMISSION_VALID_MS = 60 * SECOND;
 /** When a submission has no hash to look up, how long before the unused nonce may be tried again. */
 const BLIND_RETRY_MS = 30 * SECOND;
 const HOUR = 3_600 * SECOND;

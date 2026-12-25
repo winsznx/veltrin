@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import type { Database } from "@veltrin/store/database";
+import { saveSweep, settleSweep } from "@veltrin/store/sweeps";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
@@ -165,6 +166,23 @@ test("a burn already recorded for a different payment is refused with a 409", as
 
   // #then it's refused plainly instead of failing inside the API
   assert.deepEqual([status, message], [409, "that transaction is already recorded for a different payment"]);
+});
+
+test("an invoice paid by a straight USDC transfer reads as paid once the worker's sweep lands", async () => {
+  // #given an open 4.50 USDC invoice whose address someone paid directly, and the worker's sweep of it
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  const tx = randomBytes(32).toString("hex");
+  await saveSweep(sql, { tx, invoiceId: invoice.id, validUntil: new Date(NOW + 60_000) });
+  const whileSending = (await getInvoice(sql, fake.chain, invoice.id)).status;
+
+  // #when the sweep lands, having received 4.50 USDC in Stellar's seven decimals
+  await settleSweep(sql, tx, { received: 45_000_000n, repaid: 0n, reserved: 0n, released: 45_000_000n });
+  const shown = await getInvoice(sql, fake.chain, invoice.id);
+
+  // #then it was open while the sweep was in flight, and is paid in full after
+  assert.deepEqual([whileSending, shown.status, shown.received], ["open", "paid", "4.500000"]);
 });
 
 function countingPayer(): { payer: DemoPayer; paid: bigint[] } {

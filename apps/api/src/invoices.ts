@@ -4,6 +4,7 @@ import { collectionOf, invoiceKey } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS, evmChain, incomeChains, type EvmChain } from "@veltrin/chains/registry";
 import type { BurnReading, CollectionPayment } from "@veltrin/chains/payment";
+import { toCctpUnits } from "@veltrin/chains/vault";
 import { DEFAULT_INBOUND_SPEED, type Speed } from "@veltrin/domain/finality";
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
@@ -20,6 +21,7 @@ import {
   reserveDemoPayment,
   type Invoice,
 } from "@veltrin/store/invoices";
+import { sweptInto } from "@veltrin/store/sweeps";
 import { listByInvoice } from "@veltrin/store/transfers";
 import { RequestError, registerBurn } from "./payments.ts";
 import { prepareAction, requireVault, type Prepared, type VaultChain } from "./vaults.ts";
@@ -63,13 +65,22 @@ async function existing(sql: Database, id: string): Promise<Invoice> {
   return (await findInvoice(sql, id)) ?? refuse("no such invoice", 404);
 }
 
-/** The invoice as a payer or its owner sees it. Paid means delivered and counted, never just sent. */
+/**
+ * The invoice as a payer or its owner sees it. Paid means delivered and counted, never just sent:
+ * a payment Veltrin followed in counts once it is delivered, and USDC sent straight to the address
+ * counts once the worker's sweep has applied the owner's rule to it.
+ */
 async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
-  const [open, transfers] = await Promise.all([chain.exists(invoice.collection), listByInvoice(sql, invoice.invoice)]);
+  const [open, transfers, swept] = await Promise.all([
+    chain.exists(invoice.collection),
+    listByInvoice(sql, invoice.invoice),
+    sweptInto(sql, invoice.id),
+  ]);
   if (open && !invoice.listedAt) await markListed(sql, invoice.id);
-  const delivered = transfers
+  const followed = transfers
     .filter(({ state }) => fundsState(state) === "delivered")
     .reduce((sum, { delivered: amount, amount: sent }) => sum + (amount ?? sent ?? 0n), 0n);
+  const delivered = followed + toCctpUnits(swept);
   const moving = transfers.filter(({ state }) => ["in_transit", "unconfirmed"].includes(fundsState(state)));
   const status = !open ? "not_open" : delivered >= invoice.amount ? "paid" : moving.length > 0 ? "paying" : delivered > 0n ? "partly_paid" : "open";
   return {

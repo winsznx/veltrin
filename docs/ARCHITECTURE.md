@@ -36,7 +36,9 @@ the owner signs every payout, and any account can finish a transfer the worker l
 - `apps/worker`: takes up to four transfers at once from Postgres, each under its own lease, and
   follows each one through the states below a step at a time, so one slow mint doesn't hold up the
   others. Its own mints on one EVM chain go out one at a time. Every minute, beside that, it sweeps
-  invoice addresses that hold USDC no transfer is following.
+  invoice addresses that hold USDC no transfer is following, such as a straight USDC transfer. It
+  saves each sweep before sending it and, once it lands, records what it moved, so the invoice
+  counts that payment and reads as paid.
 - `packages/chains/src/registry.ts`: the EVM chains, each with its CCTP domain, contracts and the
   evidence file proving each direction. The planner, the pay screen, checkout, receipts and the
   landing's hub read only from here, so a chain without proof isn't offered.

@@ -156,7 +156,11 @@ test("a transfer stuck in a slow step holds up neither another transfer nor the 
   const swept: string[] = [];
   const prepare = async () => ({ hash: "sweep", send: async () => void swept.push(untracked.collection) });
   const ports: Ports = {
-    ...portsWith({ chain: { lookUp }, allocator: { hasFunds: async (collection) => collection === untracked.collection, prepare } }),
+    ...portsWith({
+      chain: { lookUp },
+      // Each sweep expires unlanded, so the sweeper keeps sending one on every pass.
+      allocator: { hasFunds: async (collection) => collection === untracked.collection, prepare, lookUp: async () => "expired" },
+    }),
     messages: async () => [],
   };
 
