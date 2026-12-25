@@ -186,6 +186,9 @@ The calendar only shows runs the total limit still has room for.
 | A confirmation signed by someone else | Refused: the vault's owner did not sign it | [run](evidence/payments/scheduled-run.json) |
 | A second quote for the same run | Refused | [run](evidence/payments/scheduled-run.json) |
 
+The confirmation has only been signed with a key in a script, not yet with a browser wallet. A
+wallet that refuses to sign a transaction with sequence number 0 can't confirm a schedule.
+
 A Stellar payout can't pay a Veltrin invoice, since both sit on Stellar and CCTP only crosses
 chains. The scheduled run pays the invoice it names in its memo to the recipient's Base address.
 
