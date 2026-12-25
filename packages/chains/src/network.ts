@@ -21,6 +21,9 @@ export const SOROSWAP = {
   xlmUsdcPair: "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
 } as const;
 
+/** The funded vault anyone can watch at /demo, without a wallet. */
+export const DEMO_VAULT = "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
+
 /** Deployed by the official Blend v2 factory and lending Circle's testnet USDC. */
 export const BLEND_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
 
