@@ -110,7 +110,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 
 ### Settlement
 
-These runs used the real worker as its own process and real testnet transfers. A crash means the process was killed. This folder is about to be replaced by a rerun on a fresh vault, the one recorded in [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json), so the file names below will stay and their contents will change.
+These runs used the real worker as its own process and real testnet transfers. A crash means the process was killed. They were recorded on 25 Dec 2026 against a fresh vault on the current code, `CD557YTM...`, under an owner key made for them ([deploy record](/records/deploy/vault-c8738cdd856c-CD557YTM.json)). The production worker doesn't follow that vault, so each run's own workers were the only ones racing for its payments.
 
 | Run | Scenario |
 |---|---|

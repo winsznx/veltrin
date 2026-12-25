@@ -66,7 +66,7 @@ Every payout asks Circle's forwarder to mint on the other chain. If no mint show
 
 ## What if Veltrin's worker crashes?
 
-The worker saves each Stellar hash before it sends anything, so a new worker carries on where the old one stopped. When it was killed right after a burn and replaced 20 seconds later, the payout still landed once, 28.9 seconds in ([record](/records/settlement/out-crash-after-burn.json)). Runs with two workers, and with the worker killed twice during an income, also paid once. See [Evidence](/docs/evidence).
+The worker saves each Stellar hash before it sends anything, so a new worker carries on where the old one stopped. When it was killed right after a burn and replaced 20 seconds later, the payout still landed once, 28.7 seconds in ([record](/records/settlement/out-crash-after-burn.json)). Runs with two workers, and with the worker killed twice during an income, also paid once. See [Evidence](/docs/evidence).
 
 ## Can I pay without using the app?
 
