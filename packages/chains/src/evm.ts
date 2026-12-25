@@ -8,13 +8,16 @@ const VIEM_CHAINS: Record<EvmChainKey, Chain> = {
   "arbitrum-sepolia": arbitrumSepolia,
 };
 
+/** viem's description of a registry chain, for clients that sign. */
+export const viemChain = (chain: EvmChain): Chain => VIEM_CHAINS[chain.key];
+
 const clients = new Map<EvmChainKey, PublicClient>();
 
 /** One read client per chain, on the RPC the registry names. */
 export function evmClient(chain: EvmChain): PublicClient {
   let client = clients.get(chain.key);
   if (!client) {
-    client = createPublicClient({ chain: VIEM_CHAINS[chain.key], transport: http(chain.rpcUrl, { timeout: 15_000 }) });
+    client = createPublicClient({ chain: viemChain(chain), transport: http(chain.rpcUrl, { timeout: 15_000 }) });
     clients.set(chain.key, client);
   }
   return client;
