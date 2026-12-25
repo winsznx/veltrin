@@ -1,0 +1,64 @@
+{
+  "gate": "vault-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T00:12:15.158Z",
+  "commit": "5431fbd41645502f5f8427be89105505616c09aa",
+  "uncommittedChanges": false,
+  "builtFrom": {
+    "commit": "5431fbd41645502f5f8427be89105505616c09aa",
+    "stellarCli": "30.0.1",
+    "command": "pnpm build:contracts"
+  },
+  "code": [
+    {
+      "name": "vault",
+      "hash": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+      "bytes": 23067,
+      "upload": {
+        "hash": "b9c5f0914db58de3400ce2d01afda0e4d8bb5f7117ac58dae0c8ef554e7745af",
+        "status": "SUCCESS",
+        "ledger": 6426773,
+        "feeStroops": "16765952",
+        "instructions": 20499235,
+        "confirmMs": 5316
+      }
+    },
+    {
+      "name": "collection",
+      "hash": "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6",
+      "upload": "already on chain"
+    }
+  ],
+  "vault": {
+    "address": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+    "owner": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "deploy": {
+      "hash": "9dffd1240e1194bf9573b10f115d2726af5bd8d360ae3f6884d149c03daee045",
+      "status": "SUCCESS",
+      "ledger": 6426774,
+      "feeStroops": "54435",
+      "instructions": 1185919,
+      "confirmMs": 3899
+    }
+  },
+  "config": {
+    "pool": "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "messenger": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "collectionWasm": "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6"
+  },
+  "collection": {
+    "address": "CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG",
+    "invoice": "e9d5cf80f092bddc23ff0df7d980a08e69502ea1aaf22ba0d209acb52ca4b318",
+    "open": {
+      "hash": "a97a3bda28f0fd71aec803b37dd85f9e927c8a7b361f4ea36e4353cdb8ee25fd",
+      "status": "SUCCESS",
+      "ledger": 6426775,
+      "feeStroops": "793507",
+      "instructions": 1319928,
+      "confirmMs": 4137
+    }
+  },
+  "check": "stellar contract fetch --id <vault> --network testnet | shasum -a 256"
+}
