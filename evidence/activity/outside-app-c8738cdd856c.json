@@ -1,0 +1,72 @@
+{
+  "gate": "outside-app-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T01:53:32.538Z",
+  "commit": "4312f422b63c6cfb9a0bb59c73edbc520b105499",
+  "uncommittedChanges": false,
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "api": "https://api.veltrin.xyz",
+  "site": "https://veltrin.xyz",
+  "meaning": "Two calls made straight to the vault, outside the app: the owner's payout and a stranger's refused withdrawal. `listed` is how each showed in the deployed API's activity, which /demo renders. `listedAfterMs` counts from the refusal landing to both being listed.",
+  "payout": {
+    "hash": "bc92e7abf5b98ef6c3ce27bcc60f4a29cbf3aaac27c1ce7c098336de0c35f7c9",
+    "status": "SUCCESS",
+    "ledger": 6427988,
+    "feeStroops": "16511",
+    "instructions": 3866049,
+    "confirmMs": 3676,
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "net": "1000000",
+    "maxFee": "526680",
+    "burned": "10526680",
+    "destination": "base-sepolia"
+  },
+  "refusal": {
+    "hash": "3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac",
+    "status": "FAILED",
+    "ledger": 6427989,
+    "feeStroops": "8557",
+    "instructions": 1840057,
+    "confirmMs": 4482,
+    "call": "withdraw_cash",
+    "signer": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF"
+  },
+  "listed": {
+    "payout": {
+      "kind": "payout",
+      "id": "0027607998239174656-0000000005",
+      "madeOutsideApp": true,
+      "createdAt": "2026-12-25T01:53:19.000Z",
+      "direction": "out",
+      "chain": {
+        "key": "base-sepolia",
+        "name": "Base Sepolia"
+      },
+      "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+      "sent": "1.052668",
+      "borrowed": "0.000000",
+      "sold": "0.000000",
+      "transaction": {
+        "chain": "Stellar testnet",
+        "hash": "bc92e7abf5b98ef6c3ce27bcc60f4a29cbf3aaac27c1ce7c098336de0c35f7c9",
+        "url": "https://stellar.expert/explorer/testnet/tx/bc92e7abf5b98ef6c3ce27bcc60f4a29cbf3aaac27c1ce7c098336de0c35f7c9"
+      }
+    },
+    "refusal": {
+      "kind": "refusal",
+      "id": "3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac",
+      "madeOutsideApp": true,
+      "createdAt": "2026-12-25T01:53:24.000Z",
+      "call": "withdraw_cash",
+      "signer": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
+      "byOwner": false,
+      "result": "invokeHostFunctionTrapped",
+      "transaction": {
+        "chain": "Stellar testnet",
+        "hash": "3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac",
+        "url": "https://stellar.expert/explorer/testnet/tx/3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac"
+      }
+    }
+  },
+  "listedAfterMs": 5620
+}
