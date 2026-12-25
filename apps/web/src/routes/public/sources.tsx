@@ -16,7 +16,7 @@ export function Sources(): ReactNode {
         <p>A docs table means the address is printed on the provider's own page. A CLI derivation means the Stellar CLI computes it from the asset. The pool's deploy transaction shows Blend's factory created it.</p>
       </InfoChapter>
       <div className="info-table-wrap">
-        <table className="table info-table">
+        <table className="table info-table info-sources">
           <caption className="sr-only">Official sources</caption>
           <thead>
             <tr>
