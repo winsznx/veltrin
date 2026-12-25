@@ -61,7 +61,17 @@ function TransferBody({ item }: { item: TransferActivity }): ReactNode {
       )}
       <span className="act-who">
         <b>
-          {out ? `Paid ${short(item.recipient)}` : item.invoice ? `Got paid for ${item.invoice.title}` : "Got paid"}
+          <span>
+            {out ? (
+              <>
+                Paid <span className="act-addr">{short(item.recipient)}</span>
+              </>
+            ) : item.invoice ? (
+              `Got paid for ${item.invoice.title}`
+            ) : (
+              "Got paid"
+            )}
+          </span>
           <ChainTag chain={item.chain?.key ?? "base-sepolia"} label={(item.chain?.name ?? "Base Sepolia").replace(/ Sepolia$/, "")} />
         </b>
         <small>
@@ -87,7 +97,9 @@ function PayoutBody({ item }: { item: PayoutActivity }): ReactNode {
       <Avatar address={item.recipient} size={34} />
       <span className="act-who">
         <b>
-          Paid {short(item.recipient)}
+          <span>
+            Paid <span className="act-addr">{short(item.recipient)}</span>
+          </span>
           {item.chain && <ChainTag chain={item.chain.key} label={item.chain.name.replace(/ Sepolia$/, "")} />}
         </b>
         <small>
@@ -123,7 +135,7 @@ function RefusalBody({ item }: { item: RefusalActivity }): ReactNode {
       </span>
       <span className="act-who">
         <b>Refused: {CALLS[item.call] ?? item.call}</b>
-        <small className="act-wrap">
+        <small>
           {when}, {OUTSIDE}, <span className="act-signer">{signer}</span>
         </small>
       </span>
