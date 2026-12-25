@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, reportPayment, type DemoPayer } from "./invoices.ts";
+import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { NOW, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
 import { Prepared } from "./vaults.ts";
 
@@ -53,6 +53,46 @@ test("an address that isn't a Veltrin vault gets no invoice saved", async () => 
 
   // #then nothing was saved
   assert.equal(await count(), before);
+});
+
+test("an invoice anyone asked for stays out of the vault's list until its address is open", async () => {
+  // #given an invoice a stranger asked for on a vault, whose address nobody opened
+  const fake = fakeChain();
+  const vault = StrKey.encodeContract(randomBytes(32));
+  const { invoice } = await invoiceFor(fake, "999999", vault);
+
+  // #when the vault's invoices are read
+  const before = await vaultInvoices(sql, fake.chain, vault);
+
+  // #then it isn't there
+  assert.deepEqual(before, []);
+});
+
+test("an invoice joins its vault's list once its address is seen open", async () => {
+  // #given an invoice whose address the owner has since opened
+  const fake = fakeChain();
+  const vault = StrKey.encodeContract(randomBytes(32));
+  const { invoice } = await invoiceFor(fake, "4.50", vault);
+  fake.open.add(invoice.collection);
+
+  // #when its page is read once, and then the vault's list
+  await getInvoice(sql, fake.chain, invoice.id);
+  const listed = await vaultInvoices(sql, fake.chain, vault);
+
+  // #then it is listed as open
+  assert.deepEqual(listed.map(({ id, status }) => ({ id, status })), [{ id: invoice.id, status: "open" }]);
+});
+
+test("an invoice nobody opened can't be printed", async () => {
+  // #given an invoice whose address nobody opened
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+
+  // #when someone asks for its PDF
+  const [status, message] = await refusal(printableInvoice(sql, fake.chain, invoice.id));
+
+  // #then it is refused
+  assert.deepEqual([status, message], [409, "the owner hasn't opened this invoice yet"]);
 });
 
 test("checkout asks the payer to send the invoice amount with Circle's fee on top", async () => {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import type { Database } from "@veltrin/store/database";
-import { createInvoice, type Invoice } from "@veltrin/store/invoices";
+import { createInvoice, findInvoice, markListed, type Invoice } from "@veltrin/store/invoices";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import type { Allocator } from "./ports.ts";
@@ -15,9 +15,10 @@ after(() => drop());
 beforeEach(() => sql`TRUNCATE transfers, transfer_events, invoices CASCADE`);
 
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
-const invoiceFor = (): Promise<Invoice> => {
+/** An invoice whose address the owner opened, so the sweep watches it. */
+const invoiceFor = async (): Promise<Invoice> => {
   const id = randomUUID();
-  return createInvoice(sql, {
+  await createInvoice(sql, {
     id,
     vault: VAULT,
     invoice: Buffer.from(id.replaceAll("-", "").padEnd(64, "0"), "hex"),
@@ -26,6 +27,8 @@ const invoiceFor = (): Promise<Invoice> => {
     title: "Design work",
     dueOn: null,
   });
+  await markListed(sql, id);
+  return (await findInvoice(sql, id))!;
 };
 
 /** An allocator whose addresses hold money when `funded` says so, recording every allocation it sends. */

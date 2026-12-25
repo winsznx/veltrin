@@ -11,7 +11,7 @@ import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
-import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
+import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
@@ -146,7 +146,7 @@ const GET: [RegExp, Handler][] = [
   ],
   [
     new RegExp(`^/invoices/(${UUID})\\.pdf$`),
-    async ([id]) => ok(new Download("application/pdf", `veltrin-invoice-${id!.slice(0, 8)}.pdf`, await invoicePdf(await getInvoice(sql, chain, id!), checkoutUrl(id!)))),
+    async ([id]) => ok(new Download("application/pdf", `veltrin-invoice-${id!.slice(0, 8)}.pdf`, await invoicePdf(await printableInvoice(sql, chain, id!), checkoutUrl(id!)))),
   ],
   [new RegExp(`^/vaults/(${CONTRACT})/schedules$`), async ([vault]) => ok(await vaultSchedules(sql, vault!))],
   [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],

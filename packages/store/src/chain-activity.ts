@@ -136,13 +136,13 @@ export async function saveRefusals(sql: Database, refusals: Refusal[], cursor: C
   });
 }
 
-/** Every vault the app has a payment, invoice or schedule for, oldest first. */
+/** Every vault the app has a payment, an opened invoice or a confirmed schedule for, oldest first. */
 export async function knownVaults(sql: Database): Promise<string[]> {
   const rows = await sql<{ vault: string }[]>`
     SELECT vault FROM (
       SELECT vault, created_at FROM transfers
-      UNION ALL SELECT vault, created_at FROM invoices
-      UNION ALL SELECT vault, created_at FROM schedules
+      UNION ALL SELECT vault, created_at FROM invoices WHERE listed_at IS NOT NULL
+      UNION ALL SELECT vault, created_at FROM schedules WHERE confirmed_at IS NOT NULL
     ) AS known
     GROUP BY vault ORDER BY min(created_at)`;
   return rows.map(({ vault }) => vault);

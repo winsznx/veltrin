@@ -45,7 +45,9 @@ Anyone can call these routes without a signature, so each is limited:
   client. `TRUST_PROXY` decides whether the client is read from `X-Forwarded-For`.
 - `POST /invoices` creates an invoice row that isn't payable until the owner signs the transaction
   that opens its address. Anyone who could get the owner to open one would only send money to the
-  owner.
+  owner. Until its address is open the invoice isn't in the vault's list, its CSV or the worker's
+  watch, and its PDF is refused, so a stranger can't put their words on the owner's invoices. One
+  nobody opens within a day is dropped.
 - `POST /schedules` creates a schedule that isn't listed and can't be quoted until the owner signs
   its confirmation, a transaction that's checked and dropped. It has sequence number 0, so the
   network can never accept it, and a signature that arrives after its ten-minute time bound is

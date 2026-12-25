@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
-import { confirmDemoPayment, createInvoice, demoSpentToday, findInvoice, findInvoiceByKey, listInvoices, releaseDemoPayment, reserveDemoPayment, untrackedInvoices, type Invoice } from "./invoices.ts";
+import { confirmDemoPayment, createInvoice, demoSpentToday, dropUnlistedInvoices, findInvoice, findInvoiceByKey, listInvoices, markListed, releaseDemoPayment, reserveDemoPayment, untrackedInvoices, type Invoice, type NewInvoice } from "./invoices.ts";
 import { register } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
@@ -18,6 +18,13 @@ const newInvoice = (vault = VAULT, amount = 10_000_000n) => {
   return { id, vault, invoice: Buffer.from(id.replaceAll("-", "").padEnd(64, "0"), "hex"), collection: `C${id}`, amount, title: "Design work", dueOn: "2027-01-05" };
 };
 
+/** An invoice whose address the owner opened, so it is listed. */
+async function openedInvoice(input: NewInvoice): Promise<Invoice> {
+  const created = await createInvoice(sql, input);
+  await markListed(sql, created.id);
+  return { ...created, listedAt: (await findInvoice(sql, created.id))!.listedAt };
+}
+
 test("an invoice is found by its id and by its collection key, with its terms intact", async () => {
   const created = await createInvoice(sql, newInvoice());
   const byId = await findInvoice(sql, created.id);
@@ -30,17 +37,17 @@ test("an invoice is found by its id and by its collection key, with its terms in
 
 test("a vault lists only its own invoices, newest first", async () => {
   const other = "CBKZFI3WXYHWULGKZM5NYYVUWVOVVQQH2CU6HE34WMW6MGCZEJ7ENNSV";
-  const first = await createInvoice(sql, newInvoice(other));
-  const second = await createInvoice(sql, newInvoice(other));
+  const first = await openedInvoice(newInvoice(other));
+  const second = await openedInvoice(newInvoice(other));
   const listed = await listInvoices(sql, other, 10);
   assert.deepEqual(listed.map(({ id }) => id), [second.id, first.id]);
 });
 
 test("only invoices no unsettled transfer is paying count as untracked", async () => {
   // #given one invoice nobody is paying, one with a transfer on its way and one whose transfer settled
-  const quiet = await createInvoice(sql, newInvoice());
-  const followed = await createInvoice(sql, newInvoice());
-  const settled = await createInvoice(sql, newInvoice());
+  const quiet = await openedInvoice(newInvoice());
+  const followed = await openedInvoice(newInvoice());
+  const settled = await openedInvoice(newInvoice());
   const paying = (invoice: Invoice) =>
     register(sql, {
       direction: "in",
@@ -65,6 +72,32 @@ test("only invoices no unsettled transfer is paying count as untracked", async (
   assert.ok(watched.has(quiet.id));
   assert.ok(watched.has(settled.id));
   assert.ok(!watched.has(followed.id));
+});
+
+test("an invoice nobody opened is neither listed for its vault nor watched", async () => {
+  // #given an invoice anyone asked for, whose address the owner never opened
+  const vault = "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
+  const unopened = await createInvoice(sql, newInvoice(vault));
+
+  // #when the vault's list and the worker's watch list are read
+  const listed = await listInvoices(sql, vault, 50);
+  const watched = await untrackedInvoices(sql, 1_000);
+
+  // #then it is in neither
+  assert.ok(![...listed, ...watched].some(({ id }) => id === unopened.id));
+});
+
+test("an unopened invoice is forgotten once old, and an opened one of the same age is kept", async () => {
+  // #given two invoices made two days ago, one of them opened
+  const unopened = await createInvoice(sql, newInvoice());
+  const opened = await openedInvoice(newInvoice());
+  await sql`UPDATE invoices SET created_at = now() - interval '2 days' WHERE id IN ${sql([unopened.id, opened.id])}`;
+
+  // #when invoices unopened for a day are dropped
+  await dropUnlistedInvoices(sql, 24 * 60 * 60 * 1000);
+
+  // #then only the unopened one is gone
+  assert.deepEqual([await findInvoice(sql, unopened.id), (await findInvoice(sql, opened.id))?.id], [undefined, opened.id]);
 });
 
 test("an invoice can't ask for nothing", async () => {

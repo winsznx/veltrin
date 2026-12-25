@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { RateLimited } from "@veltrin/chains/iris";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
-import { createInvoice } from "@veltrin/store/invoices";
+import { createInvoice, markListed } from "@veltrin/store/invoices";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { advance, claim, find, history, postpone, register } from "@veltrin/store/transfers";
 import type { Allocator, Chain, Ports } from "./ports.ts";
@@ -140,6 +140,7 @@ test("a transfer stuck in a slow step holds up neither another transfer nor the 
     title: "Design work",
     dueOn: null,
   });
+  await markListed(sql, untracked.id);
   const hanging = gate();
   const stuckEntered = gate();
   let stuckLookUps = 0;

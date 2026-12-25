@@ -174,7 +174,8 @@ checks. The contract itself enforces only the pool's health limit.
 
 ## Invoices and schedules
 
-`GET /invoices/:id.pdf` and `GET /vaults/:id/invoices.csv` export invoices. A schedule is created
+`GET /invoices/:id.pdf` and `GET /vaults/:id/invoices.csv` export invoices. Anyone can ask for an
+invoice, so one is listed, exported and watched only once the owner has opened its address. A schedule is created
 with `POST /schedules`, which returns a transaction for the owner to sign. Like a SEP-10 challenge
 it has sequence number 0, so the network can never accept it. Its data entry carries a digest of
 the schedule's terms, and `POST /schedules/:id/confirm` checks that the vault's owner signed it

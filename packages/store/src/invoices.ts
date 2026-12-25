@@ -14,6 +14,8 @@ export interface NewInvoice {
 
 export interface Invoice extends NewInvoice {
   createdAt: Date;
+  /** When its address was first seen open on chain. Until then the vault's list leaves it out. */
+  listedAt: Date | null;
 }
 
 type Row = Record<string, unknown>;
@@ -28,6 +30,7 @@ function toInvoice(row: Row): Invoice {
     title: row.title as string,
     dueOn: row.due_on === null ? null : (row.due_on as Date).toISOString().slice(0, 10),
     createdAt: row.created_at as Date,
+    listedAt: row.listed_at as Date | null,
   };
 }
 
@@ -56,9 +59,21 @@ export async function findInvoiceByKey(sql: Database, invoice: Uint8Array): Prom
   return row && toInvoice(row);
 }
 
+/** A vault's invoices whose address the owner opened, newest first. */
 export async function listInvoices(sql: Database, vault: string, limit: number): Promise<Invoice[]> {
-  const rows = await sql<Row[]>`SELECT * FROM invoices WHERE vault = ${vault} ORDER BY created_at DESC LIMIT ${limit}`;
+  const rows = await sql<Row[]>`
+    SELECT * FROM invoices WHERE vault = ${vault} AND listed_at IS NOT NULL ORDER BY created_at DESC LIMIT ${limit}`;
   return rows.map(toInvoice);
+}
+
+/** Lists an invoice once its address is seen open on chain. Listing it again changes nothing. */
+export async function markListed(sql: Database, id: string): Promise<void> {
+  await sql`UPDATE invoices SET listed_at = now() WHERE id = ${id} AND listed_at IS NULL`;
+}
+
+/** Forgets invoices nobody opened within `ageMs`, so unopened requests can't pile up. */
+export async function dropUnlistedInvoices(sql: Database, ageMs: number): Promise<void> {
+  await sql`DELETE FROM invoices WHERE listed_at IS NULL AND created_at < now() - ${ageMs / 1000} * interval '1 second'`;
 }
 
 /** Where a page of invoices ended, so the next page starts after it. */
@@ -68,7 +83,7 @@ export interface InvoiceCursor {
 }
 
 /**
- * Invoices whose address no unsettled transfer is paying, oldest first, starting after `after`.
+ * Listed invoices whose address no unsettled transfer is paying, oldest first, starting after `after`.
  * Ordering uses milliseconds, the precision a cursor's Date carries back, so no row is read twice.
  * Money that reaches one of them came in without Veltrin following it, so nothing else will apply
  * the owner's rule to it.
@@ -76,7 +91,7 @@ export interface InvoiceCursor {
 export async function untrackedInvoices(sql: Database, limit: number, after: InvoiceCursor | null = null): Promise<Invoice[]> {
   const rows = await sql<Row[]>`
     SELECT * FROM invoices
-    WHERE NOT EXISTS (
+    WHERE listed_at IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM transfers
       WHERE transfers.recipient = invoices.collection AND transfers.state <> ALL (${[...SETTLED]})
     )

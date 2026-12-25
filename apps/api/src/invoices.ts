@@ -12,8 +12,10 @@ import {
   confirmDemoPayment,
   createInvoice as saveInvoice,
   demoSpentToday,
+  dropUnlistedInvoices,
   findInvoice,
   listInvoices,
+  markListed,
   releaseDemoPayment,
   reserveDemoPayment,
   type Invoice,
@@ -25,6 +27,8 @@ import { prepareAction, requireVault, type Prepared, type VaultChain } from "./v
 const CCTP_DECIMALS = 6;
 const MAX_INVOICE = 1_000_000n * 1_000_000n;
 const MAX_TITLE = 80;
+/** An invoice whose address nobody opened in this long is forgotten. */
+const UNOPENED_KEPT_MS = 24 * 60 * 60 * 1000;
 
 /** The demo payer spends the owner's test funds, so each payment, each vault's day and the whole day are capped. */
 export const DEMO_LIMITS = { perPayment: 5_000_000n, perVault: 5_000_000n, perDay: 30_000_000n };
@@ -62,6 +66,7 @@ async function existing(sql: Database, id: string): Promise<Invoice> {
 /** The invoice as a payer or its owner sees it. Paid means delivered and counted, never just sent. */
 async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
   const [open, transfers] = await Promise.all([chain.exists(invoice.collection), listByInvoice(sql, invoice.invoice)]);
+  if (open && !invoice.listedAt) await markListed(sql, invoice.id);
   const delivered = transfers
     .filter(({ state }) => fundsState(state) === "delivered")
     .reduce((sum, { delivered: amount, amount: sent }) => sum + (amount ?? sent ?? 0n), 0n);
@@ -108,7 +113,10 @@ function readTerms(body: Record<string, unknown>) {
   return { title, amount, dueOn: dueOn as string | null };
 }
 
-/** Saves the invoice's terms and returns the one transaction that opens its address on Stellar. */
+/**
+ * Saves the invoice's terms and returns the one transaction that opens its address on Stellar.
+ * Anyone may ask, so the invoice stays out of the vault's list until the owner opens it.
+ */
 export async function createInvoice(sql: Database, chain: VaultChain & InvoiceChain, prepared: Prepared, input: unknown, now = Date.now()) {
   const body = record(input);
   const vault = requireVault(typeof body.vault === "string" ? body.vault : "");
@@ -117,6 +125,7 @@ export async function createInvoice(sql: Database, chain: VaultChain & InvoiceCh
   const key = invoiceKey(id);
   // Preparing the transaction reads the vault first, so nothing is saved for an address that isn't a Veltrin vault.
   const open = await prepareAction(chain, prepared, vault, { kind: "open_collection", invoice: key }, now);
+  await dropUnlistedInvoices(sql, UNOPENED_KEPT_MS);
   const invoice = await saveInvoice(sql, { id, vault, invoice: key, collection: collectionOf(vault, key), ...terms });
   return { invoice: await show(sql, chain, invoice), open };
 }
@@ -125,6 +134,13 @@ export type InvoiceView = Awaited<ReturnType<typeof show>>;
 
 export async function getInvoice(sql: Database, chain: InvoiceChain, id: string): Promise<InvoiceView> {
   return show(sql, chain, await existing(sql, id));
+}
+
+/** An invoice to print. One the owner never opened isn't theirs to send yet. */
+export async function printableInvoice(sql: Database, chain: InvoiceChain, id: string): Promise<InvoiceView> {
+  const invoice = await getInvoice(sql, chain, id);
+  if (invoice.status === "not_open") refuse("the owner hasn't opened this invoice yet", 409);
+  return invoice;
 }
 
 export async function vaultInvoices(sql: Database, chain: InvoiceChain, vault: string): Promise<InvoiceView[]> {
