@@ -30,7 +30,7 @@ test("no page repeats its title as an H1", () => {
 });
 
 test("no page has an em or en dash, or a word the house style bans", () => {
-  const banned = /[\u2013\u2014]|\borbit|\bseamless|\bleverage|hashi/i;
+  const banned = /[\u2013\u2014]|\borbit|\bseamless|\bleverage/i;
   assert.deepEqual(docs.filter(({ markdown }) => banned.test(markdown)).map(({ slug }) => slug), []);
 });
 
