@@ -1,6 +1,7 @@
 import { Receipt as ReceiptIcon, Send } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { directionOf } from "../../lib/api.ts";
 import { useActivity } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { ActivityRow } from "../../ui/activity-row.tsx";
@@ -42,15 +43,17 @@ export function Activity(): ReactNode {
   const { vault } = useSession();
   const activity = useActivity(vault);
   const [filter, setFilter] = useState<Filter>("all");
-  const items = (activity.data ?? []).filter(({ direction }) => filter === "all" || direction === filter);
+  const items = (activity.data ?? []).filter((item) => filter === "all" || directionOf(item) === filter);
   const total = activity.data?.length ?? 0;
+  const refused = activity.data?.filter(({ kind }) => kind === "refusal").length ?? 0;
+  const payments = total - refused;
 
   return (
     <div className="activity-page">
       <section className="page-head">
         <div>
           <h1>Every payment, with both chains' hashes.</h1>
-          <p>Each row opens a receipt you can check on Stellar and Base yourself.</p>
+          <p>Each payment opens a receipt you can check on both chains. Anything made outside the app opens its transaction on Stellar.</p>
         </div>
       </section>
       <div className="act-toolbar">
@@ -61,7 +64,12 @@ export function Activity(): ReactNode {
             </button>
           ))}
         </div>
-        {activity.data && <p>{total === 1 ? "1 payment" : `${total} payments`}, newest first, times in {zoneName(zone)}</p>}
+        {activity.data && (
+          <p>
+            {payments === 1 ? "1 payment" : `${payments} payments`}
+            {refused > 0 && (refused === 1 ? ", 1 refused call" : `, ${refused} refused calls`)}, newest first, times in {zoneName(zone)}
+          </p>
+        )}
       </div>
       {activity.isError ? (
         <div className="card">

@@ -31,6 +31,8 @@ a.act:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 
 .act-amt b.plus { color: var(--done); }
 .act-in { width: 34px; height: 34px; border-radius: 50%; background: var(--done-wash); display: grid; place-items: center; color: var(--done); }
 .act-in .i { width: 17px; height: 17px; }
+.act-refused { width: 34px; height: 34px; border-radius: 50%; background: var(--warn-wash); display: grid; place-items: center; color: var(--warn); }
+.act-refused .i { width: 17px; height: 17px; }
 
 @container app (max-width: 1200px) {
   .overview .page-head h1 { font-size: 40px; }

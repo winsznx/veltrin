@@ -1,7 +1,7 @@
 import { ChevronLeft, CircleX, Clock, RefreshCw, SearchX, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ApiError, type Receipt } from "../lib/api.ts";
+import { ApiError, isTransfer, type Receipt } from "../lib/api.ts";
 import { ago } from "../lib/format.ts";
 import { isSettled, useActivity, useReceipt } from "../lib/queries.ts";
 import { useSession } from "../lib/session.tsx";
@@ -95,7 +95,7 @@ export function TransferDetail({ id, mode }: { id: string | undefined; mode: "tr
   if (!receipt.data) return <DetailSkeleton />;
 
   const data = receipt.data;
-  const invoice = activity.data?.find((item) => item.id === data.id)?.invoice;
+  const invoice = activity.data?.filter(isTransfer).find((item) => item.id === data.id)?.invoice;
   const settled = isSettled(data);
   const meta = (
     <div className="track-meta" aria-live="polite">

@@ -1,6 +1,7 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet } from "react-router";
+import { isTransfer } from "../lib/api.ts";
 import { clock, short } from "../lib/format.ts";
 import { useActivity, useChains, useStatus } from "../lib/queries.ts";
 import { REPO_URL } from "../lib/repo.ts";
@@ -75,7 +76,7 @@ function LiveStrip(): ReactNode {
   const status = useStatus();
   const activity = useActivity(DEMO_VAULT);
   const chains = useChains();
-  const last = activity.data?.find(({ state }) => state === "RECONCILED");
+  const last = activity.data?.filter(isTransfer).find(({ state }) => state === "RECONCILED");
   const live = chains.data?.filter(({ income, payout }) => income || payout).length;
   const checked = status.dataUpdatedAt ? new Date(status.dataUpdatedAt).toISOString().slice(11, 19) : null;
   return (

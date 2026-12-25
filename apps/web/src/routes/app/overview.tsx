@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ChevronRight, CirclePlus, Gauge, Landmark, Receipt, Send, TriangleAlert, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import type { ActivityItem, Position } from "../../lib/api.ts";
+import { isTransfer, type ActivityItem, type Position, type TransferActivity } from "../../lib/api.ts";
 import { amount, clock, isPositive, money, owed, yearly } from "../../lib/format.ts";
 import { useActivity, usePosition } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -99,7 +99,7 @@ function Stats({ position }: { position: Position }): ReactNode {
   );
 }
 
-function NextAction({ position, attention }: { position: Position; attention: ActivityItem | undefined }): ReactNode {
+function NextAction({ position, attention }: { position: Position; attention: TransferActivity | undefined }): ReactNode {
   const empty = !isPositive(position.cash) && !position.collateral.some(({ amount: units }) => isPositive(units));
   if (empty)
     return (
@@ -141,7 +141,7 @@ export function OverviewBoard({
   activityFailed?: { error: unknown; retry: () => void };
 }): ReactNode {
   const zone = useTimeZone();
-  const attention = activity.find(({ state }) => state === "ACTION_REQUIRED");
+  const attention = activity.filter(isTransfer).find(({ state }) => state === "ACTION_REQUIRED");
   return (
     <div className="overview">
       <section className="page-head">

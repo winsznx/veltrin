@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { api, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type Schedule, type Status } from "./api.ts";
+import { api, isTransfer, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type Schedule, type Status } from "./api.ts";
 
 const SETTLED = new Set(["SOURCE_REJECTED", "RECONCILED", "ACTION_REQUIRED"]);
 const QUIET_MS = 20_000;
@@ -21,7 +21,7 @@ export function useActivity(vault: string | null): UseQueryResult<ActivityItem[]
     queryKey: ["vault", vault, "activity"],
     queryFn: () => api.get<ActivityItem[]>(`/vaults/${vault}/activity`),
     enabled: vault !== null,
-    refetchInterval: (query) => (query.state.data?.some((item) => !isSettled(item)) ? MOVING_MS : QUIET_MS),
+    refetchInterval: (query) => (query.state.data?.filter(isTransfer).some((item) => !isSettled(item)) ? MOVING_MS : QUIET_MS),
   });
 }
 

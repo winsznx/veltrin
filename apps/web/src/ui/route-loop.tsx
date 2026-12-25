@@ -1,6 +1,6 @@
 import { ArrowDownLeft, Send } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
-import type { ActivityItem, Rule } from "../lib/api.ts";
+import { isTransfer, type ActivityItem, type Rule, type TransferActivity } from "../lib/api.ts";
 import { between, fromUnits, money, seconds } from "../lib/format.ts";
 import { chainLogo, Logo } from "./brand.tsx";
 import { TransferPill } from "./status.tsx";
@@ -90,7 +90,7 @@ function SplitBar({ parts, percent = false }: { parts: { value: string; label: s
   );
 }
 
-function OutChip({ item }: { item: ActivityItem | undefined }): ReactNode {
+function OutChip({ item }: { item: TransferActivity | undefined }): ReactNode {
   if (!item)
     return (
       <div className="chip chip-out">
@@ -116,7 +116,7 @@ function OutChip({ item }: { item: ActivityItem | undefined }): ReactNode {
   );
 }
 
-function InChip({ item, rule }: { item: ActivityItem | undefined; rule: Rule | null }): ReactNode {
+function InChip({ item, rule }: { item: TransferActivity | undefined; rule: Rule | null }): ReactNode {
   if (!item || !item.allocation) {
     return (
       <div className="chip chip-in">
@@ -161,11 +161,12 @@ function InChip({ item, rule }: { item: ActivityItem | undefined; rule: Rule | n
 }
 
 export function RouteLoop({ activity, rule, inTransit }: { activity: ActivityItem[]; rule: Rule | null; inTransit: { out: string; in: string } }): ReactNode {
-  const lastOut = activity.find(({ direction }) => direction === "out");
-  const lastIn = activity.find(({ direction }) => direction === "in");
+  const payments = activity.filter(isTransfer);
+  const lastOut = payments.find(({ direction }) => direction === "out");
+  const lastIn = payments.find(({ direction }) => direction === "in");
   const outMoving = Number(inTransit.out) > 0;
   const inMoving = Number(inTransit.in) > 0;
-  const far = activity[0]?.chain ?? null;
+  const far = payments[0]?.chain ?? null;
   const farLogo = far && chainLogo(far.key);
   return (
     <figure className="loop-box" aria-label="Payments go out from your vault to the chain your recipient uses, and income comes back and repays the debt.">

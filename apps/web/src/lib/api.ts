@@ -157,10 +157,48 @@ export interface Schedule {
   createdAt: string;
 }
 
-export interface ActivityItem extends Receipt {
+/** A payment the app made or registered. Its row opens the receipt. */
+export interface TransferActivity extends Receipt {
+  kind: "transfer";
+  madeOutsideApp: false;
   createdAt: string;
   invoice: { id: string; title: string } | null;
 }
+
+/** A payout the vault published on Stellar that the app didn't make. Only the burn is known. */
+export interface PayoutActivity {
+  kind: "payout";
+  id: string;
+  madeOutsideApp: true;
+  createdAt: string;
+  direction: "out";
+  chain: { key: string; name: string } | null;
+  recipient: string;
+  sent: string;
+  borrowed: string;
+  sold: string;
+  transaction: ChainTransaction;
+}
+
+/** A call to the vault that reached the ledger and failed. */
+export interface RefusalActivity {
+  kind: "refusal";
+  id: string;
+  madeOutsideApp: true;
+  createdAt: string;
+  call: string;
+  signer: string;
+  byOwner: boolean;
+  result: string;
+  transaction: ChainTransaction;
+}
+
+export type ActivityItem = TransferActivity | PayoutActivity | RefusalActivity;
+
+export const isTransfer = (item: ActivityItem): item is TransferActivity => item.kind === "transfer";
+
+/** Which way money moved, or null for a refused call, which moved none. */
+export const directionOf = (item: ActivityItem): "in" | "out" | null => (item.kind === "refusal" ? null : item.direction);
 
 export type InvoiceStatus = "not_open" | "open" | "paying" | "partly_paid" | "paid";
 
