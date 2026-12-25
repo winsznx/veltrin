@@ -91,7 +91,7 @@ const { events } = await new rpc.Server(STELLAR.rpcUrl).getEvents({
 });
 const sweep = events.find((event) => {
   const [name, topic] = event.topic.map((value) => scValToNative(value) as unknown);
-  return name === "allocated" && Buffer.isBuffer(topic) && topic.toString("hex") === key;
+  return name === "allocated" && topic instanceof Uint8Array && Buffer.from(topic).toString("hex") === key;
 });
 assert(sweep !== undefined, `no Allocated event for invoice ${invoice.id} since ledger ${transfer.ledger}`);
 const split = scValToNative(sweep.value) as Record<string, bigint>;
