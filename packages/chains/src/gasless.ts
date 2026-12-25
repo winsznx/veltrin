@@ -7,7 +7,7 @@ import { EVM_CHAINS, type EvmChain } from "./registry.ts";
 /** Circle's permissionless paymaster for EntryPoint v0.8, which charges gas in USDC. */
 const PAYMASTER = "0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966";
 /** Pimlico's public bundler, which serves every testnet in the registry. */
-const bundlerUrl = (chain: EvmChain) => `https://public.pimlico.io/v2/${chain.chainId}/rpc`;
+export const pimlicoBundler = (chain: EvmChain): string => `https://public.pimlico.io/v2/${chain.chainId}/rpc`;
 const PERMIT_MODE = 0;
 /**
  * The most the paymaster may take for gas, six decimals. It charges the real cost and returns
@@ -29,7 +29,7 @@ type PimlicoSchema = [
   },
 ];
 
-const pimlico = (chain: EvmChain) => createClient({ transport: http(bundlerUrl(chain)), rpcSchema: rpcSchema<PimlicoSchema>() });
+const pimlico = (chain: EvmChain) => createClient({ transport: http(pimlicoBundler(chain)), rpcSchema: rpcSchema<PimlicoSchema>() });
 
 const permitAbi = parseAbi([
   "function name() view returns (string)",
@@ -61,8 +61,16 @@ async function signPermit(chain: EvmChain, account: SmartAccount): Promise<Hex> 
   });
 }
 
-/** Sends `calls` on `chain` from the key's own address, paying gas in USDC. Returns the transaction hash. */
-export async function sendPayingGasInUsdc(privateKey: Hex, calls: Call[], chain: EvmChain = EVM_CHAINS["base-sepolia"]): Promise<Hex> {
+/**
+ * Sends `calls` on `chain` from the key's own address, paying gas in USDC. Returns the transaction hash.
+ * Gas prices always come from Pimlico. `bundlerUrl` only changes who is asked to include the operation.
+ */
+export async function sendPayingGasInUsdc(
+  privateKey: Hex,
+  calls: Call[],
+  chain: EvmChain = EVM_CHAINS["base-sepolia"],
+  bundlerUrl: string = pimlicoBundler(chain),
+): Promise<Hex> {
   const owner = privateKeyToAccount(privateKey);
   const client = evmClient(chain);
   const account = await toSimple7702SmartAccount({ client, owner });
@@ -70,7 +78,7 @@ export async function sendPayingGasInUsdc(privateKey: Hex, calls: Call[], chain:
   const bundler = createBundlerClient({
     account,
     client,
-    transport: http(bundlerUrl(chain)),
+    transport: http(bundlerUrl),
     paymaster: {
       async getPaymasterData() {
         const permit = await signPermit(chain, account);
