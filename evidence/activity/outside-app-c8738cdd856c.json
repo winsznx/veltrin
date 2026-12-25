@@ -1,72 +1,167 @@
 {
   "gate": "outside-app-c8738cdd856c",
   "network": "testnet",
-  "recordedAt": "2026-12-25T01:53:32.538Z",
-  "commit": "4312f422b63c6cfb9a0bb59c73edbc520b105499",
+  "recordedAt": "2026-12-25T11:06:18.629Z",
+  "commit": "3ddb19a09591ca180a5a6e00b056f819d7ee76e8",
   "uncommittedChanges": false,
   "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
   "api": "https://api.veltrin.xyz",
   "site": "https://veltrin.xyz",
-  "meaning": "Two calls made straight to the vault, outside the app: the owner's payout and a stranger's refused withdrawal. `listed` is how each showed in the deployed API's activity, which /demo renders. `listedAfterMs` counts from the refusal landing to both being listed.",
+  "meaning": "Two calls made straight to the vault, outside the app: the owner's payout and a stranger's refused withdrawal. `listed` is how each first showed in the deployed API's activity, which /demo renders, and `delivered` is the payout once the worker followed it to its mint. Both durations count from the refusal landing.",
   "payout": {
-    "hash": "bc92e7abf5b98ef6c3ce27bcc60f4a29cbf3aaac27c1ce7c098336de0c35f7c9",
+    "hash": "d89e465fa8028ec97cdbd6f53cd915abd9181ceeac7774a2d1af1516165c9d46",
     "status": "SUCCESS",
-    "ledger": 6427988,
+    "ledger": 6434619,
     "feeStroops": "16511",
     "instructions": 3866049,
-    "confirmMs": 3676,
+    "confirmMs": 1447,
     "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
     "net": "1000000",
-    "maxFee": "526680",
-    "burned": "10526680",
+    "maxFee": "527330",
+    "burned": "10527330",
     "destination": "base-sepolia"
   },
   "refusal": {
-    "hash": "3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac",
+    "hash": "2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07",
     "status": "FAILED",
-    "ledger": 6427989,
+    "ledger": 6434620,
     "feeStroops": "8557",
     "instructions": 1840057,
-    "confirmMs": 4482,
+    "confirmMs": 3866,
     "call": "withdraw_cash",
     "signer": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF"
   },
   "listed": {
     "payout": {
-      "kind": "payout",
-      "id": "0027607998239174656-0000000005",
-      "madeOutsideApp": true,
-      "createdAt": "2026-12-25T01:53:19.000Z",
+      "kind": "transfer",
+      "id": "21bacc5e-2571-41c5-9d3f-35e105313d9a",
       "direction": "out",
+      "madeOutsideApp": true,
       "chain": {
         "key": "base-sepolia",
         "name": "Base Sepolia"
       },
+      "speed": "standard",
+      "state": "RECONCILED",
+      "funds": "delivered",
+      "problem": null,
       "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
-      "sent": "1.052668",
-      "borrowed": "0.000000",
-      "sold": "0.000000",
-      "transaction": {
-        "chain": "Stellar testnet",
-        "hash": "bc92e7abf5b98ef6c3ce27bcc60f4a29cbf3aaac27c1ce7c098336de0c35f7c9",
-        "url": "https://stellar.expert/explorer/testnet/tx/bc92e7abf5b98ef6c3ce27bcc60f4a29cbf3aaac27c1ce7c098336de0c35f7c9"
-      }
+      "sent": "1.052733",
+      "delivered": "1.000000",
+      "fee": "0.052733",
+      "transactions": {
+        "burn": {
+          "chain": "Stellar testnet",
+          "hash": "d89e465fa8028ec97cdbd6f53cd915abd9181ceeac7774a2d1af1516165c9d46",
+          "url": "https://stellar.expert/explorer/testnet/tx/d89e465fa8028ec97cdbd6f53cd915abd9181ceeac7774a2d1af1516165c9d46"
+        },
+        "mint": {
+          "chain": "Base Sepolia",
+          "hash": "0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6",
+          "url": "https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6"
+        },
+        "allocation": null
+      },
+      "allocation": null,
+      "paymentsInAllocation": 1,
+      "timeline": [
+        {
+          "state": "SOURCE_SUBMITTING",
+          "at": "2026-12-25T11:05:54.000Z"
+        },
+        {
+          "state": "ATTESTATION_PENDING",
+          "at": "2026-12-25T11:05:58.225Z"
+        },
+        {
+          "state": "ATTESTED",
+          "at": "2026-12-25T11:06:00.558Z"
+        },
+        {
+          "state": "DELIVERY_CONFIRMED",
+          "at": "2026-12-25T11:06:05.507Z"
+        },
+        {
+          "state": "RECONCILED",
+          "at": "2026-12-25T11:06:05.515Z"
+        }
+      ],
+      "createdAt": "2026-12-25T11:05:54.000Z",
+      "invoice": null
     },
     "refusal": {
       "kind": "refusal",
-      "id": "3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac",
+      "id": "2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07",
       "madeOutsideApp": true,
-      "createdAt": "2026-12-25T01:53:24.000Z",
+      "createdAt": "2026-12-25T11:05:59.000Z",
       "call": "withdraw_cash",
       "signer": "GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF",
       "byOwner": false,
       "result": "invokeHostFunctionTrapped",
       "transaction": {
         "chain": "Stellar testnet",
-        "hash": "3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac",
-        "url": "https://stellar.expert/explorer/testnet/tx/3ff907768848c1a4c3da91e59365c698ccc6d11bd571da4eab7606a40cb99eac"
+        "hash": "2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07",
+        "url": "https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07"
       }
     }
   },
-  "listedAfterMs": 5620
+  "listedAfterMs": 11428,
+  "delivered": {
+    "kind": "transfer",
+    "id": "21bacc5e-2571-41c5-9d3f-35e105313d9a",
+    "direction": "out",
+    "madeOutsideApp": true,
+    "chain": {
+      "key": "base-sepolia",
+      "name": "Base Sepolia"
+    },
+    "speed": "standard",
+    "state": "RECONCILED",
+    "funds": "delivered",
+    "problem": null,
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "1.052733",
+    "delivered": "1.000000",
+    "fee": "0.052733",
+    "transactions": {
+      "burn": {
+        "chain": "Stellar testnet",
+        "hash": "d89e465fa8028ec97cdbd6f53cd915abd9181ceeac7774a2d1af1516165c9d46",
+        "url": "https://stellar.expert/explorer/testnet/tx/d89e465fa8028ec97cdbd6f53cd915abd9181ceeac7774a2d1af1516165c9d46"
+      },
+      "mint": {
+        "chain": "Base Sepolia",
+        "hash": "0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6",
+        "url": "https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6"
+      },
+      "allocation": null
+    },
+    "allocation": null,
+    "paymentsInAllocation": 1,
+    "timeline": [
+      {
+        "state": "SOURCE_SUBMITTING",
+        "at": "2026-12-25T11:05:54.000Z"
+      },
+      {
+        "state": "ATTESTATION_PENDING",
+        "at": "2026-12-25T11:05:58.225Z"
+      },
+      {
+        "state": "ATTESTED",
+        "at": "2026-12-25T11:06:00.558Z"
+      },
+      {
+        "state": "DELIVERY_CONFIRMED",
+        "at": "2026-12-25T11:06:05.507Z"
+      },
+      {
+        "state": "RECONCILED",
+        "at": "2026-12-25T11:06:05.515Z"
+      }
+    ],
+    "createdAt": "2026-12-25T11:05:54.000Z",
+    "invoice": null
+  },
+  "deliveredAfterMs": 17261
 }
