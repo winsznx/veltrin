@@ -1,0 +1,87 @@
+{
+  "gate": "scheduled-run-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-25T00:27:17.477Z",
+  "commit": "e8ddcf96bd9fd4cb4e41b35b21c8bd3845955af6",
+  "uncommittedChanges": false,
+  "schedule": {
+    "id": "654d4abf-f409-4698-9a2b-d464fc2206b7",
+    "memo": "Design retainer, invoice VT-2026-012",
+    "amount": "1",
+    "everyDays": 7,
+    "startsOn": "2026-12-25",
+    "maxTotal": "4",
+    "allowCredit": false,
+    "funding": "cash only"
+  },
+  "run": {
+    "dueOn": "2026-12-25",
+    "quote": "dc1328f5-3a00-4834-8ab0-c41731e796cf",
+    "transfer": "c429935b-183a-4720-b855-78a72f748089",
+    "status": "paid"
+  },
+  "refused": {
+    "runBeforeConfirmation": "the vault's owner hasn't confirmed this schedule",
+    "strangersConfirmation": "the vault's owner did not sign it",
+    "secondQuoteForTheRun": "the run due on 2026-12-25 is already paid or on its way"
+  },
+  "burn": "3249df9f40c1d7bfa59a849deb6ccfde43ffe65c9ba02d023c853d6c27584dee",
+  "mint": "0x5e45b2eecddefc5dd2b3535ee4258ea50fbc3ae8048c23bb8466e9a5a9974262",
+  "receipt": {
+    "path": "/receipts/c429935b-183a-4720-b855-78a72f748089",
+    "chain": {
+      "key": "base-sepolia",
+      "name": "Base Sepolia"
+    },
+    "scheduled": {
+      "schedule": "654d4abf-f409-4698-9a2b-d464fc2206b7",
+      "dueOn": "2026-12-25",
+      "memo": "Design retainer, invoice VT-2026-012",
+      "everyDays": 7
+    },
+    "burn": "https://stellar.expert/explorer/testnet/tx/3249df9f40c1d7bfa59a849deb6ccfde43ffe65c9ba02d023c853d6c27584dee",
+    "mint": "https://sepolia.basescan.org/tx/0x5e45b2eecddefc5dd2b3535ee4258ea50fbc3ae8048c23bb8466e9a5a9974262"
+  },
+  "review": {
+    "plan": "cash",
+    "recipientGetsAtLeast": "1.000000",
+    "burn": "1.0558440",
+    "maxFee": "0.0558440"
+  },
+  "outcome": {
+    "recipientGot": "1.000000",
+    "cashBefore": "33.8987115",
+    "cashAfter": "32.8428675",
+    "debtBefore": "21.8851119",
+    "debtAfter": "21.8851120"
+  },
+  "upcoming": [
+    "2027-01-01",
+    "2027-01-08",
+    "2027-01-15"
+  ],
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 2291
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 8905
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 13641
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 13649
+    }
+  ],
+  "state": "RECONCILED",
+  "api": "https://api.veltrin.xyz"
+}
