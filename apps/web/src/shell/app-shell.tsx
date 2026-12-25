@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router";
-import { short } from "../lib/format.ts";
+import { ago, short } from "../lib/format.ts";
 import { usePosition } from "../lib/queries.ts";
 import { useSession } from "../lib/session.tsx";
 import { setTheme, useTheme } from "../lib/theme.ts";
@@ -97,7 +97,7 @@ function VaultCard(): ReactNode {
       </div>
       {position.data &&
         (position.data.prices.ok ? (
-          <Pill tone="done">Prices checked {new Date(position.data.prices.checkedAt * 1000).toISOString().slice(11, 16)} UTC</Pill>
+          <Pill tone="done">Prices checked {ago(new Date(position.data.prices.checkedAt * 1000).toISOString())}</Pill>
         ) : (
           <Pill tone="warn">Prices need a look</Pill>
         ))}
