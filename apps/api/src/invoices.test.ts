@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
+import { register } from "@veltrin/store/transfers";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { NOW, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
 import { Prepared } from "./vaults.ts";
@@ -137,6 +138,33 @@ test("a reported payment is tracked only once Base shows it pays this invoice's 
   const shown = await getInvoice(sql, fake.chain, invoice.id);
   assert.equal(shown.status, "paying");
   assert.equal(shown.payments.length, 1);
+});
+
+test("a burn already recorded for a different payment is refused with a 409", async () => {
+  // #given a burn hash the API already recorded as a payout from another vault
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  const reused = `0x${"cd".repeat(32)}`;
+  await register(sql, {
+    direction: "out",
+    speed: "standard",
+    sourceDomain: 6,
+    destinationDomain: 27,
+    sourceTx: reused,
+    sourceValidUntil: null,
+    vault: "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR",
+    recipient: "0xabc",
+    invoice: null,
+    amount: 1n,
+  });
+  fake.burns.set(reused, { status: "burned", amount: 4_500_000n, speed: "fast", depositor: "0x0000000000000000000000000000000000000001" });
+
+  // #when a payer reports the same hash against this invoice
+  const [status, message] = await refusal(reportPayment(sql, fake.chain, invoice.id, { sourceTx: reused }));
+
+  // #then it's refused plainly instead of failing inside the API
+  assert.deepEqual([status, message], [409, "that transaction is already recorded for a different payment"]);
 });
 
 function countingPayer(): { payer: DemoPayer; paid: bigint[] } {

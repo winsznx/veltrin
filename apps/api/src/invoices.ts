@@ -20,8 +20,8 @@ import {
   reserveDemoPayment,
   type Invoice,
 } from "@veltrin/store/invoices";
-import { listByInvoice, register } from "@veltrin/store/transfers";
-import { RequestError } from "./payments.ts";
+import { listByInvoice } from "@veltrin/store/transfers";
+import { RequestError, registerBurn } from "./payments.ts";
 import { prepareAction, requireVault, type Prepared, type VaultChain } from "./vaults.ts";
 
 const CCTP_DECIMALS = 6;
@@ -187,7 +187,7 @@ export async function checkout(sql: Database, chain: InvoiceChain, id: string, f
 }
 
 async function track(sql: Database, invoice: Invoice, source: EvmChain, sourceTx: string, speed: Speed) {
-  const transfer = await register(sql, {
+  const transfer = await registerBurn(sql, {
     direction: "in",
     speed,
     sourceDomain: source.domain,

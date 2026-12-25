@@ -10,7 +10,7 @@ import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import { choosePlan, findQuote, linkTransfer, saveQuote, useQuote, type Quote } from "@veltrin/store/quotes";
 import { claimRun, releaseRun } from "@veltrin/store/schedules";
-import { deliveryTimes, register } from "@veltrin/store/transfers";
+import { ConflictError, deliveryTimes, register, type NewTransfer, type Transfer } from "@veltrin/store/transfers";
 import { runToQuote } from "./schedules.ts";
 
 const STELLAR_DECIMALS = 7;
@@ -65,6 +65,16 @@ export class RequestError extends Error {
 export const refuse = (message: string, status = 400): never => {
   throw new RequestError(status, message);
 };
+
+/** Records a burn, refusing one whose hash is already recorded for a different payment. */
+export async function registerBurn(sql: Database, input: NewTransfer): Promise<Transfer> {
+  try {
+    return await register(sql, input);
+  } catch (error) {
+    if (error instanceof ConflictError) return refuse("that transaction is already recorded for a different payment", 409);
+    throw error;
+  }
+}
 
 export function record(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return refuse("the body must be a JSON object");
@@ -310,7 +320,7 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
     refuse("this quote has already been paid or has expired", 409);
   }
 
-  const transfer = await register(sql, {
+  const transfer = await registerBurn(sql, {
     direction: "out",
     speed: "standard",
     sourceDomain: STELLAR.domain,
