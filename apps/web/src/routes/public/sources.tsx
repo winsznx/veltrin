@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { OFFICIAL_SOURCES } from "../../../../../packages/chains/src/sources.ts";
 import { Explorer, InfoChapter, InfoPage } from "./info.tsx";
 
+/** The site a source lives on, such as circle.com, short enough to stay on one line. */
+const site = (url: string): string => new URL(url).host.split(".").slice(-2).join(".");
+
 export function Sources(): ReactNode {
   return (
     <InfoPage
@@ -34,7 +37,7 @@ export function Sources(): ReactNode {
                   <code>{address}</code>
                 </td>
                 <td>
-                  <Explorer href={url}>{new URL(url).host}</Explorer>
+                  <Explorer href={url}>{site(url)}</Explorer>
                 </td>
                 <td>{how}</td>
               </tr>
