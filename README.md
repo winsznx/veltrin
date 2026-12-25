@@ -19,7 +19,7 @@ Open [veltrin.xyz/demo](https://veltrin.xyz/demo) for the funded demo vault, rea
 API=https://api.veltrin.xyz
 curl -s $API/health/ready
 curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
-  "vault": "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT",
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
   "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
   "amount": "2",
   "destination": "arbitrum-sepolia",
@@ -31,6 +31,21 @@ curl -s $API/receipts/3eb461d4-7746-4651-9088-f04d54e69d0d
 The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is an earlier payment of 0.5 USDC to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
 
 Quotes never move money. Paying needs the vault owner's signature in their own wallet.
+
+### The demo vault's history
+
+The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It runs vault code `c8738cdd`, which is what this tree builds, and every run below used it on 25 Dec 2026. Each evidence file is named after that code.
+
+| Run | Result | Evidence |
+|---|---|---|
+| Payout to Arbitrum Sepolia, half sold and half borrowed | Sold 3.4799848 XLM and borrowed 1.5400745 USDC in one transaction. 3.000000 arrived, attested 8.0 seconds after the burn and minted 3.6 seconds later | [run](evidence/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| Payout to Ethereum Sepolia, paid by selling XLM | Sold 6.9974992 XLM for 3.1277085 USDC. 3.000000 arrived, attested 7.9 seconds after the burn and minted 11.2 seconds later | [run](evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+| 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 1.5401 to 26.5959 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 20.8452 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
+| One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
+| A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
+| The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
+
+The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The two payouts and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence, so the demo doesn't list them. The first try of the schedule run hit the API's rate limit after its payment had gone out, so the demo shows two weekly schedules and two 1 USDC runs to Base.
 
 ## What it does
 
@@ -209,22 +224,23 @@ about a day, and answering a rate limit from Circle.
 ## What the vault refuses
 
 Each contract error has a test that hits it, and the ones a call can reach without changing the
-vault were sent to testnet as real transactions against the selling vault, wasm `15cc1aa8`. Each
+vault were sent to testnet as real transactions against the demo vault, wasm `c8738cdd`. Each
 failed with `invokeHostFunctionTrapped` and left the vault's cash, reserve and rule unchanged
-([run](evidence/refusals/vault-15cc1aa8b5f4.json)).
+([run](evidence/refusals/vault-c8738cdd856c.json)). The same calls failed the same way against the
+selling vault, wasm `15cc1aa8` ([run](evidence/refusals/vault-15cc1aa8b5f4.json)).
 
 | Error | Test | Failed on testnet |
 |---|---|---|
-| `InvalidAmount` (1) | `zero_and_negative_amounts_are_refused`, `a_negative_borrow_in_a_mix_is_refused` | [`75dc8aa9`](https://stellar.expert/explorer/testnet/tx/75dc8aa970c267a5ee25c13a7a6461c22a4c7aaab3492a1fb0551453aa3e473c) |
-| `InvalidRule` (2) | `rejects_a_rule_over_one_hundred_percent` | [`5ed8cf72`](https://stellar.expert/explorer/testnet/tx/5ed8cf72c87e5bb92fc2cc962cf3997b29ae1f536dc1b9dfe8afcfa73d89e08e) |
+| `InvalidAmount` (1) | `zero_and_negative_amounts_are_refused`, `a_negative_borrow_in_a_mix_is_refused` | [`397d9872`](https://stellar.expert/explorer/testnet/tx/397d9872c200712e87b4a55c89cffac611a1f46edc2ac53b34f61729ea700c80) |
+| `InvalidRule` (2) | `rejects_a_rule_over_one_hundred_percent` | [`4db44338`](https://stellar.expert/explorer/testnet/tx/4db443387fee454d7b2534931b02c7811c30d5776dd2d64b7fb1e2a664abb95c) |
 | `RuleNotSet` (3) | `allocate_needs_a_rule` | Test only |
 | `RulePaused` (4) | `a_paused_rule_leaves_funds_for_the_owner_to_recover` | Test only |
 | `NothingToAllocate` (5) | `a_receipt_is_allocated_once` | Test only |
-| `InsufficientCash` (6) | `pay_out_needs_the_cash_it_burns`, `repay_needs_cash_outside_the_reserve` | [`04977efe`](https://stellar.expert/explorer/testnet/tx/04977efe52d1fd18199444c8483b7825355514169b330d46a5ff8b90af13d51e) |
-| `InsufficientReserve` (7) | `releasing_more_than_the_reserve_is_refused` | [`20366aa4`](https://stellar.expert/explorer/testnet/tx/20366aa43fe6a03d1c40abeae921620f8828768052f1d167e1faaa252f065bd0) |
-| `NotCctpPrecision` (8) | `rejects_amounts_cctp_cannot_represent` | [`b8765034`](https://stellar.expert/explorer/testnet/tx/b876503479f096484e3983b46fac358d3620a265fabcd41e8f1b69a2615013fb) |
-| `InvalidSale` (9) | `selling_usdc_or_with_no_floor_is_refused` | [`8948ffe9`](https://stellar.expert/explorer/testnet/tx/8948ffe9549a9cbfd69f0531ffec1906d23c0ae4865b46545302c282c1917716) |
-| Not the owner | a `mock_auths` test for each owner-only function | [`0a9d7a14`](https://stellar.expert/explorer/testnet/tx/0a9d7a14ce8405070e11e69c33b7f059f35a591b181f6cf34c40d022cf3a7dfc), a stranger's `withdraw_cash` |
+| `InsufficientCash` (6) | `pay_out_needs_the_cash_it_burns`, `repay_needs_cash_outside_the_reserve` | [`3a11c6ff`](https://stellar.expert/explorer/testnet/tx/3a11c6ff07ec062729ff92cd41dfb9a4e678c74fa94d6e91588e66077726f684) |
+| `InsufficientReserve` (7) | `releasing_more_than_the_reserve_is_refused` | [`65c78e30`](https://stellar.expert/explorer/testnet/tx/65c78e3057a77b3ae519ac6ca820718f5fe4e34c3f63886fd7fe6f11532a13aa) |
+| `NotCctpPrecision` (8) | `rejects_amounts_cctp_cannot_represent` | [`564190f4`](https://stellar.expert/explorer/testnet/tx/564190f4c514c4f85450afabecac8ceb5eef6913b0ebba97d7070e68a5f3bc14) |
+| `InvalidSale` (9) | `selling_usdc_or_with_no_floor_is_refused` | [`13969df2`](https://stellar.expert/explorer/testnet/tx/13969df2916f4453b3300bcedc8946d2f49d02cbef6c7549d9201286986ee705) |
+| Not the owner | a `mock_auths` test for each owner-only function | [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2), a stranger's `withdraw_cash` |
 
 The three test-only errors need a vault with no rule, a paused rule, or an empty invoice address.
 Simulation refuses those calls, and no call that passes reads the same ledger entries, so the
@@ -246,8 +262,9 @@ failed transaction can't be built from one.
 - `apps/web`: the landing and the app, in React with Vite
 - `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
   testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`. Each gate starts its own
-  API and worker against testnet, so its transactions are on chain and in `evidence/`, but not in
-  the live API's history. The live API holds the demo vault's history.
+  API and worker against testnet, so its transactions are on chain and in `evidence/` but not in
+  the live API's history. With `VELTRIN_API=https://api.veltrin.xyz` the payment gates go through
+  that API instead, as the web app does, which is how the demo vault's history was made.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): both payment sequences and the transfer state
   machine. [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): what each party could do and what stops it
 
@@ -255,18 +272,24 @@ failed transaction can't be built from one.
 
 | Contract | Address | Code |
 |---|---|---|
+| Demo vault | `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` | `c8738cdd` from commit `5431fbd` |
+| Its invoice address | `CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG` | `dba4f5e1` from commit `5431fbd` |
 | Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79` |
 | Its invoice address | `CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA` | `dba4f5e1` from commit `15b7b79` |
-| Demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale |
+| First demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale |
 | Blend v2 pool it uses | `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` | Blend's |
 
-`pnpm check:wasm` builds the contracts and checks the selling vault and its invoice address run the
+`pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
 the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
-Each evidence file names the wasm it ran against. Older files ran against `784bc0ba`. The demo
-vault still runs it, and there the rule's repayment cap applies to each `allocate` call rather than
-to each invoice, so allocating after every payment can repay more than one allocation at the end.
-`15cc1aa8` caps each invoice.
+
+The evidence index, [`evidence/README.md`](evidence/README.md), names the vault code each file ran
+against. Files named `-c8738cdd856c` ran against the demo vault on today's code. Files that name
+`CBE4MCWS` ran against `15cc1aa8`, which counts what an invoice address reports having swept rather
+than its own balance change and publishes no events for the owner's changes. Files that name
+`CA3WDTUV` ran against `784bc0ba`. There the rule's repayment cap applies to each `allocate` call
+rather than to each invoice, so allocating after every payment can repay more than one allocation
+at the end. The settlement runs and the first payment runs don't record which vault they used.
 
 One deploy can't sell. `CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A` runs
 `d5286a90`, built from a stale `target/` that no commit builds. Its release build read the vault's
