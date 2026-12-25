@@ -36,6 +36,8 @@ const config = {
     { src: "/(?:app|checkout|receipt|connect|records)(?:/.*)?", headers: hidden, continue: true },
     { src: "/docs/.+\\.md", headers: hidden, continue: true },
     { handle: "filesystem" },
+    // A hashed file from an earlier deploy is gone. Say so, rather than cache the app's HTML under its name for a year.
+    { src: "/assets/.*", status: 404, headers: { "Cache-Control": "no-store" } },
     { src: "/(.*)", dest: "/app.html", headers: hidden },
   ],
   overrides: overrides(),
