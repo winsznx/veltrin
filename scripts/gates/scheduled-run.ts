@@ -14,6 +14,7 @@ import { connect, LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, history } from "@veltrin/store/transfers";
 import { sign, startApi, type BuiltBody, type PaymentBody, type QuoteBody } from "./lib/api.ts";
 import { record } from "./lib/evidence.ts";
+import { deployedVault, RUN } from "./lib/vault.ts";
 import { position as vaultPosition } from "./lib/position.ts";
 import { startWorker, waitForState } from "./lib/worker.ts";
 
@@ -44,7 +45,7 @@ interface ReceiptBody {
 const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
-const vault = requireEnv("VAULT_ID");
+const vault = await deployedVault();
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 const today = new Date().toISOString().slice(0, 10);
 
@@ -109,7 +110,7 @@ try {
   const events = await history(sql, settled.id);
   const start = events[0]!.at.getTime();
   await record(
-    "scheduled-run",
+    `scheduled-run-${RUN}`,
     {
       schedule: { id: schedule.id, memo: MEMO, amount: AMOUNT, everyDays: 7, startsOn: today, maxTotal: LIMIT, allowCredit: false, funding: schedule.funding },
       run: { dueOn: today, quote: quote.body.id, transfer: settled.id, status: run.status },

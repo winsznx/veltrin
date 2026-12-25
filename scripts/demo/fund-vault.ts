@@ -20,6 +20,7 @@ import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, register } from "@veltrin/store/transfers";
 import { sign, startApi, type BuiltBody, type PaymentBody, type QuoteBody } from "../gates/lib/api.ts";
 import { record } from "../gates/lib/evidence.ts";
+import { deployedVault, RUN } from "../gates/lib/vault.ts";
 import { position } from "../gates/lib/position.ts";
 import { startWorker, waitForState } from "../gates/lib/worker.ts";
 
@@ -34,7 +35,7 @@ const SETTLE_MS = 6 * 60_000;
 
 const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const vault = requireEnv("VAULT_ID");
+const vault = await deployedVault();
 const baseKey = requireEnv("BASE_SECRET") as Hex;
 const basePayer = privateKeyToAccount(baseKey).address;
 const payeeKey = keccak256(baseKey);
@@ -114,7 +115,7 @@ try {
   const after = await snapshot();
 
   await record(
-    "fund-vault",
+    `fund-vault-${RUN}`,
     { unit: "USDC", before, deposit, credit: { amount: CREDIT_PAYMENT, ...credit }, afterCredit, income: { amount: formatUnits(INCOME, 6), ...income }, afterIncome, inFlight, landed: { amount: IN_FLIGHT, ...landed }, after },
     "demo",
   );

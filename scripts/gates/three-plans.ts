@@ -14,10 +14,10 @@ import { connect, LOCAL_DATABASE_URL } from "@veltrin/store/database";
 import { find, history } from "@veltrin/store/transfers";
 import { sign, startApi, type BuiltBody, type PaymentBody } from "./lib/api.ts";
 import { record } from "./lib/evidence.ts";
+import { deployedVault, RUN } from "./lib/vault.ts";
 import { position as vaultPosition } from "./lib/position.ts";
 import { startWorker, waitForState } from "./lib/worker.ts";
 
-const SELLING_VAULT = "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT";
 const NET = "2";
 const CHOSEN = "sell_and_credit";
 const SETTLE_MS = 8 * 60_000;
@@ -33,6 +33,7 @@ interface PlansBody {
 }
 
 const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
+const SELLING_VAULT = await deployedVault();
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 
@@ -65,7 +66,7 @@ try {
   const events = await history(sql, settled.id);
   const start = events[0]!.at.getTime();
   await record(
-    "three-plans",
+    `three-plans-${RUN}`,
     {
       vault: SELLING_VAULT,
       destination: chain.key,

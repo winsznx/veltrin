@@ -18,7 +18,7 @@
  * failed, `--payout <stellar tx>` reads it back from the chain instead of selling again. Its timings
  * can't be measured then, so they're null. `--payout-only` stops once the payout is recorded.
  */
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { Keypair } from "@stellar/stellar-sdk";
 import { erc20Abi, hexToBytes, isAddressEqual, parseEventLogs, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -31,12 +31,13 @@ import { ownerCall } from "@veltrin/chains/owner";
 import { payCollection } from "@veltrin/chains/payment";
 import { evmChain, type EvmChain } from "@veltrin/chains/registry";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
-import { arg, contractWasm, invoke, read, summarize, transactionEvents, type ContractEvent } from "@veltrin/chains/stellar";
+import { arg, invoke, read, summarize, transactionEvents, type ContractEvent } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { balanceOf, payoutArg, saleArg, toCctpUnits, toStellarUnits } from "@veltrin/chains/vault";
 import { DEFAULT_INBOUND_SPEED, FINALITY } from "@veltrin/domain/finality";
 import { amountInFor, amountOut } from "@veltrin/domain/swap";
 import { record } from "./lib/evidence.ts";
+import { deployedVault, RUN } from "./lib/vault.ts";
 
 /** What reaches the recipient, six decimals: enough to pay the invoice back and its gas in USDC. */
 const NET = 3_000_000n;
@@ -61,9 +62,7 @@ const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
 const payerKey = requireEnv("BASE_SECRET") as Hex;
 const payer = privateKeyToAccount(payerKey).address;
-const deploy = JSON.parse(await readFile(new URL(`../../evidence/deploy/vault-${VAULT_WASM.slice(0, 12)}.json`, import.meta.url), "utf8"));
-const vault: string = deploy.vault.address;
-assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run the selling vault's code`);
+const vault = await deployedVault();
 
 const ownerSends = async (action: Parameters<typeof ownerCall>[2]) => {
   const receipt = await invoke(owner, ownerCall(owner.publicKey(), vault, action));
@@ -158,11 +157,11 @@ assert(arrived >= NET, `${chain.name} received ${arrived}, less than the ${NET} 
 console.error(`minted on ${chain.name}: ${outMint.transactionHash}`);
 
 const chainRecord = { name: chain.name, domain: chain.domain, chainId: chain.chainId, usdc: chain.usdc, messenger: chain.messenger, transmitter: chain.transmitter };
-const payoutFile = new URL(`../../evidence/chains/${chain.key}-payout.json`, import.meta.url);
+const payoutFile = new URL(`../../evidence/chains/${chain.key}-payout-${RUN}.json`, import.meta.url);
 // A resumed run reads the payout back without its timings, so it never replaces a timed record.
 if (!(await access(payoutFile).then(() => true, () => false))) {
   await record(
-    `${chain.key}-payout`,
+    `${chain.key}-payout-${RUN}`,
     {
       chain: chainRecord,
       vault,
@@ -220,7 +219,7 @@ const applied = await allocate(keeper, vault, invoice);
 const repaid = applied.split.repaid > 0n ? poolRepayment(applied.receipt, BLEND_POOL) : null;
 
 await record(
-  `${chain.key}-income`,
+  `${chain.key}-income-${RUN}`,
   {
     chain: chainRecord,
     vault,

@@ -5,18 +5,18 @@
  */
 import { Keypair, type xdr } from "@stellar/stellar-sdk";
 import { STELLAR, VAULT_WASM } from "@veltrin/chains/network";
-import { arg, contractWasm, invokeUnchecked, server, simulate, type Call } from "@veltrin/chains/stellar";
+import { arg, invokeUnchecked, server, simulate, type Call } from "@veltrin/chains/stellar";
 import { payoutArg, saleArg, vaultRead } from "@veltrin/chains/vault";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
+import { deployedVault } from "./lib/vault.ts";
 
-const VAULT = "CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT";
 const BASE_DOMAIN = 6;
 const PAYEE = "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7";
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
-assert((await contractWasm(VAULT)) === VAULT_WASM, "the vault does not run the code this tree builds");
+const VAULT = await deployedVault();
 
 interface Rule {
   repay_bps: number;
