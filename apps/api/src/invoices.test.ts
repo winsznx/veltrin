@@ -17,7 +17,7 @@ before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
 
 async function invoiceFor(fake: ReturnType<typeof fakeChain>, amount = "4.50", vault = VAULT) {
-  const { invoice, open } = await createInvoice(sql, fake.chain, new Prepared(), { vault, title: "Design review", amount, dueOn: "2027-01-15" }, NOW);
+  const { invoice, open } = await createInvoice(sql, fake.chain, new Prepared(sql), { vault, title: "Design review", amount, dueOn: "2027-01-15" }, NOW);
   return { invoice, open };
 }
 
@@ -33,7 +33,7 @@ test("an invoice is saved with its own address and the transaction that opens it
 
 test("terms outside the limits are refused before anything is saved", async () => {
   const { chain } = fakeChain();
-  const create = (body: object) => createInvoice(sql, chain, new Prepared(), { vault: VAULT, title: "Rent", amount: "10", ...body }, NOW);
+  const create = (body: object) => createInvoice(sql, chain, new Prepared(sql), { vault: VAULT, title: "Rent", amount: "10", ...body }, NOW);
   assert.match((await refusal(create({ title: "" })))[1], /title/);
   assert.match((await refusal(create({ amount: "0" })))[1], /above zero/);
   assert.match((await refusal(create({ amount: "1.1234567" })))[1], /amount/);
@@ -50,7 +50,7 @@ test("an address that isn't a Veltrin vault gets no invoice saved", async () => 
   const before = await count();
 
   // #when someone asks for an invoice on it
-  await assert.rejects(createInvoice(sql, fake.chain, new Prepared(), { vault: VAULT, title: "Spam", amount: "1" }, NOW));
+  await assert.rejects(createInvoice(sql, fake.chain, new Prepared(sql), { vault: VAULT, title: "Spam", amount: "1" }, NOW));
 
   // #then nothing was saved
   assert.equal(await count(), before);
@@ -220,7 +220,7 @@ test("the demo payer stops at the day's limit across every vault", async () => {
     const fake = fakeChain();
     const { payer } = countingPayer();
     const make = async () => {
-      const { invoice } = await createInvoice(fresh.sql, fake.chain, new Prepared(), { vault: someVault(), title: "Design review", amount: "5", dueOn: "2027-01-15" }, NOW);
+      const { invoice } = await createInvoice(fresh.sql, fake.chain, new Prepared(fresh.sql), { vault: someVault(), title: "Design review", amount: "5", dueOn: "2027-01-15" }, NOW);
       fake.open.add(invoice.collection);
       return invoice;
     };

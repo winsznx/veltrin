@@ -36,7 +36,7 @@ test("an action is read exactly, and anything outside the vault's terms is refus
 
 test("only a transaction this API prepared, signed by its owner, is relayed, and only once", async () => {
   const { chain, sent } = fakeChain();
-  const prepared = new Prepared();
+  const prepared = new Prepared(sql);
   const { hash } = await prepareAction(chain, prepared, VAULT, { kind: "repay", amount: 1_000_000n }, NOW);
 
   assert.deepEqual(await refusal(relay(chain, prepared, { transaction: `${OWNER}:${randomUUID()}` }, NOW)), [
@@ -52,16 +52,30 @@ test("only a transaction this API prepared, signed by its owner, is relayed, and
   assert.deepEqual(sent, [`${OWNER}:${hash}`]);
 });
 
+test("a transaction prepared by one API instance is relayed by another, once", async () => {
+  // #given a transaction one instance prepared, and a second instance sharing the database
+  const { chain, sent } = fakeChain();
+  const { hash } = await prepareAction(chain, new Prepared(sql), VAULT, { kind: "repay", amount: 1_000_000n }, NOW);
+  const other = new Prepared(sql);
+
+  // #when the owner's signed envelope reaches the other instance twice at once
+  const signed = { transaction: `${OWNER}:${hash}` };
+  const outcomes = await Promise.allSettled([relay(chain, other, signed, NOW), relay(chain, other, signed, NOW)]);
+
+  // #then exactly one relays it
+  assert.deepEqual([outcomes.filter(({ status }) => status === "fulfilled").length, sent], [1, [`${OWNER}:${hash}`]]);
+});
+
 test("a prepared transaction can't be relayed after its signing window", async () => {
   const { chain } = fakeChain();
-  const prepared = new Prepared();
+  const prepared = new Prepared(sql);
   const { hash } = await prepareAction(chain, prepared, VAULT, { kind: "set_paused", paused: true }, NOW);
   assert.equal((await refusal(relay(chain, prepared, { transaction: `${OWNER}:${hash}` }, NOW + 5 * 60_000)))[0], 409);
 });
 
 test("a transaction the network accepted but hasn't confirmed is never reported as nothing changed", async () => {
   const { chain, state } = fakeChain();
-  const prepared = new Prepared();
+  const prepared = new Prepared(sql);
   const { hash } = await prepareAction(chain, prepared, VAULT, { kind: "withdraw_cash", amount: 1_000_000n }, NOW);
   state.unconfirmed = true;
   const result = await relay(chain, prepared, { transaction: `${OWNER}:${hash}` }, NOW);
@@ -71,7 +85,7 @@ test("a transaction the network accepted but hasn't confirmed is never reported 
 
 test("an account gets one vault: a second deployment is refused", async () => {
   const { chain, state } = fakeChain();
-  const prepared = new Prepared();
+  const prepared = new Prepared(sql);
   const deploy = await prepareDeploy(chain, prepared, OWNER, NOW);
   assert.match(deploy.vault, /^C[A-Z2-7]{55}$/);
   assert.equal(deploy.signer, OWNER);
@@ -118,7 +132,7 @@ test("an owner of an older vault can still open one on the current code", async 
   open.add(salted(OWNER).second);
 
   // #when it asks to deploy
-  const deploy = await prepareDeploy(chain, new Prepared(), OWNER, NOW);
+  const deploy = await prepareDeploy(chain, new Prepared(sql), OWNER, NOW);
 
   // #then the deployment is for the current salt's address
   assert.equal(deploy.vault, vaultOf(OWNER));

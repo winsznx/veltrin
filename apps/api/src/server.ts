@@ -37,7 +37,7 @@ const ACCOUNT = "G[A-Z2-7]{55}";
 const sql = connect(requireEnv("DATABASE_URL"));
 await migrate(sql);
 const chain = testnetChain(requireEnv("READ_ACCOUNT"));
-const prepared = new Prepared();
+const prepared = new Prepared(sql);
 const demoKey = process.env.DEMO_PAYER_SECRET;
 const demoPayer: DemoPayer | null = demoKey
   ? {

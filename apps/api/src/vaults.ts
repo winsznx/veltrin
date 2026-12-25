@@ -10,6 +10,7 @@ import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import { payoutsOutsideApp, refusalsOutsideApp } from "@veltrin/store/chain-activity";
 import { findInvoiceByKey } from "@veltrin/store/invoices";
+import { findPrepared, savePrepared, takePrepared, type PreparedTransaction } from "@veltrin/store/prepared";
 import { history, listByVault, paymentsAllocatedBy, type Transfer } from "@veltrin/store/transfers";
 import { RequestError, type VaultReading } from "./payments.ts";
 import { payoutOutsideApp, refusalOutsideApp } from "./chain-activity.ts";
@@ -64,31 +65,28 @@ export interface VaultChain {
   exists(contract: string): Promise<boolean>;
 }
 
-interface PreparedEntry {
-  signer: string;
-  validUntil: number;
-  label: string;
-}
-
 /**
  * The transactions this API built for an owner to sign. It relays only those, so it is never an
- * open relay. A restart forgets them, which only means asking for the transaction again.
+ * open relay. They live in the database, so any API instance can relay one, even after a restart.
  */
 export class Prepared {
-  readonly #entries = new Map<string, PreparedEntry>();
+  readonly #sql: Database;
 
-  add(hash: string, entry: PreparedEntry, now: number): void {
-    for (const [key, { validUntil }] of this.#entries) if (validUntil <= now) this.#entries.delete(key);
-    this.#entries.set(hash, entry);
+  constructor(sql: Database) {
+    this.#sql = sql;
   }
 
-  get(hash: string, now: number): PreparedEntry | undefined {
-    const entry = this.#entries.get(hash);
-    return entry && entry.validUntil > now ? entry : undefined;
+  add(entry: PreparedTransaction, now: number): Promise<void> {
+    return savePrepared(this.#sql, entry, new Date(now));
   }
 
-  delete(hash: string): void {
-    this.#entries.delete(hash);
+  get(hash: string, now: number): Promise<PreparedTransaction | undefined> {
+    return findPrepared(this.#sql, hash, new Date(now));
+  }
+
+  /** True for the one caller that gets to relay it. */
+  take(hash: string, now: number): Promise<boolean> {
+    return takePrepared(this.#sql, hash, new Date(now));
   }
 }
 
@@ -272,7 +270,7 @@ async function prepare(prepared: Prepared, signer: string, label: string, build:
     console.error(error);
     return refuse("the network would refuse this right now. Check the amount and try again", 409);
   }
-  prepared.add(built.hash, { signer, validUntil: validUntil.getTime(), label }, now);
+  await prepared.add({ hash: built.hash, signer, validUntil, label }, now);
   return { label, signer, transaction: built.transaction, hash: built.hash, validUntil: validUntil.toISOString() };
 }
 
@@ -295,10 +293,11 @@ export async function relay(chain: VaultChain, prepared: Prepared, input: unknow
   if (typeof body.transaction !== "string") refuse("transaction must be the signed envelope");
   const signed = body.transaction as string;
   const hash = chain.hashOf(signed) ?? refuse("the transaction could not be read");
-  const entry = prepared.get(hash, now) ?? refuse("this transaction wasn't prepared here or has expired. Ask for a new one", 409);
+  const unprepared = "this transaction wasn't prepared here or has expired. Ask for a new one";
+  const entry = (await prepared.get(hash, now)) ?? refuse(unprepared, 409);
   const problem = chain.verify(signed, hash, entry.signer);
   if (problem) refuse(problem, 422);
-  prepared.delete(hash);
+  if (!(await prepared.take(hash, now))) refuse(unprepared, 409);
   let sent;
   try {
     sent = await chain.sendAndWait(signed);
