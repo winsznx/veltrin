@@ -81,7 +81,11 @@ curl localhost:4000/health/ready
 ```
 
 `pnpm build:contracts` comes before the tests because the vault's tests load the built wasm, so
-`cargo test` on its own fails until it has run. `pnpm verify` runs every test against `test-db`,
+`cargo test` on its own fails until it has run. Beside its stand-ins, the vault also runs against
+the code Blend's pool and oracle and Circle's messenger and transmitter run on testnet:
+`pnpm test:contracts` fetches each by its pinned wasm hash with `stellar contract fetch` into
+`target/testnet-wasm` and checks the hash before the tests use it. Only Blend's backstop stays a
+stand-in there. None of that code is kept in this repository. `pnpm verify` runs every test against `test-db`,
 a throwaway Postgres on port 5472 that keeps nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They never read
 `DATABASE_URL`, so they can't touch the stack's own database. The worker spends testnet
 gas, so it stays off until you put funded keys in `.env` and run

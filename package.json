@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build:contracts": "node scripts/check-stellar-cli.ts && stellar contract build",
-    "test:contracts": "cargo test --workspace --locked",
+    "test:contracts": "node scripts/fetch-testnet-wasm.ts && cargo test --workspace --locked",
     "typecheck": "tsc --noEmit && tsc -p apps/web/tsconfig.json",
     "verify": "pnpm typecheck && pnpm test:ts && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && pnpm test:contracts",
     "test:ts": "pnpm -r test",
