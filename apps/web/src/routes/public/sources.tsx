@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import { OFFICIAL_SOURCES } from "../../../../../packages/chains/src/sources.ts";
+import { Explorer, InfoChapter, InfoPage } from "./info.tsx";
+
+export function Sources(): ReactNode {
+  return (
+    <InfoPage
+      label="Official sources"
+      title="Every address Veltrin trusts and doesn't own."
+      line="Each one with the official page it came from. pnpm check:sources reads every address on chain and fails if any differs from this list."
+    >
+      <InfoChapter id="sources" title="Addresses">
+        <p>A docs table means the address is printed on the provider's own page. A CLI derivation means the Stellar CLI computes it from the asset. The pool's deploy transaction shows Blend's factory created it.</p>
+      </InfoChapter>
+      <div className="info-table-wrap">
+        <table className="table info-table">
+          <caption className="sr-only">Official sources</caption>
+          <thead>
+            <tr>
+              <th scope="col">What</th>
+              <th scope="col">Address</th>
+              <th scope="col">Source</th>
+              <th scope="col">Checked by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {OFFICIAL_SOURCES.map(({ what, network, address, url, how }) => (
+              <tr key={`${network}-${what}`}>
+                <th scope="row">
+                  {what}
+                  <small>{network}</small>
+                </th>
+                <td>
+                  <code>{address}</code>
+                </td>
+                <td>
+                  <Explorer href={url}>{new URL(url).host}</Explorer>
+                </td>
+                <td>{how}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </InfoPage>
+  );
+}

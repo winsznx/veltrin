@@ -71,6 +71,7 @@ export const routes: RouteObject[] = [
       { path: "/docs", lazy: page(() => import("./routes/public/docs.tsx"), "Docs") },
       { path: "/status", lazy: page(() => import("./routes/public/status.tsx"), "StatusPage") },
       { path: "/limits", lazy: page(() => import("./routes/public/limits.tsx"), "Limits") },
+      { path: "/sources", lazy: page(() => import("./routes/public/sources.tsx"), "Sources") },
       { path: "/start", lazy: page(() => import("./routes/public/start.tsx"), "Start") },
       { path: "/connect", lazy: page(() => import("./routes/public/connect.tsx"), "Connect") },
       { path: "/checkout/:id", lazy: page(() => import("./routes/public/checkout.tsx"), "Checkout") },
