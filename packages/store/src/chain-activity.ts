@@ -115,6 +115,7 @@ async function insertPayouts(tx: postgres.TransactionSql, payouts: OutsidePayout
         amount: payout.amount === null ? null : payout.amount.toString(),
         made_outside_app: true,
         created_at: at,
+        followed_at: new Date(),
       })}
       ON CONFLICT (source_domain, source_tx) DO NOTHING
       RETURNING id`;

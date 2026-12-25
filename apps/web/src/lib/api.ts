@@ -99,6 +99,8 @@ export interface Receipt {
   direction: "in" | "out";
   /** The owner paid without the app, and the worker found the payout in the vault's events. */
   madeOutsideApp: boolean;
+  /** When the worker found a payout made outside the app and began following it. */
+  followedAt: string | null;
   /** The EVM side of the payment: where a payout landed, or where income came from. */
   chain: { key: string; name: string } | null;
   speed: "fast" | "standard";

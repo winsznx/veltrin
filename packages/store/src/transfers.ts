@@ -32,6 +32,8 @@ export interface Transfer extends NewTransfer {
   createdAt: Date;
   /** Registered by the worker from the vault's own event, because the owner paid without the app. */
   madeOutsideApp: boolean;
+  /** When the worker registered a payout made outside the app. Null for the app's own transfers. */
+  followedAt: Date | null;
 }
 
 /** What a step may change besides the state itself. */
@@ -98,6 +100,7 @@ function toTransfer(row: Row): Transfer {
     stateSince: row.state_since as Date,
     createdAt: row.created_at as Date,
     madeOutsideApp: row.made_outside_app as boolean,
+    followedAt: row.followed_at as Date | null,
   };
 }
 

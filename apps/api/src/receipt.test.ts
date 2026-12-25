@@ -30,6 +30,7 @@ const payout = (changes: Partial<Transfer>): Transfer => ({
   stateSince: AT,
   createdAt: AT,
   madeOutsideApp: false,
+  followedAt: null,
   ...changes,
 });
 

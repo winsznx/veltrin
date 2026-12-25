@@ -1,5 +1,5 @@
 import { ArrowDownLeft, CircleCheck, Clock, Link2, Send } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Receipt, TransferState } from "../lib/api.ts";
 import { clockSeconds, fromUnits, money, owed, short } from "../lib/format.ts";
 import { Avatar } from "./avatar.tsx";
@@ -7,6 +7,7 @@ import { ChainTag, Logo, StellarTag } from "./brand.tsx";
 import { CopyButton, TxLink } from "./copy.tsx";
 import { FUNDS_LABEL, TransferPill } from "./status.tsx";
 import { useTimeZone } from "../lib/time-zone.tsx";
+import { entriesBeforeFollowing } from "../lib/receipt-timeline.ts";
 
 const ORDER: TransferState[] = ["SOURCE_SUBMITTING", "SOURCE_UNKNOWN", "ATTESTATION_PENDING", "ATTESTED", "DESTINATION_SUBMITTING", "DELIVERY_CONFIRMED", "ALLOCATING", "RECONCILED"];
 const rank = (state: TransferState): number => ORDER.indexOf(state);
@@ -139,6 +140,13 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
   const out = receipt.direction === "out";
   const evm = receipt.chain ?? BASE;
   const link = `${window.location.origin}/receipt/${receipt.id}`;
+  const followedAfter = entriesBeforeFollowing(receipt);
+  const followed = receipt.followedAt && (
+    <li className="timeline-note">
+      <time dateTime={receipt.followedAt}>{clockSeconds(receipt.followedAt, zone)}</time>
+      <span>The worker found this payout on Stellar and started following it</span>
+    </li>
+  );
   return (
     <article className="rcpt" aria-label="Receipt">
       <header className="rcpt-head">
@@ -226,11 +234,15 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
           <h2>Timeline</h2>
           <ol className="timeline">
             {receipt.timeline.map((entry, index) => (
-              <li key={`${entry.state}-${index}`}>
-                <time dateTime={entry.at}>{clockSeconds(entry.at, zone)}</time>
-                <span>{STATE_LABEL[entry.state]}</span>
-              </li>
+              <Fragment key={`${entry.state}-${index}`}>
+                {index === followedAfter && followed}
+                <li>
+                  <time dateTime={entry.at}>{clockSeconds(entry.at, zone)}</time>
+                  <span>{STATE_LABEL[entry.state]}</span>
+                </li>
+              </Fragment>
             ))}
+            {followedAfter === receipt.timeline.length && followed}
           </ol>
           <p className="hint">Each step as the worker recorded it.</p>
         </section>

@@ -143,3 +143,40 @@ test("a payout read from the chain is registered once, dated when it landed, and
     ],
   );
 });
+
+test("a payout read from the chain hours after its burn records when the worker began following it", async () => {
+  // #given a direct payout whose burn landed hours before the worker read it
+  const sourceTx = "c0".repeat(32);
+  const burnedAt = new Date("2026-12-25T00:53:19Z");
+  const readFrom = new Date();
+
+  // #when it is registered
+  await saveEvents(sql, [], { source: `events:${OTHER_VAULT}`, position: "cursor-late" }, [
+    {
+      direction: "out",
+      speed: "standard",
+      sourceDomain: 27,
+      destinationDomain: 6,
+      sourceTx,
+      sourceValidUntil: burnedAt,
+      vault: OTHER_VAULT,
+      recipient: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+      invoice: null,
+      amount: 1_052_668n,
+      at: burnedAt,
+    },
+  ]);
+
+  // #then it keeps its burn's time and also says when the worker took it up
+  const [registered] = (await listByVault(sql, OTHER_VAULT, 50)).filter((transfer) => transfer.sourceTx === sourceTx);
+  assert.ok(registered && registered.createdAt.getTime() === burnedAt.getTime() && registered.followedAt !== null && registered.followedAt >= readFrom);
+});
+
+test("a payout the app registered has no time the worker began following it", async () => {
+  // #given the app's own payout from the earlier tests
+  // #when the vault's transfers are read
+  const transfers = await listByVault(sql, VAULT, 50);
+
+  // #then the app's payout was followed from the start, so there is no later time to show
+  assert.equal(transfers.find(({ sourceTx }) => sourceTx === APP_TX)?.followedAt, null);
+});

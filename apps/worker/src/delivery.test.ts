@@ -270,6 +270,7 @@ function transfer(changes: Partial<Transfer>): Transfer {
     stateSince: new Date(),
     createdAt: new Date(),
     madeOutsideApp: false,
+    followedAt: null,
     ...changes,
   };
 }
