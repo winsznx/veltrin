@@ -44,7 +44,7 @@ const isPayout = (entry: Entry, hash: string) => entry.kind === "transfer" && en
 const api = requireEnv("VELTRIN_API").replace(/\/$/, "");
 const site = requireEnv("VELTRIN_SITE").replace(/\/$/, "");
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const stranger = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const vault = await deployedVault();
 
 const fee = await forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, FINALITY.standard.threshold);

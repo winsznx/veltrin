@@ -15,7 +15,7 @@ const BASE_DOMAIN = 6;
 const PAYEE = "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7";
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const stranger = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const VAULT = await deployedVault();
 
 interface Rule {

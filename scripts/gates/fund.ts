@@ -11,7 +11,7 @@ const XLM_LIMIT = "200";
 const usdc = new Asset("USDC", STELLAR.usdcIssuer);
 const purchases = [];
 
-for (const role of ["OWNER_SECRET", "PAYER_SECRET"]) {
+for (const role of ["OWNER_SECRET", "STRANGER_SECRET"]) {
   const signer = Keypair.fromSecret(requireEnv(role));
   const account = await server.getAccount(signer.publicKey());
   const transaction = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })

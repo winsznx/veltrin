@@ -33,7 +33,7 @@ const OUTAGE_MS = 20_000;
 
 const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const stranger = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 const baseKey = requireEnv("BASE_SECRET") as Hex;
 const basePayer = privateKeyToAccount(baseKey).address;

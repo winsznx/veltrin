@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { failedCallOf, plain, type HorizonTransaction } from "./chain-history.ts";
 
-/** The demo payer's withdraw_cash on the demo vault, refused on testnet on 25 Dec 2026, as Horizon returns it. */
+/** The stranger account's withdraw_cash on the demo vault, refused on testnet on 25 Dec 2026, as Horizon returns it. */
 const REFUSED: HorizonTransaction = {
   "hash": "c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2",
   "successful": false,

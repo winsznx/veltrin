@@ -45,7 +45,7 @@ export interface ChainHistory {
 
 export interface Following {
   history: ChainHistory;
-  /** Accounts whose refused calls count besides each vault's owner, such as the demo payer. */
+  /** Accounts whose refused calls count besides each vault's owner, such as the stranger account the gates sign with. */
   accounts: string[];
 }
 

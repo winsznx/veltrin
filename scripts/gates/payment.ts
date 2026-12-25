@@ -21,7 +21,7 @@ const SETTLE_MS = 6 * 60_000;
 
 const databaseUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const stranger = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 const reader = owner.publicKey();
 /** The same payee as the settlement gate: not the relayer, so gas never blurs what it received. */

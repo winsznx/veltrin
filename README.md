@@ -119,7 +119,7 @@ The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new`, `pay/scheduled`
 `receive`, `invoices/new` and `invoices/:id`, `credit`, `rules`, `activity` and `activity/:id`, and
 `settings`.
 
-The demo invoice payer pays checkout invoices from a testnet Base key, at most 5 USDC a payment
+The demo payer is the API's testnet Base key. It pays checkout invoices, at most 5 USDC a payment
 and 30 USDC a day. It is off unless `DEMO_PAYER_SECRET` is set. `compose.yaml` sets it to the
 worker's own `BASE_SECRET`, so a demo payment and a mint the worker relays itself can collide on
 that account's nonce, and then one of them fails.
@@ -214,7 +214,8 @@ The worker follows every vault the app has a payment, invoice or schedule for. E
 reads each vault's events from Stellar RPC and stores them, the first time from the oldest ledger
 the RPC holds, about 7 days back, then from where the last pass stopped. A failed call publishes no
 events, so the worker also reads the failed transactions of each vault's owner, and of the accounts
-in `FOLLOW_ACCOUNTS`, from Horizon. `compose.yaml` sets that to the demo payer. What it stores stays
+in `FOLLOW_ACCOUNTS`, from Horizon. `compose.yaml` sets that to the stranger account, the Stellar
+account the gates sign with as someone who isn't the owner (`STRANGER_SECRET`). What it stores stays
 listed after the RPC drops it. Anything older than the RPC's window when the worker first read a
 vault is only in the evidence files and this README. When the worker learns of a vault, it also
 reads its owner's and those accounts' whole Horizon history once for refused calls on it. Testnet

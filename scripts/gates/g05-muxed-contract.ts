@@ -25,7 +25,7 @@ function decodeW(address: string) {
   };
 }
 
-const payer = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const payer = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 
 const address = encodeW(vault, MUX_ID);

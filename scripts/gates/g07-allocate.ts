@@ -11,7 +11,7 @@ const PAYMENT = 5_0000000n;
 const RULE = { repayBps: 5_000, reserveBps: 2_000, maxRepay: 50_0000000n };
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const payer = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const payer = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
 const vault = requireEnv("VAULT_ID");
 const invoice = invoiceId(`g07-${Date.now()}`);

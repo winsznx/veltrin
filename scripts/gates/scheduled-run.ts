@@ -41,7 +41,7 @@ interface ReceiptBody {
 }
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
-const stranger = Keypair.fromSecret(requireEnv("PAYER_SECRET"));
+const stranger = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const vault = await deployedVault();
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 const today = new Date().toISOString().slice(0, 10);
