@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, CalendarPlus, LoaderCircle, PenLine } from "lucide-react";
+import { CalendarClock, CalendarOff, CalendarPlus, LoaderCircle, PenLine } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { getAddress, isAddress } from "viem";
@@ -186,6 +186,54 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
   );
 }
 
+/** Stops a schedule once the owner's wallet signs for it. The signature is a transaction that can never land. */
+function CancelSchedule({ schedule }: { schedule: Schedule }): ReactNode {
+  const { sign } = useSession();
+  const client = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const cancel = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      const asked = await api.post<Schedule & { transaction: string }>(`/schedules/${schedule.id}/cancel`, {});
+      await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, { transaction: await sign(asked.transaction) });
+      await client.invalidateQueries({ queryKey: ["vault", schedule.vault, "schedules"] });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+      setPending(false);
+    }
+  };
+
+  if (!asking) {
+    return (
+      <div className="schedule-cancel">
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => setAsking(true)}>
+          <CalendarOff className="i" aria-hidden="true" />
+          Cancel this schedule
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="schedule-cancel" role="group" aria-label="Cancel this schedule">
+      <p>No run opens after this, and the schedule leaves this list. Paid runs stay paid. Your wallet signs a message that can never land on chain, so it costs nothing.</p>
+      {error && <InlineError>{error}</InlineError>}
+      <div className="actions">
+        <button type="button" className="btn btn-signal btn-sm" onClick={() => void cancel()} disabled={pending}>
+          {pending ? <LoaderCircle className="i spin" aria-hidden="true" /> : <PenLine className="i" aria-hidden="true" />}
+          Sign to cancel
+        </button>
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => setAsking(false)} disabled={pending}>
+          Keep it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSign: boolean }): ReactNode {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
@@ -251,6 +299,7 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
           ))}
         </ol>
       )}
+      {canSign && <CancelSchedule schedule={schedule} />}
     </article>
   );
 }

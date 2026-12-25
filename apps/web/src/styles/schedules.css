@@ -8,6 +8,8 @@
 .schedule-terms dd { text-align: right; }
 .schedule-runs { list-style: none; display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule); font-size: 14px; }
 .schedule-runs li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; }
+.schedule-cancel { display: grid; gap: 10px; justify-items: start; margin-top: 16px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule); }
+.schedule-cancel p { color: var(--ink-2); font-size: 14px; max-width: 60ch; }
 .review-run { color: var(--ink-2); font-size: 14px; }
 .rcpt-run { color: var(--ink-2); font-size: 13px; }
 @media (max-width: 640px) {

@@ -187,6 +187,7 @@ returns a sequence-0 transaction naming that schedule, and `POST /schedules/:id/
 checks the owner signed it. It checks the signed transaction against what it says, the schedule it
 names and a time bound ending within ten minutes, so a stranger asking to cancel again can't replace
 the one the owner is signing. Paid runs stay paid, and the schedule is no longer listed or quoted.
+In the app, each schedule under Pay on a schedule has **Cancel this schedule**, then **Sign to cancel**.
 
 | Check | Result | Evidence |
 |---|---|---|
