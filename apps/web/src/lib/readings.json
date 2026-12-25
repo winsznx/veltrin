@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-25T00:30:23Z",
+  "readAt": "2026-12-25T01:08:46Z",
   "source": "GET responses from https://api.veltrin.xyz, saved so the prerendered landing shows recorded payments with no network. The scheduled run's payee is the USDC mint in its Base Sepolia transaction.",
   "receipts": [
     {
@@ -130,13 +130,13 @@
     }
   ],
   "invoice": {
-    "id": "588a70f5-1cf1-4110-9d7e-ad0a01824c73",
-    "vault": "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR",
+    "id": "de6602f8-8af3-4288-8cca-ef55116ccb06",
+    "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
     "title": "Design review",
     "amount": "2.500000",
-    "dueOn": "2027-01-07",
-    "createdAt": "2026-12-24T13:40:32.395Z",
-    "collection": "CD2BLBYAETLYX7NZSVMCE7NO2WBGQP3HZ46C3QSGRU7GNTEE4PXFS3NV",
+    "dueOn": "2027-01-08",
+    "createdAt": "2026-12-25T01:08:20.202Z",
+    "collection": "CDJFTP3VAZB72UEOSFDPSW6SRP3P4K4BEYKCJGZNHFBYZR7LONGEYRFL",
     "network": "Base Sepolia or Arbitrum Sepolia",
     "destination": "Stellar testnet",
     "status": "open",
