@@ -5,7 +5,7 @@
  * paid entirely from XLM sold through Soroswap, Arbitrum Sepolia's from half a sale and half
  * credit, so the sell and mixed plans each land once on testnet. Circle attests the burn and its
  * forwarding service mints on the chain.
- * In: the payout's recipient pays an invoice from that chain, gas paid in USDC. Circle attests,
+ * In: the payout's recipient pays an invoice from that chain, gas paid in ETH or USDC. Circle attests,
  * the keeper delivers the message to the invoice's address and applies the owner's rule.
  *
  * The API refuses a chain until this evidence exists, so the vault is called directly here, with
@@ -16,7 +16,13 @@
  * Each direction is recorded on its own, in evidence/chains/<chain>-payout.json and -income.json, so a
  * chain can be offered for payouts before its income is proven. If the payout landed but a later step
  * failed, `--payout <stellar tx>` reads it back from the chain instead of selling again. Its timings
- * can't be measured then, so they're null. `--payout-only` stops once the payout is recorded.
+ * can't be measured then, so they're null. `--payout-only` stops once the payout is recorded, and
+ * `--income-only` proves income alone, for a chain whose payout is already on record.
+ *
+ * The payer pays its own gas in ETH with `--gas eth`: approve, then burn, as two plain transactions,
+ * the way a browser wallet pays at checkout. Its record is <chain>-income-<code>.json. Otherwise gas is
+ * paid in USDC through a bundler, Pimlico's public one unless `--bundler <url>` names another, and
+ * the record is <chain>-income-gasless-<code>.json.
  */
 import { access } from "node:fs/promises";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -28,7 +34,9 @@ import { evmClient, usdcBalance } from "@veltrin/chains/evm";
 import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
 import { BLEND_POOL, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { ownerCall } from "@veltrin/chains/owner";
-import { payCollection } from "@veltrin/chains/payment";
+import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
+import { sendPayingOwnGas } from "@veltrin/chains/own-gas";
+import { collectionPayment } from "@veltrin/chains/payment";
 import { evmChain, type EvmChain } from "@veltrin/chains/registry";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import { arg, invoke, read, summarize, transactionEvents, type ContractEvent } from "@veltrin/chains/stellar";
@@ -57,6 +65,15 @@ const mixed = chain.key === "arbitrum-sepolia";
 const resumeFlag = process.argv.indexOf("--payout");
 const resumedPayout = resumeFlag === -1 ? null : process.argv[resumeFlag + 1];
 assert(resumedPayout !== undefined, "--payout needs the payout's Stellar transaction hash");
+const incomeOnly = process.argv.includes("--income-only");
+const option = (name: string): string | undefined => {
+  const at = process.argv.indexOf(name);
+  return at === -1 ? undefined : process.argv[at + 1];
+};
+const ownGas = option("--gas") === "eth";
+assert(option("--gas") === undefined || ownGas, "--gas takes eth, or leave it out to pay gas in USDC");
+const bundler = option("--bundler");
+assert(!(ownGas && bundler), "--bundler only applies when gas is paid in USDC");
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
@@ -139,67 +156,74 @@ async function readPayout(hash: string) {
   };
 }
 
-const payout = resumedPayout ? await readPayout(resumedPayout) : await sellAndPayOut();
-console.error(`paid out to ${chain.name}: ${payout.hash}`);
-const since = (start: number | null) => (start === null ? null : Math.round(performance.now() - start));
-
-const outAttested = await waitForMessage(STELLAR.domain, payout.hash, TIMEOUT_MS, isAttested);
-const burnToAttestationMs = since(payout.burnedAt);
-const outAttestedAt = payout.burnedAt === null ? null : performance.now();
-const forwarded = await waitForMessage(STELLAR.domain, payout.hash, TIMEOUT_MS, (message) => Boolean(message.forwardTxHash));
-const outMint = await evmClient(chain).waitForTransactionReceipt({ hash: forwarded.forwardTxHash! });
-assert(outMint.status === "success", `the mint ${forwarded.forwardTxHash} failed on ${chain.name}`);
-const attestationToMintMs = since(outAttestedAt);
-const arrived = parseEventLogs({ abi: erc20Abi, eventName: "Transfer", logs: outMint.logs })
-  .filter(({ address, args }) => isAddressEqual(address, chain.usdc) && isAddressEqual(args.to, payer))
-  .reduce((total, { args }) => total + args.value, 0n);
-assert(arrived >= NET, `${chain.name} received ${arrived}, less than the ${NET} promised`);
-console.error(`minted on ${chain.name}: ${outMint.transactionHash}`);
-
 const chainRecord = { name: chain.name, domain: chain.domain, chainId: chain.chainId, usdc: chain.usdc, messenger: chain.messenger, transmitter: chain.transmitter };
-const payoutFile = new URL(`../../evidence/chains/${chain.key}-payout-${RUN}.json`, import.meta.url);
-// A resumed run reads the payout back without its timings, so it never replaces a timed record.
-if (!(await access(payoutFile).then(() => true, () => false))) {
-  await record(
-    `${chain.key}-payout-${RUN}`,
-    {
-      chain: chainRecord,
-      vault,
-      vaultWasm: VAULT_WASM,
-      unit: "Stellar units have seven decimals, EVM USDC six",
-      setup,
-      payout: {
-        plan: payout.borrowed > 0n ? "sell_and_credit" : "sell",
-        transaction: payout.transaction,
-        sale: payout.sale,
-        borrowed: payout.borrowed,
-        burn: payout.burn,
-        maxFee: payout.maxFee,
-        cashBefore: resumedPayout ? null : cashBefore,
-        debtBefore: resumedPayout ? null : debtBefore,
-        debtAfter: await vaultRead<bigint>("debt"),
-        attestation: { nonce: decodeMessage(outAttested.message).nonce, status: outAttested.status },
-        mint: { hash: outMint.transactionHash, block: outMint.blockNumber, url: `${chain.explorer}/tx/${outMint.transactionHash}` },
-        recipient: payer,
-        sent: toCctpUnits(payout.burn),
-        arrived,
-        circleFee: toCctpUnits(payout.burn) - arrived,
-        heldBefore: resumedPayout ? null : heldBefore,
-        burnToAttestationMs,
-        attestationToMintMs,
+if (!incomeOnly) {
+  const payout = resumedPayout ? await readPayout(resumedPayout) : await sellAndPayOut();
+  console.error(`paid out to ${chain.name}: ${payout.hash}`);
+  const since = (start: number | null) => (start === null ? null : Math.round(performance.now() - start));
+
+  const outAttested = await waitForMessage(STELLAR.domain, payout.hash, TIMEOUT_MS, isAttested);
+  const burnToAttestationMs = since(payout.burnedAt);
+  const outAttestedAt = payout.burnedAt === null ? null : performance.now();
+  const forwarded = await waitForMessage(STELLAR.domain, payout.hash, TIMEOUT_MS, (message) => Boolean(message.forwardTxHash));
+  const outMint = await evmClient(chain).waitForTransactionReceipt({ hash: forwarded.forwardTxHash! });
+  assert(outMint.status === "success", `the mint ${forwarded.forwardTxHash} failed on ${chain.name}`);
+  const attestationToMintMs = since(outAttestedAt);
+  const arrived = parseEventLogs({ abi: erc20Abi, eventName: "Transfer", logs: outMint.logs })
+    .filter(({ address, args }) => isAddressEqual(address, chain.usdc) && isAddressEqual(args.to, payer))
+    .reduce((total, { args }) => total + args.value, 0n);
+  assert(arrived >= NET, `${chain.name} received ${arrived}, less than the ${NET} promised`);
+  console.error(`minted on ${chain.name}: ${outMint.transactionHash}`);
+
+  const payoutFile = new URL(`../../evidence/chains/${chain.key}-payout-${RUN}.json`, import.meta.url);
+  // A resumed run reads the payout back without its timings, so it never replaces a timed record.
+  if (!(await access(payoutFile).then(() => true, () => false))) {
+    await record(
+      `${chain.key}-payout-${RUN}`,
+      {
+        chain: chainRecord,
+        vault,
+        vaultWasm: VAULT_WASM,
+        unit: "Stellar units have seven decimals, EVM USDC six",
+        setup,
+        payout: {
+          plan: payout.borrowed > 0n ? "sell_and_credit" : "sell",
+          transaction: payout.transaction,
+          sale: payout.sale,
+          borrowed: payout.borrowed,
+          burn: payout.burn,
+          maxFee: payout.maxFee,
+          cashBefore: resumedPayout ? null : cashBefore,
+          debtBefore: resumedPayout ? null : debtBefore,
+          debtAfter: await vaultRead<bigint>("debt"),
+          attestation: { nonce: decodeMessage(outAttested.message).nonce, status: outAttested.status },
+          mint: { hash: outMint.transactionHash, block: outMint.blockNumber, url: `${chain.explorer}/tx/${outMint.transactionHash}` },
+          recipient: payer,
+          sent: toCctpUnits(payout.burn),
+          arrived,
+          circleFee: toCctpUnits(payout.burn) - arrived,
+          heldBefore: resumedPayout ? null : heldBefore,
+          burnToAttestationMs,
+          attestationToMintMs,
+        },
       },
-    },
-    "chains",
-  );
+      "chains",
+    );
+  }
 }
 if (process.argv.includes("--payout-only")) process.exit(0);
 
 const invoice = invoiceId(`new-chain ${chain.key} ${Date.now()}`);
 const collection = await openCollection(owner, vault, invoice);
 const payerBefore = await usdcBalance(chain, payer);
-const inBurn = await payCollection(payerKey, INCOME, collection.address, DEFAULT_INBOUND_SPEED, chain);
+const { calls } = await collectionPayment(INCOME, collection.address, DEFAULT_INBOUND_SPEED, chain);
+const sentOwn = ownGas ? await sendPayingOwnGas(payerKey, calls, chain) : null;
+const inBurn = sentOwn ? sentOwn.at(-1)!.hash : await sendPayingGasInUsdc(payerKey, calls, chain, bundler);
 const inBurnedAt = performance.now();
-const gasPaid = payerBefore - (await usdcBalance(chain, payer)) - INCOME;
+const usdcGas = payerBefore - (await usdcBalance(chain, payer)) - INCOME;
+const gas = sentOwn
+  ? { paidIn: "ETH", approve: sentOwn[0], burn: sentOwn[1], totalWei: sentOwn.reduce((total, { gasPaid }) => total + gasPaid, 0n) }
+  : { paidIn: "USDC", bundler: bundler ?? "Pimlico's public bundler", paidInUsdc: usdcGas };
 console.error(`burned on ${chain.name}: ${inBurn}`);
 
 const inAttested = await waitForMessage(chain.domain, inBurn, TIMEOUT_MS, isAttested);
@@ -219,7 +243,7 @@ const applied = await allocate(keeper, vault, invoice);
 const repaid = applied.split.repaid > 0n ? poolRepayment(applied.receipt, BLEND_POOL) : null;
 
 await record(
-  `${chain.key}-income-${RUN}`,
+  ownGas ? `${chain.key}-income-${RUN}` : `${chain.key}-income-gasless-${RUN}`,
   {
     chain: chainRecord,
     vault,
@@ -229,7 +253,9 @@ await record(
       invoice: Buffer.from(invoice).toString("hex"),
       collection: collection.address,
       opened: summarize(collection.receipt),
-      burn: { hash: inBurn, amount: INCOME, url: `${chain.explorer}/tx/${inBurn}`, finalityThreshold: FINALITY[DEFAULT_INBOUND_SPEED].threshold, gasPaidInUsdc: gasPaid },
+      burn: { hash: inBurn, amount: INCOME, url: `${chain.explorer}/tx/${inBurn}`, finalityThreshold: FINALITY[DEFAULT_INBOUND_SPEED].threshold },
+      payer,
+      gas,
       attestation: { nonce: decodeMessage(inAttested.message).nonce, status: inAttested.status },
       mint: summarize(inMint),
       receivedStellarUnits: received,
