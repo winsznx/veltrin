@@ -198,7 +198,7 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |
 | `POST /invoices/:id/open` | 201 | Builds a fresh transaction to open an invoice's address, for an owner who didn't sign the first |
-| `POST /invoices/:id/payments` | 202 | Reports a payer's burn on Base or Arbitrum Sepolia. The API reads it on chain first and records nothing on the payer's word |
+| `POST /invoices/:id/payments` | 202 | Reports a payer's burn on Base, Arbitrum or Ethereum Sepolia. The API reads it on chain first and records nothing on the payer's word |
 | `POST /invoices/:id/demo-payment` | 202 | Has the demo payer pay the invoice from Base Sepolia |
 | `POST /schedules` | 201 | Saves a schedule and returns it with the consent transaction to sign |
 | `POST /schedules/:id/confirm` | 200 | Confirms a schedule once the owner signed its consent |

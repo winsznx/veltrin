@@ -38,11 +38,11 @@ An address on Base, Arbitrum or Ethereum Sepolia that starts with 0x. They don't
 
 ## What does a client need to pay my invoice?
 
-An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on Base Sepolia or Arbitrum Sepolia. They open your checkout link and sign two transactions. If they don't have one, the demo payer can pay invoices of up to 5 USDC from Base. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on Base, Arbitrum or Ethereum Sepolia. They open your checkout link and sign two transactions. If they don't have one, the demo payer can pay invoices of up to 5 USDC from Base. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
 
-## Why can't my client pay from Ethereum?
+## Can my client pay from Ethereum?
 
-No test payment from Ethereum Sepolia has landed, so Veltrin doesn't offer it. A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet#why-you-cant-get-paid-from-ethereum-sepolia).
+Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
 
 ## Should I sell XLM or borrow against it?
 

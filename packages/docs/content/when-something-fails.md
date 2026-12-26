@@ -175,7 +175,7 @@ The demo payer pays checkout invoices from a testnet Base key, up to 5 USDC a pa
 | "the demo payer isn't available on this server" | Pay it yourself |
 | "open the invoice before asking for a payment" | Open the invoice's address first |
 
-The **Status** page shows how much the demo payer has left today. Paying from your own wallet needs test USDC and a little ETH on Base or Arbitrum Sepolia. [Get paid with an invoice](/docs/get-paid-with-an-invoice) walks through checkout.
+The **Status** page shows how much the demo payer has left today. Paying from your own wallet needs test USDC and a little ETH on Base, Arbitrum or Ethereum Sepolia. [Get paid with an invoice](/docs/get-paid-with-an-invoice) walks through checkout.
 
 ## Income that can't be divided
 

@@ -49,7 +49,7 @@ Circle's fee changes with the route and over time, so the quote is the only figu
 
 ## Circle's fee on an invoice
 
-An invoice payer sends USDC from Base or Arbitrum Sepolia through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
+An invoice payer sends USDC from Base, Arbitrum or Ethereum Sepolia through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
 
 - Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)).
 - Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 15 minutes 20 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).

@@ -1,4 +1,4 @@
-An invoice asks for a fixed amount of USDC and gets its own address on Stellar. Your client pays it from a wallet on Base Sepolia or Arbitrum Sepolia, Circle CCTP delivers the USDC to that address, and your [income rule](/docs/your-income-rule) splits it between your debt, your reserve and your own Stellar account as it lands.
+An invoice asks for a fixed amount of USDC and gets its own address on Stellar. Your client pays it from a wallet on Base, Arbitrum or Ethereum Sepolia, Circle CCTP delivers the USDC to that address, and your [income rule](/docs/your-income-rule) splits it between your debt, your reserve and your own Stellar account as it lands.
 
 Everything here runs on testnet, so no real money moves. See [Chains and testnet](/docs/chains-and-testnet) for which chains are offered and why.
 
@@ -78,16 +78,16 @@ The checkout page needs no login. The link is the invitation, and the invoice fi
 
 The checkout page at `/checkout/<id>` reads "Pay X USDC for" and the invoice's title. Under it are the invoice's **Status**, **Circle fee, at most**, **You send**, **Pays into** and **Due**. **You send** is the invoice amount plus Circle's fee at most. Whatever part of that fee Circle doesn't take lands in the vault with the payment, so the vault gets at least the full amount. In the demo vault's run, the 10 USDC invoice from Base delivered 10.001302 USDC ([run](/records/demo/fund-vault-c8738cdd856c.json)). For how the fee is worked out, see [Fees](/docs/fees).
 
-### From a wallet on Base or Arbitrum
+### From a wallet on Base, Arbitrum or Ethereum
 
 1. Open the checkout link.
-2. Under **Pay from**, pick **Base Sepolia** or **Arbitrum Sepolia**. A link ending in `?from=arbitrum-sepolia` opens with Arbitrum picked.
+2. Under **Pay from**, pick **Base Sepolia**, **Ethereum Sepolia** or **Arbitrum Sepolia**. A link ending in `?from=arbitrum-sepolia` opens with Arbitrum picked, and `?from=ethereum-sepolia` with Ethereum.
 3. Tap **Pay with** and the wallet's name, such as **Pay with MetaMask**. The page lists every wallet your browser announces.
 4. Follow the steps on the page as they tick off: "Connect your wallet", "Switch to Base Sepolia", "Check your USDC and gas", "Allow Circle to move the USDC", "Send it to the vault" and "Tell Veltrin to track it".
 5. Approve two transactions in your wallet. The first allows Circle to move exactly this amount. The second sends it. Each step shows its transaction hash, linked to the chain's explorer, once it's included. You pay a little Sepolia ETH for gas on that chain.
 6. The page says "Sent from Base Sepolia. Circle is delivering it." and "It usually lands in the vault in about half a minute. This page follows it." Tap **Follow the receipt** to watch it arrive. See [Receipts and activity](/docs/receipts-and-activity).
 
-If the wallet asks to add the network, approve it. The page adds Base Sepolia or Arbitrum Sepolia for you when the wallet doesn't know it.
+If the wallet asks to add the network, approve it. The page adds the chain for you when the wallet doesn't know it.
 
 The last step reports the burn to Veltrin. Veltrin reads the transaction from the chain and records it only if it really pays this invoice's address, never on the payer's word. If the chain hasn't confirmed it yet, the page asks again up to six times, three seconds apart.
 
@@ -147,7 +147,7 @@ The demo payer is capped, and each cap counts the last 24 hours ([Limits](/docs/
 
 Anyone holding Circle's testnet USDC on Stellar can send it to the invoice's address directly. Copy it from **Pays into** on the invoice or the checkout. No checkout is involved and nothing is reported to Veltrin.
 
-Every minute the worker looks at each listed invoice address that no transfer is following. When one holds USDC, it calls `allocate`, which sweeps the whole balance into the vault and applies your rule. The worker saves that call before sending it and records what it moved once it lands. Only then does the invoice count the money, so a straight transfer shows up in **Received** after the worker's next pass. The same sweep catches a payment from Base or Arbitrum that the payer never reported. In a recorded run, an account on Stellar sent 1 USDC straight to a 1 USDC invoice's address in [`03bcfea4`](https://stellar.expert/explorer/testnet/tx/03bcfea4592f1dc8ad884c2c225f0b7513e7b6b7c3f91574707a0e086c434f2a). The worker swept it in [`546222c6`](https://stellar.expert/explorer/testnet/tx/546222c6c47b89d6ee0fc66aed64f1a6eb0befd56e9c01b1ac282ed915bed0e6) and the rule split it 0.50 repaid, 0.20 reserved and 0.30 to the owner. The invoice read **Paid** 81 seconds after the transfer landed ([record](/records/payments/stellar-transfer-c8738cdd856c.json)).
+Every minute the worker looks at each listed invoice address that no transfer is following. When one holds USDC, it calls `allocate`, which sweeps the whole balance into the vault and applies your rule. The worker saves that call before sending it and records what it moved once it lands. Only then does the invoice count the money, so a straight transfer shows up in **Received** after the worker's next pass. The same sweep catches a payment from Base, Arbitrum or Ethereum that the payer never reported. In a recorded run, an account on Stellar sent 1 USDC straight to a 1 USDC invoice's address in [`03bcfea4`](https://stellar.expert/explorer/testnet/tx/03bcfea4592f1dc8ad884c2c225f0b7513e7b6b7c3f91574707a0e086c434f2a). The worker swept it in [`546222c6`](https://stellar.expert/explorer/testnet/tx/546222c6c47b89d6ee0fc66aed64f1a6eb0befd56e9c01b1ac282ed915bed0e6) and the rule split it 0.50 repaid, 0.20 reserved and 0.30 to the owner. The invoice read **Paid** 81 seconds after the transfer landed ([record](/records/payments/stellar-transfer-c8738cdd856c.json)).
 
 ## Invoice statuses
 
@@ -161,13 +161,13 @@ An invoice counts money only once it's delivered, never when it's merely sent. A
 | **Partly paid** | Some USDC has arrived, less than the amount. |
 | **Paid** | At least the full amount has arrived. |
 
-The invoice page shows a progress bar, "X of Y USDC received", with "X to go" under it or "Fully received". Under **Payments**, each one reads "X USDC delivered", "X USDC sent" or "Reading the amount", with its date, where its money is, and a status. Tap one to open its receipt. Before any arrive, it says "No payments yet" and "When a payer sends from Base or Arbitrum, it shows up here within seconds and lands in your vault in about half a minute."
+The invoice page shows a progress bar, "X of Y USDC received", with "X to go" under it or "Fully received". Under **Payments**, each one reads "X USDC delivered", "X USDC sent" or "Reading the amount", with its date, where its money is, and a status. Tap one to open its receipt. Before any arrive, it says "No payments yet" and "When a payer sends from Base, Arbitrum or Ethereum, it shows up here within seconds and lands in your vault in about half a minute."
 
 On **Get paid**, invoices still waiting sit under **Waiting for payment** and the rest under **Paid**. A partly paid invoice shows how much is in, "X in".
 
 ## What happens when a payment lands
 
-1. The payer's burn confirms on Base or Arbitrum Sepolia.
+1. The payer's burn confirms on Base, Arbitrum or Ethereum Sepolia.
 2. Circle signs the burn.
 3. The USDC is minted to the invoice's address on Stellar.
 4. The worker calls `allocate`. The vault sweeps the address and splits what it received by your rule.

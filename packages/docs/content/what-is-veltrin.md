@@ -6,7 +6,7 @@ Everything runs on Stellar testnet, with Base Sepolia, Arbitrum Sepolia and Ethe
 
 Veltrin is for someone who gets paid in stablecoins on one chain and is asked to pay on another, and who doesn't want to sell what they hold every time a bill comes in. You can pay from credit against your XLM and let the next payment you receive clear the debt.
 
-Only you need a vault. The person you pay gets USDC at their own address on Base, Arbitrum or Ethereum, with no sign-up and no app. A client who pays you opens your invoice link and pays from their own wallet on Base or Arbitrum.
+Only you need a vault. The person you pay gets USDC at their own address on Base, Arbitrum or Ethereum, with no sign-up and no app. A client who pays you opens your invoice link and pays from their own wallet on Base, Arbitrum or Ethereum.
 
 ## How it works
 
@@ -26,7 +26,7 @@ On 25 Dec 2026 the demo vault paid 3.000000 USDC to Arbitrum Sepolia by selling 
 
 ### Getting paid
 
-Each invoice gets its own collection address on Stellar. Your client pays from Base Sepolia or Arbitrum Sepolia, Circle carries the USDC across, and it lands at that invoice's address. Then the vault applies your income rule. Any account can trigger the split, and the split can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)).
+Each invoice gets its own collection address on Stellar. Your client pays from Base, Arbitrum or Ethereum Sepolia, Circle carries the USDC across, and it lands at that invoice's address. Then the vault applies your income rule. Any account can trigger the split, and the split can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)).
 
 The demo vault's rule repays debt with 50% of each payment, keeps 20% as reserve and releases 30% to the owner. Its 10 USDC invoice paid from Base on 25 Dec 2026 split 5.000651 USDC to the debt, 2.0002604 to the reserve and 3.0003906 to the owner in transaction [`9095899b`](https://stellar.expert/explorer/testnet/tx/9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24). After that invoice and a second one paid from Arbitrum, the vault's debt had gone from 26.5959177 to 20.8451683 USDC without the owner signing the split ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
@@ -52,7 +52,7 @@ Veltrin never asks for a seed phrase or a private key. If anything claiming to b
 - Connect a Stellar wallet and create your own vault in one transaction.
 - Add XLM as collateral and USDC as cash.
 - Pay any EVM address on Base, Arbitrum or Ethereum Sepolia, from cash, a sale, credit or a mix.
-- Make invoices that clients pay from Base or Arbitrum Sepolia, and export them as PDF or CSV.
+- Make invoices that clients pay from Base, Arbitrum or Ethereum Sepolia, and export them as PDF or CSV.
 - Set the rule that splits each payment you get between your debt, a reserve and you.
 - Pay the same person every 1, 7, 14 or 30 days on a schedule, signing each run.
 - Open a receipt for every payment and check each hash on a public explorer.
@@ -60,7 +60,7 @@ Veltrin never asks for a seed phrase or a private key. If anything claiming to b
 
 ## What it doesn't do yet
 
-Veltrin pays one recipient per payment, and recipients are EVM addresses you type or paste. There are no passkeys, no contacts, no API keys or webhooks, and no carts, products or refunds. Income from Ethereum Sepolia isn't offered, because no test payment from there has landed. [/limits](/limits) lists the fixed limits of this build, and [Limits](/docs/limits) explains each one.
+Veltrin pays one recipient per payment, and recipients are EVM addresses you type or paste. There are no passkeys, no contacts, no API keys or webhooks, and no carts, products or refunds. [/limits](/limits) lists the fixed limits of this build, and [Limits](/docs/limits) explains each one.
 
 ## Where to go next
 

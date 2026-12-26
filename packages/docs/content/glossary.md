@@ -18,7 +18,7 @@ The lending protocol on Stellar that your vault borrows from. Your XLM is pledge
 
 ### Burn
 
-The first half of a CCTP transfer. USDC is destroyed on the chain it leaves, and Circle signs an [attestation](/docs/glossary#attestation) so the same amount can be [minted](/docs/glossary#mint) on the other chain. A payout burns USDC on Stellar. An invoice payment burns it on Base or Arbitrum. A receipt shows the burn's hash.
+The first half of a CCTP transfer. USDC is destroyed on the chain it leaves, and Circle signs an [attestation](/docs/glossary#attestation) so the same amount can be [minted](/docs/glossary#mint) on the other chain. A payout burns USDC on Stellar. An invoice payment burns it on Base, Arbitrum or Ethereum. A receipt shows the burn's hash.
 
 ## C
 
@@ -28,7 +28,7 @@ USDC held in your vault, shown as **Available cash** on **Overview**. You add it
 
 ### CCTP
 
-Circle's Cross-Chain Transfer Protocol, version 2. It moves USDC between chains by [burning](/docs/glossary#burn) it on one and [minting](/docs/glossary#mint) it on the other after Circle's [attestation](/docs/glossary#attestation). Veltrin uses it for every payout and every invoice payment from Base or Arbitrum. See [Chains and testnet](/docs/chains-and-testnet).
+Circle's Cross-Chain Transfer Protocol, version 2. It moves USDC between chains by [burning](/docs/glossary#burn) it on one and [minting](/docs/glossary#mint) it on the other after Circle's [attestation](/docs/glossary#attestation). Veltrin uses it for every payout and every invoice payment from Base, Arbitrum or Ethereum. See [Chains and testnet](/docs/chains-and-testnet).
 
 ### Circle's fee
 

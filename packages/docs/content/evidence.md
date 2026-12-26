@@ -24,7 +24,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 | Folder | What's in it |
 |---|---|
 | `activity/` | Calls made straight to the vault, outside the app, and how the API listed them |
-| `chains/` | The first payouts to Arbitrum and Ethereum Sepolia and the first income from Arbitrum Sepolia. A chain is offered only once a run here proves it |
+| `chains/` | The first payouts to Arbitrum and Ethereum Sepolia and the first income from each. A chain is offered only once a run here proves it |
 | `demo/` | Funding the demo vault through the live API |
 | `deploy/` | Every vault deploy: wasm hashes, the commit and CLI they were built with, the upload and deploy transactions, the config |
 | `gate-zero/` | The first checks, on 20 Dec 2026, that each piece works on testnet before anything was built on it |
@@ -49,6 +49,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 | [chains/ethereum-sepolia-payout-c8738cdd856c.json](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) | A payout to Ethereum Sepolia paid by selling XLM: 6.9974992 XLM sold for 3.1277085 USDC, 3.000000 arrived | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-payout.json](/records/chains/arbitrum-sepolia-payout.json) | The first payout to Arbitrum Sepolia, sold and borrowed in one transaction, 3.000000 arrived | `15cc1aa8b5f4` |
 | [chains/ethereum-sepolia-payout.json](/records/chains/ethereum-sepolia-payout.json) | The first payout to Ethereum Sepolia, paid by selling XLM, 3.000000 arrived | `15cc1aa8b5f4` |
+| [chains/ethereum-sepolia-income-c8738cdd856c.json](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) | Income from Ethereum Sepolia to an invoice address, paid with an approve and a burn as plain transactions, gas in ETH: 1.000000 sent, 0.999900 arrived, split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-income.json](/records/chains/arbitrum-sepolia-income.json) | Income from Arbitrum Sepolia to an invoice address: 1.000000 sent, 0.999870 arrived, split 0.499935 repaid, 0.199974 reserved and 0.299961 to the owner | `15cc1aa8b5f4` |
 
 ### Demo

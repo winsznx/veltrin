@@ -1,4 +1,4 @@
-Your vault lives on Stellar. It pays out in USDC on Base, Arbitrum or Ethereum, and it gets paid from Base or Arbitrum, with Circle's CCTP V2 carrying the USDC between chains. This page lists which chain does what, the recorded transfer behind each one, and what testnet means for the money you see.
+Your vault lives on Stellar. It pays out in USDC on Base, Arbitrum or Ethereum, and it gets paid from the same three, with Circle's CCTP V2 carrying the USDC between chains. This page lists which chain does what, the recorded transfer behind each one, and what testnet means for the money you see.
 
 All of it runs on test networks: Stellar testnet, Base Sepolia, Arbitrum Sepolia and Ethereum Sepolia. No real money moves, and nothing in Veltrin holds real money.
 
@@ -22,13 +22,9 @@ Veltrin offers a direction on a chain only once a real transfer on it is on reco
 | Stellar testnet | Your vault lives here. Payouts leave from here. | Yes, as a direct USDC transfer to an invoice's address | [income](/records/payments/stellar-transfer-c8738cdd856c.json) |
 | Base Sepolia | Yes | Yes | [payout](/records/gate-zero/G0.3.json), [income](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | Yes | Yes | [payout](/records/chains/arbitrum-sepolia-payout.json), [income](/records/chains/arbitrum-sepolia-income.json) |
-| Ethereum Sepolia | Yes | Not offered | [payout](/records/chains/ethereum-sepolia-payout.json) |
+| Ethereum Sepolia | Yes | Yes | [payout](/records/chains/ethereum-sepolia-payout.json), [income](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
 
 The vault holds one collateral asset, XLM, pledged in one Blend pool and sold on Soroswap. Credit is in USDC.
-
-### Why you can't get paid from Ethereum Sepolia
-
-The test payment from Ethereum Sepolia was sent as a gasless call through Pimlico's public bundler, which accepted it and then dropped it unmined. So no payment from Ethereum has landed in a vault, and there's no transaction to show. With nothing on record, checkout doesn't offer Ethereum. If something asks the API for it anyway, the API answers "Payments from Ethereum Sepolia aren't offered: none has been proven yet".
 
 ### Why a payout can't pay a Veltrin invoice
 
@@ -61,27 +57,27 @@ Each of those ran on the demo vault. The first payouts ever made to Base Sepolia
 
 ## Getting paid
 
-Every invoice has its own collection address on Stellar. A client pays it from Base Sepolia or Arbitrum Sepolia on the checkout page, and Circle delivers the USDC to that address. Then your income rule splits it.
+Every invoice has its own collection address on Stellar. A client pays it from Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia on the checkout page, and Circle delivers the USDC to that address. Then your income rule splits it.
 
-### Paying from Base or Arbitrum
+### Paying from Base, Arbitrum or Ethereum
 
 The person paying needs an EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on the chain they pay from. If the invoice offers more than one chain, they choose under **Pay from**. Checkout then runs these steps, each shown on the page:
 
 1. "Connect your wallet"
-2. "Switch to Base Sepolia" or "Switch to Arbitrum Sepolia"
+2. "Switch to" and the chain, such as "Switch to Base Sepolia"
 3. "Check your USDC and gas"
 4. "Allow Circle to move the USDC"
 5. "Send it to the vault"
 6. "Tell Veltrin to track it"
 
-The payer signs two transactions: one lets Circle move exactly the invoice's amount plus its fee, and the next sends it. When it's done, checkout says "Sent from Base Sepolia. Circle is delivering it." or the same for Arbitrum, with **Follow the receipt**.
+The payer signs two transactions: one lets Circle move exactly the invoice's amount plus its fee, and the next sends it. When it's done, checkout says "Sent from Base Sepolia. Circle is delivering it.", naming the chain they paid from, with **Follow the receipt**.
 
 Checkout uses Circle's fast transfer, which carries a small fee and lands in seconds. Circle's standard transfer has no fee but waits for the source chain to finalize, which took 15 minutes 27 seconds from burn to receipt in a recorded run from Base ([fast](/records/gate-zero/G0.4-fast.json), [standard](/records/gate-zero/G0.4-standard.json)).
 
 | What the screen says | What it means | What to do |
 | --- | --- | --- |
 | A message that starts "This wallet holds" and ends "Get test USDC from faucet.circle.com, then try again." | The wallet doesn't hold enough test USDC on that chain. | Get test USDC from faucet.circle.com, then pay again. |
-| "This wallet has no Base Sepolia ETH to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet has no ETH for gas on that chain. The same message names Arbitrum Sepolia when paying from there. | Get test ETH from a faucet for that chain, then pay again. |
+| "This wallet has no Base Sepolia ETH to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet has no ETH for gas on that chain. The same message names the chain they're paying from. | Get test ETH from a faucet for that chain, then pay again. |
 | "The wallet is still on another network. Switch it to Base Sepolia and try again." | The wallet didn't switch chains when asked. | Switch the network in the wallet, then pay again. |
 | "You closed the wallet without sending. Nothing was sent." | The payer declined in the wallet. | Pay again when ready. |
 | "Your payment left Base Sepolia. Don't pay again." | The USDC was sent, and reporting it to Veltrin failed. | Tap **Report it again**. Don't send a second payment. |
@@ -102,8 +98,9 @@ Someone on Stellar can send USDC directly to an invoice's address, which checkou
 | --- | --- | --- | --- | --- | --- |
 | Base Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 5.6 seconds after the burn, minted on Stellar 5.5 seconds later | [20 Dec 2026](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 3.4 seconds after the burn, minted on Stellar 4.3 seconds later | [24 Dec 2026](/records/chains/arbitrum-sepolia-income.json) |
+| Ethereum Sepolia | 1.000000 | 0.999900 | 0.000100 | Attested 20.8 seconds after the burn in [`0x815a1ec9`](https://sepolia.etherscan.io/tx/0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b), minted on Stellar 5.6 seconds later | [26 Dec 2026](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
 
-The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b).
+The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8).
 
 ## Check the chains yourself
 

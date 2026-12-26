@@ -9,7 +9,7 @@ Some features are also held back on purpose, so the payment path could be finish
 | Networks | Testnet only | Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves. |
 | Collateral | XLM | One collateral asset, held in one Blend pool and sold on Soroswap. Credit is in USDC. |
 | Payouts | Three EVM testnets | Payments go to Base, Arbitrum or Ethereum Sepolia. |
-| Income | Base or Arbitrum Sepolia | Invoices are paid from Base or Arbitrum Sepolia, or as a direct USDC transfer on Stellar to the invoice's address. |
+| Income | Three EVM testnets | Invoices are paid from Base, Arbitrum or Ethereum Sepolia, or as a direct USDC transfer on Stellar to the invoice's address. |
 | Quotes | 2 minutes | Sign within two minutes or ask for a new quote. A quote can be paid once. |
 | Demo payer | 5 USDC a payment | It pays demo invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault, and 30 USDC a day in total. |
 | Direct payouts | From 1 USDC | For a payout signed outside the app, the worker pays to relay it only from 1 USDC, and at most 5 times a vault in any 24 hours. |
@@ -26,9 +26,9 @@ A chain is offered only once a payout or a payment from it is in the evidence. T
 | --- | --- | --- |
 | Base Sepolia | [proof](/records/gate-zero/G0.3.json) | [proof](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](/records/chains/arbitrum-sepolia-payout.json) | [proof](/records/chains/arbitrum-sepolia-income.json) |
-| Ethereum Sepolia | [proof](/records/chains/ethereum-sepolia-payout.json) | Not offered |
+| Ethereum Sepolia | [proof](/records/chains/ethereum-sepolia-payout.json) | [proof](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
 
-Income from Ethereum Sepolia isn't offered. Its test payment was sent as a gasless call through Pimlico's public bundler, which accepted it and then dropped it unmined, so no inbound transfer from Ethereum has landed. Asking for one gets "payments from Ethereum Sepolia aren't offered: none has been proven yet". [Chains and testnet](/docs/chains-and-testnet) covers each chain.
+A chain is offered for a direction only once a real transfer on it is on record, and each of these is. [Chains and testnet](/docs/chains-and-testnet) covers each chain.
 
 ### The demo payer
 
