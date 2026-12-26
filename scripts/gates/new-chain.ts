@@ -61,14 +61,17 @@ const COLLATERAL = 1_000_0000000n;
 const RULE = { repayBps: 5000, reserveBps: 2000, maxRepay: 100_0000000n };
 const TIMEOUT_MS = 45 * 60 * 1000;
 
+const incomeOnly = process.argv.includes("--income-only");
 const named = evmChain(process.argv[2] ?? "");
-assert(named !== undefined && named.key !== "base-sepolia", "name a chain to prove: ethereum-sepolia or arbitrum-sepolia");
+assert(
+  named !== undefined && (named.key !== "base-sepolia" || incomeOnly),
+  "name a chain to prove: ethereum-sepolia or arbitrum-sepolia, or base-sepolia with --income-only",
+);
 const chain: EvmChain = named;
 const mixed = chain.key === "arbitrum-sepolia";
 const resumeFlag = process.argv.indexOf("--payout");
 const resumedPayout = resumeFlag === -1 ? null : process.argv[resumeFlag + 1];
 assert(resumedPayout !== undefined, "--payout needs the payout's Stellar transaction hash");
-const incomeOnly = process.argv.includes("--income-only");
 const option = (name: string): string | undefined => {
   const at = process.argv.indexOf(name);
   return at === -1 ? undefined : process.argv[at + 1];
