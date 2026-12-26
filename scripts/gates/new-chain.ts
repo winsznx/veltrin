@@ -23,8 +23,11 @@
  * the way a browser wallet pays at checkout. Its record is <chain>-income-<code>.json. Otherwise gas is
  * paid in USDC through a bundler, Pimlico's public one unless `--bundler <url>` names another, and
  * the record is <chain>-income-gasless-<code>.json.
+ *
+ * The invoice's collection is opened only once the burn has landed, so a payment that never leaves
+ * the payer leaves no empty collection behind. The vault gives its address before it exists.
  */
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { Keypair } from "@stellar/stellar-sdk";
 import { erc20Abi, hexToBytes, isAddressEqual, parseEventLogs, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -34,7 +37,7 @@ import { evmClient, usdcBalance } from "@veltrin/chains/evm";
 import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
 import { BLEND_POOL, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { ownerCall } from "@veltrin/chains/owner";
-import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
+import { sendPayingGasInUsdc, type PreVerificationGas } from "@veltrin/chains/gasless";
 import { sendPayingOwnGas } from "@veltrin/chains/own-gas";
 import { collectionPayment } from "@veltrin/chains/payment";
 import { evmChain, type EvmChain } from "@veltrin/chains/registry";
@@ -213,17 +216,48 @@ if (!incomeOnly) {
 }
 if (process.argv.includes("--payout-only")) process.exit(0);
 
+/** Pimlico's refusals on record for this chain, as the preVerificationGas each signed and the amount it required. */
+async function refusals(): Promise<{ signed: bigint; required: bigint }[]> {
+  const file = new URL(`../../evidence/chains/${chain.key}-income-gasless-refused-${RUN}.json`, import.meta.url);
+  const text = await readFile(file, "utf8").catch(() => null);
+  if (text === null) return [];
+  const { attempts } = JSON.parse(text) as { attempts: { signedPreVerificationGas?: string; requiredPreVerificationGas?: string }[] };
+  return attempts.flatMap(({ signedPreVerificationGas: signed, requiredPreVerificationGas: required }) =>
+    signed && required ? [{ signed: BigInt(signed), required: BigInt(required) }] : [],
+  );
+}
+
+/** The requirement on the line through the first and last refusal, or null with fewer than two to draw it. */
+function requirementLine(known: { signed: bigint; required: bigint }[]): (signed: bigint) => bigint | null {
+  const [first, last] = [known[0], known.at(-1)];
+  if (!first || !last || first.signed === last.signed) return () => null;
+  return (signed) => first.required + ((signed - first.signed) * (last.required - first.required)) / (last.signed - first.signed);
+}
+
 const invoice = invoiceId(`new-chain ${chain.key} ${Date.now()}`);
-const collection = await openCollection(owner, vault, invoice);
+const collectionAddress = await read<string>(owner.publicKey(), { contract: vault, method: "collection", args: [arg.bytes(invoice)] });
 const payerBefore = await usdcBalance(chain, payer);
-const { calls } = await collectionPayment(INCOME, collection.address, DEFAULT_INBOUND_SPEED, chain);
+const { calls } = await collectionPayment(INCOME, collectionAddress, DEFAULT_INBOUND_SPEED, chain);
+const predictRequirement = requirementLine(await refusals());
+let preVerificationGas: (PreVerificationGas & { predictedRequired: bigint | null }) | null = null;
 const sentOwn = ownGas ? await sendPayingOwnGas(payerKey, calls, chain) : null;
-const inBurn = sentOwn ? sentOwn.at(-1)!.hash : await sendPayingGasInUsdc(payerKey, calls, chain, { bundlerUrl: bundler });
+const inBurn = sentOwn
+  ? sentOwn.at(-1)!.hash
+  : await sendPayingGasInUsdc(payerKey, calls, chain, {
+      bundlerUrl: bundler,
+      beforeSigning(gas) {
+        const predictedRequired = predictRequirement(gas.signed);
+        preVerificationGas = { ...gas, predictedRequired };
+        console.error(`preVerificationGas: estimated ${gas.estimated}, signing ${gas.signed}, predicted requirement ${predictedRequired ?? "none on record"}`);
+      },
+    });
 const inBurnedAt = performance.now();
+const collection = await openCollection(owner, vault, invoice);
+assert(collection.address === collectionAddress, `the vault opened ${collection.address}, not ${collectionAddress}`);
 const usdcGas = payerBefore - (await usdcBalance(chain, payer)) - INCOME;
 const gas = sentOwn
   ? { paidIn: "ETH", approve: sentOwn[0], burn: sentOwn[1], totalWei: sentOwn.reduce((total, { gasPaid }) => total + gasPaid, 0n) }
-  : { paidIn: "USDC", bundler: bundler ?? "Pimlico's public bundler", paidInUsdc: usdcGas };
+  : { paidIn: "USDC", bundler: bundler ?? "Pimlico's public bundler", paidInUsdc: usdcGas, preVerificationGas };
 console.error(`burned on ${chain.name}: ${inBurn}`);
 
 const inAttested = await waitForMessage(chain.domain, inBurn, TIMEOUT_MS, isAttested);
