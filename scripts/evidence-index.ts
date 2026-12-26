@@ -34,6 +34,7 @@ const SOURCES: [RegExp, string][] = [
   [/^payments\/scheduled-run(-[0-9a-f]{12})?\.json$/, "scripts/gates/scheduled-run.ts"],
   [/^payments\/withdraw-collateral-[0-9a-f]{12}\.json$/, "scripts/gates/withdraw-collateral.ts"],
   [/^payments\/stellar-transfer-[0-9a-f]{12}\.json$/, "scripts/gates/stellar-transfer.ts"],
+  [/^chains\/ethereum-sepolia-income-gasless-refused-[0-9a-f]{12}\.json$/, "by hand, from the bundler errors that runs of scripts/gates/new-chain.ts printed. No script writes it"],
   [/^chains\//, "scripts/gates/new-chain.ts"],
   [/^demo\/fund-vault(-[0-9a-f]{12})?\.json$/, "scripts/demo/fund-vault.ts"],
   [/^deploy\//, "scripts/deploy.ts"],
@@ -93,6 +94,8 @@ Each file here is what a run observed on Stellar testnet and the EVM testnets, w
 Files recorded from 25 Dec 2026 on name the commit whose code ran (\`commit\`) and whether code outside \`evidence/\` had uncommitted changes at the time (\`uncommittedChanges\`). Older files don't, so for them this table gives only the commit that added the file, which came after the run. The code that produced an older file may differ from that commit's: the settlement runs, for example, were recorded on 20 Dec 2026 and the worker has changed since. On-chain timestamps are the only proof of when a run happened.
 
 G0.1 (tool versions and a first contract) and G0.9 (funding and the first health checks) were recorded by hand. No script writes them.
+
+Three collections on the demo vault never received a payment: CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY, CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A and CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO. Each was opened for a gasless payment from Ethereum Sepolia that no bundler accepted, so nothing was sent to it. They hold no USDC and no invoice in the app lists them. \`chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json\` has the errors.
 
 Vault code is the first 12 characters of the vault wasm's hash. A file states it, or carries it in its name, or names a vault this repo deployed: \`c8738cdd856c\` is the demo vault CDAXBRMA and today's code, \`15cc1aa8b5f4\` the selling vault CBE4MCWS, \`784bc0baf173\` the first demo vault CA3WDTUV and \`d5286a90cc60\` the retired CB37XSPU. "Not named in the file" means the run didn't record which vault it used.
 

@@ -6,6 +6,8 @@ Files recorded from 25 Dec 2026 on name the commit whose code ran (`commit`) and
 
 G0.1 (tool versions and a first contract) and G0.9 (funding and the first health checks) were recorded by hand. No script writes them.
 
+Three collections on the demo vault never received a payment: CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY, CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A and CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO. Each was opened for a gasless payment from Ethereum Sepolia that no bundler accepted, so nothing was sent to it. They hold no USDC and no invoice in the app lists them. `chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json` has the errors.
+
 Vault code is the first 12 characters of the vault wasm's hash. A file states it, or carries it in its name, or names a vault this repo deployed: `c8738cdd856c` is the demo vault CDAXBRMA and today's code, `15cc1aa8b5f4` the selling vault CBE4MCWS, `784bc0baf173` the first demo vault CA3WDTUV and `d5286a90cc60` the retired CB37XSPU. "Not named in the file" means the run didn't record which vault it used.
 
 | File | Written by | Vault code | Recorded at | Commit that ran it | Commit that added it |
@@ -15,6 +17,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | [chains/arbitrum-sepolia-payout-c8738cdd856c.json](chains/arbitrum-sepolia-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-25T00:22:28.526Z | `acf70c4` | `4f1df18` |
 | [chains/arbitrum-sepolia-payout.json](chains/arbitrum-sepolia-payout.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:19:13.497Z | not stated | `1e4322d` |
 | [chains/ethereum-sepolia-income-c8738cdd856c.json](chains/ethereum-sepolia-income-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-26T18:53:55.762Z | `8de6988` | `b7f71ea` |
+| [chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json](chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json) | by hand, from the bundler errors that runs of scripts/gates/new-chain.ts printed. No script writes it | `c8738cdd856c` | 2026-12-26T21:20:00.000Z | `01b0efd` | `2673755` |
 | [chains/ethereum-sepolia-payout-c8738cdd856c.json](chains/ethereum-sepolia-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-25T00:23:05.682Z | `acf70c4` | `9bde23c` |
 | [chains/ethereum-sepolia-payout.json](chains/ethereum-sepolia-payout.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:18:47.572Z | not stated | `6038288` |
 | [demo/fund-vault-c8738cdd856c.json](demo/fund-vault-c8738cdd856c.json) | [`scripts/demo/fund-vault.ts`](../scripts/demo/fund-vault.ts) | `c8738cdd856c` | 2026-12-25T00:25:13.407Z | `9bde23c` | `a974dd1` |
