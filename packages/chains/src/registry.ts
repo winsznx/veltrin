@@ -55,10 +55,11 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.etherscan.io",
     proof: { payout: "evidence/chains/ethereum-sepolia-payout.json", income: "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json" },
-    // Pimlico refused 110,876 and 127,508 against its EIP-8037 state-gas check, and its requirement rose
-    // about 0.95 for each unit signed (evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json).
-    // 25,000 bps is the one attempt to clear it, unproven until it lands.
-    preVerificationGasBps: 25_000,
+    // No margin got a gasless operation included here, so it signs the estimate. Pimlico's state-gas check
+    // refused 110,876 and 127,508, its requirement rising about 0.95 for each unit signed, and at 277,190
+    // it took the operation and then dropped it unmined
+    // (evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json).
+    preVerificationGasBps: 10_000,
   },
   "arbitrum-sepolia": {
     key: "arbitrum-sepolia",
