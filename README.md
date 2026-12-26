@@ -43,6 +43,7 @@ The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It
 | 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 1.5401 to 26.5959 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 20.8452 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
+| Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
 | An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
 | 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 987.17 to 977.17 and health from 5.10 to 5.05 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
@@ -55,7 +56,7 @@ The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the de
 The owner deploys a vault on Stellar, a Soroban contract that holds its own Blend position.
 
 - Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base, Arbitrum or Ethereum Sepolia.
-- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base or Arbitrum Sepolia, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
+- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base, Arbitrum or Ethereum Sepolia, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
 - Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
 
 Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
@@ -64,9 +65,7 @@ Only chains with a committed proof are offered. [`packages/chains/src/registry.t
 |---|---|---|
 | Base Sepolia | [proof](evidence/gate-zero/G0.3.json) | [proof](evidence/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](evidence/chains/arbitrum-sepolia-payout.json) | [proof](evidence/chains/arbitrum-sepolia-income.json) |
-| Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | Not offered |
-
-Ethereum Sepolia income isn't offered. Its test burn was sent as a gasless call through Pimlico's public bundler, which dropped it, so no inbound transfer from Ethereum has landed.
+| Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | [proof](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
 
 ## Run it
 
@@ -407,7 +406,7 @@ the transaction that created the contract.
 This build has fixed limits, and the web app's `/limits` page lists the same ones.
 
 - Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves.
-- Payouts go to Base, Arbitrum or Ethereum Sepolia. Income comes from Base or Arbitrum Sepolia.
+- Payouts go to Base, Arbitrum or Ethereum Sepolia, and income comes from the same three.
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
 - A quote must be signed within two minutes and can be paid once.
 - The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
