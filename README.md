@@ -255,8 +255,10 @@ and records it.
 
 Payout burns ask Circle's forwarding service to mint on the destination chain. If no mint lands
 within two minutes, the worker mints it with an EIP-7702 gasless call: Circle's paymaster takes the
-gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. A worker also polls
-every invoice address once a minute and allocates any USDC that no transfer is following.
+gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. The worker's own
+late mint is proven on Base Sepolia, and the app's `/limits` page and [Limits](#limits) give its
+status on each chain. A worker also polls every invoice address once a minute and allocates any USDC
+that no transfer is following.
 
 These runs used the real worker as its own process and real testnet transfers. A crash means the
 process was killed with SIGKILL. Times start when the transfer is recorded. They were recorded on
