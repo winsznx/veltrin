@@ -56,6 +56,9 @@ const refuse = (message: string, status = 400): never => {
 
 const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
 
+/** Names a list in prose: "Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia". */
+const inWords = (names: string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`);
+
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return refuse("the body must be a JSON object");
   return value as Record<string, unknown>;
@@ -91,7 +94,7 @@ async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
     dueOn: invoice.dueOn,
     createdAt: invoice.createdAt.toISOString(),
     collection: invoice.collection,
-    network: incomeChains().map(({ name }) => name).join(" or "),
+    network: inWords(incomeChains().map(({ name }) => name)),
     destination: "Stellar testnet",
     status,
     received: cctp(delivered),
