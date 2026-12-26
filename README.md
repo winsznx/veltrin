@@ -413,6 +413,11 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - The worker relays a payout made outside the app itself only from 1 USDC, and at most 5 times a vault
   in any 24 hours. A smaller or later one stops with the reason on its receipt, and anyone holding
   Circle's attestation can still finish it. Payouts made in the app have no such limit.
+- The worker's gasless fallback mint, for a payout Circle's forwarder hasn't delivered in two
+  minutes, has a recorded run only on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json)).
+  It's untested on Arbitrum Sepolia, and Pimlico refuses it on Ethereum Sepolia
+  ([errors](evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json)), so payouts
+  there rely on Circle's forwarder.
 - Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
   to a burst of 60, then 120 a minute.
 - Owners sign with a Stellar wallet. There are no API keys or webhooks.
