@@ -1,10 +1,10 @@
 {
   "gate": "ethereum-sepolia-income-gasless-refused-c8738cdd856c",
   "network": "testnet",
-  "recordedAt": "2026-12-26T21:20:00.000Z",
-  "commit": "01b0efd2178530351eba2f2e481f3418c517cafa",
+  "recordedAt": "2026-12-26T22:35:00.000Z",
+  "commit": "b1ac6b75fa9fdf88fce88372946837df902ceb92",
   "uncommittedChanges": false,
-  "outcome": "refused: no bundler accepted the operation, so nothing was sent on Ethereum Sepolia",
+  "outcome": "refused: no bundler included the operation, so nothing was sent on Ethereum Sepolia",
   "unit": "USDC, six decimals",
   "chain": "ethereum-sepolia",
   "payer": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
@@ -47,15 +47,36 @@
       "code": -32500,
       "error": "preVerificationGas is not enough to pay for the EIP-8037 state gas reservoir, required: 129851, got: 127508",
       "collection": "CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO"
+    },
+    {
+      "failedAt": "2026-12-26T22:24:33.000Z",
+      "commit": "b1ac6b75fa9fdf88fce88372946837df902ceb92",
+      "bundler": "https://public.pimlico.io/v2/11155111/rpc",
+      "preVerificationGasBps": 25000,
+      "estimatedPreVerificationGas": "110876",
+      "signedPreVerificationGas": "277190",
+      "predictedRequiredPreVerificationGas": "271730",
+      "prediction": "the line through the first and third attempts' signed and required values, logged before signing",
+      "acceptedBy": "eth_sendUserOperation",
+      "userOperationHash": "0xe2c857ef029142858bee8b39892440ef2f528fce6aaff51b3d3c7d5cd41c9f92",
+      "refusedBy": "Pimlico, after accepting it and before inclusion",
+      "pimlicoStatus": {
+        "status": "rejected",
+        "transactionHash": null
+      },
+      "error": "Timed out while waiting for User Operation with hash \"0xe2c857ef029142858bee8b39892440ef2f528fce6aaff51b3d3c7d5cd41c9f92\" to be confirmed.",
+      "meaning": "the margin cleared the state-gas check that refused the first and third attempts, and Pimlico took the operation, then dropped it within the gate's ten-minute wait without saying why. eth_getUserOperationReceipt and eth_getUserOperationByHash return null for it",
+      "collection": null,
+      "collectionNote": "not opened: the gate now opens the collection only after the burn lands, and it never landed"
     }
   ],
-  "finding": "The requirement moved with the padding: signing 16632 more gas raised what Pimlico required by 15765, so the 15% margin still fell 2343 short. Padding preVerificationGas does not get this operation past Pimlico's check.",
+  "finding": "The requirement moved with the padding: signing 16632 more gas raised what Pimlico required by 15765, about 0.95 for each unit, so 15% fell 2343 short. 25,000 bps signed 277190 against a predicted 271730 and got past that check, but Pimlico then rejected the operation before inclusion with no reason given. No margin tried got a gasless operation onto Ethereum Sepolia.",
   "payerAfter": {
-    "checkedAt": "2026-12-26T21:15:00.000Z",
+    "checkedAt": "2026-12-26T22:30:00.000Z",
     "nonce": 2,
     "delegationCode": null,
     "usdc": "25000000",
-    "note": "the same nonce and USDC as after the plain-transaction income run, so none of the three attempts sent anything"
+    "note": "the same nonce and USDC as after the plain-transaction income run, so none of the four attempts sent anything"
   },
   "unlistedCollections": {
     "addresses": [
@@ -63,8 +84,12 @@
       "CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A",
       "CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO"
     ],
-    "usdcHeld": ["0", "0", "0"],
-    "note": "Each attempt opened its collection on the demo vault with openCollection before paying, not through the API, so no invoice in the app lists them. No payment was ever sent to them. They are empty and are not lost funds."
+    "usdcHeld": [
+      "0",
+      "0",
+      "0"
+    ],
+    "note": "Each of the first three attempts opened its collection on the demo vault with openCollection before paying, not through the API, so no invoice in the app lists them. No payment was ever sent to them. They are empty and are not lost funds. The fourth attempt opened none."
   },
   "provenRoute": "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json, plain transactions with gas paid in ETH"
 }
