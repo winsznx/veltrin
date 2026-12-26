@@ -30,13 +30,13 @@ function recordingSteps(estimate: Operation) {
 }
 
 test("the margin is applied to the bundler's estimate before signing, and what is sent is what was signed", async () => {
-  // #given the estimate Pimlico returned on Ethereum Sepolia, which its own check refused
+  // #given the estimate Pimlico returned on Ethereum Sepolia
   const { steps, log } = recordingSteps({ preVerificationGas: 110_876n, callGasLimit: 487_082n });
 
-  // #when it is sent with Ethereum Sepolia's margin
-  await sendWithMargin(steps, EVM_CHAINS["ethereum-sepolia"].preVerificationGasBps);
+  // #when it is sent with a 15% margin
+  await sendWithMargin(steps, 11_500);
 
-  // #then the signed and sent operation carries 115% of the estimate, above the 114,086 it required
+  // #then the signed and sent operation carries 115% of the estimate
   const padded = { preVerificationGas: 127_508n, callGasLimit: 487_082n };
   assert.deepEqual(log, [{ step: "estimate" }, { step: "sign", operation: padded }, { step: "send 0x5167", operation: padded }]);
 });
@@ -73,5 +73,5 @@ test("the margin rounds up, so it never signs less than the percentage asked", (
 
 test("only Ethereum Sepolia adds a margin", () => {
   const margins = Object.fromEntries(Object.values(EVM_CHAINS).map(({ key, preVerificationGasBps }) => [key, preVerificationGasBps]));
-  assert.deepEqual(margins, { "base-sepolia": 10_000, "ethereum-sepolia": 11_500, "arbitrum-sepolia": 10_000 });
+  assert.deepEqual(margins, { "base-sepolia": 10_000, "ethereum-sepolia": 25_000, "arbitrum-sepolia": 10_000 });
 });
