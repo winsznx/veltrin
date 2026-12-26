@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
+import { EVM_CHAINS } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
 import { saveSweep, settleSweep } from "@veltrin/store/sweeps";
 import { temporaryDatabase } from "@veltrin/store/testing";
@@ -109,18 +110,32 @@ test("checkout asks the payer to send the invoice amount with Circle's fee on to
   assert.deepEqual([calls.chain, calls.chainId], ["base-sepolia", 84_532]);
 });
 
-test("checkout and a reported payment refuse a chain with no proven income transfer", async () => {
+test("checkout offers every chain with a proven income transfer and refuses any other", async () => {
   // #given an open invoice
   const fake = fakeChain();
   const { invoice } = await invoiceFor(fake);
   fake.open.add(invoice.collection);
-  // #when a payer asks to pay from Ethereum Sepolia before any payment from there is proven
-  const [status, message] = await refusal(checkout(sql, fake.chain, invoice.id, "ethereum-sepolia"));
-  // #then neither the checkout nor a report from that chain is accepted
-  assert.equal(status, 400);
-  assert.match(message, /aren't offered/);
-  const report = { chain: "ethereum-sepolia", sourceTx: `0x${"1".repeat(64)}` };
-  assert.equal((await refusal(reportPayment(sql, fake.chain, invoice.id, report)))[0], 400);
+
+  // #when a payer asks to pay from each registry chain
+  for (const candidate of Object.values(EVM_CHAINS)) {
+    const asked = checkout(sql, fake.chain, invoice.id, candidate.key);
+
+    // #then a proven chain gets its checkout and an unproven one is refused as not offered
+    if (candidate.proof.income) assert.equal((await asked).chain, candidate.key);
+    else assert.match((await refusal(asked))[1], /aren't offered/);
+  }
+});
+
+test("checkout and a reported payment refuse a chain that isn't in the registry", async () => {
+  // #given an open invoice
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  // #when a payer names a chain Veltrin doesn't know
+  const [status] = await refusal(checkout(sql, fake.chain, invoice.id, "nowhere"));
+  const report = { chain: "nowhere", sourceTx: `0x${"1".repeat(64)}` };
+  // #then neither the checkout nor the report is accepted
+  assert.deepEqual([status, (await refusal(reportPayment(sql, fake.chain, invoice.id, report)))[0]], [400, 400]);
 });
 
 test("a reported payment is tracked only once Base shows it pays this invoice's address", async () => {
