@@ -75,7 +75,7 @@ export const whatItDoes = {
   cards: {
     pay: { title: "Pay out", body: "Send USDC to Base, Arbitrum or Ethereum from your vault.", to: "#receipts" },
     fund: { title: "Fund it your way", body: "Use cash, borrow against your XLM, sell some, or mix the two.", to: "#fund" },
-    getPaid: { title: "Get paid", body: "Each invoice gets its own address. Clients pay from Base or Arbitrum.", to: "#get-paid" },
+    getPaid: { title: "Get paid", body: "Each invoice gets its own address. Clients pay from Base, Arbitrum or Ethereum.", to: "#get-paid" },
     repay: { title: "Repay from income", body: "Income repays debt, fills a reserve and pays you, by the shares you set.", to: "#repay" },
     check: { title: "Check every step", body: "Every payment ends in a receipt with both chains' hashes.", to: "#check" },
   },
@@ -102,7 +102,7 @@ export const parties = {
   },
   payer: {
     title: "Who pays you",
-    body: "They open your invoice link and pay from their own wallet on Base or Arbitrum.",
+    body: "They open your invoice link and pay from their own wallet on Base, Arbitrum or Ethereum.",
     link: { label: "See the checkout", to: CHECKOUT },
     head: `Pay ${money(invoice.amount)} USDC for ${invoice.title}.`,
     fee: `${owed(checkout.maxFee, 4)} USDC`,
@@ -134,7 +134,7 @@ export const getPaid = {
   step: 2,
   label: "Get paid",
   title: "Every invoice gets its own address.",
-  body: "Each invoice opens its own collection address on Stellar. Your client pays from their wallet on Base or Arbitrum, Circle carries it across, and it lands tied to that invoice. Export one as PDF or all of them as CSV.",
+  body: "Each invoice opens its own collection address on Stellar. Your client pays from their wallet on Base, Arbitrum or Ethereum, Circle carries it across, and it lands tied to that invoice. Export one as PDF or all of them as CSV.",
   link: { label: "Download the invoice PDF", path: `/invoices/${invoice.id}.pdf` },
   invoiceMade: `Made ${day(invoice.createdAt)}`,
   landedHead: `Another invoice, paid from ${arbIncome.chain?.name ?? "Arbitrum Sepolia"} on ${day(arbitrumIncome.recordedAt)}`,

@@ -67,8 +67,8 @@ export function Receive(): ReactNode {
     <div>
       <section className="page-head">
         <div>
-          <h1>Get paid in USDC from Base or Arbitrum. Your rule repays the debt as it lands.</h1>
-          <p>Each invoice has its own address on Stellar. A payer sends USDC from Base or Arbitrum Sepolia and Circle delivers it to your vault.</p>
+          <h1>Get paid in USDC from Base, Arbitrum or Ethereum. Your rule repays the debt as it lands.</h1>
+          <p>Each invoice has its own address on Stellar. A payer sends USDC from Base, Arbitrum or Ethereum Sepolia and Circle delivers it to your vault.</p>
         </div>
         <div className="actions">
           {vault && invoices.data && invoices.data.length > 0 && (
@@ -113,7 +113,7 @@ export function Receive(): ReactNode {
                   )
                 }
               >
-                Make an invoice and share its link. Your client pays from Base or Arbitrum, and your rule splits it the moment it lands: repay, reserve, then the rest to you.
+                Make an invoice and share its link. Your client pays from Base, Arbitrum or Ethereum, and your rule splits it the moment it lands: repay, reserve, then the rest to you.
               </EmptyState>
             </div>
           )}

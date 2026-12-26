@@ -115,7 +115,7 @@ export function InvoiceNew(): ReactNode {
             <ChevronLeft className="i" aria-hidden="true" />
             Get paid
           </Link>
-          <h1>Ask for USDC from anyone on Base or Arbitrum.</h1>
+          <h1>Ask for USDC from anyone on Base, Arbitrum or Ethereum.</h1>
           <p>Name it, set the amount, and share the link. When it's paid, your rule splits it between your debt, your reserve and you.</p>
         </div>
       </section>

@@ -113,6 +113,7 @@ export function GetPaid(): ReactNode {
               <dd className="lp-inv-chains">
                 <ChainTag chain="base-sepolia" label="Base Sepolia" />
                 <ChainTag chain="arbitrum-sepolia" label="Arbitrum Sepolia" />
+                <ChainTag chain="ethereum-sepolia" label="Ethereum Sepolia" />
               </dd>
             </div>
             <div>
