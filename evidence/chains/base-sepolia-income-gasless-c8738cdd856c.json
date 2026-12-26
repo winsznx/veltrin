@@ -4,6 +4,7 @@
   "recordedAt": "2026-12-26T21:43:55.992Z",
   "commit": "9c95597715785af9c82ebfcbfad0527f2ce0e066",
   "uncommittedChanges": false,
+  "commitNote": "The run started at 0980ebe. Docs were committed while it ran, so the record names 9c95597, the commit at the moment it was written. The two commits differ only in docs and the README.",
   "chain": {
     "name": "Base Sepolia",
     "domain": 6,
