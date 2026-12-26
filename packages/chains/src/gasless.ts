@@ -1,5 +1,11 @@
-import { encodePacked, hexToBigInt, http, maxUint256, parseAbi, createClient, rpcSchema, type Call, type Hex } from "viem";
-import { createBundlerClient, toSimple7702SmartAccount, type SmartAccount } from "viem/account-abstraction";
+import { encodePacked, hexToBigInt, http, maxUint256, parseAbi, createClient, rpcSchema, BaseError, type Call, type Hex } from "viem";
+import {
+  createBundlerClient,
+  formatUserOperationRequest,
+  getUserOperationError,
+  toSimple7702SmartAccount,
+  type SmartAccount,
+} from "viem/account-abstraction";
 import { privateKeyToAccount } from "viem/accounts";
 import { evmClient } from "./evm.ts";
 import { EVM_CHAINS, type EvmChain } from "./registry.ts";
@@ -61,6 +67,29 @@ async function signPermit(chain: EvmChain, account: SmartAccount): Promise<Hex> 
   });
 }
 
+const BASIS_POINTS = 10_000n;
+
+/** The bundler's preVerificationGas estimate raised by `bps` basis points of itself, rounded up. */
+export const withPreVerificationMargin = (estimate: bigint, bps: number): bigint =>
+  (estimate * BigInt(bps) + BASIS_POINTS - 1n) / BASIS_POINTS;
+
+/** The three steps of sending a user operation, kept apart so the margin falls between the first two. */
+export interface OperationSteps<Operation extends { preVerificationGas: bigint }> {
+  estimate(): Promise<Operation>;
+  sign(operation: Operation): Promise<Hex>;
+  send(operation: Operation, signature: Hex): Promise<Hex>;
+}
+
+/** Takes the bundler's estimate, applies the chain's margin, then signs and sends exactly what it signed. */
+export async function sendWithMargin<Operation extends { preVerificationGas: bigint }>(
+  steps: OperationSteps<Operation>,
+  bps: number,
+): Promise<Hex> {
+  const estimated = await steps.estimate();
+  const operation = { ...estimated, preVerificationGas: withPreVerificationMargin(estimated.preVerificationGas, bps) };
+  return steps.send(operation, await steps.sign(operation));
+}
+
 /**
  * Sends `calls` on `chain` from the key's own address, paying gas in USDC. Returns the transaction hash.
  * Gas prices always come from Pimlico. `bundlerUrl` only changes who is asked to include the operation.
@@ -112,7 +141,23 @@ export async function sendPayingGasInUsdc(
         nonce: await client.getTransactionCount({ address: owner.address }),
         contractAddress: account.authorization.address,
       });
-  const operation = await bundler.sendUserOperation({ calls, ...(authorization && { authorization }) });
+  const operation = await sendWithMargin(
+    {
+      estimate: () => bundler.prepareUserOperation({ calls, ...(authorization && { authorization }) }),
+      sign: (prepared) => account.signUserOperation(prepared),
+      async send(prepared, signature) {
+        try {
+          return await bundler.request(
+            { method: "eth_sendUserOperation", params: [formatUserOperationRequest({ ...prepared, signature }), account.entryPoint.address] },
+            { retryCount: 0 },
+          );
+        } catch (error) {
+          throw error instanceof BaseError ? getUserOperationError(error, { ...prepared, calls, signature }) : error;
+        }
+      },
+    },
+    chain.preVerificationGasBps,
+  );
   const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, timeout: RECEIPT_TIMEOUT_MS });
   if (!success) throw new Error(`user operation ${operation} reverted in ${receipt.transactionHash}`);
   return receipt.transactionHash;

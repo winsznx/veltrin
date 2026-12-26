@@ -20,6 +20,11 @@ export interface EvmChain {
   explorer: string;
   /** The committed evidence for each direction, or null while it is unproven and not offered. */
   proof: { payout: string | null; income: string | null };
+  /**
+   * What a gasless call signs as its preVerificationGas, in basis points of the bundler's own
+   * estimate. 10,000 signs the estimate unchanged.
+   */
+  preVerificationGasBps: number;
 }
 
 const MESSENGER = "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA";
@@ -37,6 +42,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.basescan.org",
     proof: { payout: "evidence/gate-zero/G0.3.json", income: "evidence/gate-zero/G0.4-fast.json" },
+    preVerificationGasBps: 10_000,
   },
   "ethereum-sepolia": {
     key: "ethereum-sepolia",
@@ -49,6 +55,8 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.etherscan.io",
     proof: { payout: "evidence/chains/ethereum-sepolia-payout.json", income: "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json" },
+    // Pimlico's estimate fell 3,210 gas, about 3%, short of its own EIP-8037 state-gas check on 26 Dec 2026.
+    preVerificationGasBps: 11_500,
   },
   "arbitrum-sepolia": {
     key: "arbitrum-sepolia",
@@ -61,6 +69,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.arbiscan.io",
     proof: { payout: "evidence/chains/arbitrum-sepolia-payout.json", income: "evidence/chains/arbitrum-sepolia-income.json" },
+    preVerificationGasBps: 10_000,
   },
 };
 
