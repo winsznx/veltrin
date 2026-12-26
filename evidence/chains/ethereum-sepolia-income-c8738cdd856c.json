@@ -1,0 +1,86 @@
+{
+  "gate": "ethereum-sepolia-income-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-26T18:53:55.762Z",
+  "commit": "8de69884fecfab7a64cadaaaa990b6feaf674827",
+  "uncommittedChanges": false,
+  "chain": {
+    "name": "Ethereum Sepolia",
+    "domain": 0,
+    "chainId": 11155111,
+    "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "vaultWasm": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "income": {
+    "invoice": "42848e034747b0925cd768e97a8d7cda8469d4359085cf05cf24a323984bb28d",
+    "collection": "CDQ57JMP4PMEUYSHMWJKGVNXQ4A526DPL5M6LT5VCWHNUU7VMGPCYKUI",
+    "opened": {
+      "hash": "e4c6e2c215e6c0588794d3cadb560fd526e916ef5eb01904a1096e5b308514ce",
+      "status": "SUCCESS",
+      "ledger": 6457503,
+      "feeStroops": "225073",
+      "instructions": 1332983,
+      "confirmMs": 3792
+    },
+    "burn": {
+      "hash": "0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b",
+      "amount": "1000000",
+      "url": "https://sepolia.etherscan.io/tx/0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b",
+      "finalityThreshold": 1000
+    },
+    "payer": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "gas": {
+      "paidIn": "ETH",
+      "approve": {
+        "hash": "0x30499babe1025d9d1525181d572dbc0a85abdc376d3bce60d129858b9a4edcbb",
+        "gasUsed": "137757",
+        "gasPaid": "30550369890"
+      },
+      "burn": {
+        "hash": "0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b",
+        "gasUsed": "124536",
+        "gasPaid": "30531494832"
+      },
+      "totalWei": "61081864722"
+    },
+    "attestation": {
+      "nonce": "0xb42b8ec24a2d3b18ce3ca8dd762ef2c5d67c902391483f9eeab4033d99820035",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "2ec3ca2c67dac2dd17f15fb010b7e2174311717ccc91f5fd7b55f04909a58692",
+      "status": "SUCCESS",
+      "ledger": 6457514,
+      "feeStroops": "135137",
+      "instructions": 13267256,
+      "confirmMs": 4286
+    },
+    "receivedStellarUnits": "9999000",
+    "circleFee": "100",
+    "allocation": {
+      "transaction": {
+        "hash": "e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8",
+        "status": "SUCCESS",
+        "ledger": 6457515,
+        "feeStroops": "209213",
+        "instructions": 5497825,
+        "confirmMs": 1849
+      },
+      "split": {
+        "released": "2999700",
+        "repaid": "4999500",
+        "reserved": "1999800"
+      },
+      "poolRepayment": {
+        "amount": "4999500",
+        "sharesBurned": "4984634"
+      }
+    },
+    "burnToAttestationMs": 20820,
+    "attestationToMintMs": 5616
+  }
+}
