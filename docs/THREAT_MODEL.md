@@ -73,9 +73,9 @@ Every burn names any caller and asks Circle to forward the mint, so Circle's for
 delivers it. The worker submits it itself only after two minutes without a delivery. Then it pays
 EVM gas in USDC through Circle's paymaster, with user operations sent to Pimlico's public bundler.
 If all of those fail, anyone holding the attestation, including the recipient, can submit the
-mint. Payers on an EVM chain use the same paymaster and bundler, and on Ethereum Sepolia the
-bundler accepted their operations and then dropped them unmined, so inbound payments from there
-aren't offered.
+mint. The demo payer uses the same paymaster and bundler on Base. A payer at checkout sends from
+their own wallet and pays gas in ETH, which is how the recorded payment from Ethereum Sepolia was
+sent.
 
 ## Circle
 
