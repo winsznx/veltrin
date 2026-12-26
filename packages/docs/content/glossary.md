@@ -138,7 +138,7 @@ A payout to the same recipient that falls due every 1, 7, 14 or 30 days, up to a
 
 ### Self-relay
 
-When Veltrin's worker mints a payout on the destination chain itself, because Circle's [forwarder](/docs/glossary#forwarder) hasn't delivered it within two minutes. It pays the gas in USDC through Circle's paymaster, so it holds no ETH. For a payout [made outside the app](/docs/glossary#made-outside-the-app), it does this only from 1 USDC and at most 5 times a vault in any 24 hours. Anyone holding Circle's attestation can still finish the rest. In a recorded run the worker was killed during a self-relay, retried the same message, and the payout landed once ([record](/records/settlement/out-own-relay-crash.json)).
+When Veltrin's worker mints a payout on the destination chain itself, because Circle's [forwarder](/docs/glossary#forwarder) hasn't delivered it within two minutes. It pays the gas in USDC through Circle's paymaster, so it holds no ETH. For a payout [made outside the app](/docs/glossary#made-outside-the-app), it does this only from 1 USDC and at most 5 times a vault in any 24 hours. Anyone holding Circle's attestation can still finish the rest. In a recorded run the worker was killed during a self-relay, retried the same message, and the payout landed once ([record](/records/settlement/out-own-relay-crash.json)). Self-relay is proven on Base Sepolia, and [/limits](/limits) has its status on each chain.
 
 ### Sepolia
 

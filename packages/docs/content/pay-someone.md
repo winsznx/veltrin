@@ -85,7 +85,7 @@ Circle's CCTP moves USDC by burning it on Stellar and minting it on the other ch
 
 - Every burn the app builds for your vault asks Circle's forwarding service to submit the mint, and lets any caller do it. That's what the forwarding fee pays for.
 - Veltrin's worker follows every payment. It gives Circle's forwarder two minutes from the moment the payment is recorded.
-- If no mint has landed after two minutes, the worker submits Circle's signed message on the destination chain itself. It pays the gas in USDC through Circle's paymaster, so it holds no ETH.
+- If no mint has landed after two minutes, the worker submits Circle's signed message on the destination chain itself. It pays the gas in USDC through Circle's paymaster, so it holds no ETH. The worker's own late mint is proven on Base Sepolia, and [/limits](/limits) has its status on each chain.
 - CCTP accepts each message once. If the forwarder and the worker both try, the second one fails harmlessly, and the worker records whoever delivered first. A payment is never minted twice.
 - Whoever delivers it, the worker reads the mint from the destination chain and checks that it went to your recipient for the amount Circle signed, less its fee, before it marks the payment delivered.
 
