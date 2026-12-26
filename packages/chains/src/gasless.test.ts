@@ -41,6 +41,18 @@ test("the margin is applied to the bundler's estimate before signing, and what i
   assert.deepEqual(log, [{ step: "estimate" }, { step: "sign", operation: padded }, { step: "send 0x5167", operation: padded }]);
 });
 
+test("the caller sees the estimate and the padded value before anything is signed", async () => {
+  // #given the same estimate, and a caller that logs what it is shown
+  const { steps, log } = recordingSteps({ preVerificationGas: 110_876n, callGasLimit: 487_082n });
+  const shown = (gas: { estimated: bigint; signed: bigint }) => log.push({ step: `shown ${gas.estimated} ${gas.signed}` });
+
+  // #when it is sent with a 16,000 basis point margin
+  await sendWithMargin(steps, 16_000, shown);
+
+  // #then the caller was shown both values after the estimate and before the signature
+  assert.deepEqual(log.map(({ step }) => step), ["estimate", "shown 110876 177402", "sign", "send 0x5167"]);
+});
+
 test("a chain whose margin is 10,000 basis points signs the bundler's estimate unchanged", async () => {
   // #given an estimate on Base Sepolia, whose gasless path is proven as it is
   const estimate = { preVerificationGas: 52_103n, callGasLimit: 90_000n };

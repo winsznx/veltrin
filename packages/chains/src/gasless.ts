@@ -80,14 +80,29 @@ export interface OperationSteps<Operation extends { preVerificationGas: bigint }
   send(operation: Operation, signature: Hex): Promise<Hex>;
 }
 
+/** The preVerificationGas the bundler estimated and the value about to be signed. */
+export interface PreVerificationGas {
+  estimated: bigint;
+  signed: bigint;
+}
+
 /** Takes the bundler's estimate, applies the chain's margin, then signs and sends exactly what it signed. */
 export async function sendWithMargin<Operation extends { preVerificationGas: bigint }>(
   steps: OperationSteps<Operation>,
   bps: number,
+  beforeSigning?: (gas: PreVerificationGas) => void,
 ): Promise<Hex> {
   const estimated = await steps.estimate();
   const operation = { ...estimated, preVerificationGas: withPreVerificationMargin(estimated.preVerificationGas, bps) };
+  beforeSigning?.({ estimated: estimated.preVerificationGas, signed: operation.preVerificationGas });
   return steps.send(operation, await steps.sign(operation));
+}
+
+export interface GaslessOptions {
+  /** Who is asked to include the operation. Pimlico's public bundler unless named. */
+  bundlerUrl?: string;
+  /** Sees the preVerificationGas estimate and the padded value before anything is signed. */
+  beforeSigning?: (gas: PreVerificationGas) => void;
 }
 
 /**
@@ -98,7 +113,7 @@ export async function sendPayingGasInUsdc(
   privateKey: Hex,
   calls: Call[],
   chain: EvmChain = EVM_CHAINS["base-sepolia"],
-  bundlerUrl: string = pimlicoBundler(chain),
+  { bundlerUrl = pimlicoBundler(chain), beforeSigning }: GaslessOptions = {},
 ): Promise<Hex> {
   const owner = privateKeyToAccount(privateKey);
   const client = evmClient(chain);
@@ -157,6 +172,7 @@ export async function sendPayingGasInUsdc(
       },
     },
     chain.preVerificationGasBps,
+    beforeSigning,
   );
   const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, timeout: RECEIPT_TIMEOUT_MS });
   if (!success) throw new Error(`user operation ${operation} reverted in ${receipt.transactionHash}`);
