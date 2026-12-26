@@ -1,0 +1,70 @@
+{
+  "gate": "ethereum-sepolia-income-gasless-refused-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-26T21:20:00.000Z",
+  "commit": "01b0efd2178530351eba2f2e481f3418c517cafa",
+  "uncommittedChanges": false,
+  "outcome": "refused: no bundler accepted the operation, so nothing was sent on Ethereum Sepolia",
+  "unit": "USDC, six decimals",
+  "chain": "ethereum-sepolia",
+  "payer": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+  "amount": "1000000",
+  "paymaster": "0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966",
+  "command": "pnpm gate scripts/gates/new-chain.ts ethereum-sepolia --income-only, with --bundler for Candide",
+  "attempts": [
+    {
+      "failedAt": "2026-12-26T19:08:23.000Z",
+      "commit": "fdb4012ba95379af0eb84db123956e25ecb6f698",
+      "bundler": "https://public.pimlico.io/v2/11155111/rpc",
+      "preVerificationGasBps": 10000,
+      "refusedBy": "eth_sendUserOperation",
+      "signedPreVerificationGas": "110876",
+      "requiredPreVerificationGas": "114086",
+      "code": -32500,
+      "error": "preVerificationGas is not enough to pay for the EIP-8037 state gas reservoir, required: 114086, got: 110876",
+      "collection": "CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY"
+    },
+    {
+      "failedAt": "2026-12-26T19:13:17.000Z",
+      "commit": "fdb4012ba95379af0eb84db123956e25ecb6f698",
+      "bundler": "https://api.candide.dev/public/v3/11155111",
+      "preVerificationGasBps": 10000,
+      "refusedBy": "eth_estimateUserOperationGas",
+      "code": -32500,
+      "error": "AA33 reverted: no revert data",
+      "meaning": "the paymaster's validatePaymasterUserOp reverted while Candide estimated gas, before anything was signed",
+      "collection": "CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A"
+    },
+    {
+      "failedAt": "2026-12-26T21:07:13.000Z",
+      "commit": "01b0efd2178530351eba2f2e481f3418c517cafa",
+      "bundler": "https://public.pimlico.io/v2/11155111/rpc",
+      "preVerificationGasBps": 11500,
+      "refusedBy": "eth_sendUserOperation",
+      "estimatedPreVerificationGas": "110876",
+      "signedPreVerificationGas": "127508",
+      "requiredPreVerificationGas": "129851",
+      "code": -32500,
+      "error": "preVerificationGas is not enough to pay for the EIP-8037 state gas reservoir, required: 129851, got: 127508",
+      "collection": "CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO"
+    }
+  ],
+  "finding": "The requirement moved with the padding: signing 16632 more gas raised what Pimlico required by 15765, so the 15% margin still fell 2343 short. Padding preVerificationGas does not get this operation past Pimlico's check.",
+  "payerAfter": {
+    "checkedAt": "2026-12-26T21:15:00.000Z",
+    "nonce": 2,
+    "delegationCode": null,
+    "usdc": "25000000",
+    "note": "the same nonce and USDC as after the plain-transaction income run, so none of the three attempts sent anything"
+  },
+  "unlistedCollections": {
+    "addresses": [
+      "CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY",
+      "CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A",
+      "CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO"
+    ],
+    "usdcHeld": ["0", "0", "0"],
+    "note": "Each attempt opened its collection on the demo vault with openCollection before paying, not through the API, so no invoice in the app lists them. No payment was ever sent to them. They are empty and are not lost funds."
+  },
+  "provenRoute": "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json, plain transactions with gas paid in ETH"
+}
