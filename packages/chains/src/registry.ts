@@ -48,7 +48,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.etherscan.io",
-    proof: { payout: "evidence/chains/ethereum-sepolia-payout.json", income: null },
+    proof: { payout: "evidence/chains/ethereum-sepolia-payout.json", income: "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json" },
   },
   "arbitrum-sepolia": {
     key: "arbitrum-sepolia",
