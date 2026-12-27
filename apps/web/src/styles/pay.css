@@ -57,6 +57,7 @@
 .summary-rows { padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .summary-rows .total dt { color: var(--ink); font-weight: 600; }
 .check { display: flex; gap: 10px; align-items: flex-start; padding: 14px 0 16px; font-size: 13px; color: var(--ink-2); }
+.check small { display: block; margin-top: 2px; }
 .summary .error-text { margin-bottom: 12px; }
 .sign-btn { height: 52px; }
 .fine { margin-top: 12px; font-size: 12.5px; color: var(--ink-3); text-align: center; display: flex; justify-content: center; align-items: center; gap: 6px; }
