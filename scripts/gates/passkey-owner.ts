@@ -1,0 +1,226 @@
+/**
+ * Proves a passkey smart account can own and run a Veltrin vault, in Chrome, on testnet.
+ *
+ * Stellar's smart-account-kit, in a page served on localhost, creates an OpenZeppelin smart account
+ * whose one signer is a passkey held by Chrome's WebAuthn authenticator. That account deploys its own
+ * vault, deposits XLM as collateral, adds USDC as cash and pays 1 USDC to Base Sepolia through Circle's
+ * forwarder, each signed with the passkey. It then adds a second rule, scoped to the account itself,
+ * whose one signer is an Ed25519 recovery key, and that key alone changes the account. A throwaway key
+ * made for the run pays every fee, so no relayer is involved. The gate reads every result back from
+ * the chain and Circle rather than trusting the page, and the passkey's signature counter shows which
+ * steps it signed.
+ *
+ *   pnpm gate scripts/gates/passkey-owner.ts
+ */
+import { fileURLToPath } from "node:url";
+import { Contract, Keypair, Operation, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
+import { chromium, type CDPSession } from "playwright-core";
+import { createServer } from "vite";
+import { keccak256, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { vaultOf } from "@veltrin/chains/addresses";
+import { base, baseUsdcBalance } from "@veltrin/chains/base";
+import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
+import { BASE_SEPOLIA, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { deployVaultOperation, ownerCall, type OwnerAction } from "@veltrin/chains/owner";
+import { arg, contractWasm, invoke, read, server, submit, type Call } from "@veltrin/chains/stellar";
+import { assert, requireEnv } from "@veltrin/chains/util";
+import { balanceOf, payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
+import type { PasskeySetup, Submitted } from "./passkey/gate-api.ts";
+import { record } from "./lib/evidence.ts";
+import { RUN } from "./lib/vault.ts";
+
+/** stellar-accounts v0.8.0, the account build smart-account-kit 0.11.1 deploys new wallets on. */
+const ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
+/** The kit's testnet verifiers, from its demo configuration and deployment manifest. */
+const WEBAUTHN_VERIFIER = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F";
+const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
+const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const FEE_KEY_XLM = "50";
+const COLLATERAL = 20_0000000n;
+const ACCOUNT_XLM = 25_0000000n;
+/** One USDC in Stellar's seven decimals: the payout, and the cash added for it. */
+const PAYMENT = 1_0000000n;
+const STANDARD_FINALITY = 2000;
+const CIRCLE_TIMEOUT_MS = 15 * 60_000;
+
+const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
+const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
+const feeKey = Keypair.random();
+const recoveryKey = Keypair.random();
+
+const operationXdr = ({ contract, method, args = [] }: Call): string => new Contract(contract).call(method, ...args).toXDR("base64");
+
+async function fundFeeKey(): Promise<string> {
+  const source = await server.getAccount(owner.publicKey());
+  const transaction = new TransactionBuilder(source, { fee: "1000", networkPassphrase: STELLAR.passphrase })
+    .addOperation(Operation.createAccount({ destination: feeKey.publicKey(), startingBalance: FEE_KEY_XLM }))
+    .setTimeout(60)
+    .build();
+  transaction.sign(owner);
+  const receipt = await submit(transaction);
+  assert(receipt.status === "SUCCESS", `funding the fee key failed in ${receipt.hash}`);
+  return receipt.hash;
+}
+
+async function send(asset: string, to: string, amount: bigint): Promise<string> {
+  const receipt = await invoke(owner, { contract: asset, method: "transfer", args: [arg.address(owner.publicKey()), arg.address(to), arg.i128(amount)] });
+  assert(receipt.status === "SUCCESS", `sending ${amount} of ${asset} to ${to} failed in ${receipt.hash}`);
+  return receipt.hash;
+}
+
+/** How many signatures Chrome's authenticator has made with the passkey so far. */
+async function passkeySignatures(cdp: CDPSession, authenticatorId: string): Promise<number> {
+  const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
+  assert(credentials.length === 1, `the authenticator holds ${credentials.length} passkeys, expected 1`);
+  return credentials[0]!.signCount;
+}
+
+/** The signers named in each address credential of a confirmed transaction, as hex or contract strings. */
+async function authSigners(hash: string): Promise<string[]> {
+  const found = await server._getTransaction(hash);
+  assert(found.status === "SUCCESS" && found.envelopeXdr !== undefined, `${hash} isn't a successful transaction`);
+  const transaction = TransactionBuilder.fromXDR(found.envelopeXdr, STELLAR.passphrase);
+  assert("operations" in transaction, `${hash} is a fee bump`);
+  const operation = transaction.operations[0];
+  assert(operation?.type === "invokeHostFunction", `${hash} isn't a contract call`);
+  const text: string[] = [];
+  const collect = (value: unknown): void => {
+    if (value instanceof Uint8Array) text.push(Buffer.from(value).toString("hex"));
+    else if (typeof value === "string") text.push(value);
+    else if (value instanceof Map) value.forEach((entry, key) => (collect(key), collect(entry)));
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (value !== null && typeof value === "object") Object.values(value).forEach(collect);
+  };
+  for (const { credentials } of operation.auth ?? []) {
+    if (credentials.type === "sorobanCredentialsAddress") collect(scValToNative(credentials.address.signature));
+  }
+  return text;
+}
+
+async function step(cdp: CDPSession, authenticatorId: string, label: string, run: () => Promise<Submitted>) {
+  const before = await passkeySignatures(cdp, authenticatorId);
+  const { hash } = await run();
+  const passkeySigned = (await passkeySignatures(cdp, authenticatorId)) - before;
+  console.error(`${label}: ${hash}, passkey signatures ${passkeySigned}`);
+  return { hash, passkeySignatures: passkeySigned };
+}
+
+const vite = await createServer({
+  root: fileURLToPath(new URL("./passkey/", import.meta.url)),
+  configFile: false,
+  logLevel: "warn",
+  server: { host: "localhost", port: 5179, strictPort: true, fs: { allow: [fileURLToPath(new URL("../../", import.meta.url))] } },
+});
+await vite.listen();
+const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+try {
+  const page = await browser.newPage();
+  page.on("console", (message) => console.error(`page: ${message.text()}`));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  await page.goto("http://localhost:5179/");
+  await page.waitForFunction(() => window.passkeyGate !== undefined, undefined, { timeout: 120_000 });
+
+  const fundedFeeKey = await fundFeeKey();
+  const setup: PasskeySetup = {
+    rpcUrl: STELLAR.rpcUrl,
+    networkPassphrase: STELLAR.passphrase,
+    accountWasmHash: ACCOUNT_WASM,
+    webauthnVerifier: WEBAUTHN_VERIFIER,
+    ed25519Verifier: ED25519_VERIFIER,
+    feeSecret: feeKey.secret(),
+  };
+  const created = await page.evaluate((given) => window.passkeyGate.create(given), setup);
+  const wallet = created.contractId;
+  assert((await contractWasm(wallet)) === ACCOUNT_WASM, `${wallet} doesn't run stellar-accounts v0.8.0`);
+  const afterCreate = await passkeySignatures(cdp, authenticatorId);
+  console.error(`smart account ${wallet} in ${created.hash}`);
+
+  const funding = { xlm: await send(STELLAR.xlm, wallet, ACCOUNT_XLM), usdc: await send(STELLAR.usdc, wallet, PAYMENT) };
+  const vault = vaultOf(wallet);
+  const passkeyCall = (call: Call) => () => page.evaluate(([operation, contract, method]) => window.passkeyGate.sign(operation, contract, method), [operationXdr(call), call.contract, call.method] as const);
+  const ownerStep = (action: OwnerAction) => passkeyCall(ownerCall(wallet, vault, action));
+
+  const deploy = await step(cdp, authenticatorId, "deploy the vault", () =>
+    page.evaluate(([operation, contract]) => window.passkeyGate.sign(operation, contract, "deploy"), [deployVaultOperation(wallet).toXDR("base64"), vault] as const),
+  );
+  assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
+  const config = await vaultRead<{ owner: string }>(owner, vault, "config");
+  assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
+
+  const deposit = await step(cdp, authenticatorId, "deposit XLM", ownerStep({ kind: "deposit", asset: STELLAR.xlm, amount: COLLATERAL }));
+  const position = await poolPosition(owner, vault);
+  const addCash = await step(cdp, authenticatorId, "add cash", ownerStep({ kind: "add_cash", amount: PAYMENT }));
+  const cashBefore = await vaultRead<bigint>(owner, vault, "cash");
+  assert(cashBefore === PAYMENT, `the vault holds ${cashBefore} cash, expected ${PAYMENT}`);
+
+  const maxFee = await forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY);
+  const heldBefore = await baseUsdcBalance(payee);
+  const payout = payoutArg({ amount: PAYMENT, maxFee: toStellarUnits(maxFee), domain: BASE_SEPOLIA.domain, recipient: payee, forward: true });
+  const pay = await step(cdp, authenticatorId, "pay 1 USDC to Base Sepolia", passkeyCall({ contract: vault, method: "pay_out", args: [payout] }));
+  const cashAfter = await vaultRead<bigint>(owner, vault, "cash");
+  await waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, isAttested);
+  const delivered = await waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, (message) => Boolean(message.forwardTxHash));
+  const mint = await base.waitForTransactionReceipt({ hash: delivered.forwardTxHash as Hex });
+  assert(mint.status === "success", `the mint ${mint.transactionHash} failed`);
+  const received = (await baseUsdcBalance(payee)) - heldBefore;
+
+  const recoveryPublicKey = Buffer.from(recoveryKey.rawPublicKey()).toString("hex");
+  let ruleId = -1;
+  const addSigner = await step(cdp, authenticatorId, "add the recovery signer", async () => {
+    const added = await page.evaluate((publicKey) => window.passkeyGate.addRecoverySigner(publicKey), recoveryPublicKey);
+    ruleId = added.ruleId;
+    return added;
+  });
+  const used = await step(cdp, authenticatorId, "the recovery key renames its rule", () =>
+    page.evaluate(([ruleId, secret]) => window.passkeyGate.useRecoverySigner(ruleId, secret), [ruleId, recoveryKey.secret()] as const),
+  );
+  const rule = await read<{ name: string; signers: unknown[] }>(owner.publicKey(), { contract: wallet, method: "get_context_rule", args: [arg.u32(ruleId)] });
+  const recoverySigners = await authSigners(used.hash);
+  assert(used.passkeySignatures === 0, `the passkey signed the recovery change ${used.passkeySignatures} times`);
+  assert(recoverySigners.includes(recoveryPublicKey), "the recovery change carries no signature from the recovery key");
+  assert(!recoverySigners.includes(WEBAUTHN_VERIFIER), "the recovery change carries a passkey signature");
+  assert(rule.name === "Recovery, used once", `the recovery rule is named ${rule.name}`);
+
+  await record(
+    `passkey-owner-${RUN}`,
+    {
+      meaning:
+        "A passkey smart account, made with Stellar's smart-account-kit in Chrome, deployed and owns a Veltrin vault and signed its deposit, its cash and a payment to Base with the passkey. A second rule's Ed25519 recovery key then changed the account without the passkey. The passkey was held by Chrome's WebAuthn authenticator in a headless browser, driven by the gate, not by a person's device.",
+      kit: { package: "smart-account-kit", version: "0.11.1", accountWasm: ACCOUNT_WASM, webauthnVerifier: WEBAUTHN_VERIFIER, ed25519Verifier: ED25519_VERIFIER },
+      browser: "Google Chrome, headless, with a CTAP2 platform authenticator added through Chrome's WebAuthn DevTools domain",
+      fees: { payer: feeKey.publicKey(), funded: fundedFeeKey, note: "A throwaway key made for this run paid every fee. No relayer was used." },
+      smartAccount: { address: wallet, deployed: created.hash, credentialId: created.credentialId, passkeySignaturesToCreate: afterCreate },
+      funding: { from: owner.publicKey(), xlm: funding.xlm, usdc: funding.usdc },
+      vault: { address: vault, owner: config.owner, deploy },
+      deposit: { ...deposit, asset: "XLM", amount: COLLATERAL, collateralAfter: position },
+      addCash: { ...addCash, amount: PAYMENT, cashAfter: cashBefore },
+      payment: {
+        ...pay,
+        destination: "Base Sepolia",
+        recipient: payee,
+        sent: toCctpUnits(PAYMENT),
+        maxFee,
+        cashAfter,
+        attested: true,
+        mint: { hash: mint.transactionHash, block: mint.blockNumber, by: "Circle's forwarder" },
+        received,
+      },
+      recovery: {
+        signer: { kind: "Ed25519, through the kit's Ed25519 verifier", publicKey: recoveryPublicKey },
+        added: { ...addSigner, ruleId, rule: "CallContract on the smart account itself", signedBy: "the passkey" },
+        used: { ...used, change: "renamed its own rule to \"Recovery, used once\"", signedBy: "the recovery key alone" },
+      },
+      unit: "XLM and USDC in Stellar's seven decimals, except payment amounts in CCTP's six",
+    },
+    "passkeys",
+  );
+} finally {
+  await browser.close();
+  await vite.close();
+}
+
