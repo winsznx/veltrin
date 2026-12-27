@@ -3,6 +3,7 @@ import { ArrowUpRight, Ban, CircleCheck, Wallet as WalletIcon } from "lucide-rea
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { listWallets } from "../../lib/wallet.ts";
+import { listedWalletName } from "../../lib/wallet-name.ts";
 import { ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
@@ -47,7 +48,7 @@ function Matrix(): ReactNode {
               <th scope="row">
                 <span className="matrix-wallet">
                   <img src={wallet.icon} alt="" width={24} height={24} />
-                  {wallet.name}
+                  {listedWalletName(wallet)}
                 </span>
               </th>
               <td data-label="In this browser">

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useSession } from "../lib/session.tsx";
 import { listWallets, type Wallet } from "../lib/wallet.ts";
+import { listedWalletName } from "../lib/wallet-name.ts";
 import { Sheet } from "./sheet.tsx";
 import { ErrorState, InlineError, Skeleton } from "./states.tsx";
 
@@ -50,13 +51,13 @@ export function WalletPicker({ open, onClose, next = "/app" }: { open: boolean; 
               {wallet.isAvailable ? (
                 <button type="button" className="wallet-row" onClick={() => void pick(wallet)} disabled={pending !== null}>
                   <img src={wallet.icon} alt="" width={32} height={32} />
-                  <span className="wallet-name">{wallet.name}</span>
+                  <span className="wallet-name">{listedWalletName(wallet)}</span>
                   <span className="wallet-state">{pending === wallet.id ? <LoaderCircle className="i spin" aria-label="Connecting" /> : <ChevronRight className="i" aria-hidden="true" />}</span>
                 </button>
               ) : (
                 <a className="wallet-row is-missing" href={wallet.url} target="_blank" rel="noreferrer">
                   <img src={wallet.icon} alt="" width={32} height={32} />
-                  <span className="wallet-name">{wallet.name}</span>
+                  <span className="wallet-name">{listedWalletName(wallet)}</span>
                   <span className="wallet-state">
                     Install
                     <ArrowUpRight className="i" aria-hidden="true" />
