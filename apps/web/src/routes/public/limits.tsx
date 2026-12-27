@@ -9,7 +9,7 @@ const LIMITS: { name: string; value: string; detail: string }[] = [
   { name: "Quotes", value: "2 minutes", detail: "Sign within two minutes or ask for a new quote. A quote can be paid once." },
   { name: "Demo payer", value: "5 USDC a payment", detail: "It pays demo invoices of up to 5 USDC, at most 5 USDC a day to any one vault, and 30 USDC a day in total." },
   { name: "Direct payouts", value: "From 1 USDC", detail: "For a payout signed outside the app, the worker pays to relay it only from 1 USDC, and at most 5 times a vault in any 24 hours. Anyone with Circle's attestation can finish the rest." },
-  { name: "Fallback mint", value: "Base Sepolia only", detail: "The worker's own gasless mint, for a payout Circle's forwarder hasn't delivered in two minutes, has a recorded run only on Base Sepolia. It's untested on Arbitrum Sepolia, and Pimlico refuses it on Ethereum Sepolia, so payouts there rely on Circle's forwarder." },
+  { name: "Fallback mint", value: "Base and Arbitrum Sepolia", detail: "The worker's own gasless mint, for a payout Circle's forwarder hasn't delivered in two minutes, has a recorded run on Base Sepolia and Arbitrum Sepolia. Pimlico refuses it on Ethereum Sepolia, so payouts there rely on Circle's forwarder." },
   { name: "Writes", value: "12 a minute", detail: "Requests that write are limited to a burst of 6, then 12 a minute per client." },
 ];
 
