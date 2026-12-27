@@ -98,6 +98,18 @@ async function authSigners(hash: string): Promise<string[]> {
   return text;
 }
 
+/** Asks Circle again when a request times out, as one did on a slow line, up to five times. */
+async function patiently<T>(ask: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (attempt >= 5 || !(error instanceof DOMException && error.name === "TimeoutError")) throw error;
+      console.error(`Circle didn't answer in time, asking again (${attempt})`);
+    }
+  }
+}
+
 async function step(cdp: CDPSession, authenticatorId: string, label: string, run: () => Promise<Submitted>) {
   const before = await passkeySignatures(cdp, authenticatorId);
   const { hash } = await run();
@@ -158,13 +170,13 @@ try {
   const cashBefore = await vaultRead<bigint>(owner, vault, "cash");
   assert(cashBefore === PAYMENT, `the vault holds ${cashBefore} cash, expected ${PAYMENT}`);
 
-  const maxFee = await forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY);
+  const maxFee = await patiently(() => forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
   const heldBefore = await baseUsdcBalance(payee);
   const payout = payoutArg({ amount: PAYMENT, maxFee: toStellarUnits(maxFee), domain: BASE_SEPOLIA.domain, recipient: payee, forward: true });
   const pay = await step(cdp, authenticatorId, "pay 1 USDC to Base Sepolia", passkeyCall({ contract: vault, method: "pay_out", args: [payout] }));
   const cashAfter = await vaultRead<bigint>(owner, vault, "cash");
-  await waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, isAttested);
-  const delivered = await waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, (message) => Boolean(message.forwardTxHash));
+  await patiently(() => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, isAttested));
+  const delivered = await patiently(() => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, (message) => Boolean(message.forwardTxHash)));
   const mint = await base.waitForTransactionReceipt({ hash: delivered.forwardTxHash as Hex });
   assert(mint.status === "success", `the mint ${mint.transactionHash} failed`);
   const received = (await baseUsdcBalance(payee)) - heldBefore;
