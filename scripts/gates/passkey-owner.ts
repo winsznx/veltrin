@@ -24,7 +24,7 @@ import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation, ownerCall, type OwnerAction } from "@veltrin/chains/owner";
 import { arg, contractWasm, invoke, read, server, submit, type Call } from "@veltrin/chains/stellar";
-import { assert, requireEnv } from "@veltrin/chains/util";
+import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { balanceOf, payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import type { PasskeySetup, Submitted } from "./passkey/gate-api.ts";
 import { record } from "./lib/evidence.ts";
@@ -110,6 +110,19 @@ async function patiently<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Reads are safe to repeat, so a read a public RPC node drops or answers from a stale view is asked again. */
+async function reread<T>(ask: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (attempt >= 4) throw error;
+      console.error(`a read failed, asking again (${attempt}): ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+      await sleep(2_000 * attempt);
+    }
+  }
+}
+
 async function step(cdp: CDPSession, authenticatorId: string, label: string, run: () => Promise<Submitted>) {
   const before = await passkeySignatures(cdp, authenticatorId);
   const { hash } = await run();
@@ -148,7 +161,7 @@ try {
   };
   const created = await page.evaluate((given) => window.passkeyGate.create(given), setup);
   const wallet = created.contractId;
-  assert((await contractWasm(wallet)) === ACCOUNT_WASM, `${wallet} doesn't run stellar-accounts v0.8.0`);
+  assert((await reread(() => contractWasm(wallet))) === ACCOUNT_WASM, `${wallet} doesn't run stellar-accounts v0.8.0`);
   const afterCreate = await passkeySignatures(cdp, authenticatorId);
   console.error(`smart account ${wallet} in ${created.hash}`);
 
@@ -160,26 +173,26 @@ try {
   const deploy = await step(cdp, authenticatorId, "deploy the vault", () =>
     page.evaluate(([operation, contract]) => window.passkeyGate.sign(operation, contract, "deploy"), [deployVaultOperation(wallet).toXDR("base64"), vault] as const),
   );
-  assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
-  const config = await vaultRead<{ owner: string }>(owner, vault, "config");
+  assert((await reread(() => contractWasm(vault))) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
+  const config = await reread(() => vaultRead<{ owner: string }>(owner, vault, "config"));
   assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
 
   const deposit = await step(cdp, authenticatorId, "deposit XLM", ownerStep({ kind: "deposit", asset: STELLAR.xlm, amount: COLLATERAL }));
-  const position = await poolPosition(owner, vault);
+  const position = await reread(() => poolPosition(owner, vault));
   const addCash = await step(cdp, authenticatorId, "add cash", ownerStep({ kind: "add_cash", amount: PAYMENT }));
-  const cashBefore = await vaultRead<bigint>(owner, vault, "cash");
+  const cashBefore = await reread(() => vaultRead<bigint>(owner, vault, "cash"));
   assert(cashBefore === PAYMENT, `the vault holds ${cashBefore} cash, expected ${PAYMENT}`);
 
   const maxFee = await patiently(() => forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
-  const heldBefore = await baseUsdcBalance(payee);
+  const heldBefore = await reread(() => baseUsdcBalance(payee));
   const payout = payoutArg({ amount: PAYMENT, maxFee: toStellarUnits(maxFee), domain: BASE_SEPOLIA.domain, recipient: payee, forward: true });
   const pay = await step(cdp, authenticatorId, "pay 1 USDC to Base Sepolia", passkeyCall({ contract: vault, method: "pay_out", args: [payout] }));
-  const cashAfter = await vaultRead<bigint>(owner, vault, "cash");
+  const cashAfter = await reread(() => vaultRead<bigint>(owner, vault, "cash"));
   await patiently(() => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, isAttested));
   const delivered = await patiently(() => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, (message) => Boolean(message.forwardTxHash)));
   const mint = await base.waitForTransactionReceipt({ hash: delivered.forwardTxHash as Hex });
   assert(mint.status === "success", `the mint ${mint.transactionHash} failed`);
-  const received = (await baseUsdcBalance(payee)) - heldBefore;
+  const received = (await reread(() => baseUsdcBalance(payee))) - heldBefore;
 
   const recoveryPublicKey = Buffer.from(recoveryKey.rawPublicKey()).toString("hex");
   let ruleId = -1;
@@ -191,8 +204,8 @@ try {
   const used = await step(cdp, authenticatorId, "the recovery key renames its rule", () =>
     page.evaluate(([ruleId, secret]) => window.passkeyGate.useRecoverySigner(ruleId, secret), [ruleId, recoveryKey.secret()] as const),
   );
-  const rule = await read<{ name: string; signers: unknown[] }>(owner.publicKey(), { contract: wallet, method: "get_context_rule", args: [arg.u32(ruleId)] });
-  const recoverySigners = await authSigners(used.hash);
+  const rule = await reread(() => read<{ name: string; signers: unknown[] }>(owner.publicKey(), { contract: wallet, method: "get_context_rule", args: [arg.u32(ruleId)] }));
+  const recoverySigners = await reread(() => authSigners(used.hash));
   assert(used.passkeySignatures === 0, `the passkey signed the recovery change ${used.passkeySignatures} times`);
   assert(recoverySigners.includes(recoveryPublicKey), "the recovery change carries no signature from the recovery key");
   assert(!recoverySigners.includes(WEBAUTHN_VERIFIER), "the recovery change carries a passkey signature");
