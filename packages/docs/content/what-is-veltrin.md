@@ -34,7 +34,7 @@ The demo vault's rule repays debt with 50% of each payment, keeps 20% as reserve
 
 ### Following every transfer
 
-A settlement worker follows each payment through its states until it's delivered and, for income, split. Circle's forwarder usually mints the USDC on the other chain. If no mint shows up within two minutes, the worker submits it itself. The worker's own late mint is proven on Base Sepolia, and [/limits](/limits) has its status on each chain. Every payment ends in a receipt with the hashes on both chains, what was sent, what arrived and Circle's fee.
+A settlement worker follows each payment through its states until it's delivered and, for income, split. Circle's forwarder usually mints the USDC on the other chain. If no mint shows up within two minutes, the worker submits it itself. The worker's own late mint has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), and [/limits](/limits) has its status on each chain. Every payment ends in a receipt with the hashes on both chains, what was sent, what arrived and Circle's fee.
 
 The worker saves each Stellar hash before it sends anything, so a new worker can carry on after a crash. In a run where the worker was killed while delivering a payout itself, the replacement retried the same message and the payout landed once, 56.8 seconds after it was recorded ([record](/records/settlement/out-own-relay-crash.json)). [Receipts and activity](/docs/receipts-and-activity) shows how to read them.
 

@@ -62,7 +62,7 @@ You set a rule in basis points: a share of each payment repays your debt, a shar
 
 ## What if Circle doesn't deliver?
 
-Every payout asks Circle's forwarder to mint on the other chain. If no mint shows up within two minutes, Veltrin's worker submits it itself. The worker's own late mint is proven on Base Sepolia, and [/limits](/limits) has its status on each chain. If Circle has no attestation six hours after the burn, the payment's receipt shows "Needs a look". Funds that left your vault are never reported as cancelled. See [What happens when something fails](/docs/when-something-fails).
+Every payout asks Circle's forwarder to mint on the other chain. If no mint shows up within two minutes, Veltrin's worker submits it itself. The worker's own late mint has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), and [/limits](/limits) has its status on each chain. If Circle has no attestation six hours after the burn, the payment's receipt shows "Needs a look". Funds that left your vault are never reported as cancelled. See [What happens when something fails](/docs/when-something-fails).
 
 ## What if Veltrin's worker crashes?
 
