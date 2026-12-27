@@ -66,7 +66,11 @@ window.passkeyGate = {
     const { kit } = connected();
     const { publicKey } = kit.externalSigners.addEd25519FromSecret(secret);
     const transaction = await kit.rules.updateName(ruleId, "Recovery, used once");
-    const result = await kit.multiSigners.adminOperation(transaction, [{ type: "ed25519", ed25519PublicKey: publicKey }], { forceMethod: "rpc" });
+    // The default rule matches calls to the account too, so the recovery rule has to be named.
+    const result = await kit.multiSigners.adminOperation(transaction, [{ type: "ed25519", ed25519PublicKey: publicKey }], {
+      forceMethod: "rpc",
+      resolveContextRuleIds: () => [ruleId],
+    });
     return submitted(result, "the recovery signer's change");
   },
 } satisfies PasskeyPage;
