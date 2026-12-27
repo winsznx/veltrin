@@ -211,8 +211,10 @@ In the app, each schedule under Pay on a schedule has **Cancel this schedule**, 
 | A confirmation signed by someone else | Refused: the vault's owner did not sign it | [run](evidence/payments/scheduled-run.json) |
 | A second quote for the same run | Refused | [run](evidence/payments/scheduled-run.json) |
 
-The confirmation has only been signed with a key in a script, not yet with a browser wallet. A
-wallet that refuses to sign a transaction with sequence number 0 can't confirm a schedule.
+A browser wallet has confirmed and cancelled a schedule on the deployed app: Varial, Freighter's new
+name, signed both transactions with sequence number 0
+([record](evidence/payments/schedule-wallet-consent-c8738cdd856c.json)). A wallet that refuses to
+sign such a transaction can't confirm a schedule.
 
 A Stellar payout can't pay a Veltrin invoice, since both sit on Stellar and CCTP only crosses
 chains. The scheduled run pays the invoice it names in its memo to the recipient's Base address.
