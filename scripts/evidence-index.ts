@@ -35,6 +35,7 @@ const SOURCES: [RegExp, string][] = [
   [/^payments\/withdraw-collateral-[0-9a-f]{12}\.json$/, "scripts/gates/withdraw-collateral.ts"],
   [/^payments\/stellar-transfer-[0-9a-f]{12}\.json$/, "scripts/gates/stellar-transfer.ts"],
   [/^chains\/ethereum-sepolia-income-gasless-refused-[0-9a-f]{12}\.json$/, "by hand, from the bundler errors that runs of scripts/gates/new-chain.ts printed. No script writes it"],
+  [/^chains\/[a-z-]+-fallback-mint-[0-9a-f]{12}\.json$/, "scripts/gates/fallback-mint.ts"],
   [/^chains\//, "scripts/gates/new-chain.ts"],
   [/^demo\/fund-vault(-[0-9a-f]{12})?\.json$/, "scripts/demo/fund-vault.ts"],
   [/^deploy\//, "scripts/deploy.ts"],
