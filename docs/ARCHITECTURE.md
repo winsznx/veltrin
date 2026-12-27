@@ -5,7 +5,7 @@ hold the money and enforce the owner's rule. The worker and the API move nothing
 the owner signs every payout, and any account can finish a transfer the worker leaves halfway.
 
 ```
-           owner's wallet (Freighter)
+           owner's wallet (Varial, formerly Freighter)
                  │ signs
                  ▼
  web app ──► API ──► Stellar RPC ──► vault ──► Blend pool, Soroswap, CCTP TokenMessengerMinter

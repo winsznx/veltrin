@@ -111,9 +111,9 @@ The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separat
 defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
 `VITE_REPO_PUBLIC=true` turns on the links to this repository. Until then the site links to none
 and serves the evidence files itself, at `/records/`.
-The app works read-only with no wallet. The owner signs every vault change in Freighter or another
-Stellar wallet: the app builds the transaction through the API, the wallet signs it, and the API
-checks the signer before it sends it.
+The app works read-only with no wallet. The owner signs every vault change in Varial (formerly
+Freighter) or another Stellar wallet: the app builds the transaction through the API, the wallet
+signs it, and the API checks the signer before it sends it.
 
 Public pages: `/` (the landing), `/start`, `/connect`, `/checkout/:id` for someone paying an
 invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status`, `/limits` and `/sources`, the official
@@ -211,8 +211,8 @@ In the app, each schedule under Pay on a schedule has **Cancel this schedule**, 
 | A confirmation signed by someone else | Refused: the vault's owner did not sign it | [run](evidence/payments/scheduled-run.json) |
 | A second quote for the same run | Refused | [run](evidence/payments/scheduled-run.json) |
 
-A browser wallet has confirmed and cancelled a schedule on the deployed app: Varial, Freighter's new
-name, signed both transactions with sequence number 0
+A browser wallet has confirmed and cancelled a schedule on the deployed app: Varial signed both
+transactions with sequence number 0
 ([record](evidence/payments/schedule-wallet-consent-c8738cdd856c.json)). A wallet that refuses to
 sign such a transaction can't confirm a schedule.
 
