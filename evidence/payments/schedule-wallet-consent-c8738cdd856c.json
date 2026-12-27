@@ -1,0 +1,44 @@
+{
+  "gate": "schedule-wallet-consent-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-27T20:30:00.000Z",
+  "meaning": "A schedule confirmed and then cancelled with a browser wallet on the deployed app, where until now only a key in a script had signed. Both signatures are Stellar transactions with sequence number 0 that can never land, so nothing for them is on chain. What shows they were accepted is the deployed API's own record of the schedule, read back after each step.",
+  "deployed": {
+    "web": "b70c3361cadd14ee47f95d0e9f3944cf56095ed7",
+    "api": "2774795e3009ac7924a6b242c864c2374dd1e124"
+  },
+  "wallet": "Varial, the Chrome extension formerly named Freighter (extension id bcacfldlkkdogcmkkibnjlakofdplcbk), with the owner's testnet key imported, on Test Net",
+  "owner": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "steps": [
+    {
+      "step": "confirm",
+      "where": "https://veltrin.xyz/app/pay/scheduled, New schedule, Sign and save",
+      "firstTry": "The wallet was on another network. The app answered \"Your wallet is set to another network. Switch it to Testnet and sign again.\" and saved nothing.",
+      "then": "With the wallet on Test Net, the wallet signed and the schedule appeared in the list.",
+      "apiAfter": { "confirmed": true, "cancelled": false }
+    },
+    {
+      "step": "cancel",
+      "where": "the schedule's card, Cancel this schedule, Sign to cancel",
+      "then": "The wallet signed and the schedule left the list.",
+      "apiAfter": { "confirmed": true, "cancelled": true, "listedSchedulesOnVault": 1 }
+    }
+  ],
+  "schedule": {
+    "id": "59418abd-3a67-4c6e-978d-96fff4e2aa9a",
+    "memo": "Freighter consent check",
+    "destinationChain": "base-sepolia",
+    "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
+    "amount": "1.000000",
+    "everyDays": 7,
+    "startsOn": "2026-12-27",
+    "maxTotal": "1.000000",
+    "allowCredit": false,
+    "createdAt": "2026-12-27T19:50:51.639Z",
+    "claimedTotal": "0.000000",
+    "runs": [{ "dueOn": "2026-12-27", "status": "skipped", "quote": null, "transfer": null }],
+    "readFrom": "https://api.veltrin.xyz/schedules/59418abd-3a67-4c6e-978d-96fff4e2aa9a"
+  },
+  "by": "the project's owner in their own browser. Claude read the API before and after and wrote this file."
+}
