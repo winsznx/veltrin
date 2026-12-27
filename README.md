@@ -416,8 +416,9 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   in any 24 hours. A smaller or later one stops with the reason on its receipt, and anyone holding
   Circle's attestation can still finish it. Payouts made in the app have no such limit.
 - The worker's gasless fallback mint, for a payout Circle's forwarder hasn't delivered in two
-  minutes, has a recorded run only on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json)).
-  It's untested on Arbitrum Sepolia, and Pimlico refuses it on Ethereum Sepolia
+  minutes, has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
+  and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)).
+  Pimlico refuses it on Ethereum Sepolia
   ([errors](evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json)), so payouts
   there rely on Circle's forwarder.
 - Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
