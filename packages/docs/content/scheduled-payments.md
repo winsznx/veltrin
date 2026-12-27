@@ -7,7 +7,7 @@ Schedules live on **Scheduled**, at [/app/pay/scheduled](/app/pay/scheduled), un
 - Have a vault of your own with USDC cash in it, and connect the Stellar wallet that owns it. Each run pays from cash unless you let it borrow or sell. See [Add funds](/docs/add-funds) and [Fund a payment](/docs/fund-a-payment).
 - On the demo vault the screen says "Watch-only demo vault. Setting up a schedule and signing its runs takes the owner's wallet. Connect your own wallet to try it on your vault."
 
-Setting up and cancelling a schedule each need your wallet to sign a Stellar transaction with sequence number 0, which the network can never accept. So far that signature has only been made with a key in a script, not with a browser wallet. A wallet that refuses to sign such a transaction can't confirm a schedule ([run](/records/payments/scheduled-run-c8738cdd856c.json)).
+Setting up and cancelling a schedule each need your wallet to sign a Stellar transaction with sequence number 0, which the network can never accept. It was first made with a key in a script ([run](/records/payments/scheduled-run-c8738cdd856c.json)), and a browser wallet has since confirmed and cancelled a schedule on the deployed app: Varial, Freighter's new name ([record](/records/payments/schedule-wallet-consent-c8738cdd856c.json)). A wallet that refuses to sign such a transaction can't confirm a schedule.
 
 ## Set up a schedule
 
