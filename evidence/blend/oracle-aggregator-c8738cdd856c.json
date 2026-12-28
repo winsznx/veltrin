@@ -1,0 +1,157 @@
+{
+  "gate": "oracle-aggregator-c8738cdd856c",
+  "network": {
+    "primary": "https://soroban-testnet.stellar.org",
+    "fallback": "https://rpc.ankr.com/stellar_testnet_soroban",
+    "events": []
+  },
+  "recordedAt": "2026-12-28T13:44:05.844Z",
+  "commit": "4c94dac4cb2d25b9b080c9867b559e011e8110e4",
+  "uncommittedChanges": false,
+  "meaning": "Blend's oracle-aggregator, deployed from Blend's own release over Reflector's external USD feed, prices Circle USDC and XLM by asset address with Reflector's figures, and Veltrin's price check passes against it. Its admin is its own address, so no key can change it. Veltrin's Blend v2.1 pool is to read this oracle.",
+  "oracle": {
+    "address": "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB",
+    "wasm": "41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd",
+    "release": "https://github.com/blend-capital/oracle-aggregator/releases/tag/v2.0.0_oracle-aggregator_cli22.0.1",
+    "source": "https://github.com/blend-capital/oracle-aggregator/tree/b97e0a83283e585ca92016c9388320f210268cf1",
+    "audit": "Blend's README says the oracle aggregator has not been audited.",
+    "base": "Other(USD)",
+    "decimals": 7,
+    "maxAgeSeconds": 900,
+    "deploy": {
+      "by": "GC2HCGOTM4FD7D5LSYGURQ73DTSWZGRKMEBCCLDM2MW7PKNDCCIT4HZM",
+      "salt": "ead97dde49f71bb1ba4ac3ba287f0acf458c2eca2f62c4e619730f524ce098f6",
+      "transaction": "already deployed"
+    }
+  },
+  "source": {
+    "reflector": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+    "base": "Other(USD)",
+    "decimals": 14,
+    "addOracle": "already added"
+  },
+  "assets": [
+    {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "reflectorSymbol": "XLM",
+      "maxDevPercent": 10,
+      "add": "already added"
+    },
+    {
+      "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "reflectorSymbol": "USDC",
+      "maxDevPercent": 5,
+      "add": "already added"
+    }
+  ],
+  "admin": {
+    "stored": "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB",
+    "setAdmin": "already handed over",
+    "meaning": "The aggregator's own address is its admin. A contract can't sign for itself from outside, so no key can add, change or re-point an asset."
+  },
+  "setUpHistory": [
+    {
+      "hash": "3876f8e17245075914559ed9559eac74405c1c7f947d50f6a721364165bf700d",
+      "function": "HostFunctionTypeHostFunctionTypeCreateContractV2",
+      "at": "2026-12-28T13:42:21Z"
+    },
+    {
+      "hash": "e5c5847aad1d3a3cd4e39eb2090a7accba74f0af46ea78185d9c1f5ece39d2a1",
+      "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+      "at": "2026-12-28T13:42:26Z"
+    },
+    {
+      "hash": "a6d73d59f761001a20249c277f58564b5374012e909d7bd98849280e3f9fda6b",
+      "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+      "at": "2026-12-28T13:42:31Z"
+    },
+    {
+      "hash": "2034248ea643893e91549e1a7f0f176e7e968dd1350708be05b608ae44595a10",
+      "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+      "at": "2026-12-28T13:42:36Z"
+    },
+    {
+      "hash": "ab1bd2b68e568eccdfd7aba10f53cf30714b5c004a65811403cc0679f0fe9183",
+      "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+      "at": "2026-12-28T13:42:41Z"
+    }
+  ],
+  "reads": [
+    {
+      "symbol": "XLM",
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "aggregator": {
+        "price": "1100280",
+        "timestamp": "1798465200"
+      },
+      "reflector": {
+        "price": "11002808367112",
+        "timestamp": "1798465200",
+        "inAggregatorDecimals": "1100280"
+      },
+      "sameRound": true
+    },
+    {
+      "symbol": "USDC",
+      "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "aggregator": {
+        "price": "9999099",
+        "timestamp": "1798465200"
+      },
+      "reflector": {
+        "price": "99990992887931",
+        "timestamp": "1798465200",
+        "inAggregatorDecimals": "9999099"
+      },
+      "sameRound": true
+    }
+  ],
+  "priceCheck": {
+    "checkedAt": 1798465443,
+    "ok": true,
+    "blockers": [],
+    "assets": [
+      {
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "symbol": "XLM",
+        "poolAgeSeconds": 243,
+        "feeds": [
+          {
+            "source": "Reflector",
+            "ageSeconds": 243,
+            "fresh": true,
+            "gapBps": 1
+          },
+          {
+            "source": "RedStone",
+            "ageSeconds": 563,
+            "fresh": true,
+            "gapBps": -22
+          }
+        ],
+        "blockers": []
+      },
+      {
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "symbol": "USDC",
+        "poolAgeSeconds": 243,
+        "feeds": [
+          {
+            "source": "Reflector",
+            "ageSeconds": 243,
+            "fresh": true,
+            "gapBps": 1
+          },
+          {
+            "source": "RedStone",
+            "ageSeconds": 1233,
+            "fresh": true,
+            "gapBps": -2
+          }
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "unit": "prices in the aggregator's seven decimals unless marked, timestamps in Unix seconds"
+}

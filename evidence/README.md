@@ -13,6 +13,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | File | Written by | Vault code | Recorded at | Commit that ran it | Commit that added it |
 |---|---|---|---|---|---|
 | [activity/outside-app-c8738cdd856c.json](activity/outside-app-c8738cdd856c.json) | [`scripts/gates/outside-app.ts`](../scripts/gates/outside-app.ts) | `c8738cdd856c` | 2026-12-25T11:06:18.629Z | `3ddb19a` | `246d459` |
+| [blend/oracle-aggregator-c8738cdd856c.json](blend/oracle-aggregator-c8738cdd856c.json) | [`scripts/gates/blend-oracle.ts`](../scripts/gates/blend-oracle.ts) | `c8738cdd856c` | 2026-12-28T13:44:05.844Z | `4c94dac` | `not committed yet` |
 | [chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json](chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json) | [`scripts/gates/fallback-mint.ts`](../scripts/gates/fallback-mint.ts) | `c8738cdd856c` | 2026-12-27T04:51:01.665Z | `4602591` | `9d6a513` |
 | [chains/arbitrum-sepolia-income.json](chains/arbitrum-sepolia-income.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:19:40.077Z | not stated | `1e4322d` |
 | [chains/arbitrum-sepolia-payout-c8738cdd856c.json](chains/arbitrum-sepolia-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-25T00:22:28.526Z | `acf70c4` | `4f1df18` |
@@ -39,7 +40,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | [gate-zero/G0.8.json](gate-zero/G0.8.json) | [`scripts/gates/g08-oracle.ts`](../scripts/gates/g08-oracle.ts) | not named in the file | 2026-12-20T12:02:54.564Z | not stated | `6ad1c15` |
 | [gate-zero/G0.9.json](gate-zero/G0.9.json) | by hand, with the Stellar CLI and HTTP checks. No script writes it | not named in the file | 2026-12-20T13:12:03Z | not stated | `23cb675` |
 | [gate-zero/funding.json](gate-zero/funding.json) | [`scripts/gates/fund.ts`](../scripts/gates/fund.ts) | not named in the file | 2026-12-20T12:00:02.542Z | not stated | `0bdeb2c` |
-| [passkeys/passkey-owner-c8738cdd856c.json](passkeys/passkey-owner-c8738cdd856c.json) | [`scripts/gates/passkey-owner.ts`](../scripts/gates/passkey-owner.ts) | `c8738cdd856c` | 2026-12-28T11:37:53.457Z | `cb36a7a` | `not committed yet` |
+| [passkeys/passkey-owner-c8738cdd856c.json](passkeys/passkey-owner-c8738cdd856c.json) | [`scripts/gates/passkey-owner.ts`](../scripts/gates/passkey-owner.ts) | `c8738cdd856c` | 2026-12-28T11:37:53.457Z | `cb36a7a` | `80f5ce7` |
 | [payments/credit-limit.json](payments/credit-limit.json) | [`scripts/gates/credit-limit.ts`](../scripts/gates/credit-limit.ts) | not named in the file | 2026-12-24T00:56:57.673Z | not stated | `0b7d9ae` |
 | [payments/payment-from-credit.json](payments/payment-from-credit.json) | [`scripts/gates/payment.ts`](../scripts/gates/payment.ts) | not named in the file | 2026-12-24T00:56:05.184Z | not stated | `2301708` |
 | [payments/schedule-wallet-consent-c8738cdd856c.json](payments/schedule-wallet-consent-c8738cdd856c.json) | by hand, in a browser wallet on the deployed app, read back from the API. No script writes it | `c8738cdd856c` | 2026-12-27T20:30:00.000Z | not stated | `98bdba9` |
