@@ -21,7 +21,7 @@ Right before a 2 USDC payment on 25 Dec 2026, the demo vault held 989.5225169 XL
 4. Approve it in your wallet. The button shows "Sending to Stellar".
 5. When a ledger includes it, the card says "Add collateral: done." with a link to the transaction. If Stellar accepted it and no ledger has included it yet, it says "Add collateral: sent, waiting for the ledger."
 
-The transaction calls the vault's `deposit`. In that one call, the XLM moves from your account to the vault and on into the pool as the vault's collateral. An XLM deposit into the demo vault on the current code is [`c50d06a2`](https://stellar.expert/explorer/testnet/tx/c50d06a2ee7ebdcfa0c3ee76e47971127553230cd33b332a5fdc630d1d8c45d1) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
+The transaction calls the vault's `deposit`. In that one call, the XLM moves from your account to the vault and on into the pool as the vault's collateral. The demo vault's first XLM deposit, 2,000 XLM on the current code, is [`293854e4`](https://stellar.expert/explorer/testnet/tx/293854e44e4d18333d19f1b861c0366f3a6b712d40ddc6e1f84e85e651c40422) ([record](/records/gate-zero/G0.2.json)).
 
 Keep some XLM in your account as well. Every transaction you sign pays its network fee from your account, not from the vault.
 
@@ -31,7 +31,7 @@ Keep some XLM in your account as well. Every transaction you sign pays its netwo
 2. Tap **Add USDC** and approve it in your wallet.
 3. The card says "Add cash: done." with a link to the transaction.
 
-You need Circle's USDC on Stellar testnet in your wallet for this. The transaction is a plain USDC transfer from your account to the vault. The vault counts every USDC it holds beyond its reserve as cash, so the transfer adds to your cash the moment it lands. That's how the demo vault was topped up with 39.9536317 USDC in [`9a327cb8`](https://stellar.expert/explorer/testnet/tx/9a327cb8a615e22645fcee1bd814263fbcbfd7d4b63b4b801dfad9131fcf9311), after which its cash read 40.0000000 ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+You need Circle's USDC on Stellar testnet in your wallet for this. The transaction is a plain USDC transfer from your account to the vault. The vault counts every USDC it holds beyond its reserve as cash, so the transfer adds to your cash the moment it lands. That's how the demo vault was topped up with 33.9896051 USDC in [`12b197bf`](https://stellar.expert/explorer/testnet/tx/12b197bf1d238da722825cbb5e2a03dfe0820c591245919e1a79bf9dd97edc32), after which its cash read 40.0000000 ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
 The card under the two forms, **Get paid in USDC**, opens [Get paid](/app/receive). That's the way to bring in USDC from Base, Arbitrum, Ethereum or Polygon, with an invoice that splits by your rule when it lands. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
 

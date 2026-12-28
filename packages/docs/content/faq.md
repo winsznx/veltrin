@@ -42,7 +42,7 @@ An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test U
 
 ## Can my client pay from Ethereum or Polygon?
 
-Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A 1 USDC payment from Polygon PoS Amoy landed on 28 Dec 2026 and arrived in full, with no fee taken by Circle ([record](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
+Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A 1 USDC payment from Polygon PoS Amoy landed on 28 Dec 2026 and arrived in full, with no fee taken by Circle ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
 
 ## Should I sell XLM or borrow against it?
 

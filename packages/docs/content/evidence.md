@@ -51,7 +51,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 | [chains/arbitrum-sepolia-payout.json](/records/chains/arbitrum-sepolia-payout.json) | The first payout to Arbitrum Sepolia, sold and borrowed in one transaction, 3.000000 arrived | `15cc1aa8b5f4` |
 | [chains/ethereum-sepolia-payout.json](/records/chains/ethereum-sepolia-payout.json) | The first payout to Ethereum Sepolia, paid by selling XLM, 3.000000 arrived | `15cc1aa8b5f4` |
 | [chains/ethereum-sepolia-income-c8738cdd856c.json](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) | Income from Ethereum Sepolia to an invoice address, paid with an approve and a burn as plain transactions, gas in ETH: 1.000000 sent, 0.999900 arrived, split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | `c8738cdd856c` |
-| [chains/polygon-amoy-income-c8738cdd856c-rerun.json](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json) | Income from Polygon PoS Amoy to an invoice address, with no Circle fee: 1.000000 sent, 1.000000 arrived, split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner, gas paid in POL | `c8738cdd856c` |
+| [chains/polygon-amoy-income-c8738cdd856c.json](/records/chains/polygon-amoy-income-c8738cdd856c.json) | Income from Polygon PoS Amoy to an invoice address, with no Circle fee: 1.000000 sent, 1.000000 arrived, split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner, gas paid in POL | `c8738cdd856c` |
 | [chains/polygon-amoy-income-c8738cdd856c.json](/records/chains/polygon-amoy-income-c8738cdd856c.json) | The first Amoy income run, with the same result. Its `gas.paidIn` says ETH, though the payer paid in POL, so the run above replaced it | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-income.json](/records/chains/arbitrum-sepolia-income.json) | Income from Arbitrum Sepolia to an invoice address: 1.000000 sent, 0.999870 arrived, split 0.499935 repaid, 0.199974 reserved and 0.299961 to the owner | `15cc1aa8b5f4` |
 
@@ -135,9 +135,9 @@ These runs used the real worker as its own process and real testnet transfers. A
 
 Take the paid mix in [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json).
 
-1. Open the file and find `burnTx`, `cd6e019869ef05d37385dc07ed4a2b6ac46f5764b352b15ef733248978daef42`, and `mintTx`, `0xb892d4d7f3951af806f98cd9e30c7d3b2992a98e44ce8d75ccd4f0835ac57a82`.
-2. Open the burn on stellar.expert: [`cd6e0198`](https://stellar.expert/explorer/testnet/tx/cd6e019869ef05d37385dc07ed4a2b6ac46f5764b352b15ef733248978daef42). Check it succeeded, that it called `sell_and_pay_out` on the demo vault, and that its events show `sold` with the XLM it sold and `paid_out` with the amount burned and what was borrowed.
-3. Open the mint on Arbitrum Sepolia: [`0xb892d4d7`](https://sepolia.arbiscan.io/tx/0xb892d4d7f3951af806f98cd9e30c7d3b2992a98e44ce8d75ccd4f0835ac57a82). Check the USDC it minted to the recipient matches `recipientGot`, 2.000000.
+1. Open the file and find `burnTx`, `7ac7351e9802828e208f20178205bec603ac9f34710901f5e6ec382d68be3618`, and `mintTx`, `0x39beb1787e0f5138a2a20a4a7e6f0d9f88cb9380d059d164775c8ba3594cde91`.
+2. Open the burn on stellar.expert: [`7ac7351e`](https://stellar.expert/explorer/testnet/tx/7ac7351e9802828e208f20178205bec603ac9f34710901f5e6ec382d68be3618). Check it succeeded, that it called `sell_and_pay_out` on the demo vault, and that its events show `sold` with the XLM it sold and `paid_out` with the amount burned and what was borrowed.
+3. Open the mint on Arbitrum Sepolia: [`0x39beb178`](https://sepolia.arbiscan.io/tx/0x39beb1787e0f5138a2a20a4a7e6f0d9f88cb9380d059d164775c8ba3594cde91). Check the USDC it minted to the recipient matches `recipientGot`, 2.000000.
 4. Compare the plan the file says was chosen, `sell_and_credit`, with the XLM sold and USDC borrowed on chain.
 
 Stellar transactions open at `https://stellar.expert/explorer/testnet/tx/<hash>`. EVM transactions open on the chain's own explorer:

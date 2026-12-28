@@ -23,7 +23,7 @@ Veltrin offers a direction on a chain only once a real transfer on it is on reco
 | Base Sepolia | Yes | Yes | [payout](/records/gate-zero/G0.3.json), [income](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | Yes | Yes | [payout](/records/chains/arbitrum-sepolia-payout.json), [income](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | Yes | Yes | [payout](/records/chains/ethereum-sepolia-payout.json), [income](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | Yes | Yes | [payout](/records/chains/polygon-amoy-payout-c8738cdd856c.json), [income](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
+| Polygon PoS Amoy | Yes | Yes | [payout](/records/chains/polygon-amoy-payout-c8738cdd856c.json), [income](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
 
 The vault holds one collateral asset, XLM, pledged in one Blend pool and sold on Soroswap. Credit is in USDC.
 
@@ -42,7 +42,7 @@ On **Pay**, pick the chain under **Arrives on**, then paste the recipient's addr
 | "The capital letters don't match this address's checksum. Copy it again in full." | The address has a typo or was cut short. | Copy it again from the recipient. |
 | "Use a number with at most 6 decimals, like 60 or 12.50." | USDC on the EVM chains has six decimals, and the amount has more. | Round the amount to six decimals. |
 
-Stellar counts USDC with seven decimals and the EVM chains with six. The vault refuses any amount CCTP can't carry, and that refusal is on record as a failed transaction, [`564190f4`](https://stellar.expert/explorer/testnet/tx/564190f4c514c4f85450afabecac8ceb5eef6913b0ebba97d7070e68a5f3bc14) ([record](/records/refusals/vault-c8738cdd856c.json)).
+Stellar counts USDC with seven decimals and the EVM chains with six. The vault refuses any amount CCTP can't carry, and that refusal is on record as a failed transaction, [`96367901`](https://stellar.expert/explorer/testnet/tx/96367901e8eed7816f334318fdbf732fe7e9906c241cbc67f714c3d82e656f6a) ([record](/records/refusals/vault-c8738cdd856c.json)).
 
 ### What one payout to each chain looked like
 
@@ -51,9 +51,9 @@ These are recorded payouts from Stellar testnet. "Sent" is what the vault burned
 | Chain | Sent | Arrived | Circle's fee | Timing | Record |
 | --- | --- | --- | --- | --- | --- |
 | Base Sepolia | 1.052733 | 1.000000 | 0.052733 | Delivered 11.5 seconds after the burn, mint [`0x4431da93`](https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6) | [25 Dec 2026](/records/activity/outside-app-c8738cdd856c.json) |
-| Arbitrum Sepolia | 3.080149 | 3.000000 | 0.080149 | Attested 8.0 seconds after the burn, minted 3.6 seconds later in [`0x7744c2b3`](https://sepolia.arbiscan.io/tx/0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7) | [25 Dec 2026](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| Arbitrum Sepolia | 3.078861 | 3.000000 | 0.078861 | Attested 5.5 seconds after the burn, minted 3.5 seconds later in [`0xb808bd7d`](https://sepolia.arbiscan.io/tx/0xb808bd7d6b4a4a1e9f3386de5f5e269bcedf19e379f5e840d0700d914ea13ba2) | [28 Dec 2026](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | Ethereum Sepolia | 3.096741 | 3.000000 | 0.096741 | Attested 7.9 seconds after the burn, minted 11.2 seconds later in [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) | [25 Dec 2026](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
-| Polygon PoS Amoy | 3.051710 | 3.000000 | 0.051710 | Attested 5.2 seconds after the burn, minted 6.5 seconds later in [`0x1fca2f58`](https://amoy.polygonscan.com/tx/0x1fca2f580a6609c8bfb4996dafc87a474c3fce6781dee0992bcf5129044ac5de) | [28 Dec 2026](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
+| Polygon PoS Amoy | 3.051539 | 3.000000 | 0.051539 | Attested 5.5 seconds after the burn, minted 4.2 seconds later in [`0xcda63023`](https://amoy.polygonscan.com/tx/0xcda630231e5e84cbf24069aca3a1843bed0ee89b885810c3bd0adc141645874c) | [28 Dec 2026](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
 Each of those ran on the demo vault. The first payouts ever made to Base Sepolia, on 20 Dec 2026, took 11.2 to 13.3 seconds from burn to mint ([record](/records/gate-zero/G0.3.json)). [Pay someone](/docs/pay-someone) walks through a payout, and [Fees](/docs/fees) explains Circle's fee.
 
@@ -98,12 +98,12 @@ Someone on Stellar can send USDC directly to an invoice's address, which checkou
 
 | Chain | Sent | Arrived | Circle's fee | Timing | Record |
 | --- | --- | --- | --- | --- | --- |
-| Base Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 5.6 seconds after the burn, minted on Stellar 5.5 seconds later | [20 Dec 2026](/records/gate-zero/G0.4-fast.json) |
+| Base Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 5.7 seconds after the burn, minted on Stellar 3.7 seconds later | [28 Dec 2026](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 3.4 seconds after the burn, minted on Stellar 4.3 seconds later | [24 Dec 2026](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | 1.000000 | 0.999900 | 0.000100 | Attested 20.8 seconds after the burn in [`0x815a1ec9`](https://sepolia.etherscan.io/tx/0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b), minted on Stellar 5.6 seconds later | [26 Dec 2026](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | 1.000000 | 1.000000 | 0.000000 | Attested 5.9 seconds after the burn in [`0xe3f1cc9d`](https://amoy.polygonscan.com/tx/0xe3f1cc9d5ca7984d896e97c3bbc421d75b50a88920c8bb3a0af632e6e7ab9661), minted on Stellar 1.9 seconds later | [28 Dec 2026](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
+| Polygon PoS Amoy | 1.000000 | 1.000000 | 0.000000 | Attested 6.7 seconds after the burn in [`0x978ce2fe`](https://amoy.polygonscan.com/tx/0x978ce2fe69b20c70438a232f797d3d163602a2c00ddb68971bcb6f415c9efa53), minted on Stellar 3.6 seconds later | [28 Dec 2026](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
 
-The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8). The Polygon PoS Amoy payment arrived in full, with no fee taken by Circle, and split 0.5000000 to the debt, 0.2000000 to the reserve and 0.3000000 to the owner, in [`97b99df0`](https://stellar.expert/explorer/testnet/tx/97b99df00c1154d5c05dc0d9f5a98cdb8e8da41b7ecbe1984a5ec14bf9889934).
+The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8). The Polygon PoS Amoy payment arrived in full, with no fee taken by Circle, and split 0.5000000 to the debt, 0.2000000 to the reserve and 0.3000000 to the owner, in [`fe9c8759`](https://stellar.expert/explorer/testnet/tx/fe9c87597b8905d85e53c4a2795659570941a02932e4c6403920ba008d3b11b2).
 
 ## Check the chains yourself
 

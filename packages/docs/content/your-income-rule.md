@@ -12,7 +12,7 @@ When a payment lands at an invoice's address, the vault's `allocate` call sweeps
 
 Each share is cut down to whole units of USDC on Stellar, which has seven decimals, and the three always add up to exactly what arrived. If you owe nothing, the repay share comes to you. If the transfer to your account fails, for example because your account has no USDC trustline, that part stays in the vault as cash and the contract's event records it as kept. See [Repay and withdraw](/docs/repay-and-withdraw) for moving the reserve and cash out.
 
-The demo vault's rule is 50% to repay, 20% to the reserve, and at most 100 USDC repaid per invoice ([run](/records/refusals/vault-c8738cdd856c.json)). A 10 USDC invoice paid from Base delivered 10.001302 USDC, and the vault split it 5.000651 to repay debt, 2.0002604 to the reserve and 3.0003906 to the owner in [`9095899b`](https://stellar.expert/explorer/testnet/tx/9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24) ([run](/records/demo/fund-vault-c8738cdd856c.json)).
+The demo vault's rule is 50% to repay, 20% to the reserve, and at most 100 USDC repaid per invoice ([run](/records/refusals/vault-c8738cdd856c.json)). A 10 USDC invoice paid from Base delivered 10.001302 USDC, and the vault split it 5.000651 to repay debt, 2.0002604 to the reserve and 3.0003906 to the owner in [`a99230f8`](https://stellar.expert/explorer/testnet/tx/a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb) ([run](/records/demo/fund-vault-c8738cdd856c.json)).
 
 ### The repay cap counts each invoice
 
@@ -58,7 +58,7 @@ The preview adds a line when your debt or the cap changes the result.
 | "This transaction wasn't prepared here or has expired. Ask for a new one" | More than five minutes passed before it was signed, or it was already sent. | Tap the button again for a fresh one. |
 | "The network did not accept it. Nothing changed. Ask for a new transaction and try again" | Stellar refused it when it was sent. | Tap the button again. |
 
-The app checks the numbers before it asks your wallet, so the vault itself never sees a bad rule from the app. A call made straight to the API or the contract is checked again. The API refuses with "repayBps must be a whole number from 0 to 10000", "reserveBps must be a whole number from 0 to 10000" or "repay and reserve together can't be more than 10000 basis points". The contract refuses with `InvalidRule` if the two shares add up to more than 100% or the cap is below 0. That call fails on chain and changes nothing, as in [`4db44338`](https://stellar.expert/explorer/testnet/tx/4db443387fee454d7b2534931b02c7811c30d5776dd2d64b7fb1e2a664abb95c) ([run](/records/refusals/vault-c8738cdd856c.json)).
+The app checks the numbers before it asks your wallet, so the vault itself never sees a bad rule from the app. A call made straight to the API or the contract is checked again. The API refuses with "repayBps must be a whole number from 0 to 10000", "reserveBps must be a whole number from 0 to 10000" or "repay and reserve together can't be more than 10000 basis points". The contract refuses with `InvalidRule` if the two shares add up to more than 100% or the cap is below 0. That call fails on chain and changes nothing, as in [`7c46eb46`](https://stellar.expert/explorer/testnet/tx/7c46eb46c372e3e813e963ad5655f083505296c99460a51b99b34570f79e778d) ([run](/records/refusals/vault-c8738cdd856c.json)).
 
 ## Pause and resume
 

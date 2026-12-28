@@ -45,7 +45,7 @@ The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 5.9 seconds after the burn, it was minted on Stellar 1.9 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
+| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 6.7 seconds after the burn, it was minted on Stellar 3.6 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
 | An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
 | 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 987.17 to 977.17 and health from 5.10 to 5.05 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
@@ -68,7 +68,7 @@ Only chains with a committed proof are offered. [`packages/chains/src/registry.t
 | Base Sepolia | [proof](evidence/gate-zero/G0.3.json) | [proof](evidence/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](evidence/chains/arbitrum-sepolia-payout.json) | [proof](evidence/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | [proof](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | [proof](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](evidence/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
+| Polygon PoS Amoy | [proof](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
 
 ## Run it
 
@@ -301,16 +301,16 @@ selling vault, wasm `15cc1aa8` ([run](evidence/refusals/vault-15cc1aa8b5f4.json)
 
 | Error | Test | Failed on testnet |
 |---|---|---|
-| `InvalidAmount` (1) | `zero_and_negative_amounts_are_refused`, `a_negative_borrow_in_a_mix_is_refused` | [`397d9872`](https://stellar.expert/explorer/testnet/tx/397d9872c200712e87b4a55c89cffac611a1f46edc2ac53b34f61729ea700c80) |
-| `InvalidRule` (2) | `rejects_a_rule_over_one_hundred_percent` | [`4db44338`](https://stellar.expert/explorer/testnet/tx/4db443387fee454d7b2534931b02c7811c30d5776dd2d64b7fb1e2a664abb95c) |
+| `InvalidAmount` (1) | `zero_and_negative_amounts_are_refused`, `a_negative_borrow_in_a_mix_is_refused` | [`ecc2d25b`](https://stellar.expert/explorer/testnet/tx/ecc2d25bf6cd87334b68b49a5913c96b0cc0e9ebc3bfe83d5424cb0cc980833c) |
+| `InvalidRule` (2) | `rejects_a_rule_over_one_hundred_percent` | [`7c46eb46`](https://stellar.expert/explorer/testnet/tx/7c46eb46c372e3e813e963ad5655f083505296c99460a51b99b34570f79e778d) |
 | `RuleNotSet` (3) | `allocate_needs_a_rule` | Test only |
 | `RulePaused` (4) | `a_paused_rule_leaves_funds_for_the_owner_to_recover` | Test only |
 | `NothingToAllocate` (5) | `a_receipt_is_allocated_once` | Test only |
-| `InsufficientCash` (6) | `pay_out_needs_the_cash_it_burns`, `repay_needs_cash_outside_the_reserve` | [`3a11c6ff`](https://stellar.expert/explorer/testnet/tx/3a11c6ff07ec062729ff92cd41dfb9a4e678c74fa94d6e91588e66077726f684) |
-| `InsufficientReserve` (7) | `releasing_more_than_the_reserve_is_refused` | [`65c78e30`](https://stellar.expert/explorer/testnet/tx/65c78e3057a77b3ae519ac6ca820718f5fe4e34c3f63886fd7fe6f11532a13aa) |
-| `NotCctpPrecision` (8) | `rejects_amounts_cctp_cannot_represent` | [`564190f4`](https://stellar.expert/explorer/testnet/tx/564190f4c514c4f85450afabecac8ceb5eef6913b0ebba97d7070e68a5f3bc14) |
-| `InvalidSale` (9) | `selling_usdc_or_with_no_floor_is_refused` | [`13969df2`](https://stellar.expert/explorer/testnet/tx/13969df2916f4453b3300bcedc8946d2f49d02cbef6c7549d9201286986ee705) |
-| Not the owner | a `mock_auths` test for each owner-only function | [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2), a stranger's `withdraw_cash` |
+| `InsufficientCash` (6) | `pay_out_needs_the_cash_it_burns`, `repay_needs_cash_outside_the_reserve` | [`be2d0427`](https://stellar.expert/explorer/testnet/tx/be2d04275877a1bcefcb4a6734286b11577e65caffc1768d4925c012e1a867f7) |
+| `InsufficientReserve` (7) | `releasing_more_than_the_reserve_is_refused` | [`6b3027b7`](https://stellar.expert/explorer/testnet/tx/6b3027b709a3f40b878e3d526c9cffb5e5f717d327ddc04d8266cd3b1448df5c) |
+| `NotCctpPrecision` (8) | `rejects_amounts_cctp_cannot_represent` | [`96367901`](https://stellar.expert/explorer/testnet/tx/96367901e8eed7816f334318fdbf732fe7e9906c241cbc67f714c3d82e656f6a) |
+| `InvalidSale` (9) | `selling_usdc_or_with_no_floor_is_refused` | [`dea8b3fe`](https://stellar.expert/explorer/testnet/tx/dea8b3fe52838740826d0be7b42b4dcd0a1eaf1de2a4eda17ffe9e0e615f957b) |
+| Not the owner | a `mock_auths` test for each owner-only function | [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82), a stranger's `withdraw_cash` |
 
 The three test-only errors need a vault with no rule, a paused rule, or an empty invoice address.
 Simulation refuses those calls, and no call that passes reads the same ledger entries, so the

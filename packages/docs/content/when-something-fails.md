@@ -104,16 +104,16 @@ The vault contract checks every call. A refused call fails on chain and changes 
 
 | Error | When | Failed on testnet |
 | --- | --- | --- |
-| `InvalidAmount` (1) | An amount is zero or negative | [`397d9872`](https://stellar.expert/explorer/testnet/tx/397d9872c200712e87b4a55c89cffac611a1f46edc2ac53b34f61729ea700c80) |
-| `InvalidRule` (2) | Repay and reserve together are over 100%, or the cap is negative | [`4db44338`](https://stellar.expert/explorer/testnet/tx/4db443387fee454d7b2534931b02c7811c30d5776dd2d64b7fb1e2a664abb95c) |
+| `InvalidAmount` (1) | An amount is zero or negative | [`ecc2d25b`](https://stellar.expert/explorer/testnet/tx/ecc2d25bf6cd87334b68b49a5913c96b0cc0e9ebc3bfe83d5424cb0cc980833c) |
+| `InvalidRule` (2) | Repay and reserve together are over 100%, or the cap is negative | [`7c46eb46`](https://stellar.expert/explorer/testnet/tx/7c46eb46c372e3e813e963ad5655f083505296c99460a51b99b34570f79e778d) |
 | `RuleNotSet` (3) | `allocate` with no rule set | Test only |
 | `RulePaused` (4) | `allocate` while the rule is paused | Test only |
 | `NothingToAllocate` (5) | `allocate` on an invoice address that holds nothing | Test only |
-| `InsufficientCash` (6) | Paying, repaying or withdrawing more cash than the vault holds outside its reserve | [`3a11c6ff`](https://stellar.expert/explorer/testnet/tx/3a11c6ff07ec062729ff92cd41dfb9a4e678c74fa94d6e91588e66077726f684) |
-| `InsufficientReserve` (7) | Releasing more than the reserve holds | [`65c78e30`](https://stellar.expert/explorer/testnet/tx/65c78e3057a77b3ae519ac6ca820718f5fe4e34c3f63886fd7fe6f11532a13aa) |
-| `NotCctpPrecision` (8) | A payout or fee with more decimals than CCTP's six | [`564190f4`](https://stellar.expert/explorer/testnet/tx/564190f4c514c4f85450afabecac8ceb5eef6913b0ebba97d7070e68a5f3bc14) |
-| `InvalidSale` (9) | Selling USDC, a sale with no minimum, or a swap that returned less than its minimum | [`13969df2`](https://stellar.expert/explorer/testnet/tx/13969df2916f4453b3300bcedc8946d2f49d02cbef6c7549d9201286986ee705) |
-| Not the owner | Anyone but the owner calling an owner-only function | [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2) |
+| `InsufficientCash` (6) | Paying, repaying or withdrawing more cash than the vault holds outside its reserve | [`be2d0427`](https://stellar.expert/explorer/testnet/tx/be2d04275877a1bcefcb4a6734286b11577e65caffc1768d4925c012e1a867f7) |
+| `InsufficientReserve` (7) | Releasing more than the reserve holds | [`6b3027b7`](https://stellar.expert/explorer/testnet/tx/6b3027b709a3f40b878e3d526c9cffb5e5f717d327ddc04d8266cd3b1448df5c) |
+| `NotCctpPrecision` (8) | A payout or fee with more decimals than CCTP's six | [`96367901`](https://stellar.expert/explorer/testnet/tx/96367901e8eed7816f334318fdbf732fe7e9906c241cbc67f714c3d82e656f6a) |
+| `InvalidSale` (9) | Selling USDC, a sale with no minimum, or a swap that returned less than its minimum | [`dea8b3fe`](https://stellar.expert/explorer/testnet/tx/dea8b3fe52838740826d0be7b42b4dcd0a1eaf1de2a4eda17ffe9e0e615f957b) |
+| Not the owner | Anyone but the owner calling an owner-only function | [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82) |
 
 The Blend pool refuses a borrow that would leave health below its minimum with `InvalidHf`, error 1205 ([record](/records/payments/credit-limit.json)).
 

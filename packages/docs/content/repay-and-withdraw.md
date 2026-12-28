@@ -20,7 +20,7 @@ The **Health** card shows your health against your floor of 1.25, with **Well ab
 
 The card explains it as "Pays the pool from the vault's cash. Health goes up and interest stops on what you repay." It repays from cash only, never from the reserve. If you owe nothing, the card says "Nothing to repay." If there's no cash, it says "There's no cash in the vault to repay with. Add USDC or wait for income." To repay from the reserve, [move it to cash](#move-the-reserve-to-cash) first.
 
-The vault never repays more than it owes at the moment the transaction runs, even if a transaction asks for more. In the first gate run, a repayment of 4 USDC in [`7d5984d4`](https://stellar.expert/explorer/testnet/tx/7d5984d4e020b1dde8efa1c8f061ab8788a8e0bd4e4802c52f96349c212b2) cut the vault's debt shares in the pool from 99,704,157 to 59,822,495 ([record](/records/gate-zero/G0.2.json)).
+The vault never repays more than it owes at the moment the transaction runs, even if a transaction asks for more. In the demo vault's first gate run, a repayment of 4 USDC in [`0990fbee`](https://stellar.expert/explorer/testnet/tx/0990fbee2b1112da28ffa8f551ad73fcb66c16e18645667cab8705e3bb788ceb) cut the vault's debt shares in the pool from 100,000,000 to 60,000,001 ([record](/records/gate-zero/G0.2.json)).
 
 Income repays the same way without you signing anything. After two invoices paid into the demo vault on 25 Dec 2026, its debt had gone from 26.5959177 to 20.8451683 USDC ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
@@ -53,7 +53,7 @@ Your account has to be able to hold USDC. If it can't, for example because it ha
 
 The card says "Takes XLM out of the pool to your wallet. Less collateral means less credit and lower health." With nothing pledged, it says "No XLM is pledged."
 
-In a recorded run, the demo vault's owner withdrew 10 XLM through the same API calls the card makes, in [`e75e9b76`](https://stellar.expert/explorer/testnet/tx/e75e9b7605619f50e6a98f55d8ecc17873b77c737530f815361a5ac2b7ad38e5). Pledged XLM went from 987.17 to 977.17, health from 5.10 to 5.05 with the debt unchanged, and the 10 XLM reached the owner's wallet ([record](/records/payments/withdraw-collateral-c8738cdd856c.json)).
+In a recorded run, the demo vault's owner withdrew 10 XLM through the same API calls the card makes, in [`4c2fe481`](https://stellar.expert/explorer/testnet/tx/4c2fe48168604cb584048b93d3b183db7cb7471558185d88becb1b962730821d). Pledged XLM went from 2,000.00 to 1,990.00, health from 46.84 to 46.61 with the debt unchanged, and the 10 XLM reached the owner's wallet ([record](/records/payments/withdraw-collateral-c8738cdd856c.json)).
 
 The line under the amount changes with what you type.
 
@@ -97,9 +97,9 @@ The vault contract refuses these calls on its own too, so even a transaction bui
 
 | Contract error | When the vault raises it | On testnet |
 | --- | --- | --- |
-| `InvalidAmount` (1) | An amount of zero or less. | [`397d9872`](https://stellar.expert/explorer/testnet/tx/397d9872c200712e87b4a55c89cffac611a1f46edc2ac53b34f61729ea700c80), withdrawing 0 cash |
-| `InsufficientCash` (6) | Repaying or withdrawing more cash than the vault holds outside its reserve. | [`3a11c6ff`](https://stellar.expert/explorer/testnet/tx/3a11c6ff07ec062729ff92cd41dfb9a4e678c74fa94d6e91588e66077726f684), withdrawing one unit more than the cash |
-| `InsufficientReserve` (7) | Moving more than the reserve to cash. | [`65c78e30`](https://stellar.expert/explorer/testnet/tx/65c78e3057a77b3ae519ac6ca820718f5fe4e34c3f63886fd7fe6f11532a13aa), releasing one unit more than the reserve |
-| Not the owner | Anyone but the owner calling any of these. | [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2), a stranger withdrawing cash |
+| `InvalidAmount` (1) | An amount of zero or less. | [`ecc2d25b`](https://stellar.expert/explorer/testnet/tx/ecc2d25bf6cd87334b68b49a5913c96b0cc0e9ebc3bfe83d5424cb0cc980833c), withdrawing 0 cash |
+| `InsufficientCash` (6) | Repaying or withdrawing more cash than the vault holds outside its reserve. | [`be2d0427`](https://stellar.expert/explorer/testnet/tx/be2d04275877a1bcefcb4a6734286b11577e65caffc1768d4925c012e1a867f7), withdrawing one unit more than the cash |
+| `InsufficientReserve` (7) | Moving more than the reserve to cash. | [`6b3027b7`](https://stellar.expert/explorer/testnet/tx/6b3027b709a3f40b878e3d526c9cffb5e5f717d327ddc04d8266cd3b1448df5c), releasing one unit more than the reserve |
+| Not the owner | Anyone but the owner calling any of these. | [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82), a stranger withdrawing cash |
 
 A stranger's attempts to withdraw collateral, withdraw cash and borrow from the first demo vault failed on testnet the same way ([record](/records/gate-zero/G0.7.json)). [Contracts](/docs/contracts) lists every error the vault can raise.

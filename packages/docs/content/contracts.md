@@ -137,17 +137,17 @@ A refused call fails the whole transaction, so nothing changes. Each error has a
 
 | Code | Error | When | Failed on testnet |
 |---|---|---|---|
-| 1 | `InvalidAmount` | An amount is zero or negative, including a negative borrow in a sale mix | [`397d9872`](https://stellar.expert/explorer/testnet/tx/397d9872c200712e87b4a55c89cffac611a1f46edc2ac53b34f61729ea700c80) |
-| 2 | `InvalidRule` | The shares total over 10,000 basis points, or the cap is negative | [`4db44338`](https://stellar.expert/explorer/testnet/tx/4db443387fee454d7b2534931b02c7811c30d5776dd2d64b7fb1e2a664abb95c) |
+| 1 | `InvalidAmount` | An amount is zero or negative, including a negative borrow in a sale mix | [`ecc2d25b`](https://stellar.expert/explorer/testnet/tx/ecc2d25bf6cd87334b68b49a5913c96b0cc0e9ebc3bfe83d5424cb0cc980833c) |
+| 2 | `InvalidRule` | The shares total over 10,000 basis points, or the cap is negative | [`7c46eb46`](https://stellar.expert/explorer/testnet/tx/7c46eb46c372e3e813e963ad5655f083505296c99460a51b99b34570f79e778d) |
 | 3 | `RuleNotSet` | `allocate` on a vault with no rule | Test only |
 | 4 | `RulePaused` | `allocate` while the rule is paused | Test only |
 | 5 | `NothingToAllocate` | `allocate` on an empty invoice address | Test only |
-| 6 | `InsufficientCash` | A payout, repayment or withdrawal needs more cash than the vault holds outside its reserve | [`3a11c6ff`](https://stellar.expert/explorer/testnet/tx/3a11c6ff07ec062729ff92cd41dfb9a4e678c74fa94d6e91588e66077726f684) |
-| 7 | `InsufficientReserve` | Releasing more than the reserve | [`65c78e30`](https://stellar.expert/explorer/testnet/tx/65c78e3057a77b3ae519ac6ca820718f5fe4e34c3f63886fd7fe6f11532a13aa) |
-| 8 | `NotCctpPrecision` | A payout amount or fee isn't a whole CCTP unit | [`564190f4`](https://stellar.expert/explorer/testnet/tx/564190f4c514c4f85450afabecac8ceb5eef6913b0ebba97d7070e68a5f3bc14) |
-| 9 | `InvalidSale` | Selling USDC, a sale with no floor, or a swap that returned less than the floor | [`13969df2`](https://stellar.expert/explorer/testnet/tx/13969df2916f4453b3300bcedc8946d2f49d02cbef6c7549d9201286986ee705) |
+| 6 | `InsufficientCash` | A payout, repayment or withdrawal needs more cash than the vault holds outside its reserve | [`be2d0427`](https://stellar.expert/explorer/testnet/tx/be2d04275877a1bcefcb4a6734286b11577e65caffc1768d4925c012e1a867f7) |
+| 7 | `InsufficientReserve` | Releasing more than the reserve | [`6b3027b7`](https://stellar.expert/explorer/testnet/tx/6b3027b709a3f40b878e3d526c9cffb5e5f717d327ddc04d8266cd3b1448df5c) |
+| 8 | `NotCctpPrecision` | A payout amount or fee isn't a whole CCTP unit | [`96367901`](https://stellar.expert/explorer/testnet/tx/96367901e8eed7816f334318fdbf732fe7e9906c241cbc67f714c3d82e656f6a) |
+| 9 | `InvalidSale` | Selling USDC, a sale with no floor, or a swap that returned less than the floor | [`dea8b3fe`](https://stellar.expert/explorer/testnet/tx/dea8b3fe52838740826d0be7b42b4dcd0a1eaf1de2a4eda17ffe9e0e615f957b) |
 
-A call from anyone but the owner fails the host's own auth check rather than a vault error, as a stranger's `withdraw_cash` did in [`c27c7cee`](https://stellar.expert/explorer/testnet/tx/c27c7cee2e44b047ac09b65913d047ca7c04ea84b3e707310e1ba586049cecd2). The three test-only errors need a vault with no rule, a paused rule or an empty invoice address, and simulation refuses those calls before they can be sent.
+A call from anyone but the owner fails the host's own auth check rather than a vault error, as a stranger's `withdraw_cash` did in [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82). The three test-only errors need a vault with no rule, a paused rule or an empty invoice address, and simulation refuses those calls before they can be sent.
 
 The pool and the messenger have their own errors, which reach the vault's caller as they are. A borrow past the pool's health limit fails with `Error(Contract, #1205)`, which Blend calls `InvalidHf`, as [payments/credit-limit.json](/records/payments/credit-limit.json) recorded. See [Prices and health](/docs/prices-and-health).
 
