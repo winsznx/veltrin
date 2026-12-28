@@ -5,7 +5,7 @@
  * paid entirely from XLM sold through Soroswap, Arbitrum Sepolia's from half a sale and half
  * credit, so the sell and mixed plans each land once on testnet. Circle attests the burn and its
  * forwarding service mints on the chain.
- * In: the payout's recipient pays an invoice from that chain, gas paid in ETH or USDC. Circle attests,
+ * In: the payout's recipient pays an invoice from that chain, gas paid in its own gas token or USDC. Circle attests,
  * the keeper delivers the message to the invoice's address and applies the owner's rule.
  *
  * The API refuses a chain until this evidence exists, so the vault is called directly here, with
@@ -19,7 +19,7 @@
  * can't be measured then, so they're null. `--payout-only` stops once the payout is recorded, and
  * `--income-only` proves income alone, for a chain whose payout is already on record.
  *
- * The payer pays its own gas in ETH with `--gas eth`: approve, then burn, as two plain transactions,
+ * The payer pays its own gas with `--gas eth`, in ETH or POL as the chain uses: approve, then burn, as two plain transactions,
  * the way a browser wallet pays at checkout. Its record is <chain>-income-<code>.json. Otherwise gas is
  * paid in USDC through a bundler, Pimlico's public one unless `--bundler <url>` names another, and
  * the record is <chain>-income-gasless-<code>.json.
@@ -33,7 +33,7 @@ import { erc20Abi, hexToBytes, isAddressEqual, parseEventLogs, type Hex } from "
 import { privateKeyToAccount } from "viem/accounts";
 import { decodeMessage, forwarderHook } from "@veltrin/chains/cctp";
 import { allocate, invoiceId, openCollection, poolRepayment } from "@veltrin/chains/collection";
-import { evmClient, usdcBalance } from "@veltrin/chains/evm";
+import { evmClient, gasCurrency, usdcBalance } from "@veltrin/chains/evm";
 import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
 import { BLEND_POOL, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { ownerCall } from "@veltrin/chains/owner";
@@ -259,7 +259,7 @@ const collection = await openCollection(owner, vault, invoice);
 assert(collection.address === collectionAddress, `the vault opened ${collection.address}, not ${collectionAddress}`);
 const usdcGas = payerBefore - (await usdcBalance(chain, payer)) - INCOME;
 const gas = sentOwn
-  ? { paidIn: "ETH", approve: sentOwn[0], burn: sentOwn[1], totalWei: sentOwn.reduce((total, { gasPaid }) => total + gasPaid, 0n) }
+  ? { paidIn: gasCurrency(chain).symbol, approve: sentOwn[0], burn: sentOwn[1], totalWei: sentOwn.reduce((total, { gasPaid }) => total + gasPaid, 0n) }
   : { paidIn: "USDC", bundler: bundler ?? "Pimlico's public bundler", paidInUsdc: usdcGas, preVerificationGas };
 console.error(`burned on ${chain.name}: ${inBurn}`);
 
