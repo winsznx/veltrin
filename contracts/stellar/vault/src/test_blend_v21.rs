@@ -1,11 +1,13 @@
-//! The vault on a pool set up the way Veltrin's Blend v2.1 pool will be: deployed through Blend's
-//! v2.1 pool factory, staked in Blend's v2.1 backstop, whose token is Blend's v2.1 comet. The
-//! factory, backstop, comet and pool all run the code pinned from testnet, fetched by
-//! `node scripts/fetch-testnet-wasm.ts`. Only the oracle is Blend's mock, priced by hand, since
-//! the real pool's oracle (Blend's aggregator over Reflector) has its own recorded testnet read.
+//! The vault on a pool set up the way Veltrin's own deployment of Blend v2.1 is: a factory, a
+//! backstop and a Comet v1.1 LP token of its own, all running the code pinned from Blend's v2.1
+//! deployment on testnet, fetched by `node scripts/fetch-testnet-wasm.ts`. The comet pairs two
+//! test tokens at the starting balances `scripts/gates/lib/blend-pool.ts` works out. Only the
+//! oracle is Blend's mock, priced by hand, since the real pool's oracle (Blend's aggregator over
+//! Reflector) has its own recorded testnet read.
 //!
-//! The order matters on testnet and is the order here: both reserves are set while the pool is
-//! still in setup (status 6), the backstop is funded, then one admin `set_status(0)` opens it.
+//! The order is the deploy's: both reserves are set while the pool is still in setup (status 6),
+//! every LP token is staked, then the admin sets the pool on ice (3), the one status `update_status`
+//! may lift, and `update_status` makes it active (1) because the backstop meets the threshold.
 
 extern crate std;
 
@@ -42,11 +44,12 @@ const STATUS_NOT_ALLOWED: u32 = 1204;
 const NOT_POOL: u32 = 1004;
 const SETUP: u32 = 6;
 const ADMIN_ACTIVE: u32 = 0;
-/// The backstop threshold, in whole tokens: BLND to the fourth times USDC (pool/src/pool/status.rs).
-const THRESHOLD: i128 = 10_i128.pow(25);
-/// The testnet comet's balances when it was read on 28 Dec 2026, for an 80/20 BLND:USDC pool.
-const COMET_BLND: i128 = 1_038_330 * XLM;
-const COMET_USDC: i128 = 15_322 * USDC;
+const ACTIVE: u32 = 1;
+const ON_ICE: u32 = 3;
+/// The comet's starting balances, four test stake tokens to each test pair token, 5% over the
+/// threshold: `COMET_START` in scripts/gates/lib/blend-pool.ts.
+const COMET_STAKE: i128 = 133_248 * XLM;
+const COMET_PAIR: i128 = 33_312 * USDC;
 
 /// Copied from Blend's own Testnet v2.1 pool, CB3447A4…A52Q, read with `get_reserve` on 28 Dec 2026.
 /// Its XLM reserve, at index 1 here as on the v2 pool the vaults use now.
@@ -161,7 +164,7 @@ trait PoolStatus {
 struct BlendV21 {
     env: Env,
     admin: Address,
-    /// Holds every comet LP token, as Blend's team would before funding the backstop.
+    /// The comet's controller, holding every LP token, as the pool admin does before staking.
     funder: Address,
     usdc: Address,
     xlm: Address,
@@ -182,16 +185,16 @@ impl BlendV21 {
             env.register_stellar_asset_contract_v2(Address::generate(env))
                 .address()
         };
-        let (blnd, blend_usdc, usdc, xlm) = (asset(&env), asset(&env), asset(&env), asset(&env));
+        let (stake, pair, usdc, xlm) = (asset(&env), asset(&env), asset(&env), asset(&env));
 
         let comet = CometClient::new(&env, &env.register(testnet_code(&env, BLEND_COMET), ()));
-        StellarAssetClient::new(&env, &blnd).mint(&funder, &COMET_BLND);
-        StellarAssetClient::new(&env, &blend_usdc).mint(&funder, &COMET_USDC);
+        StellarAssetClient::new(&env, &stake).mint(&funder, &COMET_STAKE);
+        StellarAssetClient::new(&env, &pair).mint(&funder, &COMET_PAIR);
         comet.init(
             &funder,
-            &vec![&env, blnd.clone(), blend_usdc.clone()],
+            &vec![&env, stake.clone(), pair.clone()],
             &vec![&env, 8_000_000, 2_000_000],
-            &vec![&env, COMET_BLND, COMET_USDC],
+            &vec![&env, COMET_STAKE, COMET_PAIR],
             &30_000,
         );
 
@@ -206,8 +209,8 @@ impl BlendV21 {
             (
                 comet.address.clone(),
                 Address::generate(&env),
-                blnd.clone(),
-                blend_usdc,
+                stake.clone(),
+                pair,
                 factory.clone(),
                 Vec::<(Address, i128)>::new(&env),
             ),
@@ -218,7 +221,7 @@ impl BlendV21 {
             (PoolInitMeta {
                 pool_hash,
                 backstop: backstop.clone(),
-                blnd_id: blnd,
+                blnd_id: stake,
             },),
         );
 
@@ -274,7 +277,8 @@ impl BlendV21 {
         PoolStatusClient::new(&self.env, pool).get_config().status
     }
 
-    fn open(&self, pool: &Address) -> Result<(), Error> {
+    /// The admin's shortcut, `set_status(0)`, which the deploy doesn't use.
+    fn admin_open(&self, pool: &Address) -> Result<(), Error> {
         match PoolAdminClient::new(&self.env, pool).try_set_status(&ADMIN_ACTIVE) {
             Ok(_) => Ok(()),
             Err(Ok(error)) => Err(error),
@@ -282,16 +286,15 @@ impl BlendV21 {
         }
     }
 
-    /// The fewest whole LP tokens whose BLND and USDC meet the threshold, worked out from the
-    /// comet's balances the way the backstop does, flooring at each step.
-    fn threshold_lp(&self) -> i128 {
-        let supply = self.comet.get_total_supply();
-        let met = |lp: i128| {
-            let blnd = lp * COMET_BLND / supply / XLM;
-            let usdc = lp * COMET_USDC / supply / USDC;
-            blnd.pow(4).saturating_mul(usdc) >= THRESHOLD
-        };
-        (1..).map(|whole| whole * XLM).find(|lp| met(*lp)).unwrap()
+    /// The deploy's way out of setup: on ice by the admin, then `update_status`, which anyone may call.
+    fn open(&self, pool: &Address) -> u32 {
+        PoolAdminClient::new(&self.env, pool).set_status(&ON_ICE);
+        PoolStatusClient::new(&self.env, pool).update_status()
+    }
+
+    /// Every LP token the comet minted at its start, all held by the funder.
+    fn all_lp(&self) -> i128 {
+        self.comet.get_total_supply()
     }
 
     /// A Veltrin vault on `pool`, its owner holding 1,000 XLM, after a lender supplies 1,000 USDC.
@@ -354,14 +357,14 @@ fn the_v21_factory_deploys_a_pool_that_takes_both_reserves_at_once_while_in_setu
 }
 
 #[test]
-fn an_empty_backstop_counts_nothing_queued_and_blocks_only_opening_the_pool() {
+fn an_empty_backstop_counts_nothing_queued_so_only_the_threshold_can_refuse() {
     // #given a pool from the factory whose backstop holds nothing
     let blend = BlendV21::new();
     let pool = blend.deploy_pool();
 
-    // #when the backstop reports on it and the admin tries to open it
+    // #when the backstop reports on it and the admin tries the shortcut to active
     let data = blend.backstop.pool_data(&pool);
-    let opened = blend.open(&pool);
+    let opened = blend.admin_open(&pool);
 
     // #then nothing is queued, so only the missing threshold refuses, and the pool stays in setup
     assert_eq!((data.shares, data.q4w_pct), (0, 0));
@@ -378,7 +381,7 @@ fn update_status_cannot_move_a_pool_out_of_setup() {
     // #when anyone asks the pool to update its own status
     let updated = PoolStatusClient::new(&blend.env, &pool).try_update_status();
 
-    // #then it refuses, so only the admin's set_status leaves setup
+    // #then it refuses, so the admin has to set it on ice first
     assert!(updated.is_err());
 }
 
@@ -399,67 +402,66 @@ fn the_v21_backstop_refuses_a_deposit_for_a_pool_its_factory_didnt_deploy() {
 }
 
 #[test]
-fn a_backstop_one_lp_token_short_of_the_threshold_keeps_the_pool_shut() {
-    // #given a pool whose backstop holds one whole LP token less than the threshold needs
+fn all_but_one_lp_token_staked_leaves_the_pool_on_ice() {
+    // #given a pool whose backstop holds 99 of the comet's 100 LP tokens, 0.99^5 x 1.05 of the threshold
     let blend = BlendV21::new();
     let pool = blend.deploy_pool();
     blend
         .backstop
-        .deposit(&blend.funder, &pool, &(blend.threshold_lp() - XLM));
+        .deposit(&blend.funder, &pool, &(blend.all_lp() - XLM));
 
-    // #when the admin tries to open it
-    let opened = blend.open(&pool);
+    // #when the admin sets it on ice and anyone updates its status
+    let status = blend.open(&pool);
 
-    // #then the pool refuses and stays in setup
-    assert_eq!(opened, Err(Error::from_contract_error(STATUS_NOT_ALLOWED)));
-    assert_eq!(blend.status(&pool), SETUP);
+    // #then the backstop falls short, so it stays on ice and lends nothing
+    assert_eq!((status, blend.status(&pool)), (ON_ICE, ON_ICE));
 }
 
 #[test]
-fn one_admin_call_opens_the_pool_once_the_backstop_meets_the_threshold() {
-    // #given a pool whose backstop holds one LP token more than the threshold needs
+fn every_lp_token_staked_lets_update_status_make_the_pool_active() {
+    // #given a pool whose backstop holds all 100 of the comet's LP tokens
     let blend = BlendV21::new();
     let pool = blend.deploy_pool();
     blend
         .backstop
-        .deposit(&blend.funder, &pool, &(blend.threshold_lp() + XLM));
+        .deposit(&blend.funder, &pool, &blend.all_lp());
 
-    // #when the admin opens it
-    let opened = blend.open(&pool);
+    // #when the admin sets it on ice and anyone updates its status
+    let status = blend.open(&pool);
 
-    // #then the pool is active, straight from setup, with no reward zone and no update_status
-    assert_eq!((opened, blend.status(&pool)), (Ok(()), ADMIN_ACTIVE));
+    // #then the backstop meets the threshold and the pool is active, with no admin shortcut
+    assert_eq!((status, blend.status(&pool)), (ACTIVE, ACTIVE));
 }
 
 #[test]
-fn a_backstop_half_queued_to_leave_keeps_the_pool_from_opening() {
-    // #given a backstop past the threshold, half of whose shares are queued to withdraw
+fn a_backstop_a_third_queued_to_leave_keeps_the_pool_on_ice() {
+    // #given every LP token staked, a third of the shares queued to withdraw
     let blend = BlendV21::new();
     let pool = blend.deploy_pool();
     let shares = blend
         .backstop
-        .deposit(&blend.funder, &pool, &(blend.threshold_lp() * 2));
+        .deposit(&blend.funder, &pool, &blend.all_lp());
     blend
         .backstop
-        .queue_withdrawal(&blend.funder, &pool, &(shares / 2));
+        .queue_withdrawal(&blend.funder, &pool, &(shares / 3));
 
-    // #when the admin tries to open the pool
-    let opened = blend.open(&pool);
+    // #when the admin sets it on ice and anyone updates its status
+    let status = blend.open(&pool);
 
-    // #then 50% queued is too much to open, even with the threshold met
-    assert_eq!(blend.backstop.pool_data(&pool).q4w_pct, 5_000_000);
-    assert_eq!(opened, Err(Error::from_contract_error(STATUS_NOT_ALLOWED)));
+    // #then 30% or more queued keeps it on ice, threshold or not
+    assert!(blend.backstop.pool_data(&pool).q4w_pct >= 3_000_000);
+    assert_eq!(status, ON_ICE);
 }
 
 #[test]
-fn a_vault_on_the_opened_v21_pool_borrows_within_its_factors_repays_and_takes_its_xlm_back() {
-    // #given an open pool, and a vault with 500 XLM of collateral at 0.20 USD, worth 100 USD
+fn a_vault_on_the_active_v21_pool_borrows_within_its_factors_repays_and_takes_its_xlm_back() {
+    // #given an active pool, and a vault with 500 XLM of collateral at 0.20 USD, worth 100 USD
     let blend = BlendV21::new();
     let pool = blend.deploy_pool();
     blend
         .backstop
-        .deposit(&blend.funder, &pool, &(blend.threshold_lp() + XLM));
-    blend.open(&pool).unwrap();
+        .deposit(&blend.funder, &pool, &blend.all_lp());
+    assert_eq!(blend.open(&pool), ACTIVE);
     let (owner, vault) = blend.vault_on(&pool);
     vault.deposit(&blend.xlm, &(500 * XLM));
 
