@@ -4,10 +4,41 @@
     "primary": "https://soroban-testnet.stellar.org",
     "fallback": "https://rpc.ankr.com/stellar_testnet_soroban",
     "note": "Every retry and fallback the run needed. Only network failures were retried; a contract error would have stopped the run.",
-    "events": []
+    "events": [
+      {
+        "at": "2026-12-28T20:35:20.228Z",
+        "kind": "retry",
+        "call": "simulateTransaction",
+        "detail": "fetch failed; attempt 1 of 5, asking again in 1000 ms"
+      },
+      {
+        "at": "2026-12-28T20:35:31.738Z",
+        "kind": "retry",
+        "call": "simulateTransaction",
+        "detail": "fetch failed; attempt 2 of 5, asking again in 2000 ms"
+      },
+      {
+        "at": "2026-12-28T20:36:00.529Z",
+        "kind": "retry",
+        "call": "getLatestLedger",
+        "detail": "The operation was aborted due to timeout; attempt 1 of 5, asking again in 1000 ms"
+      },
+      {
+        "at": "2026-12-28T20:36:24.317Z",
+        "kind": "retry",
+        "call": "getTransaction",
+        "detail": "The operation was aborted due to timeout; attempt 1 of 5, asking again in 1000 ms"
+      },
+      {
+        "at": "2026-12-28T20:36:35.325Z",
+        "kind": "retry",
+        "call": "getTransaction",
+        "detail": "fetch failed; attempt 2 of 5, asking again in 2000 ms"
+      }
+    ]
   },
-  "recordedAt": "2026-12-28T18:07:27.895Z",
-  "commit": "72ff97ed47aa04795fb14f1b14c9fde1bf05336e",
+  "recordedAt": "2026-12-28T20:36:53.555Z",
+  "commit": "607b17928869bcb905b4809c7dab68171a0aeb1b",
   "uncommittedChanges": false,
   "meaning": "A passkey smart account, made with Stellar's smart-account-kit in Chrome, deployed and owns a Veltrin vault and signed its deposit, its cash and a payment to Base with the passkey. A second rule's Ed25519 recovery key then changed the account without the passkey. The passkey was held by Chrome's WebAuthn authenticator in a headless browser, driven by the gate, not by a person's device.",
   "kit": {
@@ -19,31 +50,31 @@
   },
   "browser": "Google Chrome, headless, with a CTAP2 platform authenticator added through Chrome's WebAuthn DevTools domain",
   "fees": {
-    "payer": "GC3JYRHQ7TSWDNN7VVPT6SYB2TC6JDYOKMGX4XS4VWFKTC4TAEGGWACY",
-    "funded": "9faa2d0a20dca8ad5205b9e21a10bf15318a599b136c91d5d53ed225da4311ba",
+    "payer": "GBJFNSUR43UPMJAORYOA72UKNXH7QKWVB3F3CX3CEIFQUX3XC6XTFJOA",
+    "funded": "944ca809b7e55f5e1ebb25ec2a732759892508f2c4b21d085b984643177ddcb7",
     "note": "A throwaway key made for this run paid every fee. No relayer was used."
   },
   "smartAccount": {
-    "address": "CBXPDJVU5WQBCDZSQIEOH25S3EJWWFRDTHACWOT6JGPWWOJMAJCFC5P5",
-    "deployed": "383844956ad1b93935d7153b1e2d3b4359d58ceac788348fefbe2fddd27d8dd7",
-    "credentialId": "8aJJLtaBg1HiEwrlPxmAweZUpv9NCHvi2UVoGVfE7ag",
+    "address": "CCDXJGOZXN4YICSVGAFVZO6W2NIXL3PCPN62BTOFBVSBLFEU6TT2GD5Z",
+    "deployed": "46182b63b712941ad643bf887a5a76b849273c75eb2aeb313f84a89199a49b57",
+    "credentialId": "chFHcJwfch86zTlqtfHa0RaUmIrcdDtnhszsnn4N-7M",
     "passkeySignaturesToCreate": 1
   },
   "funding": {
     "from": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
-    "xlm": "b5f2718b4bdaf177107c697a8a45e407f933c594073fa06babc7527e28169ed2",
-    "usdc": "ae5fbb273755b4473266ae5f32503d629d959409d6638a3e1c77645b8fce2610"
+    "xlm": "02a8df9e63244bf0dfaae9207a132a32196e27875dea9ec24b2b2958f921cf77",
+    "usdc": "f2e1683c62cb6a69a78a10f7f2a46ae205165a99d4c7e10a746728a41838b412"
   },
   "vault": {
-    "address": "CB6IXCP2GEX4W4UKOFNDG6GNAJ67LWLA3XETX2U3YOD7YOSPXS2CFJ47",
-    "owner": "CBXPDJVU5WQBCDZSQIEOH25S3EJWWFRDTHACWOT6JGPWWOJMAJCFC5P5",
+    "address": "CAKQP2WMDLV2OLAN5GE2XAPLA56SFQHFLBU4VYWOSYPMLHJKPHQHY2AL",
+    "owner": "CCDXJGOZXN4YICSVGAFVZO6W2NIXL3PCPN62BTOFBVSBLFEU6TT2GD5Z",
     "deploy": {
-      "hash": "c6d4b356c95f4ce88d217ebf47ff2abcc80455680c811ebb3d87ea21c818efb5",
+      "hash": "b2f457c5312112279552b2aabe126dba3e0e94a876e0048ad4cdf0e7f72d610f",
       "passkeySignatures": 1
     }
   },
   "deposit": {
-    "hash": "4f041ebbcec608cfec871998af13da760968ba1e9c470b9e9a14a3c689e6451f",
+    "hash": "e4a9059568d88201d0dd9bb7193ab999307a95669a835101ce874f2ef0b130d6",
     "passkeySignatures": 1,
     "asset": "XLM",
     "amount": "200000000",
@@ -53,41 +84,41 @@
     }
   },
   "addCash": {
-    "hash": "075d1a17f81213d3c4cf65bdb4efdc9974ccb2c74614e04cb03653e6e1749dc4",
+    "hash": "8230c512a72a03f8d37df404b79e0c8f4cb5551f8bf81232a47b1e8de4fab57c",
     "passkeySignatures": 1,
     "amount": "10000000",
     "cashAfter": "10000000"
   },
   "payment": {
-    "hash": "23387275478978ae8572032b267300107a28be067f2d4fc74969ed673317b0f1",
+    "hash": "04e41a4cda881b0a44664a50edc51d7a25bb3f93985cd14e682ce3e51882d8ad",
     "passkeySignatures": 1,
     "destination": "Base Sepolia",
     "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
     "sent": "1000000",
-    "maxFee": "52619",
+    "maxFee": "52636",
     "cashAfter": "0",
     "attested": true,
     "mint": {
-      "hash": "0x3f819613ac754ddfefe59f1f19d7cae2984618ca1837cfc18defeb85f91a61bb",
-      "block": "77796772",
+      "hash": "0xe104336abc88ade4ceff8faebd539500acddeb8a0e2e38b954aec6e434015d4d",
+      "block": "77841175",
       "by": "Circle's forwarder"
     },
-    "received": "947381"
+    "received": "947364"
   },
   "recovery": {
     "signer": {
       "kind": "Ed25519, through the kit's Ed25519 verifier",
-      "publicKey": "fab427d6d1c5da8bf27e45263ee4c2d05d739da5ef71b64fc4fc9ee86d5e9629"
+      "publicKey": "385e221b2f937edc0ca40438b9112808c96c0fed5fad454774009e9f1b0e73bc"
     },
     "added": {
-      "hash": "c7c942c95122aeefc163b616ae5f1412648eaefbb9ef1bf92488743a6ee9ff3c",
+      "hash": "29e1cffc19105d299322fb279b28eb076ec9efd29a5ef1bd34c62241db65cc86",
       "passkeySignatures": 1,
       "ruleId": 1,
       "rule": "CallContract on the smart account itself",
       "signedBy": "the passkey"
     },
     "used": {
-      "hash": "9b6684ebea92612d05a5e352e9f8bc853113d7977f37395442540910245d77e7",
+      "hash": "bf09411a93f2fcfaed0ade2b45091f392cda06397166595954e986beb9fb140f",
       "passkeySignatures": 0,
       "change": "renamed its own rule to \"Recovery, used once\"",
       "signedBy": "the recovery key alone",
@@ -95,7 +126,7 @@
         {
           "kind": "External",
           "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
-          "key": "fab427d6d1c5da8bf27e45263ee4c2d05d739da5ef71b64fc4fc9ee86d5e9629"
+          "key": "385e221b2f937edc0ca40438b9112808c96c0fed5fad454774009e9f1b0e73bc"
         }
       ]
     }
