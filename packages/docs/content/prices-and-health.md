@@ -47,7 +47,7 @@ Before it quotes any plan that borrows, and again when you send a signed payment
 
 The two-hour limit comes from the pool's oracle, which has published at least hourly in every reading so far, so two hours means it has missed one.
 
-The recorded check on the v2.1 pool put its XLM price at 0.1092584 USD, 117 seconds old. Reflector's price was the same to the basis point and the same age, as it should be for the feed the pool reads, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). On the retired v2 pool the same check found Reflector 72 basis points away and RedStone 63 ([record](/records/v2/gate-zero/G0.8.json)). Before a 0.5 USDC payment from credit on the v2.1 pool, XLM was 1 basis point from RedStone and USDC 2 ([record](/records/payments/payment-from-credit.json)).
+The recorded check on the v2.1 pool put its XLM price at 0.1092584 USD, 117 seconds old. Reflector's price was the same to the basis point and the same age, as it should be for the feed the pool reads, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). On the retired v2 pool the same check found Reflector 72 basis points away and RedStone 63 ([record](/records/v2/gate-zero/G0.8.json)). Before a 0.5 USDC payment from credit on the official v2.1 pool, XLM was 54 basis points from RedStone and USDC 1 ([record](/records/payments/payment-from-credit.json)).
 
 The review shows the result as a pill, "Prices agree within" the widest gap, or "Prices need a look", with each feed's gap beside it.
 

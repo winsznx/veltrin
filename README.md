@@ -206,7 +206,7 @@ checks. The contract itself enforces only the pool's health limit.
 | Check | Result | Evidence |
 |---|---|---|
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6995894 XLM, or borrow 2.079917 USDC, or sell 2.3497919 XLM and borrow 1.0399585. The owner paid the mix: debt 1.0399 to 2.0799, XLM 989.05 to 986.70. 2.000000 arrived, reconciled in 13.9 seconds | [run](evidence/payments/three-plans.json) |
-| Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 5.5922383 to 6.1448603 and health from 33.29 to 30.30, as reviewed. Reconciled in 10.4 seconds | [run](evidence/payments/payment-from-credit.json) |
+| Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 8.0000056 to 8.5526756 and health from 23.72 to 22.19, as reviewed. Reconciled in 15.8 seconds | [run](evidence/payments/payment-from-credit.json) |
 | The same quote, signed by another account | Refused, nothing sent | [run](evidence/payments/payment-from-credit.json) |
 | The same signed transaction sent twice | Refused the second time | [run](evidence/payments/payment-from-credit.json) |
 | The planner's borrow limit | The pool accepted 0.01 USDC under it and refused 0.01 over it with `InvalidHf` | [run](evidence/payments/credit-limit.json) |
