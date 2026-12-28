@@ -25,7 +25,7 @@ import { BASE_SEPOLIA, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation, ownerCall, type OwnerAction } from "@veltrin/chains/owner";
 import { arg, contractWasm, invoke, read, server, submit, type Call } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
-import { balanceOf, payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
+import { payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import type { PasskeySetup, Submitted } from "./passkey/gate-api.ts";
 import { record } from "./lib/evidence.ts";
 import { RUN } from "./lib/vault.ts";
