@@ -1,17 +1,17 @@
 /**
- * Builds the contracts from this tree and checks that the code new vaults are deployed with, and the code the vault
- * `scripts/deploy.ts` recorded for it and that vault's invoice address run on testnet, is exactly what this tree
+ * Builds the contracts from this tree and checks that the code new vaults are deployed with, and the code the demo
+ * vault `scripts/deploy.ts` recorded and that vault's invoice address run on testnet, is exactly what this tree
  * builds. Needs no keys.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { COLLECTION_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { COLLECTION_WASM, DEMO_VAULT, VAULT_WASM } from "@veltrin/chains/network";
 import { contractWasm } from "@veltrin/chains/stellar";
 
 const BUILT = new URL("../target/wasm32v1-none/release/", import.meta.url);
 const deployed: { vault: { address: string }; collection: { address: string } } = JSON.parse(
-  await readFile(new URL(`../evidence/deploy/vault-${VAULT_WASM.slice(0, 12)}.json`, import.meta.url), "utf8"),
+  await readFile(new URL(`../evidence/deploy/vault-${VAULT_WASM.slice(0, 12)}-${DEMO_VAULT.slice(0, 8)}.json`, import.meta.url), "utf8"),
 );
 const LIVE_VAULT = deployed.vault.address;
 const LIVE_COLLECTION = deployed.collection.address;
