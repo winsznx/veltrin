@@ -5,6 +5,7 @@ import { InfoChapter, InfoPage } from "./info.tsx";
 const LIMITS: { name: string; value: string; detail: string }[] = [
   { name: "Networks", value: "Testnet only", detail: "Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves." },
   { name: "Collateral", value: "XLM", detail: "One collateral asset, held in a Blend pool. Credit is in USDC." },
+  { name: "Blend", value: "Veltrin's own v2.1 deployment", detail: "On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, with hashes matching Blend's, because Blend's public testnet backstop can't be funded to the threshold." },
   { name: "Chains", value: "Four EVM testnets", detail: "Payments go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. Income comes from the same four, or as a direct USDC transfer on Stellar." },
   { name: "Quotes", value: "2 minutes", detail: "Sign within two minutes or ask for a new quote. A quote can be paid once." },
   { name: "Demo payer", value: "5 USDC a payment", detail: "It pays demo invoices of up to 5 USDC, at most 5 USDC a day to any one vault, and 30 USDC a day in total." },
