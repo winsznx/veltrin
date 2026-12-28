@@ -33,6 +33,9 @@ export async function whilePreflightBusy<T>(attempt: () => Promise<T>, waits: nu
 export const isRequestTimeout = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ECONNABORTED";
 
+/** A request whose connection dropped before any answer came, as Node's fetch reports it. */
+export const isConnectionLost = (error: unknown): boolean => error instanceof Error && error.message === "fetch failed";
+
 /** The SDK turns every failed account lookup, a dropped connection or a lagging RPC node included, into this error. */
 export const isAccountMissing = (error: unknown): boolean => error instanceof Error && error.message.startsWith("Account not found:");
 

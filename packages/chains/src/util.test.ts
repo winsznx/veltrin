@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isRequestTimeout, whileAccountMissing, whilePreflightBusy } from "./util.ts";
+import { isConnectionLost, isRequestTimeout, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 
 const busy = { code: -32004, message: "preflight queue full; retry later" };
 const noPause = async () => {};
@@ -77,6 +77,24 @@ test("an RPC error isn't mistaken for a timeout", () => {
   const refused = busy;
   // #when
   const read = isRequestTimeout(refused);
+  // #then
+  assert.equal(read, false);
+});
+
+test("a connection that dropped before the RPC answered reads as lost", () => {
+  // #given the error Node's fetch gives when the connection drops
+  const dropped = Object.assign(new Error("fetch failed"), { isAxiosError: true, response: undefined });
+  // #when
+  const read = isConnectionLost(dropped);
+  // #then
+  assert.equal(read, true);
+});
+
+test("an RPC that answered with an error isn't read as a lost connection", () => {
+  // #given
+  const answered = new Error("transaction simulation failed");
+  // #when
+  const read = isConnectionLost(answered);
   // #then
   assert.equal(read, false);
 });
