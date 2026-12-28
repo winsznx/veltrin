@@ -1,12 +1,12 @@
-import { ExternalLink, Eye, LogOut, Monitor, Moon, Sun, Wallet as WalletIcon } from "lucide-react";
+import { ExternalLink, Eye, LogOut, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { short } from "../../lib/format.ts";
 import { useSession } from "../../lib/session.tsx";
-import { setTheme, themePreference, type Theme } from "../../lib/theme.ts";
 import { Logo } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { Pill } from "../../ui/status.tsx";
+import { ThemeChoice } from "../../ui/theme-choice.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
 import "../../styles/manage.css";
 
@@ -68,34 +68,11 @@ function WalletRows(): ReactNode {
   );
 }
 
-const THEMES: { value: Theme | "system"; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-];
-
 function Appearance(): ReactNode {
-  const [choice, setChoice] = useState(themePreference);
   return (
     <Row title="Appearance" aside={null}>
       <p>Light and dark are each tuned on their own. System follows your device.</p>
-      <div className="segmented set-theme" role="radiogroup" aria-label="Theme">
-        {THEMES.map(({ value, label, icon: Icon }) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={choice === value}
-            onClick={() => {
-              setTheme(value);
-              setChoice(value);
-            }}
-          >
-            <Icon className="i" aria-hidden="true" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <ThemeChoice className="set-theme" />
     </Row>
   );
 }
