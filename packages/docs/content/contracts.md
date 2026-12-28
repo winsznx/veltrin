@@ -172,40 +172,49 @@ Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler sh
 
 ### On testnet
 
-A gate run on 28 Dec 2026 used a fresh smart account with an Ed25519 owner key standing in for a passkey, and a vault that account owns. The owner key added one rule with the policy, a 1 USDC cap and a two-minute period, for payments to Base Sepolia ([record](/records/policy/vault-policy-674f0e440032.json)).
+Every run here was on 28 Dec 2026, with a vault on the Blend pool from Blend's official v2.1 factory. The first used a fresh smart account with an Ed25519 owner key standing in for a passkey, and a vault that account owns. The owner key added one rule with the policy, a 1 USDC cap and a two-minute period, for payments to Base Sepolia, in [`66044c76`](https://stellar.expert/explorer/testnet/tx/66044c76c0232eae4154d1471ba719cec8ee854a7e3a3e949b0a4074640a3c75) ([record](/records/policy/vault-policy-674f0e440032.json)).
 
 | Step | Result |
 |---|---|
-| Two payments a period apart, signed by the scheduler key alone | Both paid, [`17fb5b3f`](https://stellar.expert/explorer/testnet/tx/17fb5b3f5497d0d1459c147cfa932d1c76aeadfb6ab6c3b3c62cdd1b10948902) and [`8e806200`](https://stellar.expert/explorer/testnet/tx/8e806200129407c7b5213dea8a4e954d1aaf86a227561a7d611b0bec96802496), and Circle's forwarder minted both on Base |
+| Two payments a period apart, signed by the scheduler key alone | Both paid, [`f5713d99`](https://stellar.expert/explorer/testnet/tx/f5713d99b0ffbeaa944a0c404e57884146aa9dccdcb9068f7b0dfa8d2cffcb40) and [`ba68ecb9`](https://stellar.expert/explorer/testnet/tx/ba68ecb93774abfe1f4c59e4c75941e6985218d5828bb2dffa3213bf6e69ecbf), and Circle's forwarder minted both on Base |
 | A payment over the cap | Refused, `AmountOverCap` (4118) |
 | A payment to another address | Refused, `WrongRecipient` (4115) |
 | A payment to another chain | Refused, `WrongDomain` (4116) |
 | A fee limit over the cap | Refused, `FeeOverCap` (4120) |
 | A payment before the period had passed | Refused, `PeriodNotElapsed` (4122) |
 | Another vault function | Refused, `WrongFunction` (4112) |
-| The next payment after the owner key removed the rule, in [`26b908a7`](https://stellar.expert/explorer/testnet/tx/26b908a73560bdf9210a08a26e12151dfdae1d81df6ff843c7f93a414acbdcb7) | Refused by the account, `ContextRuleNotFound` (3000) |
+| The next payment after the owner key removed the rule, in [`b7e6c737`](https://stellar.expert/explorer/testnet/tx/b7e6c7374504dc3a276bbbd0291cc494eac89a804d4288fb9a7e44d50750df1f) | Refused by the account, `ContextRuleNotFound` (3000) |
 
-A second run the same day installed the `Repay` schedule, the scoped signer automatic repayment would run under. A fresh smart account's vault borrowed 1 USDC against 30 XLM, and the owner key added a rule with a 0.3 USDC cap and a two-minute period in [`f83a1a54`](https://stellar.expert/explorer/testnet/tx/f83a1a54c0927e54629e39044ce9b8a2d8b7a6328f87233525881e7be658a98a) ([record](/records/policy/vault-policy-repay-674f0e440032.json)).
+A second run installed the `Repay` schedule, the scoped signer automatic repayment runs under. A fresh smart account's vault borrowed 1 USDC against 30 XLM, and the owner key added a rule with a 0.3 USDC cap and a two-minute period in [`f386feaa`](https://stellar.expert/explorer/testnet/tx/f386feaaab6a0187c6b95519e6dabb06094b8ea9d15aed0478e7071dd82ec260) ([record](/records/policy/vault-policy-repay-674f0e440032.json)).
 
 | Step | Result |
 |---|---|
-| A repayment up to the cap, signed by the scheduler key alone | Repaid in [`d9dc1f2c`](https://stellar.expert/explorer/testnet/tx/d9dc1f2c8309e925d4177af1ca19add571a285cea39cde9b808dca0e2ed5bef8). The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,963 shares to 6,999,975 |
+| A repayment up to the cap, signed by the scheduler key alone | Repaid in [`cbae9ee2`](https://stellar.expert/explorer/testnet/tx/cbae9ee2ce4d7b2823c7f4df7b157a85f7fc3ae269718cb7983db0671a8ff36b). The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 10,000,000 shares to 7,000,001 |
 | A repayment over the cap | Refused, `AmountOverCap` (4118) |
 | Another vault function, `withdraw_cash` | Refused, `WrongFunction` (4112) |
 | A second repayment before the period had passed | Refused, `PeriodNotElapsed` (4122) |
-| The next repayment after the owner key removed the rule, in [`6daad79c`](https://stellar.expert/explorer/testnet/tx/6daad79c2c605d671992d481b7a7a8954419eb04442e6c5972ae80b1995880cb) | Refused by the account, `ContextRuleNotFound` (3000) |
+| The next repayment after the owner key removed the rule, in [`b72cc808`](https://stellar.expert/explorer/testnet/tx/b72cc808db211aff9525d24cf413baf314bb20e691cc4a3d3062f1a4895a724a) | Refused by the account, `ContextRuleNotFound` (3000) |
 
 In both runs the refusals were simulated with the signatures they would carry and never sent. The account reports only that authorization failed, and the policy's code is in the simulation's diagnostic events. A throwaway key paid every fee, with no relayer.
 
-A third run, later that day, went through what's deployed: the API built the rule, and Veltrin's worker repaid on its own with its scheduler key. A fresh smart account's vault borrowed 1 USDC against 30 XLM. The owner key asked the API for a 0.3 USDC daily cap, signed the `add_context_rule` call the API returned, and sent it through the API's fee relay in [`7a4d2d6f`](https://stellar.expert/explorer/testnet/tx/7a4d2d6f60d85cf3f5c48bfa001ecde992e9c418cf9a7d71f908c15ee3af187b) ([record](/records/policy/automatic-repayment-674f0e440032.json)).
+A third run went through what's deployed: the API built the rule, and Veltrin's worker repaid on its own with its scheduler key. A fresh smart account's vault borrowed 1 USDC against 30 XLM. The owner key asked the API for a 0.3 USDC daily cap, signed the `add_context_rule` call the API returned, and sent it through the API's fee relay in [`8a4ff08a`](https://stellar.expert/explorer/testnet/tx/8a4ff08aecbca9a0b1baf2f59695c1e02bb92eedc6696e788795e7816908e5f1) ([record](/records/policy/automatic-repayment-674f0e440032.json)).
 
 | Step | Result |
 |---|---|
 | The API turns the rule on | Only once the chain showed the cap, a one-day period, the vault and the worker's scheduler key |
-| The worker repays, with no signature from the owner | Repaid 0.3 USDC in [`b40a4d0a`](https://stellar.expert/explorer/testnet/tx/b40a4d0a3c04c51e16d07369528b03c4e812484b0c65719816a4fd37d4b34332), signed by the scheduler key alone and paid for by the fee relay. The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,924 shares to 6,999,948 |
-| The owner revokes the rule | `remove_context_rule` through the relay in [`b3fdc18b`](https://stellar.expert/explorer/testnet/tx/b3fdc18b404be83cc0d4ca3b61561620df823d1047df638ef83c0bf71a63e05c), and the API dropped the rule |
+| The worker repays, with no signature from the owner | Repaid 0.3 USDC in [`4dd22170`](https://stellar.expert/explorer/testnet/tx/4dd22170876d4186330f7e7377d0a6fb47f10aa8c7c315b1f8db50b7adbc6458), signed by the scheduler key alone and paid for by the fee relay. The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,998 shares to 6,999,999 |
+| The owner revokes the rule | `remove_context_rule` through the relay in [`4f7d4f99`](https://stellar.expert/explorer/testnet/tx/4f7d4f9963d790a438a0006de600d6db352a41068835a6fa6cfd1bcb61584885), and the API dropped the rule |
 
-The app's screen for automatic repayment isn't built yet. Payout schedules are still signed by the owner run by run, and the API refuses one for a vault whose owner is a contract.
+A fourth run put a weekly payout schedule on a smart account's vault through what's deployed, paying 1 USDC to Base Sepolia from the vault's cash ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)).
+
+| Step | Result |
+|---|---|
+| A schedule that could borrow or sell | Refused by the API with 422: a passkey account's schedule pays from the vault's cash only |
+| The owner signs the schedule's rule | `add_context_rule` through the relay in [`964e0c3f`](https://stellar.expert/explorer/testnet/tx/964e0c3f6458922d77ce6c8ced628ca3953933694f84e74af5ec739dc1d1879a). The API listed the schedule only once the chain showed the recipient, chain, amount, fee, period, vault and scheduler key it asked for |
+| The worker pays the first run, with no signature from the owner | Burned 1.052652 USDC in [`1904e44a`](https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43), signed by the scheduler key alone and paid for by the fee relay. 1.000000 arrived on Base in [`0x22dc936d`](https://sepolia.basescan.org/tx/0x22dc936d74b59a47a13d994e16eec952abb7f9090ceb9d0493430947c4a4c231), and the receipt names the schedule and the run's date |
+| The owner cancels it | `remove_context_rule` through the relay in [`48f4b3ce`](https://stellar.expert/explorer/testnet/tx/48f4b3ce3bcb46577114d16f6dba18164cfaa52fe780eec12f26ebc78adc2421), and the API showed it cancelled with no runs to come |
+
+The web app has no screens for either rule yet. Both run today through the API, as the third and fourth runs did.
 
 ### Policy errors
 
@@ -237,7 +246,8 @@ The app's screen for automatic repayment isn't built yet. Payout schedules are s
 
 | Contract | Address | How Veltrin uses it |
 |---|---|---|
-| Blend v2.1 pool | [`CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV`](https://stellar.expert/explorer/testnet/contract/CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV) | Holds every new vault's collateral and lends it USDC. The vault calls `submit`, `get_positions` and `get_reserve` |
+| Blend v2.1 pool | [`CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`](https://stellar.expert/explorer/testnet/contract/CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM) | Holds every new vault's collateral and lends it USDC. The vault calls `submit`, `get_positions` and `get_reserve` |
+| Blend v2.1 pool, self-deployed and retired | [`CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV`](https://stellar.expert/explorer/testnet/contract/CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV) | Holds what the vaults made on it still have there. They repay and withdraw, and borrow nothing new |
 | Blend v2 pool, retired | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | Holds what the vaults made before 28 Dec 2026 still have there. They repay and withdraw, and borrow nothing new |
 | Circle USDC | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | The vault's cash. The vault and collections call `balance`, `transfer` and `approve` |
 | XLM | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | The collateral the app offers |
@@ -247,9 +257,9 @@ The app's screen for automatic repayment isn't built yet. Payout schedules are s
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | Sells collateral. The vault calls `router_pair_for` and `swap_exact_tokens_for_tokens` |
 | Soroswap XLM and USDC pair | [`CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Where a sale's XLM goes. The vault authorises exactly one transfer to it for each sale |
 
-On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, with hashes matching Blend's, because Blend's public testnet backstop can't be funded to the threshold a pool needs to lend. It isn't part of Blend's official testnet deployment. [Blend v2.1 on testnet](#blend-v2-1-on-testnet) lists each contract. The pool lends Circle's testnet USDC, which CCTP can burn, and its oracle is Blend's oracle-aggregator over Reflector, so the API checks its prices against RedStone before it lends.
+New vaults use a pool that Blend's official v2.1 factory deployed, backed by Blend's official testnet backstop with BLND:USDC LP tokens the Blend team sent for it. Veltrin administers the pool. [Blend v2.1 on testnet](#blend-v2-1-on-testnet) lists its contracts and the transactions that set it up. The pool lends Circle's testnet USDC, which CCTP can burn, and its oracle is Blend's oracle-aggregator over Reflector, so the API checks its prices against RedStone before it lends.
 
-The retired v2 pool isn't Blend's own either. Blend's official v2 factory deployed it, in transaction [`e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae), for a third party who administers it and runs the mock oracle that prices it. [Official sources](/docs/official-sources) lists where each address came from.
+The vaults before it used Veltrin's own deployment of Blend v2.1's contracts, `CDTNXULE…`, from before the official backstop could be funded. The retired v2 pool isn't one Blend runs. Blend's official v2 factory deployed it, in transaction [`e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae), for a third party who administers it and runs the mock oracle that prices it. [Official sources](/docs/official-sources) lists where each address came from.
 
 On the EVM side, payouts land through Circle's USDC, `TokenMessengerV2` and `MessageTransmitterV2` on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. `GET /chains` returns those addresses, and [Chains and testnet](/docs/chains-and-testnet) explains which directions each chain is proven for.
 
@@ -274,11 +284,26 @@ The tests, in `contracts/stellar/vault/src/test_testnet_code.rs`:
 - `circles_messenger_burns_a_payout_and_its_transmitter_sends_the_message`
 - `circles_messenger_refuses_a_payout_to_a_domain_it_doesnt_know`
 
-Only Blend's backstop is a stand-in there, because the pool asks it whether enough is staked to lend. A third set, in `contracts/stellar/vault/src/test_blend_v21.rs`, runs Blend v2.1's own factory, backstop and Comet code too. It sets up a pool the way Veltrin's testnet deployment was set up and checks each step of the way to active: an empty backstop and an admin shortcut are refused, 99 of the 100 LP tokens the threshold needs leave the pool on ice, 100 make it active, and the vault then borrows, repays and withdraws there.
+Only Blend's backstop is a stand-in there, because the pool asks it whether enough is staked to lend. A third set, in `contracts/stellar/vault/src/test_blend_v21.rs`, runs Blend v2.1's own factory, backstop and Comet code too. It sets up a pool the way Veltrin's v2.1 pools were set up and checks each step of the way to active: an empty backstop and an admin shortcut are refused, 99 of the 100 LP tokens the threshold needs leave the pool on ice, 100 make it active, and the vault then borrows, repays and withdraws there.
 
 ## Blend v2.1 on testnet
 
-Every contract runs the same wasm, byte for byte, as Blend's own v2.1 deployment on testnet and mainnet. [blend/pool-v2.1.json](/records/blend/pool-v2.1.json) records each address, its hash and all 36 transactions.
+Veltrin's pool sits on Blend's official v2.1 testnet deployment. Blend's official v2.1 pool factory deployed it, and Blend's official testnet backstop backs it, with 500 BLND:USDC LP tokens the Blend team sent the pool's admin for this backstop. [blend/official-pool-v2.1.json](/records/blend/official-pool-v2.1.json) records each address, its hash and all 9 transactions.
+
+| Contract | Address | Wasm | Whose |
+|---|---|---|---|
+| Lending pool | `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM` | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | Deployed by Blend's official factory. Veltrin is its admin |
+| Pool factory | `CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS` | `31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9` | Blend's official v2.1 factory, the one its backstop stores |
+| Backstop | `CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI` | `c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2` | Blend's official testnet backstop, the one Blend's app ships with |
+| Backstop's Comet pool | `CBHZQXQFXPSQSG7DP5GKM6WQ6GOLNDKJNDY2OCPU3GDFE27OXUF6JIBV` | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | Blend's BLND:USDC pool |
+| Emitter | `CC3WJVJINN4E3LPMNTWKK7LQZLYDQMZHZA7EZGXATPHHBPKNZRIO3KZ6` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | Blend's |
+| Oracle-aggregator, over Reflector | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | Deployed by Veltrin from Blend's v2.0.0 release. Its admin is its own address, so no key can change it |
+
+The pool and its reserves copy Blend's own Testnet v2.1 pool `CB3447A4…`: Circle USDC and XLM with the same factors and rates, and 10% of interest to the backstop. blend-utils' own scripts, at commit `b05242d`, ran each step: `setupPool`, `setupReserve`, `fund-backstop`, `set-status` and `update-status`. The 500 LP tokens went into the backstop for this pool, worth 212,605.36 BLND and 6,208.79 USDC, over Blend's threshold of `floor(blnd)^4 x floor(usdc) >= 10^25` in whole tokens. The pool reached active through that deposit and then `update_status`: `set_status(3)` once and then `update_status` to active, which matches Blend's own test setup.
+
+### The self-deployed pool, retired
+
+Before the official backstop could be funded, vaults used Veltrin's own deployment of Blend v2.1's contracts, from Blend's own code. It isn't part of Blend's official testnet deployment. Its vaults repay and withdraw there and borrow nothing new, and its runs are kept under `evidence/v2.1-self-deployed/`. Every contract runs the same wasm, byte for byte, as Blend's own v2.1 deployment on testnet and mainnet. [blend/pool-v2.1.json](/records/blend/pool-v2.1.json) records each address, its hash and all 36 transactions.
 
 | Contract | Address | Wasm | Same code as Blend's |
 |---|---|---|---|
@@ -287,9 +312,8 @@ Every contract runs the same wasm, byte for byte, as Blend's own v2.1 deployment
 | Lending pool | `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV` | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CB3447A4…` on testnet, `CBAKAZUE…` on mainnet |
 | Emitter, Blend's v1 emitter, which v2 uses | `CCEDV4PJ7KBULU2OGMORIQVTA3UJPHFUSKY2VX2KYTYUT7SMZI5XZZF5` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | `CC3WJVJI…` on testnet, `CCOQM6S7…` on mainnet |
 | Backstop's Comet pool, Comet v1.1 | `CCPTXWCTOA2SAHO2T5ENTSPKTZLYRD3UCVRY2QVGFDSWXOAUB324FUQN` | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | `CBHZQXQF…` on testnet, `CASYAKK3…` on mainnet |
-| Oracle-aggregator, over Reflector | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | Blend's v2.0.0 release |
 
-The pool and its reserves copy Blend's own Testnet v2.1 pool `CB3447A4…`: Circle USDC and XLM with the same factors and rates, and 10% of interest to the backstop. blend-utils' own scripts, at commit `b05242d`, ran each step they cover: `deployBlend`, `setupPool`, `setupReserve`, `fund-backstop`, `set-status` and `update-status`. The pool reached active through a backstop deposit and then `update_status`: `set_status(3)` once and then `update_status` to active, which matches Blend's own test setup.
+It had the same reserves and the same oracle-aggregator, and blend-utils' `deployBlend` brought up its factory, backstop and emitter before the same steps as above. It reached active the same way.
 
 The backstop holds two of Veltrin's own test tokens, named so they can't pass for Blend's BLND or Circle's USDC. VLTSTAKE stands where BLND does and VLTPAIR where USDC does, at 80% and 20% of the Comet pool. Their issuer issued only what the threshold needs plus 5%, then locked itself, so no more can be issued. Blend's threshold is `floor(stake)^4 x floor(pair) >= 10^25` in whole tokens. With the Comet pool started at 4 VLTSTAKE to 1 VLTPAIR, `256 x pair^5 >= 10^25 x 1.05`, which gives 33,312 VLTPAIR and 133,248 VLTSTAKE. That product is the Comet pool's invariant to the fifth power, so no swap can bring the backstop under the threshold.
 
