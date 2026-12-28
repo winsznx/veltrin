@@ -31,6 +31,11 @@ export interface BlendPool {
   address: string;
   /** The Blend release whose factory deployed it and whose backstop it's staked in. */
   version: "v2" | "v2.1";
+  /**
+   * Whose factory deployed it and whose backstop it's staked in: Blend's official testnet deployment, or
+   * Veltrin's own deployment of Blend's code.
+   */
+  stack: "official" | "self-deployed";
   /** The feeds that read nothing this pool's oracle reads, so each is a real second opinion on it. */
   secondOpinions: readonly PriceFeed[];
   /** How many fresh second opinions credit against collateral needs here. A stablecoin always needs one. */
@@ -51,17 +56,28 @@ export const ORACLE_AGGREGATOR: SecondOpinions = { secondOpinions: ["RedStone"],
 /** Every Blend pool a Veltrin vault has been deployed on, so a vault on any of them can still be read. */
 export const BLEND_POOLS: readonly BlendPool[] = [
   {
-    // Veltrin's own deployment of Blend v2.1's contracts, with code matching Blend's own v2.1 deployment,
-    // priced by Blend's oracle-aggregator over Reflector: evidence/blend/pool-v2.1.json.
-    address: "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+    // Deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop, priced by
+    // Blend's oracle-aggregator over Reflector: evidence/blend/official-pool-v2.1.json.
+    address: "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
     version: "v2.1",
+    stack: "official",
     ...ORACLE_AGGREGATOR,
     retired: false,
+  },
+  {
+    // Veltrin's earlier deployment of Blend v2.1's contracts, with code matching Blend's own v2.1 deployment,
+    // priced by the same aggregator: evidence/blend/pool-v2.1.json.
+    address: "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+    version: "v2.1",
+    stack: "self-deployed",
+    ...ORACLE_AGGREGATOR,
+    retired: true,
   },
   {
     // Deployed by the official Blend v2 factory and lending Circle's testnet USDC, with its deployer's mock oracle.
     address: "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
     version: "v2",
+    stack: "official",
     secondOpinions: ["Reflector", "RedStone"],
     collateralNeeds: 2,
     retired: true,
@@ -69,7 +85,7 @@ export const BLEND_POOLS: readonly BlendPool[] = [
 ];
 
 /** The pool every new vault is deployed on. */
-export const BLEND_POOL = "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV";
+export const BLEND_POOL = "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM";
 
 export function blendPool(address: string): BlendPool | undefined {
   return BLEND_POOLS.find((pool) => pool.address === address);

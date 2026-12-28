@@ -12,7 +12,7 @@ import { Pill } from "../../ui/status.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
 import "../../styles/manage.css";
 
-const POOL = "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV";
+const POOL = "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM";
 
 function ConnectToCreate(): ReactNode {
   const { watchDemo } = useSession();

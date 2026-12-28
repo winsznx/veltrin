@@ -24,16 +24,17 @@ const vaultSalt = (generation: number): Uint8Array => createHash("sha256").updat
  * Every owner deploys their vault under the same salt, so each account has exactly one vault
  * address. The salt changes with each vault code an owner may already hold a vault of, so they can
  * still open one that runs the current code: "2" brought the sale, "3" the sale that works on chain,
- * "4" measured sweeps and an event for every change, "5" Veltrin's own Blend v2.1 pool, since a
- * vault's pool is fixed when it's deployed.
+ * "4" measured sweeps and an event for every change, "5" Veltrin's own deployment of Blend v2.1, "6"
+ * the pool from Blend's official v2.1 factory, since a vault's pool is fixed when it's deployed.
  */
-export const VAULT_SALT: Uint8Array = vaultSalt(5);
+export const VAULT_SALT: Uint8Array = vaultSalt(6);
 
 /**
- * The salts new vaults were deployed under before, newest first: "4" ran c8738cdd on the Blend v2 pool
- * CAPBMXIQ, "3" 15cc1aa8, "2" d5286a90, "1" 784bc0ba.
+ * The salts new vaults were deployed under before, newest first: "5" ran c8738cdd on Veltrin's
+ * self-deployed Blend v2.1 pool CDTNXULE, "4" c8738cdd on the Blend v2 pool CAPBMXIQ, "3" 15cc1aa8,
+ * "2" d5286a90, "1" 784bc0ba.
  */
-export const OLDER_VAULT_SALTS: readonly Uint8Array[] = [vaultSalt(4), vaultSalt(3), vaultSalt(2), vaultSalt(1)];
+export const OLDER_VAULT_SALTS: readonly Uint8Array[] = [vaultSalt(5), vaultSalt(4), vaultSalt(3), vaultSalt(2), vaultSalt(1)];
 
 export const vaultOf = (owner: string): string => contractAddress(owner, VAULT_SALT);
 

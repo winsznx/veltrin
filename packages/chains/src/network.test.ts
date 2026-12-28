@@ -28,12 +28,20 @@ test("a pool priced by Blend's aggregator over Reflector compares with RedStone 
   assert.deepEqual(ORACLE_AGGREGATOR, { secondOpinions: ["RedStone"], collateralNeeds: 1 });
 });
 
-test("new vaults go on Veltrin's own v2.1 pool, priced by the aggregator", () => {
+test("new vaults go on the v2.1 pool from Blend's official stack, priced by the aggregator", () => {
   // #given the pool new vaults are deployed on
   const pool = blendPool(BLEND_POOL);
 
-  // #then it's the v2.1 deployment, and its one second opinion is RedStone
-  assert.deepEqual([pool?.version, pool?.secondOpinions, pool?.collateralNeeds], ["v2.1", ["RedStone"], 1]);
+  // #then it's on Blend's official v2.1 deployment, and its one second opinion is RedStone
+  assert.deepEqual([pool?.version, pool?.stack, pool?.secondOpinions, pool?.collateralNeeds], ["v2.1", "official", ["RedStone"], 1]);
+});
+
+test("Veltrin's self-deployed v2.1 pool CDTNXULE is still listed, retired, so its vaults can repay and withdraw", () => {
+  // #given the self-deployed v2.1 pool the vaults before the official pool use
+  const pool = blendPool("CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV");
+
+  // #then it's listed as v2.1, self-deployed and retired, still priced by the aggregator
+  assert.deepEqual([pool?.version, pool?.stack, pool?.retired, pool?.secondOpinions], ["v2.1", "self-deployed", true, ["RedStone"]]);
 });
 
 test("the v2 pool CAPBMXIQ is still listed, retired, so its vaults can repay and withdraw", () => {

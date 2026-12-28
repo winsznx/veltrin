@@ -140,7 +140,7 @@ test("a vault is served on the pool its own config names, from every pool a vaul
 });
 
 const passing: PriceCheck = { checkedAt: 1, ok: true, blockers: [], assets: [] };
-const pool = (retired: boolean): BlendPool => ({ address: "C", version: "v2", secondOpinions: ["RedStone"], collateralNeeds: 1, retired });
+const pool = (retired: boolean): BlendPool => ({ address: "C", version: "v2", stack: "official", secondOpinions: ["RedStone"], collateralNeeds: 1, retired });
 
 test("a retired pool refuses new credit even when its prices pass", () => {
   // #given a passing price check
