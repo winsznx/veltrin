@@ -236,6 +236,21 @@ export async function contractExists(contract: string): Promise<boolean> {
   return entries.length > 0;
 }
 
+/** A contract's instance storage as the ledger holds it, each key and value read as native. */
+export async function contractStorage(contract: string): Promise<Map<unknown, unknown>> {
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(contract).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const [entry] = (await server.getLedgerEntries(key)).entries;
+  const value = entry?.val.type === "contractData" ? entry.val.contractData.val : undefined;
+  if (value?.type !== "scvContractInstance") throw new Error(`${contract} has no instance entry`);
+  return new Map((value.instance.storage ?? []).map((item) => [scValToNative(item.key), scValToNative(item.val)]));
+}
+
 /** The sha256 of the wasm a contract instance runs, as the network serves it. */
 export async function contractWasm(contract: string): Promise<string> {
   return createHash("sha256").update(await server.getContractWasmByContractId(contract)).digest("hex");

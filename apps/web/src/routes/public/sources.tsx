@@ -13,7 +13,7 @@ export function Sources(): ReactNode {
       line="Each one with the official page it came from. pnpm check:sources reads every address on chain and fails if any differs from this list."
     >
       <InfoChapter id="sources" title="Addresses">
-        <p>A docs table means the address is printed on the provider's own page. A CLI derivation means the Stellar CLI computes it from the asset. The pool's deploy transaction shows Blend's factory created it.</p>
+        <p>A docs table means the address is printed on the provider's own page. A published config means it's a value in the configuration Blend's own app ships with, and contract storage that a contract from this list stores it. A CLI derivation means the Stellar CLI computes it from the asset. The retired v2 pool's deploy transaction shows Blend's factory created it.</p>
       </InfoChapter>
       <div className="info-table-wrap">
         <table className="table info-table info-sources">

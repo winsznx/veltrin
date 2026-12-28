@@ -18,9 +18,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { Address, Contract, Keypair, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Contract, Keypair, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "@veltrin/chains/network";
-import { arg, contractExists, contractWasm, read as readAs, server } from "@veltrin/chains/stellar";
+import { arg, contractExists, contractStorage, contractWasm, read as readAs, server } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { formatUnits } from "@veltrin/domain/units";
 import { record } from "./gates/lib/evidence.ts";
@@ -86,18 +86,7 @@ function blendUtilsStep(label: string, args: string[]): void {
   }
 }
 
-/** A contract's instance storage, read from the ledger, each key as its symbol and each value as native. */
-async function instanceStorage(contract: string): Promise<Map<string, unknown>> {
-  const key = xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({ contract: new Address(contract).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }),
-  );
-  const [entry] = (await server.getLedgerEntries(key)).entries;
-  const value = entry?.val.type === "contractData" ? entry.val.contractData.val : undefined;
-  assert(value?.type === "scvContractInstance", `${contract} has no instance entry`);
-  return new Map((value.instance.storage ?? []).map((item) => [String(scValToNative(item.key)), scValToNative(item.val)]));
-}
-
-function stored(storage: Map<string, unknown>, key: string, contract: string): string {
+function stored(storage: Map<unknown, unknown>, key: string, contract: string): string {
   const value = storage.get(key);
   assert(typeof value === "string", `${contract} stores no ${key}`);
   return value;
@@ -143,7 +132,7 @@ assert(head === BLEND_UTILS_COMMIT, `BLEND_UTILS is at ${head}, not ${BLEND_UTIL
 
 const backstop = PUBLISHED.backstop;
 assert((await contractWasm(backstop)) === BLEND_CODE.backstop.hash, `${backstop} doesn't run Blend's v2.1 backstop`);
-const backstopStorage = await instanceStorage(backstop);
+const backstopStorage = await contractStorage(backstop);
 const factory = stored(backstopStorage, "PoolFact", backstop);
 const comet = stored(backstopStorage, "BToken", backstop);
 const blnd = stored(backstopStorage, "BLNDTkn", backstop);
@@ -159,7 +148,7 @@ const code = {
 for (const name of ["factory", "comet", "emitter"] as const) {
   assert(code[name].wasm === BLEND_CODE[name].hash, `${name} ${code[name].address} runs ${code[name].wasm}, not Blend's ${BLEND_CODE[name].hash}`);
 }
-const factoryStorage = await instanceStorage(factory);
+const factoryStorage = await contractStorage(factory);
 const poolMeta = factoryStorage.get("PoolMeta");
 assert(typeof poolMeta === "object" && poolMeta !== null, `${factory} stores no PoolMeta`);
 const meta = poolMeta as { backstop?: unknown; pool_hash?: unknown; blnd_id?: unknown };

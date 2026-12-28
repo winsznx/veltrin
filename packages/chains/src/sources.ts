@@ -2,7 +2,7 @@ import { IRIS_URL, SOROSWAP, STELLAR } from "./network.ts";
 import { EVM_CHAINS } from "./registry.ts";
 
 /** How an address was tied to its official source. */
-export type Provenance = "docs table" | "CLI derivation" | "deploy transaction";
+export type Provenance = "docs table" | "published config" | "contract storage" | "CLI derivation" | "deploy transaction";
 
 export interface OfficialSource {
   what: string;
@@ -18,8 +18,13 @@ const CIRCLE_CCTP_EVM = "https://developers.circle.com/cctp/references/contract-
 const CIRCLE_CCTP_STELLAR = "https://developers.circle.com/cctp/references/stellar-contracts";
 const STELLAR_CLI = "https://developers.stellar.org/docs/tools/cli/stellar-cli#stellar-contract-id-asset";
 const BLEND_CONTRACTS = "https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json";
+const BLEND_UI_TESTNET = "https://github.com/blend-capital/blend-ui/blob/a10974f661ad646c701c10203739aca7ee03aa3a/.env.testnet";
 const SOROSWAP_CONTRACTS = "https://github.com/soroswap/core/blob/bb90a65556d8eee0dc698ac75de0f280e547fedc/public/testnet.contracts.json";
 
+/** Blend's official testnet v2.1 backstop, `NEXT_PUBLIC_BACKSTOP_V2_1` in the config Blend's own app ships with. */
+export const BLEND_V21_BACKSTOP = "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI";
+/** The pool factory that backstop stores as its own, which deployed the pool new vaults use. */
+export const BLEND_V21_FACTORY = "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS";
 export const BLEND_FACTORY = "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6";
 /** The Blend v2 pool the earlier vaults use, retired: they repay and withdraw there and borrow nothing new. */
 export const BLEND_V2_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
@@ -39,6 +44,8 @@ export const OFFICIAL_SOURCES: OfficialSource[] = [
   { what: "CCTP MessageTransmitter", network: stellar, address: STELLAR.transmitter, url: CIRCLE_CCTP_STELLAR, how: "docs table" },
   { what: "CCTP CctpForwarder", network: stellar, address: STELLAR.forwarder, url: CIRCLE_CCTP_STELLAR, how: "docs table" },
   { what: "Circle attestation API (sandbox)", network: "CCTP testnets", address: IRIS_URL, url: "https://developers.circle.com/cctp/references/technical-guide", how: "docs table" },
+  { what: "Blend v2.1 backstop", network: stellar, address: BLEND_V21_BACKSTOP, url: BLEND_UI_TESTNET, how: "published config" },
+  { what: "Blend v2.1 pool factory", network: stellar, address: BLEND_V21_FACTORY, url: `https://stellar.expert/explorer/testnet/contract/${BLEND_V21_BACKSTOP}`, how: "contract storage" },
   { what: "Blend v2 pool factory", network: stellar, address: BLEND_FACTORY, url: BLEND_CONTRACTS, how: "docs table" },
   { what: "Blend v2 pool lending Circle USDC, retired", network: stellar, address: BLEND_V2_POOL, url: `https://stellar.expert/explorer/testnet/tx/${BLEND_POOL_DEPLOY}`, how: "deploy transaction" },
   { what: "Reflector external prices", network: stellar, address: REFLECTOR, url: "https://orchestrator-testnet.reflector.network/config", how: "docs table" },

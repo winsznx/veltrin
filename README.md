@@ -468,6 +468,8 @@ Every address Veltrin trusts and doesn't own, with the official page it came fro
 | CCTP MessageTransmitter | Stellar testnet | `CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY` | [developers.circle.com](https://developers.circle.com/cctp/references/stellar-contracts) | docs table |
 | CCTP CctpForwarder | Stellar testnet | `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ` | [developers.circle.com](https://developers.circle.com/cctp/references/stellar-contracts) | docs table |
 | Circle attestation API (sandbox) | CCTP testnets | `https://iris-api-sandbox.circle.com` | [developers.circle.com](https://developers.circle.com/cctp/references/technical-guide) | docs table |
+| Blend v2.1 backstop | Stellar testnet | `CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI` | [github.com](https://github.com/blend-capital/blend-ui/blob/a10974f661ad646c701c10203739aca7ee03aa3a/.env.testnet) | published config |
+| Blend v2.1 pool factory | Stellar testnet | `CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI) | contract storage |
 | Blend v2 pool factory | Stellar testnet | `CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6` | [github.com](https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json) | docs table |
 | Blend v2 pool lending Circle USDC, retired | Stellar testnet | `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` | [stellar.expert](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae) | deploy transaction |
 | Reflector external prices | Stellar testnet | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | [orchestrator-testnet.reflector.network](https://orchestrator-testnet.reflector.network/config) | docs table |
@@ -487,9 +489,11 @@ Every address Veltrin trusts and doesn't own, with the official page it came fro
 | CCTP TokenMessengerV2 | Polygon PoS Amoy | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
 | CCTP MessageTransmitterV2 | Polygon PoS Amoy | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
 
-"Docs table" means the address is printed on that page. "CLI derivation" means `stellar contract id
-asset` derives it from the asset, as the page describes. "Deploy transaction" means the check reads
-the transaction that created the contract.
+"Docs table" means the address is printed on that page. "Published config" means it's a value in the
+configuration Blend's own app ships with. "Contract storage" means it's stored in a contract from that
+list, and the check reads it from the ledger. "CLI derivation" means `stellar contract id asset`
+derives it from the asset, as the page describes. "Deploy transaction" means the check reads the
+transaction that created the contract.
 
 ## Limits
 

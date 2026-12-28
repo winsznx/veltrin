@@ -1,4 +1,4 @@
-Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC and CCTP, Blend's factory and the pool it lends from, two price feeds, and Soroswap. Each address here was taken from its provider's own page, or worked out from something on that page, and this list is the one the code reads.
+Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC and CCTP, Blend's pool factories and testnet backstop, the retired v2 pool, two price feeds, and Soroswap. Each address here was taken from its provider's own page, or worked out from something on that page, and this list is the one the code reads.
 
 `pnpm check:sources` reads every address on chain and fails if any of them isn't what its source says. It needs no keys, since it only reads.
 
@@ -7,6 +7,8 @@ Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC
 | Method | What it means |
 |---|---|
 | Docs table | The address is printed on the provider's own page or in their published contracts file |
+| Published config | The address is a value in the configuration the provider's own app ships with |
+| Contract storage | The address is stored in a contract from this list, and is read from the ledger |
 | CLI derivation | The Stellar CLI computes the address from the asset, as Stellar's docs describe |
 | Deploy transaction | The transaction that created the contract shows who created it and through what |
 
@@ -20,6 +22,8 @@ Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC
 | CCTP TokenMessengerMinter | [`CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP`](https://stellar.expert/explorer/testnet/contract/CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP) | [Circle, CCTP Stellar contracts](https://developers.circle.com/cctp/references/stellar-contracts) | Docs table |
 | CCTP MessageTransmitter | [`CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY) | [Circle, CCTP Stellar contracts](https://developers.circle.com/cctp/references/stellar-contracts) | Docs table |
 | CCTP CctpForwarder | [`CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ) | [Circle, CCTP Stellar contracts](https://developers.circle.com/cctp/references/stellar-contracts) | Docs table |
+| Blend v2.1 backstop | [`CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI`](https://stellar.expert/explorer/testnet/contract/CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI) | [Blend, `.env.testnet` in blend-ui](https://github.com/blend-capital/blend-ui/blob/a10974f661ad646c701c10203739aca7ee03aa3a/.env.testnet) | Published config |
+| Blend v2.1 pool factory | [`CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS`](https://stellar.expert/explorer/testnet/contract/CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS) | [The v2.1 backstop's own storage, `PoolFact`](https://stellar.expert/explorer/testnet/contract/CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI) | Contract storage |
 | Blend v2 pool factory | [`CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6`](https://stellar.expert/explorer/testnet/contract/CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6) | [Blend, `testnet.contracts.json` in blend-utils](https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json) | Docs table |
 | Blend v2 pool lending Circle USDC, retired | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | [Its deploy transaction, `e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae) | Deploy transaction |
 | Reflector external prices | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | [Reflector, testnet config](https://orchestrator-testnet.reflector.network/config) | Docs table |
@@ -27,11 +31,13 @@ Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | [Soroswap, `testnet.contracts.json` in soroswap/core](https://github.com/soroswap/core/blob/bb90a65556d8eee0dc698ac75de0f280e547fedc/public/testnet.contracts.json) | Docs table |
 | Soroswap factory | [`CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY`](https://stellar.expert/explorer/testnet/contract/CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY) | [Soroswap, `testnet.contracts.json` in soroswap/core](https://github.com/soroswap/core/blob/bb90a65556d8eee0dc698ac75de0f280e547fedc/public/testnet.contracts.json) | Docs table |
 
-The Blend and Soroswap links point at a fixed commit of each project's contracts file, so the address you read there is the one Veltrin took, even if the file changes later.
+The Blend and Soroswap links point at a fixed commit of each project's file, so the address you read there is the one Veltrin took, even if the file changes later.
 
 ### The Blend pools
 
-New vaults use Veltrin's own deployment of Blend v2.1's contracts, so this list doesn't hold them: Veltrin administers that pool. Each of its contracts runs the same wasm as Blend's own v2.1 deployment, and [Contracts](/docs/contracts#blend-v2-1-on-testnet) lists them with their hashes. Its oracle reads Reflector, so the API compares its prices with RedStone before it lends.
+New vaults use a pool deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop. The backstop is the one Blend's own app ships with for testnet, and the factory is the one that backstop stores, so both come from Blend. The Blend team sent the BLND:USDC LP tokens that back the pool. Veltrin administers the pool itself, so this list doesn't hold it, and [Contracts](/docs/contracts#blend-v2-1-on-testnet) lists it with the transactions that set it up. Its oracle reads Reflector, so the API compares its prices with RedStone before it lends.
+
+The vaults before it used Veltrin's own deployment of Blend v2.1's contracts, CDTNXULE, from before the official backstop could be funded. Each of its contracts runs the same wasm as Blend's own v2.1 deployment. It's retired: its vaults repay and withdraw there and borrow nothing new.
 
 The retired v2 pool isn't the one Blend lists as its own testnet pool. Blend's official v2 factory, the one in Blend's contracts file, deployed it in transaction `e0c6be31` on 10 Mar 2026, for a third party who administers it and runs its oracle. Veltrin used it because it lends Circle's testnet USDC. Its operator can change its prices or freeze it, so while it lent to Veltrin's vaults the API compared its prices with Reflector and RedStone. See [Prices and health](/docs/prices-and-health).
 
@@ -68,6 +74,8 @@ Every EVM address here came from a docs table. The messenger and transmitter on 
 | USDC and XLM asset contracts | The ID derived from the asset matches, and the contract's `name()` is `USDC:GBBD47IF...` or `native` |
 | CCTP contracts on Stellar | Each address runs a contract, and the check reports the wasm it runs |
 | Circle attestation API | Its fee endpoint for Stellar to Base Sepolia answers `200` |
+| Blend v2.1 backstop | It runs Blend's v2.1 backstop code, its `backstop_token()` is Blend's BLND:USDC comet, and the check reports the LP it holds for the pool new vaults use |
+| Blend v2.1 pool factory | The backstop stores it as `PoolFact`, it runs Blend's v2.1 factory code, and `is_pool` is `true` for the pool new vaults use and `false` for an address that isn't one |
 | Blend v2 pool factory | `is_pool` is `true` for the pool and `false` for an address that isn't one |
 | Blend v2 pool, retired | Its deploy transaction succeeded and called the factory's `deploy`, and the check reports the oracle that prices it |
 | Reflector | `decimals()` is 14, and it has a price for XLM |

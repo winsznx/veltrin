@@ -9,10 +9,11 @@ import { readFile } from "node:fs/promises";
 import { Asset, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { getAddress, isAddressEqual, parseAbi } from "viem";
 import { evmClient } from "@veltrin/chains/evm";
-import { IRIS_URL, SOROSWAP, STELLAR } from "@veltrin/chains/network";
+import { BLEND_POOL, IRIS_URL, SOROSWAP, STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
-import { BLEND_FACTORY, BLEND_POOL_DEPLOY, BLEND_V2_POOL, OFFICIAL_SOURCES, REDSTONE, REFLECTOR, type OfficialSource } from "@veltrin/chains/sources";
-import { arg, contractWasm, read } from "@veltrin/chains/stellar";
+import { BLEND_FACTORY, BLEND_POOL_DEPLOY, BLEND_V21_BACKSTOP, BLEND_V21_FACTORY, BLEND_V2_POOL, OFFICIAL_SOURCES, REDSTONE, REFLECTOR, type OfficialSource } from "@veltrin/chains/sources";
+import { arg, contractStorage, contractWasm, read } from "@veltrin/chains/stellar";
+import { BLEND_CODE } from "./gates/lib/blend-pool.ts";
 
 /** The owner account of the demo vault, public and funded. Any funded account works. */
 const DEFAULT_READER = "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT";
@@ -59,6 +60,18 @@ const stellarChecks: Record<string, () => Promise<string>> = {
   [IRIS_URL]: async () => {
     const response = await fetch(`${IRIS_URL}/v2/burn/USDC/fees/${STELLAR.domain}/${EVM_CHAINS["base-sepolia"].domain}`, { signal: AbortSignal.timeout(15_000) });
     return expect(response.status, 200, "the fee endpoint's status");
+  },
+  [BLEND_V21_BACKSTOP]: async () => {
+    expect(await contractWasm(BLEND_V21_BACKSTOP), BLEND_CODE.backstop.hash, "its wasm");
+    expect(await stellarRead<string>(BLEND_V21_BACKSTOP, "backstop_token"), BLEND_CODE.comet.testnet, "backstop_token()");
+    const { tokens } = await stellarRead<{ tokens: bigint }>(BLEND_V21_BACKSTOP, "pool_data", [arg.address(BLEND_POOL)]);
+    return `runs Blend's v2.1 backstop and holds ${tokens} LP units for the pool new vaults use`;
+  },
+  [BLEND_V21_FACTORY]: async () => {
+    expect((await contractStorage(BLEND_V21_BACKSTOP)).get("PoolFact"), BLEND_V21_FACTORY, "the backstop's PoolFact");
+    expect(await contractWasm(BLEND_V21_FACTORY), BLEND_CODE.factory.hash, "its wasm");
+    expect(await stellarRead<boolean>(BLEND_V21_FACTORY, "is_pool", [arg.address(STELLAR.xlm)]), false, "is_pool(XLM)");
+    return expect(await stellarRead<boolean>(BLEND_V21_FACTORY, "is_pool", [arg.address(BLEND_POOL)]), true, "is_pool(the pool new vaults use)");
   },
   [BLEND_FACTORY]: async () => {
     expect(await stellarRead<boolean>(BLEND_FACTORY, "is_pool", [arg.address(STELLAR.xlm)]), false, "is_pool(XLM)");
