@@ -1,0 +1,77 @@
+{
+  "gate": "leave-retired-pool-CDAXBRMA",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T16:57:33.600Z",
+  "commit": "ac2860d3f1f0b487d8bd22aad9b9619ac0ec4f58",
+  "uncommittedChanges": false,
+  "meaning": "The vault CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6 on the retired Blend v2 pool CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW repaid all its debt, withdrew all its collateral and sent its cash to its owner, which a retired pool still allows. The owner's funds then go to a vault on the pool new vaults use.",
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "pool": {
+    "address": "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
+    "version": "v2",
+    "retired": true
+  },
+  "before": {
+    "cash": "29.7679836",
+    "reserve": "3.5002538",
+    "debt": "18.8854087",
+    "collateralShares": "9685866640",
+    "owner": {
+      "xlm": "2098.3402127",
+      "usdc": "6.2461640"
+    }
+  },
+  "steps": [
+    {
+      "action": "release_reserve",
+      "amount": "3.5002538",
+      "hash": "3d5afdb297044123c5ba451025980ca4b6d839e44c3d071f9542f19722f4faf5",
+      "status": "SUCCESS",
+      "ledger": 6490673,
+      "feeStroops": "3892",
+      "instructions": 772983,
+      "confirmMs": 3162
+    },
+    {
+      "action": "repay",
+      "amount": "33.2682374",
+      "hash": "453c609529d9dce51426c99e0ef01ac4099e19c74829c792eca379be8dfa0397",
+      "status": "SUCCESS",
+      "ledger": 6490674,
+      "feeStroops": "11933",
+      "instructions": 4389265,
+      "confirmMs": 4399
+    },
+    {
+      "action": "withdraw",
+      "amount": "1937.1733280",
+      "hash": "07f415f18981ce18e7bd43449629cb1d1c75b3d50d039ded105aa8d49907646a",
+      "status": "SUCCESS",
+      "ledger": 6490676,
+      "feeStroops": "14681",
+      "instructions": 3075222,
+      "confirmMs": 5701
+    },
+    {
+      "action": "withdraw_cash",
+      "amount": "14.3828287",
+      "hash": "9e09a4fbca2421637e25b0189eb8f6bd96eb33ec48fc49517e2932d840510a0b",
+      "status": "SUCCESS",
+      "ledger": 6490677,
+      "feeStroops": "6896",
+      "instructions": 981142,
+      "confirmMs": 2016
+    }
+  ],
+  "after": {
+    "cash": "0.0000000",
+    "reserve": "0.0000000",
+    "debt": "0.0000000",
+    "collateralShares": "0",
+    "owner": {
+      "xlm": "3067.3321233",
+      "usdc": "20.6289927"
+    }
+  },
+  "unit": "USDC and XLM in seven decimals, shares as the pool counts them"
+}
