@@ -87,9 +87,6 @@ function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
   return body.invokeHostFunctionOp.hostFunction;
 }
 
-/** Every contract error code in a simulation's error, the account's and the policy's, in order. */
-const contractErrors = (error: string): number[] => [...new Set([...error.matchAll(/Error\(Contract, #(\d+)\)/g)].map((match) => Number(match[1])))];
-
 async function fundFeeKey(): Promise<string> {
   const source = await server.getAccount(owner.publicKey());
   const transaction = new TransactionBuilder(source, { fee: "1000", networkPassphrase: STELLAR.passphrase })
@@ -127,7 +124,7 @@ async function signedBy(wallet: string, signer: Ed25519Signer, ruleId: number, f
   assert(strangers.length === 0, `the call also needs authorization from ${strangers.join(", ")}`);
   const expiration = (await server.getLatestLedger()).sequence + SIGNATURE_LEDGERS;
   const built = await buildWithAuth(feeKey.publicKey(), func, entries.map((entry) => signAccountEntry(entry, signer, ruleId, expiration)));
-  if ("refused" in built) return { refused: built.refused, codes: contractErrors(built.refused) };
+  if ("refused" in built) return built;
   const receipt = await signAndSubmit(built.transaction, feeKey);
   assert(receipt.status === "SUCCESS", `${receipt.hash} ended ${receipt.status}`);
   return { sent: summarize(receipt), result: receipt.result };
