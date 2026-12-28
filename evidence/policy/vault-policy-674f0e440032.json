@@ -5,8 +5,8 @@
     "fallback": "https://rpc.ankr.com/stellar_testnet_soroban",
     "events": []
   },
-  "recordedAt": "2026-12-28T17:51:21.864Z",
-  "commit": "12cb72ecb0fd7c3ffe0c49863000cca747cf61ab",
+  "recordedAt": "2026-12-28T22:42:17.359Z",
+  "commit": "4eb366a3601870b2b452c72dafde08cd02defdf6",
   "uncommittedChanges": false,
   "meaning": "A smart account's scheduler key, with no signature from the account's owner key, paid from the account's vault twice through Veltrin's vault policy, a period apart. The policy refused a payment over the cap, to another address, to another chain, with a fee limit over the cap and before the period had passed, and refused another vault function. Once the owner key removed the schedule's whole rule, the account refused the scheduler's next payment. The owner key is an Ed25519 key standing in for a passkey. The policy is new Veltrin code and has not been audited.",
   "policy": {
@@ -15,42 +15,44 @@
     "audit": "New Veltrin code. It has not been audited."
   },
   "fees": {
-    "payer": "GCNUF55UO232TJTEATKXQSS7PQNVQIXXJPFLGUQ5ZJMZVKA3AZR4KU5Z",
-    "funded": "d35c6575181feaef4941024c80492e8db9a5a36dac74d89f7fe52ee34421aebe",
-    "note": "A throwaway key made for this run paid every fee. No relayer was used."
+    "payer": "GBFNQIL3U72KRQHBHS6T2DDMMIBDT3ODYZJEI6NJHVN2DT7WTHSSA4WK",
+    "funded": "854b2384d6354a95c608432df3646902b4417f593e8b4be0de3ac3553c1ff68c",
+    "mergedBack": "e50078801d9b4197c67749526e8685b40ccf59319df38312d4fef5839cbdd843",
+    "note": "A throwaway key made for this run paid every fee and merged back into the project's owner account at the end. No relayer was used."
   },
   "smartAccount": {
-    "address": "CAGWIQ6LXFO7NHX2R4OG4Y4I4MDLVN2YRN4B2O4UAYFIDUM2HBU4SA4J",
+    "address": "CDRR6CFQ7CBHVAD7Z5TTXBTOOCMO6OFZZXGIUILINUIH5HZSMYIDIDGG",
     "wasm": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
     "deployed": {
-      "hash": "78641ca4bc3454a8289d6e8b43323fdf4ff28555268b55d7f0a0cababc3230c3",
+      "hash": "ba110e98bb5a4acf59e6f3e0b17c425997dee4f3ee20220ab501142bbef1daf6",
       "status": "SUCCESS",
-      "ledger": 6491249,
-      "feeStroops": "167329",
+      "ledger": 6494739,
+      "feeStroops": "155743",
       "instructions": 2044522,
-      "confirmMs": 3781
+      "confirmMs": 1364
     },
     "ownerKey": {
       "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
       "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
-      "publicKey": "220b1f36f7bec48a2ad697d9c87f5ca4e799994aadbf2128d32d3dd1b6181bdb"
+      "publicKey": "51ad6ef9b514cb89797f01cd123894e970a333bd80e31ba0772f993d51bed374"
     }
   },
   "vault": {
-    "address": "CAXEQTXQBC4MOFLLI5KOCSIHR4BN4FOBGFUF3SWS2AZLQZKQWSUKKM7N",
-    "owner": "CAGWIQ6LXFO7NHX2R4OG4Y4I4MDLVN2YRN4B2O4UAYFIDUM2HBU4SA4J",
+    "address": "CDGA7ZNRSZ2Q3BJ7XINWGBYXSVQRF3QD6I3D35EUZAKEQRWSUDEVL263",
+    "owner": "CDRR6CFQ7CBHVAD7Z5TTXBTOOCMO6OFZZXGIUILINUIH5HZSMYIDIDGG",
+    "pool": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
     "deploy": {
-      "hash": "35c7a80087fa15ac47dec1993d72f6d4e223e1add488ab841b345fae9dee7c87",
+      "hash": "982981f5476049b2c44af7ee36a24e7220ef03edbf08a03f0d6115b703807855",
       "status": "SUCCESS",
-      "ledger": 6491252,
-      "feeStroops": "397098",
-      "instructions": 3563387,
-      "confirmMs": 4133
+      "ledger": 6494741,
+      "feeStroops": "367842",
+      "instructions": 3565519,
+      "confirmMs": 6291
     },
     "cash": {
       "from": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
       "amount": "30000000",
-      "transfer": "c60fd2a7449e7dbf0a6eefadf5f915f4cfaf48c8410e7b15d3c867b61100990c"
+      "transfer": "388ab8677413b911e0a9e441dcd2c62883b45d3c97d07a498e21c059546da0f7"
     }
   },
   "schedule": {
@@ -59,70 +61,70 @@
       "context": "CallContract on the vault",
       "signers": "the scheduler key alone",
       "added": {
-        "hash": "df0d464f1f5726d3004cc3934a6ca8bc60bd557a7e38ca16f41018246594bda5",
+        "hash": "66044c76c0232eae4154d1471ba719cec8ee854a7e3a3e949b0a4074640a3c75",
         "status": "SUCCESS",
-        "ledger": 6491255,
-        "feeStroops": "1604477",
-        "instructions": 4925905,
-        "confirmMs": 5325
+        "ledger": 6494744,
+        "feeStroops": "1484514",
+        "instructions": 4924649,
+        "confirmMs": 4942
       },
       "signedBy": "the owner key"
     },
     "scheduler": {
       "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
-      "publicKey": "6305ec66a8cea11d720522ef7b1d56141bb5231fbbf992f61fe5baeb081cd404"
+      "publicKey": "ea196f2b31bd3f7c8be1b03c5876499f06209f58e4c688eb58857e288e634e21"
     },
     "limits": {
       "function": "pay_out",
       "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
       "domain": 6,
       "maxAmount": "10000000",
-      "maxFee": "1052480",
+      "maxFee": "1052840",
       "feeQuote": {
-        "cctpUnits": "52624",
+        "cctpUnits": "52642",
         "finality": 2000
       },
       "periodSeconds": 120,
-      "notBefore": 1798479868
+      "notBefore": 1798497313
     }
   },
   "payments": [
     {
-      "hash": "17fb5b3f5497d0d1459c147cfa932d1c76aeadfb6ab6c3b3c62cdd1b10948902",
+      "hash": "f5713d99b0ffbeaa944a0c404e57884146aa9dccdcb9068f7b0dfa8d2cffcb40",
       "status": "SUCCESS",
-      "ledger": 6491257,
-      "feeStroops": "1465367",
-      "instructions": 7132945,
-      "confirmMs": 4374,
-      "paidAt": 1798479946,
+      "ledger": 6494746,
+      "feeStroops": "1355731",
+      "instructions": 7153607,
+      "confirmMs": 4957,
+      "paidAt": 1798497391,
       "signedBy": "the scheduler key alone",
       "amount": "1000000",
       "cashAfter": "20000000",
       "mint": {
-        "hash": "0x4afd1eea10853bc26758348ae96a4973d7b9d63b2dc836361bd7e18ad632a4ea",
-        "block": "77790439",
+        "hash": "0x2cefcf80039748c30a3469f8ca2e19af3a17c295fc2eaad8c405f7062e5d7f9e",
+        "block": "77877650",
         "by": "Circle's forwarder"
       }
     },
     {
-      "hash": "8e806200129407c7b5213dea8a4e954d1aaf86a227561a7d611b0bec96802496",
+      "hash": "ba68ecb93774abfe1f4c59e4c75941e6985218d5828bb2dffa3213bf6e69ecbf",
       "status": "SUCCESS",
-      "ledger": 6491285,
-      "feeStroops": "22975",
-      "instructions": 7159390,
-      "confirmMs": 2971,
-      "paidAt": 1798480086,
+      "ledger": 6494774,
+      "feeStroops": "22978",
+      "instructions": 7179550,
+      "confirmMs": 4211,
+      "paidAt": 1798497531,
       "signedBy": "the scheduler key alone",
       "amount": "1000000",
       "cashAfter": "10000000",
       "mint": {
-        "hash": "0x1adf64c45fc2f170e9d6e8f9b60fc1674d7501714f22ba39ffbc94fea581230d",
-        "block": "77791125",
+        "hash": "0xb92905995ba306a276901443abfcbf64e4af669c625ae55fd2d0164e90f1c4bf",
+        "block": "77878363",
         "by": "Circle's forwarder"
       }
     }
   ],
-  "receivedOnBase": "1789504",
+  "receivedOnBase": "1789432",
   "refusals": {
     "note": "Each was simulated with the signatures it would carry and the network's own auth enforcement, and never sent. The codes are every contract error in the simulation's diagnostics: the policy's, then the account's.",
     "overCap": {
@@ -164,12 +166,12 @@
   },
   "revoke": {
     "removed": {
-      "hash": "26b908a73560bdf9210a08a26e12151dfdae1d81df6ff843c7f93a414acbdcb7",
+      "hash": "b7e6c7374504dc3a276bbbd0291cc494eac89a804d4288fb9a7e44d50750df1f",
       "status": "SUCCESS",
-      "ledger": 6491313,
-      "feeStroops": "18377",
-      "instructions": 4145886,
-      "confirmMs": 2501
+      "ledger": 6494806,
+      "feeStroops": "18374",
+      "instructions": 4146096,
+      "confirmMs": 5618
     },
     "call": "remove_context_rule, which removes the rule and the policy's schedule with it. Veltrin never revokes a schedule with remove_policy, which would leave the scheduler a signer of a rule with no limits.",
     "scheduleAfter": null,
@@ -180,24 +182,35 @@
       "error": "HostError: Error(Auth, InvalidAction)"
     }
   },
-  "leftoverCash": {
-    "amount": "10000000",
-    "to": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
-    "withdrawn": {
-      "hash": "af59f7e5397f1f2c7178d6c453f7817be707f3b083ba2bd0df4023aa60defe20",
-      "status": "SUCCESS",
-      "ledger": 6491320,
-      "feeStroops": "175778",
-      "instructions": 3321728,
-      "confirmMs": 5410
-    },
+  "unwound": {
     "returned": {
-      "hash": "d7e8edb38562e43585c15c45fd8a94c66c9189c5967a06adcda89aa7b10fd5bd",
-      "status": "SUCCESS",
-      "ledger": 6491324,
-      "feeStroops": "11345",
-      "instructions": 2557092,
-      "confirmMs": 5619
+      "xlm": "0",
+      "usdc": "10000000",
+      "to": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT"
+    },
+    "steps": {
+      "cash": {
+        "hash": "9b6041b504608652eb3b9618e44936bb9cbaf4514ce40cfdc001415bfae7d545",
+        "status": "SUCCESS",
+        "ledger": 6494812,
+        "feeStroops": "163549",
+        "instructions": 3321104,
+        "confirmMs": 6807
+      },
+      "usdcReturned": {
+        "hash": "b7758c8ad728665739997eda9360bc567f5796af3a59f54d2728b69a9b551ee8",
+        "status": "SUCCESS",
+        "ledger": 6494814,
+        "feeStroops": "11341",
+        "instructions": 2556393,
+        "confirmMs": 3073
+      }
+    },
+    "vaultAfter": {
+      "debt": "0",
+      "cash": "0",
+      "collateralShares": "0",
+      "debtShares": "0"
     }
   },
   "unit": "USDC in Stellar's seven decimals, except payment amounts and the fee quote in CCTP's six"
