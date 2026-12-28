@@ -449,4 +449,6 @@ fn write(e: &Env, key: &DataKey, state: &ScheduleState) {
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_account;
+#[cfg(test)]
 mod test_properties;

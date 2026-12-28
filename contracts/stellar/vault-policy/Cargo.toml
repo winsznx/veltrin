@@ -15,4 +15,5 @@ soroban-sdk = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+veltrin-vault = { path = "../vault" }
 proptest = { version = "1", default-features = false, features = ["std"] }
