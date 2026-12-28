@@ -1,0 +1,94 @@
+{
+  "gate": "payment-from-credit",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:59:56.821Z",
+  "commit": "a7491a5def2a61cea749435e35f0864b72cb2a82",
+  "uncommittedChanges": false,
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+  "quote": "71badf67-9162-4eb9-8c8c-5cd96fad34cd",
+  "transfer": "d2a9536a-2d76-4585-a702-a48adec0b81e",
+  "burn": "23fecea3c80848328109e12282a7babcc0e085c2c012bcb98ea0698c2ad0c8e5",
+  "mint": "0x53ec694d97e42ad56114f9befca80803c59ef2ff0c6d4aa2147bab714f8278db",
+  "refused": {
+    "strangersSignature": "the vault's owner did not sign it",
+    "secondPayment": "this quote has already been paid or has expired"
+  },
+  "review": {
+    "recipientGetsAtLeast": "0.500000",
+    "burn": "0.5526220",
+    "maxFee": "0.0526220",
+    "borrowed": "0.5526220",
+    "debtBefore": "5.5922383",
+    "debtAfter": "6.1448603",
+    "healthBefore": "33.2935201",
+    "healthAfter": "30.2993546",
+    "prices": {
+      "ok": true,
+      "assets": [
+        {
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "feeds": [
+            {
+              "fresh": true,
+              "gapBps": -2,
+              "source": "RedStone",
+              "ageSeconds": 9541
+            }
+          ],
+          "symbol": "USDC",
+          "blockers": [],
+          "poolAgeSeconds": 271
+        },
+        {
+          "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "feeds": [
+            {
+              "fresh": true,
+              "gapBps": 1,
+              "source": "RedStone",
+              "ageSeconds": 1791
+            }
+          ],
+          "symbol": "XLM",
+          "blockers": [],
+          "poolAgeSeconds": 271
+        }
+      ],
+      "blockers": [],
+      "checkedAt": 1798480771
+    }
+  },
+  "outcome": {
+    "recipientGot": "0.500000",
+    "cashBefore": "6.0103949",
+    "cashAfter": "6.0103949",
+    "debtBefore": "5.5922383",
+    "debtAfter": "6.1448603",
+    "healthBefore": "33.2935201",
+    "healthAfter": "30.2993546"
+  },
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 3593
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 6585
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 10435
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 10442
+    }
+  ],
+  "state": "RECONCILED"
+}
