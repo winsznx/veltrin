@@ -34,7 +34,7 @@ const SOURCES: [RegExp, string][] = [
   [/^activity\/outside-app-[0-9a-f]{12}\.json$/, "scripts/gates/outside-app.ts"],
   [/^payments\/three-plans(-[0-9a-f]{12})?\.json$/, "scripts/gates/three-plans.ts"],
   [/^payments\/payment-from-credit\.json$/, "scripts/gates/payment.ts"],
-  [/^payments\/credit-limit\.json$/, "scripts/gates/credit-limit.ts"],
+  [/^payments\/credit-limit(-utilization)?\.json$/, "scripts/gates/credit-limit.ts"],
   [/^payments\/scheduled-run(-[0-9a-f]{12})?\.json$/, "scripts/gates/scheduled-run.ts"],
   [/^payments\/withdraw-collateral-[0-9a-f]{12}\.json$/, "scripts/gates/withdraw-collateral.ts"],
   [/^payments\/stellar-transfer-[0-9a-f]{12}\.json$/, "scripts/gates/stellar-transfer.ts"],
