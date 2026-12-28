@@ -1,0 +1,36 @@
+{
+  "gate": "withdraw-GCSIPDYQ-20261228T2211",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T22:11:36.077Z",
+  "commit": "adfe893d216b90a5cb02ec55240d37e18bc79c06",
+  "uncommittedChanges": false,
+  "meaning": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT, one of Veltrin's own testnet accounts, took back all the Circle testnet USDC it lent the retired Blend v2.1 self-deployed pool, so it can be lent to the pool new vaults use.",
+  "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+  "lender": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+  "withdrawn": "10.0000347",
+  "transaction": {
+    "hash": "fab0be0b2fbf1be9176a4c4836dff754b0a89581ffaf137deb6491e935367adf",
+    "status": "SUCCESS",
+    "ledger": 6494445,
+    "feeStroops": "12735",
+    "instructions": 1822160,
+    "confirmMs": 6806
+  },
+  "before": {
+    "usdc": "17.2950311",
+    "supplyShares": "100000000",
+    "pool": {
+      "bSupply": "100000000",
+      "dSupply": "0"
+    }
+  },
+  "after": {
+    "usdc": "27.2950658",
+    "supplyShares": "0",
+    "pool": {
+      "bSupply": "0",
+      "dSupply": "0"
+    }
+  },
+  "unit": "USDC in seven decimals, shares as the pool counts them"
+}
