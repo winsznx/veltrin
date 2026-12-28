@@ -1,0 +1,204 @@
+{
+  "gate": "vault-policy-674f0e440032",
+  "network": {
+    "primary": "https://soroban-testnet.stellar.org",
+    "fallback": "https://rpc.ankr.com/stellar_testnet_soroban",
+    "events": []
+  },
+  "recordedAt": "2026-12-28T17:51:21.864Z",
+  "commit": "12cb72ecb0fd7c3ffe0c49863000cca747cf61ab",
+  "uncommittedChanges": false,
+  "meaning": "A smart account's scheduler key, with no signature from the account's owner key, paid from the account's vault twice through Veltrin's vault policy, a period apart. The policy refused a payment over the cap, to another address, to another chain, with a fee limit over the cap and before the period had passed, and refused another vault function. Once the owner key removed the schedule's whole rule, the account refused the scheduler's next payment. The owner key is an Ed25519 key standing in for a passkey. The policy is new Veltrin code and has not been audited.",
+  "policy": {
+    "address": "CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36",
+    "wasm": "674f0e4400327d736f78fd64b628abc56a433f80bfa4f175b6d411e97aad781c",
+    "audit": "New Veltrin code. It has not been audited."
+  },
+  "fees": {
+    "payer": "GCNUF55UO232TJTEATKXQSS7PQNVQIXXJPFLGUQ5ZJMZVKA3AZR4KU5Z",
+    "funded": "d35c6575181feaef4941024c80492e8db9a5a36dac74d89f7fe52ee34421aebe",
+    "note": "A throwaway key made for this run paid every fee. No relayer was used."
+  },
+  "smartAccount": {
+    "address": "CAGWIQ6LXFO7NHX2R4OG4Y4I4MDLVN2YRN4B2O4UAYFIDUM2HBU4SA4J",
+    "wasm": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "deployed": {
+      "hash": "78641ca4bc3454a8289d6e8b43323fdf4ff28555268b55d7f0a0cababc3230c3",
+      "status": "SUCCESS",
+      "ledger": 6491249,
+      "feeStroops": "167329",
+      "instructions": 2044522,
+      "confirmMs": 3781
+    },
+    "ownerKey": {
+      "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
+      "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+      "publicKey": "220b1f36f7bec48a2ad697d9c87f5ca4e799994aadbf2128d32d3dd1b6181bdb"
+    }
+  },
+  "vault": {
+    "address": "CAXEQTXQBC4MOFLLI5KOCSIHR4BN4FOBGFUF3SWS2AZLQZKQWSUKKM7N",
+    "owner": "CAGWIQ6LXFO7NHX2R4OG4Y4I4MDLVN2YRN4B2O4UAYFIDUM2HBU4SA4J",
+    "deploy": {
+      "hash": "35c7a80087fa15ac47dec1993d72f6d4e223e1add488ab841b345fae9dee7c87",
+      "status": "SUCCESS",
+      "ledger": 6491252,
+      "feeStroops": "397098",
+      "instructions": 3563387,
+      "confirmMs": 4133
+    },
+    "cash": {
+      "from": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "amount": "30000000",
+      "transfer": "c60fd2a7449e7dbf0a6eefadf5f915f4cfaf48c8410e7b15d3c867b61100990c"
+    }
+  },
+  "schedule": {
+    "rule": {
+      "id": 1,
+      "context": "CallContract on the vault",
+      "signers": "the scheduler key alone",
+      "added": {
+        "hash": "df0d464f1f5726d3004cc3934a6ca8bc60bd557a7e38ca16f41018246594bda5",
+        "status": "SUCCESS",
+        "ledger": 6491255,
+        "feeStroops": "1604477",
+        "instructions": 4925905,
+        "confirmMs": 5325
+      },
+      "signedBy": "the owner key"
+    },
+    "scheduler": {
+      "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
+      "publicKey": "6305ec66a8cea11d720522ef7b1d56141bb5231fbbf992f61fe5baeb081cd404"
+    },
+    "limits": {
+      "function": "pay_out",
+      "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
+      "domain": 6,
+      "maxAmount": "10000000",
+      "maxFee": "1052480",
+      "feeQuote": {
+        "cctpUnits": "52624",
+        "finality": 2000
+      },
+      "periodSeconds": 120,
+      "notBefore": 1798479868
+    }
+  },
+  "payments": [
+    {
+      "hash": "17fb5b3f5497d0d1459c147cfa932d1c76aeadfb6ab6c3b3c62cdd1b10948902",
+      "status": "SUCCESS",
+      "ledger": 6491257,
+      "feeStroops": "1465367",
+      "instructions": 7132945,
+      "confirmMs": 4374,
+      "paidAt": 1798479946,
+      "signedBy": "the scheduler key alone",
+      "amount": "1000000",
+      "cashAfter": "20000000",
+      "mint": {
+        "hash": "0x4afd1eea10853bc26758348ae96a4973d7b9d63b2dc836361bd7e18ad632a4ea",
+        "block": "77790439",
+        "by": "Circle's forwarder"
+      }
+    },
+    {
+      "hash": "8e806200129407c7b5213dea8a4e954d1aaf86a227561a7d611b0bec96802496",
+      "status": "SUCCESS",
+      "ledger": 6491285,
+      "feeStroops": "22975",
+      "instructions": 7159390,
+      "confirmMs": 2971,
+      "paidAt": 1798480086,
+      "signedBy": "the scheduler key alone",
+      "amount": "1000000",
+      "cashAfter": "10000000",
+      "mint": {
+        "hash": "0x1adf64c45fc2f170e9d6e8f9b60fc1674d7501714f22ba39ffbc94fea581230d",
+        "block": "77791125",
+        "by": "Circle's forwarder"
+      }
+    }
+  ],
+  "receivedOnBase": "1789504",
+  "refusals": {
+    "note": "Each was simulated with the signatures it would carry and the network's own auth enforcement, and never sent. The codes are every contract error in the simulation's diagnostics: the policy's, then the account's.",
+    "overCap": {
+      "codes": [
+        4118
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "otherRecipient": {
+      "codes": [
+        4115
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "otherDomain": {
+      "codes": [
+        4116
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "feeOverCap": {
+      "codes": [
+        4120
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "tooEarly": {
+      "codes": [
+        4122
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "otherFunction": {
+      "codes": [
+        4112
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    }
+  },
+  "revoke": {
+    "removed": {
+      "hash": "26b908a73560bdf9210a08a26e12151dfdae1d81df6ff843c7f93a414acbdcb7",
+      "status": "SUCCESS",
+      "ledger": 6491313,
+      "feeStroops": "18377",
+      "instructions": 4145886,
+      "confirmMs": 2501
+    },
+    "call": "remove_context_rule, which removes the rule and the policy's schedule with it. Veltrin never revokes a schedule with remove_policy, which would leave the scheduler a signer of a rule with no limits.",
+    "scheduleAfter": null,
+    "nextPayment": {
+      "codes": [
+        3000
+      ],
+      "error": "HostError: Error(Auth, InvalidAction)"
+    }
+  },
+  "leftoverCash": {
+    "amount": "10000000",
+    "to": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "withdrawn": {
+      "hash": "af59f7e5397f1f2c7178d6c453f7817be707f3b083ba2bd0df4023aa60defe20",
+      "status": "SUCCESS",
+      "ledger": 6491320,
+      "feeStroops": "175778",
+      "instructions": 3321728,
+      "confirmMs": 5410
+    },
+    "returned": {
+      "hash": "d7e8edb38562e43585c15c45fd8a94c66c9189c5967a06adcda89aa7b10fd5bd",
+      "status": "SUCCESS",
+      "ledger": 6491324,
+      "feeStroops": "11345",
+      "instructions": 2557092,
+      "confirmMs": 5619
+    }
+  },
+  "unit": "USDC in Stellar's seven decimals, except payment amounts and the fee quote in CCTP's six"
+}
