@@ -1,6 +1,7 @@
 /**
- * Keeps every contract Veltrin relies on from being archived: both vault builds' code and the
- * collection code, each vault's instance and every collection in `evidence/`. A collection also
+ * Keeps every contract Veltrin relies on from being archived: each vault build's code, the
+ * collection code and the vault policy's code, and the instance of every vault, collection and
+ * other contract `evidence/` names by address. A collection also
  * extends its own instance on every sweep, so this matters most for ones that sit unpaid.
  *
  * Extends only entries due within RENEW_WITHIN_LEDGERS, paid by the keeper, and records the
@@ -10,7 +11,7 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import { Keypair } from "@stellar/stellar-sdk";
-import { BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_POLICY_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { codeEntry, extendTo, instanceEntry, liveUntil, type RentEntry } from "@veltrin/chains/rent";
 import { server, summarize } from "@veltrin/chains/stellar";
 import { requireEnv } from "@veltrin/chains/util";
@@ -44,6 +45,7 @@ const entries: RentEntry[] = [
   codeEntry("first collection code", FIRST_COLLECTION_WASM),
   codeEntry("broken sale vault code", BROKEN_SALE_VAULT_WASM),
   codeEntry("first working sale vault code", SALE_VAULT_WASM),
+  codeEntry("vault policy code", VAULT_POLICY_WASM),
   ...[...contracts].map((id) => instanceEntry(id, id)),
 ];
 
