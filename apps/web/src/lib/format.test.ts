@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { amount, clock, clockSeconds, compare, day, fromUnits, money, owed, percent, saleTerms, short } from "./format.ts";
+import { amount, clock, clockSeconds, compare, day, fromUnits, money, owed, percent, saleTerms, short, toUnits } from "./format.ts";
 
 test("a sale that beats the oracle is said plainly, never as a negative cost", () => {
   // #given a sale that fetched 0.7684931 more than the oracle price
@@ -36,6 +36,16 @@ test("units become exact decimals", () => {
   assert.equal(fromUnits("49993500", 7), "4.99935");
   assert.equal(fromUnits("7", 7), "0.0000007");
   assert.equal(fromUnits("10000000", 7), "1");
+});
+
+test("decimals become exact units and back", () => {
+  // #given decimals with fewer, as many and more places than the unit has
+  const values = ["4.99935", "0.0000007", "-8.0000056", "1.123456789"];
+  // #when each becomes units with 7 places and back
+  const units = values.map((value) => toUnits(value, 7));
+  // #then nothing is lost within 7 places, and a longer fraction is cut toward zero
+  assert.deepEqual(units, [49993500n, 7n, -80000056n, 11234567n]);
+  assert.deepEqual(units.map((unit) => fromUnits(unit.toString(), 7)), ["4.99935", "0.0000007", "-8.0000056", "1.1234567"]);
 });
 
 test("decimals compare exactly, whatever their lengths", () => {

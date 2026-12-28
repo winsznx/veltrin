@@ -49,6 +49,13 @@ export function fromUnits(units: string, decimals: number): string {
   return `${negative ? "-" : ""}${whole}${fraction ? `.${fraction}` : ""}`;
 }
 
+/** A decimal string as integer units with `decimals` places, cut toward zero past them: "4.99935" at 7 is 49993500n. */
+export function toUnits(value: string, decimals: number): bigint {
+  const { negative, whole, fraction } = split(value);
+  const units = BigInt(`${whole}${fraction.padEnd(decimals, "0").slice(0, decimals)}`);
+  return negative ? -units : units;
+}
+
 /** Compares two decimal strings exactly. */
 export function compare(left: string, right: string): number {
   const a = split(left);

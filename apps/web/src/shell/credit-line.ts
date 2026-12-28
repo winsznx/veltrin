@@ -1,8 +1,7 @@
-import { day, money, owed } from "../lib/format.ts";
+import { day, fromUnits, money, owed, toUnits } from "../lib/format.ts";
 import type { Position, RepayRule } from "../lib/api.ts";
 
 const PLACES = 7;
-const SCALE = 10n ** BigInt(PLACES);
 
 export type AutomaticRepayment = Pick<RepayRule, "cap" | "periodSeconds" | "status"> & {
   repayments: Pick<RepayRule["repayments"][number], "sentAt" | "status">[];
@@ -19,19 +18,6 @@ export interface CreditLine {
   next: string;
 }
 
-function units(value: string): bigint {
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value.trim());
-  if (!match) throw new Error(`not a decimal: ${value}`);
-  const [, sign, whole, fraction = ""] = match;
-  const magnitude = BigInt(whole!) * SCALE + BigInt(fraction.padEnd(PLACES, "0").slice(0, PLACES));
-  return sign ? -magnitude : magnitude;
-}
-
-function decimal(value: bigint): string {
-  const text = value.toString().padStart(PLACES + 1, "0");
-  return `${text.slice(0, -PLACES)}.${text.slice(-PLACES)}`;
-}
-
 function nextAutomatic(rule: AutomaticRepayment, now: number, timeZone: string): string {
   const last = rule.repayments.find(({ status }) => status !== "failed");
   const due = last ? Date.parse(last.sentAt) + rule.periodSeconds * 1000 : now;
@@ -46,15 +32,15 @@ export function creditLine(
   now: number,
   timeZone: string,
 ): CreditLine {
-  const debt = units(position.debt);
-  const limit = debt + units(position.credit);
+  const debt = toUnits(position.debt, PLACES);
+  const limit = debt + toUnits(position.credit, PLACES);
   const used = limit > 0n ? Number((debt * 10_000n) / limit) / 10_000 : 0;
-  const line = { borrowed: owed(decimal(debt)), limit: money(decimal(limit)), used };
+  const line = { borrowed: owed(fromUnits(debt.toString(), PLACES)), limit: money(fromUnits(limit.toString(), PLACES)), used };
   if (debt <= 0n) return { ...line, next: "Nothing borrowed. Credit is there when a payment needs it." };
   if (automatic?.status === "live") return { ...line, next: nextAutomatic(automatic, now, timeZone) };
   if (!position.rule || position.rule.repayBps === 0) return { ...line, next: "No rule repays it yet. Set one in Rules." };
   if (position.paused) return { ...line, next: "Your rule is paused, so income repays nothing for now." };
   const share = `${position.rule.repayBps / 100}%`;
-  const cap = units(position.rule.maxRepay) > 0n ? `, up to ${money(position.rule.maxRepay)} USDC` : "";
+  const cap = toUnits(position.rule.maxRepay, PLACES) > 0n ? `, up to ${money(position.rule.maxRepay)} USDC` : "";
   return { ...line, next: `The next payment in repays ${share} of it${cap}.` };
 }
