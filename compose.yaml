@@ -37,6 +37,8 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-}
       # The demo payer pays invoices from the testnet Base key, capped per payment and per day.
       DEMO_PAYER_SECRET: ${BASE_SECRET:-}
+      # Veltrin paying network fees on testnet for passkey accounts, within the relay's caps. Unset, the relay is off.
+      FEE_PAYER_SECRET: ${FEE_PAYER_SECRET:-}
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
     mem_limit: 256m

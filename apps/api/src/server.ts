@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { Keypair } from "@stellar/stellar-sdk";
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
@@ -7,10 +8,13 @@ import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { payInvoice } from "@veltrin/chains/payment";
 import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
+import { xlmBalance } from "@veltrin/chains/stellar";
 import { connect, migrate } from "@veltrin/store/database";
+import { sponsoredToday } from "@veltrin/store/sponsored";
 import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { readDocs } from "@veltrin/docs/files";
+import { FeeRelay } from "./fee-relay.ts";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
@@ -19,7 +23,7 @@ import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
 import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
-import { testnetChain } from "./testnet.ts";
+import { feeRelayChain, testnetChain } from "./testnet.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
 const PORT = Number(process.env.PORT ?? 4000);
@@ -48,10 +52,16 @@ const demoPayer: DemoPayer | null = demoKey
       pay: (amount, collection) => payInvoice(demoKey as Hex, amount, collection, "fast"),
     }
   : null;
+const feeKey = process.env.FEE_PAYER_SECRET;
+const feePayer = feeKey ? Keypair.fromSecret(feeKey) : null;
+/** Veltrin paying network fees on testnet. Off when no fee account key is set. */
+const feeRelay = feePayer ? new FeeRelay(sql, feeRelayChain(feePayer)) : null;
 /** Set only when a proxy that rewrites X-Forwarded-For sits in front, as in `deploy/Caddyfile.example`. */
 const TRUST_PROXY = Boolean(process.env.TRUST_PROXY);
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
 const posts = new RateLimiter({ burst: 6, perMinute: 12 });
+/** Each relayed transaction is paid for by Veltrin's fee account, so one client gets fewer still. */
+const relays = new RateLimiter({ burst: 4, perMinute: 6 });
 /** Reads are cheaper, and the app polls a few of them, so the allowance is wider. */
 const gets = new RateLimiter({ burst: 60, perMinute: 120 });
 /** The MCP server answers assistants that may chain a few tool calls per question, each one a request. */
@@ -79,9 +89,22 @@ function cachedPosition(vault: string): Promise<unknown> {
   return value;
 }
 
+const xlm = (stroops: bigint) => (Number(stroops) / 10_000_000).toFixed(7);
+
+/** The fee account's balance and what it paid over the last day, or null with the relay off. */
+async function feePayerStatus(): Promise<unknown> {
+  if (!feePayer) return null;
+  const unread = (error: unknown): null => {
+    console.error(error);
+    return null;
+  };
+  const [balance, today] = await Promise.all([xlmBalance(feePayer.publicKey()).catch(unread), sponsoredToday(sql, new Date())]);
+  return { account: feePayer.publicKey(), balanceXlm: balance === null ? null : xlm(balance), lastDay: { transactions: today.count, feesXlm: xlm(today.stroops) } };
+}
+
 async function status(): Promise<unknown> {
-  const [reading, step, demo] = await Promise.all([cachedReadiness(), lastStepAt(sql), demoAllowance(sql, demoPayer)]);
-  return { ...reading, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo };
+  const [reading, step, demo, fees] = await Promise.all([cachedReadiness(), lastStepAt(sql), demoAllowance(sql, demoPayer), feePayerStatus()]);
+  return { ...reading, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo, feePayer: fees };
 }
 
 async function receiptById(id: string): Promise<unknown> {
@@ -196,6 +219,15 @@ const POST: [RegExp, Handler][] = [
       return ok(sent);
     },
   ],
+  [
+    /^\/relay$/,
+    async (_, request) => {
+      if (!feeRelay) throw new RequestError(503, "Veltrin isn't paying network fees right now");
+      const wait = relays.take(clientOf(request, TRUST_PROXY));
+      if (wait > 0) throw new RequestError(429, `too many sponsored transactions. Try again in ${wait} seconds`);
+      return ok(await feeRelay.relay(await readJson(request)));
+    },
+  ],
   [/^\/invoices$/, async (_, request) => created(await createInvoice(sql, chain, prepared, await readJson(request)))],
   [new RegExp(`^/invoices/(${UUID})/open$`), async ([id]) => created(await openInvoice(sql, chain, prepared, id!))],
   [new RegExp(`^/invoices/(${UUID})/payments$`), async ([id], request) => [202, await reportPayment(sql, chain, id!, await readJson(request))]],
@@ -237,7 +269,7 @@ function allowOrigin(request: IncomingMessage, response: ServerResponse): void {
   if (origin && WEB_ORIGINS.has(origin)) {
     response.setHeader("access-control-allow-origin", origin);
     response.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-    response.setHeader("access-control-allow-headers", "content-type");
+    response.setHeader("access-control-allow-headers", "content-type, x-client-name, x-client-version");
     response.setHeader("access-control-max-age", "600");
   }
 }

@@ -107,6 +107,40 @@ export async function buildUnsignedOperation(source: string, operation: xdr.Oper
 }
 
 /**
+ * `source`'s transaction for one host function and the auth entries its signers already signed,
+ * simulated with exactly that auth enforced, so nothing is added on `source`'s authority. Returns
+ * the simulation's error instead when the network would refuse it.
+ */
+export async function buildWithAuth(
+  source: string,
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+): Promise<{ transaction: string; hash: string; fee: bigint } | { refused: string }> {
+  const account = await server.getAccount(source);
+  const unsimulated = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
+    .addOperation(Operation.invokeHostFunction({ func, auth }))
+    .setTimeout(VALID_FOR_SECONDS)
+    .build();
+  const simulation = await whilePreflightBusy(() => server.simulateTransaction(unsimulated, undefined, "enforce"));
+  if (rpc.Api.isSimulationError(simulation)) return { refused: simulation.error };
+  const assembled = rpc.assembleTransaction(unsimulated, simulation).build();
+  return { transaction: assembled.toXDR(), hash: Buffer.from(assembled.hash()).toString("hex"), fee: BigInt(assembled.fee) };
+}
+
+/** Signs an envelope `signer` is the source of, sends it and waits for the ledger's verdict. */
+export function signAndSubmit(envelope: string, signer: Keypair): Promise<Receipt> {
+  const transaction = TransactionBuilder.fromXDR(envelope, STELLAR.passphrase);
+  transaction.sign(signer);
+  return submit(transaction);
+}
+
+/** An account's XLM balance in stroops. */
+export async function xlmBalance(account: string): Promise<bigint> {
+  const entry = await server.getAccountEntry(account);
+  return BigInt(entry.balance);
+}
+
+/**
  * A transaction whose only job is to carry the owner's signature over `digest`. Like a SEP-10
  * challenge it has sequence number 0, which no account on the network can be at, so no one can
  * ever submit it. The API checks the signature and drops it.

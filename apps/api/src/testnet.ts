@@ -1,3 +1,4 @@
+import type { Keypair } from "@stellar/stellar-sdk";
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
@@ -6,6 +7,7 @@ import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
   buildConsent,
+  buildWithAuth,
   buildUnsigned,
   buildUnsignedOperation,
   contractExists,
@@ -13,6 +15,7 @@ import {
   read,
   sendSigned,
   sendSignedAndWait,
+  signAndSubmit,
   transactionHash,
   transactionValidUntil,
   verifySigned,
@@ -25,6 +28,7 @@ import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices } from "@veltrin/domain/prices";
 import { RequestError, type PaymentChain, type VaultCall } from "./payments.ts";
 import { Unconfirmed, type VaultChain } from "./vaults.ts";
+import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
 
 /** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
@@ -178,6 +182,35 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     exists: contractExists,
     paymentCalls: (source, amount, collection, speed) => invoicePayment(amount, collection, speed, source),
     readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),
+  };
+}
+
+/** The fee account behind the relay. Its key signs only the transactions the relay builds around signed auth. */
+export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
+  return {
+    payer: feePayer.publicKey(),
+    wasmOf: async (contract) => {
+      try {
+        return await contractWasm(contract);
+      } catch (error) {
+        if (rpcCode(error) === 404) return null;
+        throw error;
+      }
+    },
+    assemble: async (func, auth) => {
+      const built = await buildWithAuth(feePayer.publicKey(), func, auth);
+      if ("refused" in built) throw new Refused(built.refused);
+      return { hash: built.hash, maxFee: built.fee, envelope: built.transaction };
+    },
+    send: async ({ envelope }) => {
+      try {
+        const { hash, status, ledger, feeStroops } = await signAndSubmit(envelope, feePayer);
+        return { hash, status, ledger, charged: BigInt(feeStroops) };
+      } catch (error) {
+        if ((error as Error).message.includes("unresolved")) throw new Unconfirmed((error as Error).message);
+        throw error;
+      }
+    },
   };
 }
 

@@ -1,0 +1,193 @@
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+import { SMART_ACCOUNT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { deployVaultOperation } from "@veltrin/chains/owner";
+import type { Database } from "@veltrin/store/database";
+import { releaseSponsorship, reserveSponsorship, settleSponsorship, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
+import { RequestError } from "./payments.ts";
+import { Unconfirmed } from "./vaults.ts";
+
+/** Fees are in stroops: 10,000,000 make one XLM. */
+export interface RelayCaps extends SponsorCaps {
+  perTransaction: bigint;
+}
+
+/**
+ * The most the fee account pays for one transaction, a day, and how many it sends an hour. A
+ * passkey deposit, the dearest call the passkey gate made, was charged 0.2344732 XLM.
+ */
+export const RELAY_CAPS: RelayCaps = { perTransaction: 10_000_000n, perDay: 1_000_000_000n, perHour: 300, perContractPerHour: 30 };
+
+/** The smart account calls it sponsors: changes to its rules, signers and policies, never `execute` or `upgrade`. */
+const ACCOUNT_METHODS = new Set([
+  "add_context_rule",
+  "update_context_rule_name",
+  "update_context_rule_valid_until",
+  "remove_context_rule",
+  "add_signer",
+  "batch_add_signer",
+  "remove_signer",
+  "add_policy",
+  "remove_policy",
+]);
+
+const MAX_AUTH_ENTRIES = 8;
+
+/** A transaction built around a request, simulated and ready to sign. */
+export interface Assembled {
+  hash: string;
+  /** The fee it may be charged at most, in stroops. */
+  maxFee: bigint;
+  envelope: string;
+}
+
+/** The network ran it but it failed. Its message is the simulation's or the ledger's own. */
+export class Refused extends Error {}
+
+/** What the relay needs from the chain, so it can be tested without one. */
+export interface FeeRelayChain {
+  /** The fee account, the source of every sponsored transaction. */
+  readonly payer: string;
+  /** The sha256 of the wasm `contract` runs, or null if there's no contract. */
+  wasmOf(contract: string): Promise<string | null>;
+  /** The payer's transaction for one host function and its auth entries, simulated with that auth enforced. Throws Refused. */
+  assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled>;
+  /** Signs and sends it, and waits for the ledger. Throws Unconfirmed if it was accepted and hasn't landed yet. */
+  send(assembled: Assembled): Promise<{ hash: string; status: string; ledger: number; charged: bigint }>;
+}
+
+type Target = { kind: "call"; contract: string; method: string } | { kind: "deploy"; deployer: string; wasm: string };
+
+const refuse = (status: number, message: string): never => {
+  throw new RequestError(status, message);
+};
+
+const xlm = (stroops: bigint) => `${stroops / 10_000_000n}.${(stroops % 10_000_000n).toString().padStart(7, "0")}`.replace(/\.?0+$/, "");
+
+/** Reads the kit's relayer request: one host function and its auth entries, each base64 XDR. */
+export function readRelayRequest(input: unknown): { func: xdr.HostFunction; auth: xdr.SorobanAuthorizationEntry[] } {
+  const body = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : refuse(400, "the body must be an object");
+  if ("xdr" in body) refuse(400, "this relay sends a host function with its auth entries, never a signed transaction");
+  const { func, auth } = body;
+  if (typeof func !== "string") refuse(400, "func must be a host function as base64 XDR");
+  if (!Array.isArray(auth) || !auth.every((entry) => typeof entry === "string")) refuse(400, "auth must be a list of auth entries as base64 XDR");
+  const entries = auth as string[];
+  if (entries.length > MAX_AUTH_ENTRIES) refuse(400, `a request may carry at most ${MAX_AUTH_ENTRIES} auth entries`);
+  try {
+    return {
+      func: xdr.HostFunction.fromXdr(Buffer.from(func as string, "base64")),
+      auth: entries.map((entry) => xdr.SorobanAuthorizationEntry.fromXdr(Buffer.from(entry, "base64"))),
+    };
+  } catch {
+    return refuse(400, "func or an auth entry is not valid XDR");
+  }
+}
+
+/** Refuses any entry that isn't signed by an address of its own, so nothing runs on the fee account's authority. */
+export function checkCredentials(auth: xdr.SorobanAuthorizationEntry[], payer: string): void {
+  for (const entry of auth) {
+    const { credentials } = entry;
+    const signed =
+      credentials.type === "sorobanCredentialsAddress" ? credentials.address : credentials.type === "sorobanCredentialsAddressV2" ? credentials.addressV2 : null;
+    if (!signed) return refuse(403, "only address credentials are sponsored: an entry asked to run on the fee account's own authority");
+    if (Address.fromScAddress(signed.address).toString() === payer) refuse(403, "no auth entry may be signed by the fee account");
+  }
+}
+
+/** What a host function calls or deploys. Only those two kinds are sponsored. */
+export function targetOf(func: xdr.HostFunction): Target {
+  switch (func.type) {
+    case "hostFunctionTypeInvokeContract": {
+      const { contractAddress, functionName } = func.invokeContract;
+      const contract = Address.fromScAddress(contractAddress).toString();
+      if (!StrKey.isValidContract(contract)) return refuse(403, "only contract calls are sponsored");
+      return { kind: "call", contract, method: functionName.toString() };
+    }
+    case "hostFunctionTypeCreateContractV2": {
+      const { contractIdPreimage: preimage, executable } = func.createContractV2;
+      if (preimage.type !== "contractIdPreimageFromAddress" || executable.type !== "contractExecutableWasm")
+        return refuse(403, "only a contract deployed from uploaded code, by an address, is sponsored");
+      return { kind: "deploy", deployer: Address.fromScAddress(preimage.fromAddress.address).toString(), wasm: executable.wasmHash.toString() };
+    }
+    default:
+      return refuse(403, "only a contract call or a contract deployment is sponsored");
+  }
+}
+
+/** Refuses anything but Veltrin's vault and the smart account code it supports. */
+export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, target: Target): Promise<void> {
+  if (target.kind === "deploy") {
+    if (target.wasm === SMART_ACCOUNT_WASM) return;
+    if (target.wasm !== VAULT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
+    const { body } = deployVaultOperation(target.deployer);
+    if (body.type !== "invokeHostFunction" || !body.invokeHostFunctionOp.hostFunction.equals(func)) refuse(403, "a vault is sponsored only with the address and config Veltrin deploys it with");
+    return;
+  }
+  const wasm = (await chain.wasmOf(target.contract)) ?? refuse(404, `there is no contract at ${target.contract}`);
+  if (wasm === VAULT_WASM) return;
+  if (wasm !== SMART_ACCOUNT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
+  if (!ACCOUNT_METHODS.has(target.method)) refuse(403, `the smart account's ${target.method} isn't sponsored, only changes to its rules, signers and policies`);
+}
+
+const FULL: Record<SponsorRefusal, string> = {
+  day: "Veltrin's fee account has spent today's allowance. Try again tomorrow",
+  hour: "Veltrin's fee account is at its hourly limit. Try again in a few minutes",
+  contract: "this contract is at its hourly limit for sponsored transactions. Try again later",
+};
+
+/**
+ * Veltrin paying network fees on testnet. It sends a host function and its auth entries from the
+ * fee account, one transaction at a time so the fee account's sequence never clashes, and only
+ * within the caps. The reply is what smart-account-kit's RelayerClient reads.
+ */
+export class FeeRelay {
+  readonly #sql: Database;
+  readonly #chain: FeeRelayChain;
+  readonly #caps: RelayCaps;
+  #queue: Promise<unknown> = Promise.resolve();
+
+  constructor(sql: Database, chain: FeeRelayChain, caps: RelayCaps = RELAY_CAPS) {
+    this.#sql = sql;
+    this.#chain = chain;
+    this.#caps = caps;
+  }
+
+  async relay(input: unknown, now: () => Date = () => new Date()) {
+    const { func, auth } = readRelayRequest(input);
+    checkCredentials(auth, this.#chain.payer);
+    const target = targetOf(func);
+    await checkTarget(this.#chain, func, target);
+    const next = this.#queue.then(() => this.#send(func, auth, target.kind === "call" ? target.contract : target.deployer, now));
+    this.#queue = next.catch(() => undefined);
+    return next;
+  }
+
+  async #send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], contract: string, now: () => Date) {
+    const assembled = await this.#assemble(func, auth);
+    if (assembled.maxFee > this.#caps.perTransaction)
+      refuse(422, `this would cost up to ${xlm(assembled.maxFee)} XLM in fees, past the ${xlm(this.#caps.perTransaction)} XLM Veltrin pays for one transaction`);
+    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, contract, maxFee: assembled.maxFee }, this.#caps, now());
+    if (full) refuse(429, FULL[full]);
+    let sent;
+    try {
+      sent = await this.#chain.send(assembled);
+    } catch (error) {
+      console.error(error);
+      // Accepted but not yet in a ledger can still land and be charged, so its booking stays.
+      if (error instanceof Unconfirmed) return { success: true, data: { hash: assembled.hash, status: "PENDING" } };
+      await releaseSponsorship(this.#sql, assembled.hash);
+      return refuse(502, "the network did not accept it. Nothing changed and no fee was paid. Try again");
+    }
+    await settleSponsorship(this.#sql, sent.hash, sent.charged, now());
+    if (sent.status !== "SUCCESS") refuse(422, `the network ran it and it failed, so nothing changed. Transaction ${sent.hash}`);
+    return { success: true, data: { hash: sent.hash, status: sent.status, ledger: sent.ledger } };
+  }
+
+  async #assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled> {
+    try {
+      return await this.#chain.assemble(func, auth);
+    } catch (error) {
+      if (error instanceof Refused) return refuse(422, `the network would refuse this: ${error.message}`);
+      throw error;
+    }
+  }
+}

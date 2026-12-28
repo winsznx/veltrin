@@ -58,3 +58,9 @@ export const FIRST_COLLECTION_WASM = "cc935379abd51cfb9cbd29419527d5833242b7b96a
  * points match the current code, so the API serves it for everything but the sale.
  */
 export const BROKEN_SALE_VAULT_WASM = "d5286a90cc605fb082c4143f29660c2c6743d66f1c55bccf2f6a4db015bc6821";
+
+/**
+ * The smart account code smart-account-kit 0.11.1 deploys: OpenZeppelin's stellar-accounts v0.8.0,
+ * the account `scripts/gates/passkey-owner.ts` proved owning a vault with a passkey.
+ */
+export const SMART_ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";

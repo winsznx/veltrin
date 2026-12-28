@@ -1,0 +1,373 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { after, before, test } from "node:test";
+import { Address, Keypair, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
+import { SMART_ACCOUNT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { deployVaultOperation } from "@veltrin/chains/owner";
+import type { Database } from "@veltrin/store/database";
+import { sponsoredToday } from "@veltrin/store/sponsored";
+import { temporaryDatabase } from "@veltrin/store/testing";
+import { FeeRelay, Refused, RELAY_CAPS, type Assembled, type FeeRelayChain, type RelayCaps } from "./fee-relay.ts";
+import { RequestError } from "./payments.ts";
+import { Unconfirmed } from "./vaults.ts";
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+
+const PAYER = Keypair.random().publicKey();
+const contract = () => StrKey.encodeContract(randomBytes(32));
+const OWNER = contract();
+const VAULT = contract();
+const ACCOUNT = contract();
+const OTHER = contract();
+const WASM: Record<string, string> = { [VAULT]: VAULT_WASM, [ACCOUNT]: SMART_ACCOUNT_WASM, [OTHER]: "ab".repeat(32) };
+
+const invocation = (target: string, method: string) =>
+  new xdr.InvokeContractArgs({ contractAddress: new Address(target).toScAddress(), functionName: method, args: [] });
+const call = (target: string, method: string) => xdr.HostFunction.hostFunctionTypeInvokeContract(invocation(target, method));
+function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
+  if (body.type !== "invokeHostFunction") throw new Error(`${body.type} is not a host function`);
+  return body.invokeHostFunctionOp.hostFunction;
+}
+const deployAccount = (wasm = SMART_ACCOUNT_WASM) =>
+  hostFunction(Operation.createCustomContract({ address: new Address(OWNER), wasmHash: Buffer.from(wasm, "hex"), salt: randomBytes(32) }));
+
+const signedBy = (signer: string, target = VAULT) =>
+  new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({ address: new Address(signer).toScAddress(), nonce: 1n, signatureExpirationLedger: 100, signature: xdr.ScVal.scvVoid() }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation(target, "deposit")),
+      subInvocations: [],
+    }),
+  });
+const sourceAccountEntry = () =>
+  new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: signedBy(OWNER).rootInvocation });
+
+const request = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [signedBy(OWNER)]) => ({
+  func: func.toXdr("base64"),
+  auth: auth.map((entry) => entry.toXdr("base64")),
+});
+
+interface Fake {
+  chain: FeeRelayChain;
+  sent: string[];
+  /** The most sends that were ever in flight at once. */
+  busiest(): number;
+}
+
+function fakeChain(options: { maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
+  const sent: string[] = [];
+  let sending = 0;
+  let busiest = 0;
+  const chain: FeeRelayChain = {
+    payer: PAYER,
+    wasmOf: async (address) => WASM[address] ?? null,
+    assemble: async () => {
+      if (options.simulation) throw new Refused(options.simulation);
+      return { hash: randomBytes(32).toString("hex"), maxFee: options.maxFee ?? 300_000n, envelope: "" };
+    },
+    send: async (assembled) => {
+      sending += 1;
+      busiest = Math.max(busiest, sending);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        const { status, charged } = options.send ? await options.send(assembled) : { status: "SUCCESS", charged: 200_000n };
+        sent.push(assembled.hash);
+        return { hash: assembled.hash, status, ledger: 7, charged };
+      } finally {
+        sending -= 1;
+      }
+    },
+  };
+  return { chain, sent, busiest: () => busiest };
+}
+
+async function refusal(promise: Promise<unknown>): Promise<{ status: number; message: string }> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof RequestError) return { status: error.status, message: error.message };
+    throw error;
+  }
+  throw new Error("the relay sent it");
+}
+
+const isolated = async (caps: Partial<RelayCaps>, fake = fakeChain()) => {
+  const own = await temporaryDatabase();
+  return { relay: new FeeRelay(own.sql, fake.chain, { ...RELAY_CAPS, ...caps }), fake, own };
+};
+
+test("a vault call signed by its owner's address is sent and answered the way the kit reads it", async () => {
+  // #given the relay and a deposit into a Veltrin vault, signed by the smart account that owns it
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when it's relayed
+  const reply = await relay.relay(request(call(VAULT, "deposit")));
+
+  // #then it went out once, and the reply carries its hash and status as RelayerClient expects
+  assert.deepEqual(reply, { success: true, data: { hash: fake.sent[0], status: "SUCCESS", ledger: 7 } });
+});
+
+test("a signed transaction to fee-bump is refused, since only address credentials are sponsored", async () => {
+  // #given the kit's other mode, a whole signed transaction
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay({ xdr: "AAAA" }));
+
+  // #then it's refused before anything is read
+  assert.equal(refused.status, 400);
+});
+
+test("a request whose host function is not XDR is refused", async () => {
+  // #given a func that isn't base64 XDR
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay({ func: "not xdr", auth: [] }));
+
+  // #then it's refused as unreadable
+  assert.deepEqual(refused, { status: 400, message: "func or an auth entry is not valid XDR" });
+});
+
+test("a request carrying more than eight auth entries is refused", async () => {
+  // #given nine auth entries
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when they're relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), Array.from({ length: 9 }, () => signedBy(OWNER)))));
+
+  // #then it's refused
+  assert.equal(refused.status, 400);
+});
+
+test("an auth entry that would run on the fee account's own authority is refused", async () => {
+  // #given a vault call whose auth entry uses the transaction source's credentials
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), [sourceAccountEntry()])));
+
+  // #then it's refused and nothing is sent
+  assert.deepEqual([refused.status, fake.sent.length], [403, 0]);
+});
+
+test("an auth entry signed by the fee account's address is refused", async () => {
+  // #given an address credential naming the fee account itself
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), [signedBy(PAYER)])));
+
+  // #then it's refused
+  assert.deepEqual(refused, { status: 403, message: "no auth entry may be signed by the fee account" });
+});
+
+test("uploading code is refused, since only calls and deployments are sponsored", async () => {
+  // #given a wasm upload
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from("wasm")))));
+
+  // #then it's refused
+  assert.equal(refused.status, 403);
+});
+
+test("a call into a contract that runs other code is refused", async () => {
+  // #given a call into a contract that is neither a Veltrin vault nor a supported smart account
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(call(OTHER, "transfer"))));
+
+  // #then it's refused
+  assert.deepEqual(refused, { status: 403, message: "only Veltrin's vault and smart account code are sponsored" });
+});
+
+test("a call into an address with no contract is refused as not found", async () => {
+  // #given a call into an address nothing is deployed at
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(call(contract(), "deposit"))));
+
+  // #then it's refused as missing
+  assert.equal(refused.status, 404);
+});
+
+test("a smart account's execute is refused, and a change to its signers is sent", async () => {
+  // #given a smart account asked to execute an arbitrary call, then to add a signer
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when both are relayed
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "execute"), [signedBy(ACCOUNT, ACCOUNT)])));
+  await relay.relay(request(call(ACCOUNT, "add_signer"), [signedBy(ACCOUNT, ACCOUNT)]));
+
+  // #then execute is refused and only the signer change went out
+  assert.deepEqual([refused.status, fake.sent.length], [403, 1]);
+});
+
+test("a smart account's upgrade is refused", async () => {
+  // #given a smart account asked to replace its own code
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "upgrade"), [signedBy(ACCOUNT, ACCOUNT)])));
+
+  // #then it's refused
+  assert.equal(refused.status, 403);
+});
+
+test("deploying the supported smart account code is sent, and deploying other code is refused", async () => {
+  // #given a smart account deployment and a deployment of some other code
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when both are relayed
+  await relay.relay(request(deployAccount()));
+  const refused = await refusal(relay.relay(request(deployAccount("cd".repeat(32)))));
+
+  // #then only the smart account went out
+  assert.deepEqual([fake.sent.length, refused.status], [1, 403]);
+});
+
+test("a vault is deployed only exactly as Veltrin deploys it, at its owner's address with its config", async () => {
+  // #given the owner's vault deployment, and the same code deployed with another salt
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+  const elsewhere = hostFunction(Operation.createCustomContract({ address: new Address(OWNER), wasmHash: Buffer.from(VAULT_WASM, "hex"), salt: randomBytes(32) }));
+
+  // #when both are relayed
+  await relay.relay(request(hostFunction(deployVaultOperation(OWNER))));
+  const refused = await refusal(relay.relay(request(elsewhere)));
+
+  // #then only Veltrin's own deployment went out
+  assert.deepEqual([fake.sent.length, refused.status], [1, 403]);
+});
+
+test("a request the network would refuse in simulation is refused with the network's reason", async () => {
+  // #given a chain whose simulation fails with a contract error
+  const relay = new FeeRelay(sql, fakeChain({ simulation: "HostError: Error(Contract, #12)" }).chain);
+
+  // #when a vault call is relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "withdraw"))));
+
+  // #then the contract error is passed on, not hidden
+  assert.deepEqual(refused, { status: 422, message: "the network would refuse this: HostError: Error(Contract, #12)" });
+});
+
+test("a transaction that would cost more than the cap for one transaction is refused and never booked", async () => {
+  // #given a simulation that puts the fee at 1.5 XLM against a 1 XLM cap
+  const { relay, fake, own } = await isolated({}, fakeChain({ maxFee: 15_000_000n }));
+
+  // #when a vault call is relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+
+  // #then it's refused, nothing went out and nothing counts against the day
+  assert.deepEqual([refused.status, fake.sent.length, (await sponsoredToday(own.sql, new Date())).count], [422, 0, 0]);
+  await own.drop();
+});
+
+test("once the day's fee allowance is spent, the next request is refused", async () => {
+  // #given a day's allowance that fits one transaction
+  const { relay, own } = await isolated({ perDay: 400_000n });
+  await relay.relay(request(call(VAULT, "deposit")));
+
+  // #when a second is relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+
+  // #then it's refused for the day
+  assert.deepEqual(refused, { status: 429, message: "Veltrin's fee account has spent today's allowance. Try again tomorrow" });
+  await own.drop();
+});
+
+test("once one contract reaches its hourly count, its next request is refused", async () => {
+  // #given one sponsored transaction an hour per contract, already used by the vault
+  const { relay, own } = await isolated({ perContractPerHour: 1 });
+  await relay.relay(request(call(VAULT, "deposit")));
+
+  // #when the vault asks again
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+
+  // #then it's refused for that contract
+  assert.equal(refused.status, 429);
+  await own.drop();
+});
+
+test("once the hourly count for all contracts is reached, any request is refused", async () => {
+  // #given one sponsored transaction an hour in all, already used
+  const { relay, own } = await isolated({ perHour: 1 });
+  await relay.relay(request(call(VAULT, "deposit")));
+
+  // #when a smart account asks
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "add_signer"), [signedBy(ACCOUNT, ACCOUNT)])));
+
+  // #then it's refused for the hour
+  assert.deepEqual(refused, { status: 429, message: "Veltrin's fee account is at its hourly limit. Try again in a few minutes" });
+  await own.drop();
+});
+
+test("a transaction the network never accepted costs nothing against the day", async () => {
+  // #given a chain that rejects the first send and accepts the next, with room for one transaction a day
+  let sends = 0;
+  const flaky = fakeChain({
+    send: async () => {
+      sends += 1;
+      if (sends === 1) throw new Error("txBadSeq");
+      return { status: "SUCCESS", charged: 200_000n };
+    },
+  });
+  const { relay, own } = await isolated({ perDay: 400_000n }, flaky);
+
+  // #when a call is relayed twice
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+  const reply = await relay.relay(request(call(VAULT, "deposit")));
+
+  // #then the first is refused as not accepted and the second still fits
+  assert.deepEqual([refused.status, reply.success], [502, true]);
+  await own.drop();
+});
+
+test("a transaction that failed on the ledger is refused, and the fee it was charged counts", async () => {
+  // #given a chain where the transaction lands and fails, charged 0.03 XLM
+  const { relay, own } = await isolated({}, fakeChain({ send: async () => ({ status: "FAILED", charged: 300_000n }) }));
+
+  // #when a call is relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "repay"))));
+
+  // #then it's refused with its hash, and the day counts what it cost
+  assert.deepEqual([refused.status, (await sponsoredToday(own.sql, new Date())).stroops], [422, 300_000n]);
+  await own.drop();
+});
+
+test("a transaction accepted but not yet in a ledger is answered as pending and stays booked", async () => {
+  // #given a chain that accepts the transaction and sees no ledger include it in time
+  const { relay, own } = await isolated({}, fakeChain({ send: async () => { throw new Unconfirmed("unresolved"); } }));
+
+  // #when a call is relayed
+  const reply = await relay.relay(request(call(VAULT, "deposit")));
+
+  // #then it's pending, and its most possible fee still counts
+  assert.deepEqual([reply.data.status, (await sponsoredToday(own.sql, new Date())).stroops], ["PENDING", 300_000n]);
+  await own.drop();
+});
+
+test("requests that arrive together are sent one at a time, so the fee account's sequence never clashes", async () => {
+  // #given the relay
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when three vault calls arrive at once
+  await Promise.all([1, 2, 3].map(() => relay.relay(request(call(VAULT, "deposit")))));
+
+  // #then all three went out, never two at the same time
+  assert.deepEqual([fake.sent.length, fake.busiest()], [3, 1]);
+});
