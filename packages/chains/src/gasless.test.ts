@@ -73,5 +73,5 @@ test("the margin rounds up, so it never signs less than the percentage asked", (
 
 test("every chain signs the bundler's estimate unchanged, since no margin is proven", () => {
   const margins = Object.fromEntries(Object.values(EVM_CHAINS).map(({ key, preVerificationGasBps }) => [key, preVerificationGasBps]));
-  assert.deepEqual(margins, { "base-sepolia": 10_000, "ethereum-sepolia": 10_000, "arbitrum-sepolia": 10_000 });
+  assert.deepEqual(margins, { "base-sepolia": 10_000, "ethereum-sepolia": 10_000, "arbitrum-sepolia": 10_000, "polygon-amoy": 10_000 });
 });

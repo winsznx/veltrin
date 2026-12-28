@@ -4,7 +4,7 @@
  * planner, the API, the pay screen, receipts and the landing all read `payoutChains` and
  * `incomeChains` from here, so an unproven chain can't appear anywhere.
  */
-export type EvmChainKey = "base-sepolia" | "ethereum-sepolia" | "arbitrum-sepolia";
+export type EvmChainKey = "base-sepolia" | "ethereum-sepolia" | "arbitrum-sepolia" | "polygon-amoy";
 
 export interface EvmChain {
   key: EvmChainKey;
@@ -72,6 +72,19 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.arbiscan.io",
     proof: { payout: "evidence/chains/arbitrum-sepolia-payout.json", income: "evidence/chains/arbitrum-sepolia-income.json" },
+    preVerificationGasBps: 10_000,
+  },
+  "polygon-amoy": {
+    key: "polygon-amoy",
+    name: "Polygon PoS Amoy",
+    domain: 7,
+    chainId: 80_002,
+    rpcUrl: "https://polygon-amoy-bor-rpc.publicnode.com",
+    usdc: "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+    messenger: MESSENGER,
+    transmitter: TRANSMITTER,
+    explorer: "https://amoy.polygonscan.com",
+    proof: { payout: null, income: null },
     preVerificationGasBps: 10_000,
   },
 };

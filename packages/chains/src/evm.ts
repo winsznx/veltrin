@@ -1,11 +1,12 @@
 import { createPublicClient, erc20Abi, http, type Address, type Chain, type PublicClient } from "viem";
-import { arbitrumSepolia, baseSepolia, sepolia } from "viem/chains";
+import { arbitrumSepolia, baseSepolia, polygonAmoy, sepolia } from "viem/chains";
 import { type EvmChain, type EvmChainKey } from "./registry.ts";
 
 const VIEM_CHAINS: Record<EvmChainKey, Chain> = {
   "base-sepolia": baseSepolia,
   "ethereum-sepolia": sepolia,
   "arbitrum-sepolia": arbitrumSepolia,
+  "polygon-amoy": polygonAmoy,
 };
 
 /** viem's description of a registry chain, for clients that sign. */

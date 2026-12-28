@@ -65,7 +65,7 @@ const incomeOnly = process.argv.includes("--income-only");
 const named = evmChain(process.argv[2] ?? "");
 assert(
   named !== undefined && (named.key !== "base-sepolia" || incomeOnly),
-  "name a chain to prove: ethereum-sepolia or arbitrum-sepolia, or base-sepolia with --income-only",
+  "name a chain to prove: ethereum-sepolia, arbitrum-sepolia or polygon-amoy, or base-sepolia with --income-only",
 );
 const chain: EvmChain = named;
 const mixed = chain.key === "arbitrum-sepolia";
