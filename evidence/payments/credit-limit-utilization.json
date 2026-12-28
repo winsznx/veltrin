@@ -1,0 +1,22 @@
+{
+  "gate": "credit-limit-utilization",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:19:04.224Z",
+  "commit": "a6036c74ee52200ca0909cb7e625c8e1aaf644c1",
+  "uncommittedChanges": false,
+  "unit": "USDC, seven decimals",
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+  "binds": "utilization",
+  "ledgerTime": 1798478336,
+  "modelLimit": "52.4998690",
+  "underLimit": {
+    "amount": "52.4898690",
+    "pool": "accepted"
+  },
+  "overLimit": {
+    "amount": "52.5098690",
+    "pool": "Error(Contract, #1207)",
+    "meaning": "InvalidUtilRate: the pool would lend past its maximum utilization"
+  }
+}
