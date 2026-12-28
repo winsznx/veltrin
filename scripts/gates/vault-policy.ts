@@ -32,7 +32,7 @@ import { deployVaultOperation } from "@veltrin/chains/owner";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { arg, contractWasm, server, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
-import { evmRecipient, payoutArg, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
+import { evmRecipient, payoutArg, toCctpUnits, toStellarUnits, vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
 import { keepRunKeys } from "./lib/run-keys.ts";
 import { callOf, emptyHeld, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
@@ -115,6 +115,7 @@ try {
   assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
   const config = await vaultRead<{ owner: string }>(owner, vault, "config");
   assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
+  const pool = await vaultPool(owner, vault);
   const funded = await send(owner, STELLAR.usdc, vault, CASH);
 
   const quotedFee = await patiently("Circle forwarding fee", () => forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
@@ -202,7 +203,7 @@ try {
         deployed: summarize(created),
         ownerKey: { kind: "Ed25519, through smart-account-kit's Ed25519 verifier", verifier: ED25519_VERIFIER, publicKey: Buffer.from(accountOwner.key.rawPublicKey()).toString("hex") },
       },
-      vault: { address: vault, owner: config.owner, deploy: deploy.sent, cash: { from: owner.publicKey(), amount: CASH, transfer: funded } },
+      vault: { address: vault, owner: config.owner, pool, deploy: deploy.sent, cash: { from: owner.publicKey(), amount: CASH, transfer: funded } },
       schedule: {
         rule: { id: ruleId, context: "CallContract on the vault", signers: "the scheduler key alone", added: added.sent, signedBy: "the owner key" },
         scheduler: { kind: "Ed25519, through smart-account-kit's Ed25519 verifier", publicKey: Buffer.from(scheduler.key.rawPublicKey()).toString("hex") },
