@@ -10,6 +10,9 @@
  * the chain and Circle rather than trusting the page, and the passkey's signature counter shows which
  * steps it signed. The gate and the page reach the chain through one relay that retries the network,
  * asks a second node before believing an account is missing, and logs each retry in the record.
+ * At the end the recovery key, which may change the account, gives itself a rule over every call and
+ * returns what the account and its vault hold to the project's owner account, and the fee key merges
+ * back. Until then the run's keys sit in a git-ignored file under internal/, for the sweep.
  *
  *   pnpm gate scripts/gates/passkey-owner.ts
  */
@@ -30,6 +33,8 @@ import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import type { PasskeySetup, Submitted } from "./passkey/gate-api.ts";
 import { record } from "./lib/evidence.ts";
+import { accountExists, feePayer, recoverHeld, retried } from "./lib/policy-run.ts";
+import { keepRunKeys } from "./lib/run-keys.ts";
 import { authSigners } from "./lib/smart-account.ts";
 import { isTransient, retrying, routeThrough, steadyRelay, type JsonRpcRequest, type NetworkEvent } from "./lib/steady.ts";
 import { RUN } from "./lib/vault.ts";
@@ -53,6 +58,10 @@ const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 const feeKey = Keypair.random();
 const recoveryKey = Keypair.random();
+const runKeys = keepRunKeys("scripts/gates/passkey-owner.ts", owner.publicKey(), feeKey, { recoveryKey });
+const fees = feePayer(owner, feeKey);
+/** Set once the recovery key has its rule, from which point it can empty the account and the vault without the passkey. */
+let held: { wallet: string; vault: string; rule: number } | undefined;
 
 const network: NetworkEvent[] = [];
 const log = (event: Omit<NetworkEvent, "at">): void => {
@@ -204,6 +213,8 @@ try {
   const addSigner = await step(cdp, authenticatorId, "add the recovery signer", async () => {
     const added = await page.evaluate((publicKey) => window.passkeyGate.addRecoverySigner(publicKey), recoveryPublicKey);
     ruleId = added.ruleId;
+    held = { wallet, vault, rule: ruleId };
+    runKeys.holds({ wallet, vault, signer: "recoveryKey", rule: ruleId, escalate: true });
     return added;
   });
   const used = await step(cdp, authenticatorId, "the recovery key renames its rule", () =>
@@ -260,5 +271,21 @@ try {
 } finally {
   await browser.close();
   await vite.close();
+  const recovery = { verifier: ED25519_VERIFIER, key: recoveryKey };
+  const left = held;
+  const unwound = left
+    ? await retried("emptying the account and the vault with the recovery key", () => recoverHeld(owner, fees, recovery, left.rule, left)).then(
+        (done) => (console.error(`returned: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`), true),
+        (failed: unknown) => (console.error(`emptying failed: ${failed instanceof Error ? failed.message : String(failed)}`), false),
+      )
+    : (console.error("the recovery key was never added, so what the passkey holds stays with it"), false);
+  const merged = !(await accountExists(feeKey.publicKey()))
+    ? true
+    : await retried("merging the fee key back", () => fees.merge()).then(
+        (hash) => (console.error(`fee key merged back in ${hash}`), true),
+        (failed: unknown) => (console.error(`merging the fee key back failed: ${failed instanceof Error ? failed.message : String(failed)}`), false),
+      );
+  if (unwound && merged) runKeys.release();
+  else console.error(`the run's keys stay in ${runKeys.path} until \`pnpm gate scripts/sweep-gate-keys.ts\` returns what they hold`);
 }
 

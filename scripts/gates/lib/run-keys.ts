@@ -17,6 +17,8 @@ export interface Held {
   vault: string;
   signer: string;
   rule: number;
+  /** The signer's rule covers only the account itself, as a recovery key's does, so it first adds itself a rule over every call. */
+  escalate?: boolean;
 }
 
 export interface RunKeysFile {

@@ -239,3 +239,22 @@ export async function emptyHeld(owner: Keypair, payer: FeePayer, signer: Ed25519
   }
   return { returned, steps, vaultAfter };
 }
+
+/**
+ * Empties what a recovery key can reach only through the account: the key, whose rule `recoveryRule`
+ * covers calls to the account itself, adds itself a rule over every call, then empties the vault and
+ * the account under that rule, as `emptyHeld` does. This is what account recovery is for.
+ */
+export async function recoverHeld(owner: Keypair, payer: FeePayer, recovery: Ed25519Signer, recoveryRule: number, held: { wallet: string; vault: string }) {
+  const added = sent(
+    await payer.signedBy(
+      held.wallet,
+      recovery,
+      recoveryRule,
+      callOf(held.wallet, "add_context_rule", [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]), xdr.ScVal.scvString("Sweep"), xdr.ScVal.scvVoid(), xdr.ScVal.scvVec([signerArg(recovery)]), xdr.ScVal.scvMap([])]),
+    ),
+    "the recovery key adds itself a rule over every call",
+  );
+  const rule = Number((added.result as { id: number }).id);
+  return { rule: { id: rule, added: added.sent }, ...(await emptyHeld(owner, payer, recovery, rule, held)) };
+}

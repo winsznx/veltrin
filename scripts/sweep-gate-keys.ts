@@ -11,7 +11,7 @@ import { rmSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { ED25519_VERIFIER } from "@veltrin/chains/network";
 import { assert, requireEnv } from "@veltrin/chains/util";
-import { accountExists, emptyHeld, feePayer, retried } from "./gates/lib/policy-run.ts";
+import { accountExists, emptyHeld, feePayer, recoverHeld, retried } from "./gates/lib/policy-run.ts";
 import { leftoverRuns, type RunKeysFile } from "./gates/lib/run-keys.ts";
 
 /** XLM a fee key that already merged back is given again, to pay for emptying what its run still holds. */
@@ -32,7 +32,8 @@ async function sweep(run: RunKeysFile): Promise<void> {
       funded = true;
     }
     const signer = { verifier: ED25519_VERIFIER, key: Keypair.fromSecret(secret) };
-    const emptied = await retried("emptying the vault and the account", () => emptyHeld(owner, fees, signer, held.rule, held));
+    const empty = held.escalate ? recoverHeld : emptyHeld;
+    const emptied = await retried("emptying the vault and the account", () => empty(owner, fees, signer, held.rule, held));
     console.error(`returned ${emptied.returned.xlm} XLM and ${emptied.returned.usdc} USDC, in Stellar's seven decimals, from ${held.wallet} and ${held.vault}`);
   }
   if (funded) console.error(`fee key ${fees.key.publicKey()} merged back in ${await retried("merging the fee key back", () => fees.merge())}`);
