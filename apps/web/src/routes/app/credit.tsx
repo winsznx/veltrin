@@ -187,12 +187,19 @@ export function Credit(): ReactNode {
   }
 
   const repayMax = compare(p.cash, p.debt) < 0 ? p.cash : p.debt;
+  const repaysFromIncome = (p.rule?.repayBps ?? 0) > 0;
   return (
     <div className="manage">
       <section className="page-head">
         <div>
           <h1>{inDebt ? `You owe ${owed(p.debt)} USDC at ${yearly(p.borrowRateYearly)} a year.` : "You owe nothing. Your credit is ready."}</h1>
-          <p>{inDebt ? "Income repays it by your rule, and you can repay from cash at any time." : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}</p>
+          <p>
+            {inDebt
+              ? repaysFromIncome
+                ? "Income repays it by your rule, and you can repay from cash at any time."
+                : "No rule repays it from income yet. You can repay from cash at any time, or set a rule under Rules."
+              : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
+          </p>
         </div>
       </section>
       <dl className="credit-stats">
