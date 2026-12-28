@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { api, isTransfer, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type Schedule, type Status } from "./api.ts";
+import { api, isTransfer, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type RepayRuleReading, type Schedule, type Status } from "./api.ts";
 
 const SETTLED = new Set(["SOURCE_REJECTED", "RECONCILED", "ACTION_REQUIRED"]);
 const QUIET_MS = 20_000;
@@ -69,6 +69,15 @@ export function useSchedules(vault: string | null): UseQueryResult<Schedule[]> {
   return useQuery({
     queryKey: ["vault", vault, "schedules"],
     queryFn: () => api.get<Schedule[]>(`/vaults/${vault}/schedules`),
+    enabled: vault !== null,
+    refetchInterval: QUIET_MS,
+  });
+}
+
+export function useRepayRule(vault: string | null): UseQueryResult<RepayRuleReading> {
+  return useQuery({
+    queryKey: ["vault", vault, "repay-rule"],
+    queryFn: () => api.get<RepayRuleReading>(`/vaults/${vault}/repay-rule`),
     enabled: vault !== null,
     refetchInterval: QUIET_MS,
   });

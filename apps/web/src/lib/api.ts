@@ -138,6 +138,26 @@ export interface Chain {
 
 export type RunStatus = "ready" | "paying" | "paid" | "needs_attention" | "skipped" | "limit_reached";
 
+/** An automatic repayment on a vault a passkey account owns, repaid by Veltrin's scheduler under the account's own rule. */
+export interface RepayRule {
+  id: string;
+  vault: string;
+  wallet: string;
+  cap: string;
+  periodSeconds: number;
+  ruleId: number | null;
+  /** asked: saved, not yet on chain. live: the chain shows it. removed: the account took it out. */
+  status: "asked" | "live" | "removed";
+  /** Newest first. */
+  repayments: { tx: string; amount: string; sentAt: string; status: "sent" | "landed" | "failed"; ledger: number | null }[];
+}
+
+export interface RepayRuleReading {
+  /** Whether this server runs automatic repayment at all. */
+  offered: boolean;
+  rule: RepayRule | null;
+}
+
 export interface Schedule {
   id: string;
   vault: string;

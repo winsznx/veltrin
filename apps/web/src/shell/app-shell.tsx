@@ -11,6 +11,7 @@ import { Sheet } from "../ui/sheet.tsx";
 import { Pill } from "../ui/status.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
 import { AppGate } from "./app-gate.tsx";
+import { CreditCard } from "./credit-card.tsx";
 import { PlaceLinks } from "./place-links.tsx";
 import { PRIMARY_PLACES, SECONDARY_PLACES } from "./places.ts";
 import { Rail } from "./rail.tsx";
@@ -119,7 +120,7 @@ export function AppShell(): ReactNode {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <Rail />
+        <Rail foot={<CreditCard />} />
         <div className="workspace">
           <header className="top">
             <Crumb />
