@@ -91,18 +91,21 @@ async function unwind(wallet: string, vault: string, pool: string) {
 
 assert((await contractWasm(VAULT_POLICY)) === VAULT_POLICY_WASM, `${VAULT_POLICY} doesn't run the policy code this tree builds`);
 const fundedFeeKey = await fees.fund(FEE_KEY_XLM);
-const { wallet, created } = await fees.deploySmartAccount(accountOwner);
-
-const vault = vaultOf(wallet);
-const deploy = sent(await asOwner(wallet, hostFunction(deployVaultOperation(wallet))), "the owner key deploys the vault");
-assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
-const config = await vaultRead<{ owner: string }>(owner, vault, "config");
-assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
-const pool = await vaultPool(owner, vault);
-const xlmSent = await send(owner, STELLAR.xlm, wallet, COLLATERAL);
-const marginSent = await send(owner, STELLAR.usdc, vault, INTEREST_MARGIN);
+/** Set once the vault exists, so a failure from then on empties it as well as merging the fee key back. */
+let funds: { wallet: string; vault: string; pool: string } | undefined;
 
 try {
+  const { wallet, created } = await fees.deploySmartAccount(accountOwner);
+  const vault = vaultOf(wallet);
+  const deploy = sent(await asOwner(wallet, hostFunction(deployVaultOperation(wallet))), "the owner key deploys the vault");
+  assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
+  const config = await vaultRead<{ owner: string }>(owner, vault, "config");
+  assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
+  const pool = await vaultPool(owner, vault);
+  funds = { wallet, vault, pool };
+  const xlmSent = await send(owner, STELLAR.xlm, wallet, COLLATERAL);
+  const marginSent = await send(owner, STELLAR.usdc, vault, INTEREST_MARGIN);
+
   const deposited = sent(await asOwner(wallet, callOf(vault, "deposit", [arg.address(STELLAR.xlm), arg.i128(COLLATERAL)])), "the owner key pledges the XLM");
   const borrowed = sent(await asOwner(wallet, callOf(vault, "borrow", [arg.i128(BORROW)])), "the owner key borrows");
   const beforeRepay = await position(vault, pool);
@@ -203,11 +206,14 @@ try {
     "policy",
   );
 } catch (error) {
-  console.error(`the run failed, so the vault and the account go back to ${owner.publicKey()}`);
-  await retried("unwinding", () => unwind(wallet, vault, pool)).then(
-    (done) => console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`),
-    (failed: unknown) => console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`),
-  );
+  console.error(`the run failed, so what it holds goes back to ${owner.publicKey()}`);
+  const left = funds;
+  if (left) {
+    await retried("unwinding", () => unwind(left.wallet, left.vault, left.pool)).then(
+      (done) => console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`),
+      (failed: unknown) => console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`),
+    );
+  }
   await retried("merging the fee key back", () => fees.merge()).then(
     (hash) => console.error(`fee key merged back in ${hash}`),
     (failed: unknown) => console.error(`merging the fee key back failed: ${failed instanceof Error ? failed.message : String(failed)}`),
