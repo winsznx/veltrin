@@ -106,7 +106,7 @@ function BoardSkeleton(): ReactNode {
 export function StatusPage(): ReactNode {
   const status = useStatus();
   return (
-    <InfoPage label="Status" title="Every part of Veltrin, checked live." line="The API, its database, the Stellar RPC, the settlement worker and the demo payer, as the API sees them now.">
+    <InfoPage label="Status" title="Every part of Veltrin, checked live." line="The API, its database, the Stellar RPC, the settlement worker, the demo payer and the account Veltrin pays network fees from, as the API sees them now.">
       <div className="status-board">
         {status.data && status.isError && (
           <p className="notice notice-warn" role="alert">

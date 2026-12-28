@@ -34,7 +34,7 @@ const PAGES: readonly Omit<PageMeta, "image" | "type" | "indexed" | "jsonLd">[] 
   { path: "/limits", title: "Limits", description: "The fixed limits of this build of Veltrin, and the features held back until the core is proven." },
   { path: "/about", title: "About", description: "Veltrin lets you pay someone on Base with credit against the XLM you keep on Stellar, and splits what you're paid back by a rule you set." },
   { path: "/sources", title: "Official sources", description: "Every address Veltrin trusts and does not own, each with the official page it came from and a check that reads it on chain." },
-  { path: "/status", title: "Status", description: "The Veltrin API, its database, the Stellar RPC, the settlement worker and the demo payer, checked live." },
+  { path: "/status", title: "Status", description: "The Veltrin API, its database, the Stellar RPC, the settlement worker, the demo payer and the account Veltrin pays network fees from, checked live." },
 ];
 
 const shareImage = (slug: string): string => `${SITE_URL}/share/${slug}.png`;
