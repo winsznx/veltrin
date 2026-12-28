@@ -39,6 +39,8 @@ services:
       DEMO_PAYER_SECRET: ${BASE_SECRET:-}
       # Veltrin paying network fees on testnet for passkey accounts, within the relay's caps. Unset, the relay is off.
       FEE_PAYER_SECRET: ${FEE_PAYER_SECRET:-}
+      # The public half of the worker's scheduler key, which smart accounts' repay rules name. Unset, the API offers none.
+      SCHEDULER_PUBLIC_KEY: ${SCHEDULER_PUBLIC_KEY:-}
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
     mem_limit: 256m

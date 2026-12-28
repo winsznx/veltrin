@@ -25,6 +25,7 @@ import {
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
 import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
 import { payoutArg, saleArg } from "@veltrin/chains/vault";
+import { policySchedule } from "@veltrin/chains/policy";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices, type PriceCheck } from "@veltrin/domain/prices";
@@ -32,6 +33,7 @@ import { RequestError, type PaymentChain, type VaultCall } from "./payments.ts";
 import { Unconfirmed, type VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
+import type { RepayRuleChain } from "./repay-rules.ts";
 
 /** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
 const SALE_SLIPPAGE_BPS = 100;
@@ -104,7 +106,7 @@ export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck
 }
 
 /** Reads go through `reader`, any funded account. Nothing here signs. */
-export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain {
+export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain {
   const reads: ContractReads = {
     wasm: contractWasm,
     config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
@@ -183,23 +185,30 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
       }
     },
     exists: contractExists,
+    ownerOf: async (vault) => (await knownVault(vault, reads)).config.owner,
+    wasmOf,
+    schedule: (wallet, ruleId) => policySchedule(reader, wallet, ruleId),
+    buildForSigners: (call) => buildForSigners(reader, call),
     paymentCalls: (source, amount, collection, speed) => invoicePayment(amount, collection, speed, source),
     readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),
   };
+}
+
+/** The sha256 of the code `contract` runs, or null if there's no contract. */
+async function wasmOf(contract: string): Promise<string | null> {
+  try {
+    return await contractWasm(contract);
+  } catch (error) {
+    if (rpcCode(error) === 404) return null;
+    throw error;
+  }
 }
 
 /** The fee account behind the relay. Its key signs only the transactions the relay builds around signed auth. */
 export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
   return {
     payer: feePayer.publicKey(),
-    wasmOf: async (contract) => {
-      try {
-        return await contractWasm(contract);
-      } catch (error) {
-        if (rpcCode(error) === 404) return null;
-        throw error;
-      }
-    },
+    wasmOf,
     assemble: async (func, auth) => {
       const built = await buildWithAuth(feePayer.publicKey(), func, auth);
       if ("refused" in built) throw new Refused(built.refused);

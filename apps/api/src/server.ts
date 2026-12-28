@@ -22,6 +22,14 @@ import { handleMcp, rpcError, type McpSources } from "./mcp.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment, type Sponsor } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
+import {
+  askForAutomaticRepayment,
+  askToRemoveAutomaticRepayment,
+  confirmAutomaticRepayment,
+  confirmAutomaticRepaymentRemoved,
+  getRepayRule,
+  schedulerSigner,
+} from "./repay-rules.ts";
 import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 import { feeRelayChain, testnetChain } from "./testnet.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
@@ -59,6 +67,8 @@ const chain = {
   ...testnetChain(requireEnv("READ_ACCOUNT")),
   sponsor: feeRelay ? ((func, auth, beforeSend) => feeRelay.sponsor(func, auth, undefined, beforeSend)) satisfies Sponsor : undefined,
 };
+/** The key Veltrin's worker repays and pays schedules with, as smart accounts' rules name it. Unset, both are off. */
+const scheduler = schedulerSigner(process.env.SCHEDULER_PUBLIC_KEY);
 /** Set only when a proxy that rewrites X-Forwarded-For sits in front, as in `deploy/Caddyfile.example`. */
 const TRUST_PROXY = Boolean(process.env.TRUST_PROXY);
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
@@ -195,6 +205,7 @@ const GET: [RegExp, Handler][] = [
     async ([id]) => ok(new Download("application/pdf", `veltrin-invoice-${id!.slice(0, 8)}.pdf`, await invoicePdf(await printableInvoice(sql, chain, id!), checkoutUrl(id!)))),
   ],
   [new RegExp(`^/vaults/(${CONTRACT})/schedules$`), async ([vault]) => ok(await vaultSchedules(sql, vault!))],
+  [new RegExp(`^/vaults/(${CONTRACT})/repay-rule$`), async ([vault]) => ok(await getRepayRule(sql, scheduler, vault!))],
   [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
@@ -212,6 +223,13 @@ const POST: [RegExp, Handler][] = [
   [new RegExp(`^/schedules/(${UUID})/confirm$`), async ([id], request) => ok(await confirmSchedule(sql, chain, id!, await readJson(request)))],
   [new RegExp(`^/schedules/(${UUID})/cancel$`), async ([id]) => created(await askToCancelSchedule(sql, chain, id!))],
   [new RegExp(`^/schedules/(${UUID})/cancel/confirm$`), async ([id], request) => ok(await cancelSchedule(sql, chain, id!, await readJson(request)))],
+  [new RegExp(`^/vaults/(${CONTRACT})/repay-rule$`), async ([vault], request) => created(await askForAutomaticRepayment(sql, chain, scheduler, vault!, await readJson(request)))],
+  [
+    new RegExp(`^/vaults/(${CONTRACT})/repay-rule/(${UUID})/confirm$`),
+    async ([vault, id], request) => ok(await confirmAutomaticRepayment(sql, chain, scheduler, vault!, id!, await readJson(request))),
+  ],
+  [new RegExp(`^/vaults/(${CONTRACT})/repay-rule/remove$`), async ([vault]) => created(await askToRemoveAutomaticRepayment(sql, chain, vault!))],
+  [new RegExp(`^/vaults/(${CONTRACT})/repay-rule/(${UUID})/removed$`), async ([vault, id]) => ok(await confirmAutomaticRepaymentRemoved(sql, chain, vault!, id!))],
   [new RegExp(`^/vaults/(${CONTRACT})/transactions$`), async ([vault], request) => created(await prepareAction(chain, prepared, vault!, readAction(await readJson(request))))],
   [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
   [
