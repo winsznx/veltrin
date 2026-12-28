@@ -22,7 +22,7 @@ export const SOROSWAP = {
 } as const;
 
 /** The funded vault anyone can watch at /demo, without a wallet. */
-export const DEMO_VAULT = "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX";
+export const DEMO_VAULT = "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X";
 
 /** The independent price feeds Veltrin compares a pool's prices with before new credit. */
 export type PriceFeed = "Reflector" | "RedStone";
