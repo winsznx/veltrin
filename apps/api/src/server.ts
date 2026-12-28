@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
+import { gasCurrency } from "@veltrin/chains/evm";
 import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { payInvoice } from "@veltrin/chains/payment";
@@ -125,17 +126,18 @@ const GET: [RegExp, Handler][] = [
     /^\/chains$/,
     async () =>
       ok(
-        Object.values(EVM_CHAINS).map(({ key, name, domain, chainId, rpcUrl, usdc, explorer, proof }) => ({
-          key,
-          name,
-          domain,
-          chainId,
-          rpcUrl,
-          usdc,
-          explorer,
-          payout: proof.payout !== null,
-          income: proof.income !== null,
-          evidence: proof,
+        Object.values(EVM_CHAINS).map((chain) => ({
+          key: chain.key,
+          name: chain.name,
+          domain: chain.domain,
+          chainId: chain.chainId,
+          rpcUrl: chain.rpcUrl,
+          usdc: chain.usdc,
+          explorer: chain.explorer,
+          gas: gasCurrency(chain),
+          payout: chain.proof.payout !== null,
+          income: chain.proof.income !== null,
+          evidence: chain.proof,
         })),
       ),
   ],

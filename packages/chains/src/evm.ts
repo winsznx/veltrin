@@ -12,6 +12,9 @@ const VIEM_CHAINS: Record<EvmChainKey, Chain> = {
 /** viem's description of a registry chain, for clients that sign. */
 export const viemChain = (chain: EvmChain): Chain => VIEM_CHAINS[chain.key];
 
+/** What a chain's gas is paid in, for a wallet that has to add the chain. */
+export const gasCurrency = (chain: EvmChain): Chain["nativeCurrency"] => viemChain(chain).nativeCurrency;
+
 const clients = new Map<EvmChainKey, PublicClient>();
 
 /** One read client per chain, on the RPC the registry names. */

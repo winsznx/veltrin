@@ -136,7 +136,7 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
       const held = await balances(provider, calls.usdc, account);
       if (held.usdc < usdcUnits(calls.send))
         throw new EvmError(`This wallet holds ${money(fromUnits(held.usdc.toString(), 6))} USDC on ${source.name} and the payment needs ${owed(calls.send, 4)} with Circle's fee. Get test USDC from faucet.circle.com, then try again.`);
-      if (held.gas === 0n) throw new EvmError(`This wallet has no ${source.name} ETH to pay for gas. Get some from a ${source.name} faucet, then try again.`);
+      if (held.gas === 0n) throw new EvmError(`This wallet has no ${source.gas.symbol} on ${source.name} to pay for gas. Get some from a ${source.name} faucet, then try again.`);
       const [approveCall, burnCall] = calls.calls;
       if (!approveCall || !burnCall) throw new EvmError("The checkout came back without its two calls. Reload the page and try again.");
       state = { ...state, at: "approve" };
@@ -159,7 +159,7 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
         <Wallet className="i" aria-hidden="true" />
         Pay from your wallet
       </h2>
-      <p>Two transactions in your wallet: one allows Circle to move exactly this amount, the next sends it. You pay a little {source.name} ETH for gas.</p>
+      <p>Two transactions in your wallet: one allows Circle to move exactly this amount, the next sends it. You pay a little {source.gas.symbol} on {source.name} for gas.</p>
 
       {sources.length > 1 && (
         <fieldset className="field">

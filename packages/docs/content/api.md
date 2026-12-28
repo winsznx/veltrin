@@ -170,7 +170,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /health/live` | `{ "live": true }` while the process is up |
 | `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age. `503` if not ready. `GET /health` is the same |
 | `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, and `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today |
-| `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, whether payouts and income are offered, and the evidence file behind each |
+| `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, whether payouts and income are offered, and the evidence file behind each |
 | `GET /vaults/:vault` | The vault's position: owner, cash, reserve, debt, credit, what it can pay, health, rule, paused, collateral with prices, money in transit, and the price checks |
 | `GET /vaults/:vault/activity` | Up to 50 newest entries: payments through the app as receipts, payouts the owner made outside the app, and calls the vault refused |
 | `GET /vaults/:vault/invoices` | Up to 50 of the vault's invoices, each with its status and payments |

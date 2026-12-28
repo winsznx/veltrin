@@ -27,6 +27,7 @@ export interface EvmNetwork {
   chainId: number;
   rpcUrl: string;
   explorer: string;
+  gas: { name: string; symbol: string; decimals: number };
 }
 
 const RECEIPT_POLL_MS = 2_000;
@@ -91,7 +92,7 @@ export async function switchTo(provider: Eip1193, network: EvmNetwork): Promise<
       if (codeOf(error) !== 4902) throw error;
       await provider.request({
         method: "wallet_addEthereumChain",
-        params: [{ chainId, chainName: network.name, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [network.rpcUrl], blockExplorerUrls: [network.explorer] }],
+        params: [{ chainId, chainName: network.name, nativeCurrency: network.gas, rpcUrls: [network.rpcUrl], blockExplorerUrls: [network.explorer] }],
       });
     }
     if (!(await onIt())) throw new EvmError(`The wallet is still on another network. Switch it to ${network.name} and try again.`);
