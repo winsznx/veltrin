@@ -401,6 +401,9 @@ Every address Veltrin trusts and doesn't own, with the official page it came fro
 | USDC | Arbitrum Sepolia | `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` | [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses) | docs table |
 | CCTP TokenMessengerV2 | Arbitrum Sepolia | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
 | CCTP MessageTransmitterV2 | Arbitrum Sepolia | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
+| USDC | Polygon PoS Amoy | `0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582` | [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses) | docs table |
+| CCTP TokenMessengerV2 | Polygon PoS Amoy | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
+| CCTP MessageTransmitterV2 | Polygon PoS Amoy | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
 
 "Docs table" means the address is printed on that page. "CLI derivation" means `stellar contract id
 asset` derives it from the asset, as the page describes. "Deploy transaction" means the check reads
