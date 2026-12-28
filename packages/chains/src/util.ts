@@ -28,3 +28,22 @@ export async function whilePreflightBusy<T>(attempt: () => Promise<T>, waits: nu
   }
   return attempt();
 }
+
+/** The SDK turns every failed account lookup, a dropped connection or a lagging RPC node included, into this error. */
+export const isAccountMissing = (error: unknown): boolean => error instanceof Error && error.message.startsWith("Account not found:");
+
+/**
+ * Runs `attempt`, and runs it again after each wait in `waits` while the RPC says the account doesn't
+ * exist. Testnet's public RPC gives that answer for about one lookup in sixty of an account it holds.
+ */
+export async function whileAccountMissing<T>(attempt: () => Promise<T>, waits: number[] = [300, 900, 2_000], pause = sleep): Promise<T> {
+  for (const wait of waits) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (!isAccountMissing(error)) throw error;
+      await pause(wait);
+    }
+  }
+  return attempt();
+}

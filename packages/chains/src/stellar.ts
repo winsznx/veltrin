@@ -13,10 +13,17 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { createHash } from "node:crypto";
-import { sleep, whilePreflightBusy } from "./util.ts";
+import { sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
-export const server = new rpc.Server(STELLAR.rpcUrl, { timeout: 15_000 });
+class Server extends rpc.Server {
+  /** Every `getAccount` goes through here, so an account the RPC briefly fails to find is looked up again before it counts as missing. */
+  override getAccountEntry(address: string): Promise<xdr.AccountEntry> {
+    return whileAccountMissing(() => super.getAccountEntry(address));
+  }
+}
+
+export const server = new Server(STELLAR.rpcUrl, { timeout: 15_000 });
 
 const POLL_MS = 500;
 const VALID_FOR_SECONDS = 60;
