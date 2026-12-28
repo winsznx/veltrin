@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { DEMO_VAULT } from "@veltrin/chains/network";
 import { buildLibrary } from "@veltrin/docs/library";
 import { DOC_PAGES } from "@veltrin/docs/manifest";
 import { createMcpServer, type McpSources } from "./mcp.ts";
@@ -103,8 +104,11 @@ test("get_receipt returns a receipt and refuses an id nobody paid", async () => 
 });
 
 test("list_contracts names the vault code and the demo vault", async () => {
+  // #when an assistant asks for the contracts
   const answer = JSON.parse((await call("list_contracts")).text) as { code: { vault: string }; stellar: { name: string; id: string }[] };
-  assert.deepEqual([answer.code.vault.length, answer.stellar.find(({ name }) => name === "Demo vault")?.id], [64, VAULT]);
+
+  // #then it gets the vault code's full hash and the demo vault new visitors watch
+  assert.deepEqual([answer.code.vault.length, answer.stellar.find(({ name }) => name === "Demo vault")?.id], [64, DEMO_VAULT]);
 });
 
 test("get_status passes the API's status through", async () => {
