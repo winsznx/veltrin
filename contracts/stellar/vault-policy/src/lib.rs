@@ -10,6 +10,16 @@
 //! The policy has no admin and no upgrade, and holds no state that anything but the smart
 //! account it belongs to can change. Each record is keyed by the account and its context
 //! rule id, and every call that writes one requires that account's authorization.
+//!
+//! To revoke a schedule, the owner removes its whole context rule with `remove_context_rule`.
+//! Removing only this policy with `remove_policy` would leave the scheduler a signer of a rule
+//! scoped to the vault with no policy on it, and the account lets such a rule's signers alone
+//! make any call to the vault. `test_account.rs` shows both.
+//!
+//! When `enforce` refuses inside the account's `__check_auth`, the caller sees only that
+//! authorization failed. The policy's error code is in the transaction's diagnostic events.
+//!
+//! This is new Veltrin code and has not been audited.
 
 mod account;
 
