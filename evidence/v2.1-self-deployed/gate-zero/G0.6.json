@@ -1,0 +1,39 @@
+{
+  "gate": "G0.6",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:07:30.283Z",
+  "commit": "34a43b2d840b6191c62274309d857f10ebd71c70",
+  "uncommittedChanges": false,
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "amountUsdc": "20000000",
+  "failed": {
+    "hash": "0a996a6b9fc7d7b59a2486c95bd00f0378177eb2d7ae2a4b634a92435ea01c8e",
+    "status": "FAILED",
+    "ledger": 6490794,
+    "feeStroops": "19741",
+    "instructions": 12165872,
+    "confirmMs": 5705
+  },
+  "succeeded": {
+    "hash": "bd7f6577ce279570b3754c085d25455f8fce138a133fe2940c30147ccd03f69c",
+    "status": "SUCCESS",
+    "ledger": 6490796,
+    "feeStroops": "27116",
+    "instructions": 12165872,
+    "confirmMs": 6295
+  },
+  "states": {
+    "before": {
+      "debtShares": "60000001",
+      "vaultUsdc": "60000000"
+    },
+    "afterFailure": {
+      "debtShares": "60000001",
+      "vaultUsdc": "60000000"
+    },
+    "afterSuccess": {
+      "debtShares": "80000001",
+      "vaultUsdc": "60000000"
+    }
+  }
+}
