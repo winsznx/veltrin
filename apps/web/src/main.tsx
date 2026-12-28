@@ -1,6 +1,7 @@
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
+import "./styles/palette.css";
 import "./styles/public.css";
 import "./styles/loop.css";
 import "./styles/overview.css";
