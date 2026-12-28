@@ -17,7 +17,11 @@ export interface RelayCaps extends SponsorCaps {
  */
 export const RELAY_CAPS: RelayCaps = { perTransaction: 10_000_000n, perDay: 1_000_000_000n, perHour: 300, perContractPerHour: 30 };
 
-/** The smart account calls it sponsors: changes to its rules, signers and policies, never `execute` or `upgrade`. */
+/**
+ * The smart account calls it sponsors: changes to its rules, signers and policies, never `execute` or
+ * `upgrade`. Nor `remove_policy`: taking Veltrin's vault policy off a rule would leave its scheduler a
+ * signer with no limits, so a schedule is revoked with `remove_context_rule`, which removes both.
+ */
 const ACCOUNT_METHODS = new Set([
   "add_context_rule",
   "update_context_rule_name",
@@ -27,7 +31,6 @@ const ACCOUNT_METHODS = new Set([
   "batch_add_signer",
   "remove_signer",
   "add_policy",
-  "remove_policy",
 ]);
 
 const MAX_AUTH_ENTRIES = 8;

@@ -215,6 +215,19 @@ test("a smart account's execute is refused, and a change to its signers is sent"
   assert.deepEqual([refused.status, fake.sent.length], [403, 1]);
 });
 
+test("taking a policy off a smart account's rule is refused, and removing the whole rule is sent", async () => {
+  // #given a smart account asked to remove only a rule's policy, then to remove the rule
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when both are relayed
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "remove_policy"), [signedBy(ACCOUNT, ACCOUNT)])));
+  await relay.relay(request(call(ACCOUNT, "remove_context_rule"), [signedBy(ACCOUNT, ACCOUNT)]));
+
+  // #then the policy's removal is refused and only the rule's removal went out
+  assert.deepEqual([refused.status, fake.sent.length], [403, 1]);
+});
+
 test("a smart account's upgrade is refused", async () => {
   // #given a smart account asked to replace its own code
   const relay = new FeeRelay(sql, fakeChain().chain);
