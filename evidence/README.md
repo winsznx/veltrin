@@ -13,7 +13,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | File | Written by | Vault code | Recorded at | Commit that ran it | Commit that added it |
 |---|---|---|---|---|---|
 | [activity/outside-app-c8738cdd856c.json](activity/outside-app-c8738cdd856c.json) | [`scripts/gates/outside-app.ts`](../scripts/gates/outside-app.ts) | `c8738cdd856c` | 2026-12-25T11:06:18.629Z | `3ddb19a` | `246d459` |
-| [blend/oracle-aggregator-c8738cdd856c.json](blend/oracle-aggregator-c8738cdd856c.json) | [`scripts/gates/blend-oracle.ts`](../scripts/gates/blend-oracle.ts) | `c8738cdd856c` | 2026-12-28T13:44:05.844Z | `4c94dac` | `not committed yet` |
+| [blend/oracle-aggregator-c8738cdd856c.json](blend/oracle-aggregator-c8738cdd856c.json) | [`scripts/gates/blend-oracle.ts`](../scripts/gates/blend-oracle.ts) | `c8738cdd856c` | 2026-12-28T13:44:05.844Z | `4c94dac` | `08e4e77` |
 | [chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json](chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json) | [`scripts/gates/fallback-mint.ts`](../scripts/gates/fallback-mint.ts) | `c8738cdd856c` | 2026-12-27T04:51:01.665Z | `4602591` | `9d6a513` |
 | [chains/arbitrum-sepolia-income.json](chains/arbitrum-sepolia-income.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:19:40.077Z | not stated | `1e4322d` |
 | [chains/arbitrum-sepolia-payout-c8738cdd856c.json](chains/arbitrum-sepolia-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-25T00:22:28.526Z | `acf70c4` | `4f1df18` |
@@ -23,6 +23,8 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | [chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json](chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json) | by hand, from the bundler errors that runs of scripts/gates/new-chain.ts printed. No script writes it | `c8738cdd856c` | 2026-12-26T22:35:00.000Z | `b1ac6b7` | `2673755` |
 | [chains/ethereum-sepolia-payout-c8738cdd856c.json](chains/ethereum-sepolia-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-25T00:23:05.682Z | `acf70c4` | `9bde23c` |
 | [chains/ethereum-sepolia-payout.json](chains/ethereum-sepolia-payout.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `15cc1aa8b5f4` | 2026-12-24T18:18:47.572Z | not stated | `6038288` |
+| [chains/polygon-amoy-income-c8738cdd856c.json](chains/polygon-amoy-income-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-28T13:48:11.892Z | `58cc0bd` | `not committed yet` |
+| [chains/polygon-amoy-payout-c8738cdd856c.json](chains/polygon-amoy-payout-c8738cdd856c.json) | [`scripts/gates/new-chain.ts`](../scripts/gates/new-chain.ts) | `c8738cdd856c` | 2026-12-28T13:47:49.875Z | `58cc0bd` | `not committed yet` |
 | [demo/fund-vault-c8738cdd856c.json](demo/fund-vault-c8738cdd856c.json) | [`scripts/demo/fund-vault.ts`](../scripts/demo/fund-vault.ts) | `c8738cdd856c` | 2026-12-25T00:25:13.407Z | `9bde23c` | `a974dd1` |
 | [demo/fund-vault.json](demo/fund-vault.json) | [`scripts/demo/fund-vault.ts`](../scripts/demo/fund-vault.ts) | not named in the file | 2026-12-24T08:41:05.490Z | not stated | `7289a45` |
 | [deploy/vault-15cc1aa8b5f4.json](deploy/vault-15cc1aa8b5f4.json) | [`scripts/deploy.ts`](../scripts/deploy.ts) | `15cc1aa8b5f4` | 2026-12-24T17:59:35.531Z | not stated | `bd46929` |

@@ -1,0 +1,59 @@
+{
+  "gate": "polygon-amoy-payout-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T13:47:49.875Z",
+  "commit": "58cc0bdbfef0fdcdec263dfefbfdb02300ad505c",
+  "uncommittedChanges": false,
+  "chain": {
+    "name": "Polygon PoS Amoy",
+    "domain": 7,
+    "chainId": 80002,
+    "usdc": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "vaultWasm": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "setup": {},
+  "payout": {
+    "plan": "sell",
+    "transaction": {
+      "hash": "a531029da105f6dd96327e5cf7d7f4b89a5c656b3f75e3bc19cbd10ebfe15c15",
+      "status": "SUCCESS",
+      "ledger": 6488399,
+      "feeStroops": "67576",
+      "instructions": 11636899,
+      "confirmMs": 5341
+    },
+    "sale": {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amount": "81786280",
+      "minimum": "30517100",
+      "received": "30822271",
+      "quotedOut": "30822271"
+    },
+    "borrowed": "0",
+    "burn": "30517100",
+    "maxFee": "517100",
+    "cashBefore": "297374665",
+    "debtBefore": "198854026",
+    "debtAfter": "198854026",
+    "attestation": {
+      "nonce": "0x54d7b881abb5afae8c77eaaf676749f0b6653f86ce2c04aecad04e4f75292d8d",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "0x1fca2f580a6609c8bfb4996dafc87a474c3fce6781dee0992bcf5129044ac5de",
+      "block": "56642804",
+      "url": "https://amoy.polygonscan.com/tx/0x1fca2f580a6609c8bfb4996dafc87a474c3fce6781dee0992bcf5129044ac5de"
+    },
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "3051710",
+    "arrived": "3000000",
+    "circleFee": "51710",
+    "heldBefore": "20000000",
+    "burnToAttestationMs": 5185,
+    "attestationToMintMs": 6532
+  }
+}
