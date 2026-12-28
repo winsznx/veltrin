@@ -69,6 +69,7 @@ const chain = {
 };
 /** The key Veltrin's worker repays and pays schedules with, as smart accounts' rules name it. Unset, both are off. */
 const scheduler = schedulerSigner(process.env.SCHEDULER_PUBLIC_KEY);
+const scheduleRules = { chain, scheduler };
 /** Set only when a proxy that rewrites X-Forwarded-For sits in front, as in `deploy/Caddyfile.example`. */
 const TRUST_PROXY = Boolean(process.env.TRUST_PROXY);
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */
@@ -219,10 +220,10 @@ const POST: [RegExp, Handler][] = [
   [/^\/quotes$/, async (_, request) => created(await createQuote(sql, chain, await readJson(request)))],
   [new RegExp(`^/quotes/(${UUID})/transaction$`), async ([id], request) => created(await prepareTransaction(sql, chain, id!, await readJson(request)))],
   [/^\/payments$/, async (_, request) => [202, await submitPayment(sql, chain, await readJson(request))]],
-  [/^\/schedules$/, async (_, request) => created(await createSchedule(sql, chain, await readJson(request)))],
-  [new RegExp(`^/schedules/(${UUID})/confirm$`), async ([id], request) => ok(await confirmSchedule(sql, chain, id!, await readJson(request)))],
-  [new RegExp(`^/schedules/(${UUID})/cancel$`), async ([id]) => created(await askToCancelSchedule(sql, chain, id!))],
-  [new RegExp(`^/schedules/(${UUID})/cancel/confirm$`), async ([id], request) => ok(await cancelSchedule(sql, chain, id!, await readJson(request)))],
+  [/^\/schedules$/, async (_, request) => created(await createSchedule(sql, chain, await readJson(request), Date.now(), scheduleRules))],
+  [new RegExp(`^/schedules/(${UUID})/confirm$`), async ([id], request) => ok(await confirmSchedule(sql, chain, id!, await readJson(request), Date.now(), scheduleRules))],
+  [new RegExp(`^/schedules/(${UUID})/cancel$`), async ([id]) => created(await askToCancelSchedule(sql, chain, id!, Date.now(), scheduleRules))],
+  [new RegExp(`^/schedules/(${UUID})/cancel/confirm$`), async ([id], request) => ok(await cancelSchedule(sql, chain, id!, await readJson(request), Date.now(), scheduleRules))],
   [new RegExp(`^/vaults/(${CONTRACT})/repay-rule$`), async ([vault], request) => created(await askForAutomaticRepayment(sql, chain, scheduler, vault!, await readJson(request)))],
   [
     new RegExp(`^/vaults/(${CONTRACT})/repay-rule/(${UUID})/confirm$`),

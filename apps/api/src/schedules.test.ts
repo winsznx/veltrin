@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
-import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { Keypair, scValToNative, StrKey } from "@stellar/stellar-sdk";
+import { ED25519_VERIFIER, SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import type { PolicySchedule } from "@veltrin/chains/policy";
+import type { Call } from "@veltrin/chains/stellar";
 import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain } from "./payments.ts";
-import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
+import { schedulerSigner } from "./repay-rules.ts";
+import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules, type ScheduleRules } from "./schedules.ts";
 
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 const OWNER = Keypair.random().publicKey();
@@ -16,6 +20,12 @@ const DAY = 86_400_000;
 const START = Date.parse("2026-12-24T12:00:00Z");
 /** 500 USDC in the vault, Stellar units. */
 const CASH = 5_000_000_000n;
+
+/** The consent an account owner signs, which only a schedule an account owns comes with. */
+function consentOf(asked: { id: string; transaction?: string }): string {
+  assert.ok(asked.transaction, "this schedule came with no consent to sign");
+  return asked.transaction;
+}
 
 /** The chains as the vault sees them. A "signed" transaction is `signer:hash`. */
 function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
@@ -71,7 +81,7 @@ const signedBy = (signer: string, transaction: string) => `${signer}:${transacti
 /** A schedule the owner asked for and signed, so its runs can be quoted. */
 async function setUp(chain: PaymentChain, changes: Record<string, unknown> = {}) {
   const asked = await createSchedule(sql, chain, terms(changes), START);
-  return confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START);
+  return confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, consentOf(asked)) }, START);
 }
 
 async function refusal(promise: Promise<unknown>): Promise<[number, string]> {
@@ -90,7 +100,7 @@ async function payRun(chain: PaymentChain, schedule: string, now: number) {
   return { quote, paid: await submitPayment(sql, chain, { quote: quote.id, transaction: `${OWNER}:${prepared.hash}` }, now) };
 }
 
-test("a schedule is refused for an unproven chain, a past start, a limit below one run or a contract owner", async () => {
+test("a schedule is refused for an unproven chain, a past start, a limit below one run, or a contract owner where the server has no scheduler key", async () => {
   const { chain } = fakeChain();
   const contractOwner = fakeChain({ owner: StrKey.encodeContract(Buffer.alloc(32, 7)) }).chain;
 
@@ -98,7 +108,7 @@ test("a schedule is refused for an unproven chain, a past start, a limit below o
   assert.match((await refusal(createSchedule(sql, chain, terms({ destination: "solana-devnet" }), START)))[1], /chain key/);
   assert.match((await refusal(createSchedule(sql, chain, terms({ startsOn: "2026-12-01" }), START)))[1], /past/);
   assert.match((await refusal(createSchedule(sql, chain, terms({ maxTotal: "10" }), START)))[1], /at least one run/);
-  assert.equal((await refusal(createSchedule(sql, contractOwner, terms(), START)))[0], 422);
+  assert.equal((await refusal(createSchedule(sql, contractOwner, terms(), START)))[0], 503);
 });
 
 test("a run's quote takes the schedule's terms and pays from cash only unless credit was opted in", async () => {
@@ -243,15 +253,15 @@ test("a schedule counts only once the vault's owner signs for it", async () => {
   assert.equal((await vaultSchedules(sql, VAULT, START)).some(({ id }) => id === asked.id), false);
   assert.match((await refusal(createQuote(sql, chain, { schedule: asked.id }, START)))[1], /hasn't confirmed/);
   const stranger = Keypair.random().publicKey();
-  assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(stranger, asked.transaction) }, START)))[0], 422);
+  assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(stranger, consentOf(asked)) }, START)))[0], 422);
 
   // #when the owner signs it
-  const confirmed = await confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START);
+  const confirmed = await confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, consentOf(asked)) }, START);
 
   // #then it's listed and can't be confirmed again
   assert.equal(confirmed.confirmed, true);
   assert.equal((await vaultSchedules(sql, VAULT, START)).some(({ id }) => id === asked.id), true);
-  assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START)))[0], 409);
+  assert.equal((await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, consentOf(asked)) }, START)))[0], 409);
 });
 
 test("a schedule confirmation signed after its ten minutes is refused", async () => {
@@ -260,7 +270,7 @@ test("a schedule confirmation signed after its ten minutes is refused", async ()
   const asked = await createSchedule(sql, chain, terms(), START);
 
   // #when the owner's signature arrives eleven minutes later
-  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, asked.transaction) }, START + 11 * 60_000));
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, consentOf(asked)) }, START + 11 * 60_000));
 
   // #then the confirmation's time bound has passed, so it doesn't count
   assert.equal(status, 409);
@@ -274,12 +284,12 @@ test("only the vault's owner can cancel a schedule, and a cancelled one is no lo
 
   // #then neither a stranger's signature nor the owner's confirmation signature cancels it
   const stranger = Keypair.random().publicKey();
-  assert.equal((await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(stranger, asked.transaction) }, START)))[0], 422);
+  assert.equal((await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(stranger, consentOf(asked)) }, START)))[0], 422);
   const confirmation = await createSchedule(sql, chain, terms(), START);
-  assert.equal((await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, confirmation.transaction) }, START)))[0], 422);
+  assert.equal((await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, consentOf(confirmation)) }, START)))[0], 422);
 
   // #when the owner signs the cancellation
-  const cancelled = await cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, asked.transaction) }, START);
+  const cancelled = await cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, consentOf(asked)) }, START);
 
   // #then it shows no open or upcoming runs, drops out of the list and can't be quoted
   assert.equal(cancelled.cancelled, true);
@@ -297,7 +307,7 @@ test("a stranger asking to cancel again doesn't stop the owner's cancellation", 
   await askToCancelSchedule(sql, chain, schedule.id, START + 5_000);
 
   // #when the owner sends the one they signed
-  const cancelled = await cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, ownersAsk.transaction) }, START + 10_000);
+  const cancelled = await cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, consentOf(ownersAsk)) }, START + 10_000);
 
   // #then the schedule stops
   assert.equal(cancelled.cancelled, true);
@@ -325,10 +335,148 @@ test("a cancellation the API didn't build, or one signed after its ten minutes, 
   // #when the owner signs something the API never built, then a cancellation eleven minutes after asking
   const [unasked] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, "consent:anything") }, START));
   const asked = await askToCancelSchedule(sql, chain, schedule.id, START);
-  const [late] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, asked.transaction) }, START + 11 * 60_000));
+  const [late] = await refusal(cancelSchedule(sql, chain, schedule.id, { transaction: signedBy(OWNER, consentOf(asked)) }, START + 11 * 60_000));
 
   // #then both are refused and the schedule still runs
   assert.equal(unasked, 409);
   assert.equal(late, 409);
   assert.equal((await getSchedule(sql, schedule.id, START)).cancelled, false);
+});
+
+const SCHEDULER = Keypair.random();
+const WALLET = StrKey.encodeContract(Buffer.alloc(32, 9));
+/** Base Sepolia's CCTP domain. */
+const BASE_DOMAIN = 6;
+
+/** A vault a smart account owns, with the account's rules as the policy holds them. */
+function ruleChains() {
+  const { chain } = fakeChain({ owner: WALLET });
+  const policy = new Map<number, PolicySchedule>();
+  const built: Call[] = [];
+  const rules: ScheduleRules = {
+    scheduler: schedulerSigner(SCHEDULER.publicKey()),
+    chain: {
+      wasmOf: async () => SMART_ACCOUNT_WASM,
+      schedule: async (_wallet, ruleId) => policy.get(ruleId) ?? null,
+      buildForSigners: async (call) => {
+        built.push(call);
+        return { func: `func:${call.method}`, auth: [`auth:${call.contract}`] };
+      },
+    },
+  };
+  return { chain, rules, policy, built };
+}
+
+/** The `PayOut` schedule the account holds once its owner signs the rule a schedule asked for. */
+const payOutFor = (asked: { rule: { maxBurn: string; maxFee: string; periodSeconds: number } | null }, changes: Partial<PolicySchedule> = {}): PolicySchedule => ({
+  kind: "pay_out",
+  vault: VAULT,
+  maxAmount: BigInt(asked.rule!.maxBurn.replace(".", "")),
+  periodSeconds: asked.rule!.periodSeconds,
+  notBefore: Date.parse("2026-12-24T00:00:00Z") / 1000,
+  scheduler: { verifier: ED25519_VERIFIER, publicKey: Buffer.from(SCHEDULER.rawPublicKey()).toString("hex") },
+  payout: { recipient: RECIPIENT.slice(2).padStart(64, "0"), domain: BASE_DOMAIN, maxFee: BigInt(asked.rule!.maxFee.replace(".", "")) },
+  lastPaid: null,
+  ...changes,
+});
+
+test("a smart account's schedule returns the rule its owner signs, with the policy's limits for one run", async () => {
+  // #given a vault a smart account owns, and Circle's fee at 0.052666 USDC
+  const { chain, rules, built } = ruleChains();
+
+  // #when a weekly 25 USDC schedule is asked for
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+
+  // #then the owner signs add_context_rule, and one run may burn the amount and three times the fee, once a week less an hour
+  assert.deepEqual(
+    [built[0]?.method, built[0]?.contract, asked.signedBy, asked.rule, asked.confirmed],
+    ["add_context_rule", WALLET, "veltrin_scheduler", { ruleId: null, maxBurn: "25.1579980", maxFee: "0.1579980", periodSeconds: 601_200 }, false],
+  );
+});
+
+test("a smart account's schedule can't use credit, since its rule only allows pay_out", async () => {
+  // #given a vault a smart account owns
+  const { chain, rules } = ruleChains();
+
+  // #when the schedule opts in to credit
+  const [status] = await refusal(createSchedule(sql, chain, terms({ allowCredit: true }), START, rules));
+
+  // #then it's refused
+  assert.equal(status, 422);
+});
+
+test("a smart account's schedule is listed once the chain holds exactly the rule it asked for", async () => {
+  // #given the owner signed the rule, and the account holds it as rule 5
+  const { chain, rules, policy } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  policy.set(5, payOutFor(asked));
+
+  // #when the schedule is confirmed with that rule id
+  const confirmed = await confirmSchedule(sql, chain, asked.id, { ruleId: 5 }, START, rules);
+
+  // #then it's confirmed under rule 5
+  assert.deepEqual([confirmed.confirmed, confirmed.rule?.ruleId], [true, 5]);
+});
+
+test("a rule that pays another recipient never confirms a schedule", async () => {
+  // #given the account's rule names another recipient
+  const { chain, rules, policy } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  const base = payOutFor(asked);
+  policy.set(1, { ...base, payout: { ...base.payout!, recipient: "00".repeat(12) + "dead".repeat(5) } });
+
+  // #when the schedule is confirmed with it
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { ruleId: 1 }, START, rules));
+
+  // #then nothing is turned on
+  assert.equal(status, 422);
+});
+
+test("a rule with a higher fee cap than asked never confirms a schedule", async () => {
+  // #given the account's rule allows more in fees
+  const { chain, rules, policy } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  const base = payOutFor(asked);
+  policy.set(1, { ...base, payout: { ...base.payout!, maxFee: base.payout!.maxFee + 1n } });
+
+  // #when the schedule is confirmed with it
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { ruleId: 1 }, START, rules));
+
+  // #then nothing is turned on
+  assert.equal(status, 422);
+});
+
+test("a confirmed smart account's schedule quotes its runs from cash", async () => {
+  // #given a confirmed schedule under rule 2
+  const { chain, rules, policy } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms({ memo: "Rule schedule quote" }), START, rules);
+  policy.set(2, payOutFor(asked));
+  await confirmSchedule(sql, chain, asked.id, { ruleId: 2 }, START, rules);
+
+  // #when its open run is quoted on a server whose fee relay can send a contract owner's payment
+  const relaying: PaymentChain = { ...chain, sponsor: async () => ({ data: { hash: randomUUID(), status: "SUCCESS" } }) };
+  const quote = await createQuote(sql, relaying, { schedule: asked.id }, START);
+
+  // #then only the cash plan can pay it
+  assert.deepEqual(quote.plans.filter(({ feasible }) => feasible).map(({ kind }) => kind), ["cash"]);
+});
+
+test("cancelling a smart account's schedule asks the owner to remove its rule, and waits until the account has", async () => {
+  // #given a confirmed schedule under rule 3
+  const { chain, rules, policy, built } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms({ memo: "Rule schedule cancel" }), START, rules);
+  policy.set(3, payOutFor(asked));
+  await confirmSchedule(sql, chain, asked.id, { ruleId: 3 }, START, rules);
+
+  // #when the owner asks to cancel, then confirms before and after removing the rule
+  const asking = await askToCancelSchedule(sql, chain, asked.id, START, rules);
+  const [early] = await refusal(cancelSchedule(sql, chain, asked.id, {}, START, rules));
+  policy.delete(3);
+  const cancelled = await cancelSchedule(sql, chain, asked.id, {}, START, rules);
+
+  // #then the owner signs remove_context_rule for rule 3, and the schedule stops only once it's gone
+  assert.deepEqual(
+    ["func" in asking ? asking.func : null, scValToNative(built.at(-1)!.args![0]!), early, cancelled.cancelled],
+    ["func:remove_context_rule", 3, 409, true],
+  );
 });

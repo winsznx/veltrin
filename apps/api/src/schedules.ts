@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
 import { getAddress, isAddress } from "viem";
+import { SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import { addPayOutRule, DAY_SECONDS, removeRule, type ExternalSigner } from "@veltrin/chains/policy";
 import { evmChain, payoutChains } from "@veltrin/chains/registry";
+import { evmRecipient, toStellarUnits } from "@veltrin/chains/vault";
 import { CADENCES, RUN_WINDOW_DAYS, openRun, pastRuns, upcomingRuns, type Cadence } from "@veltrin/domain/schedule";
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits } from "@veltrin/domain/units";
@@ -9,15 +12,18 @@ import type { Database } from "@veltrin/store/database";
 import {
   cancelSchedule as markCancelled,
   claimedRuns,
+  confirmRuleSchedule as markRuleConfirmed,
   confirmSchedule as markConfirmed,
   createSchedule as saveSchedule,
   findSchedule,
   listSchedules,
   releaseRun,
   type ClaimedRun,
+  type NewSchedule,
   type Schedule,
 } from "@veltrin/store/schedules";
 import { amount, record, refuse, text, type PaymentChain } from "./payments.ts";
+import type { RepayRuleChain } from "./repay-rules.ts";
 
 const CCTP_DECIMALS = 6;
 const MAX_MEMO = 120;
@@ -25,6 +31,23 @@ const MAX_RUN = 1_000_000n * 1_000_000n;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UPCOMING = 4;
 const CONSENT_VALID_MS = 10 * 60_000;
+
+const STELLAR_DECIMALS = 7;
+/** The name a schedule's rule shows on the owner's account. The account refuses one over 20 characters. */
+const RULE_NAME = "Scheduled payout";
+/** Times the quoted Circle fee one run may allow, so a fee that rises a little doesn't stop the schedule. */
+const RULE_FEE_HEADROOM = 3n;
+/** The policy's least time between runs is the cadence less an hour, so a run paid a few minutes late never pushes the next one back. */
+const RULE_SLACK_SECONDS = 3600;
+
+/**
+ * What a schedule for a vault a smart account owns needs: Veltrin's scheduler key, which the account's
+ * rule names, and the chain reads that check the rule. `scheduler` is null on a server without one.
+ */
+export interface ScheduleRules {
+  chain: Pick<RepayRuleChain, "wasmOf" | "schedule" | "buildForSigners">;
+  scheduler: ExternalSigner | null;
+}
 
 const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
 /** What the owner's cancellation of one schedule commits to, so its signature can stop only that schedule. */
@@ -38,11 +61,18 @@ function date(body: Record<string, unknown>, field: string): string {
 }
 
 /**
- * Saves a schedule after checking the vault exists and an account, not a contract, signs for it.
- * Anyone can ask, so it stays unlisted and unquoted until the owner signs the transaction returned
- * with it. Otherwise a stranger could put their own address in front of the owner as a run to sign.
+ * Saves a schedule after checking the vault exists. Anyone can ask, so it stays unlisted and unquoted
+ * until the owner signs what's returned with it. Otherwise a stranger could put their own address in
+ * front of the owner as a run to sign. An account owner signs a consent and then each run. A smart
+ * account's owner signs a rule that lets Veltrin's scheduler key make the runs, within its limits.
  */
-export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "buildConsent">, input: unknown, now = Date.now()) {
+export async function createSchedule(
+  sql: Database,
+  chain: Pick<PaymentChain, "readVault" | "buildConsent">,
+  input: unknown,
+  now = Date.now(),
+  rules: ScheduleRules | null = null,
+) {
   const body = record(input);
   const vault = text(body, "vault");
   if (!StrKey.isValidContract(vault)) refuse("vault must be a contract address");
@@ -65,8 +95,6 @@ export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "r
   const memo = text(body, "memo").trim();
   if (memo.length === 0 || memo.length > MAX_MEMO) refuse(`memo must be 1 to ${MAX_MEMO} characters, saying what the payments are for`);
 
-  const { owner } = await chain.readVault(vault, destination);
-  if (!StrKey.isValidEd25519PublicKey(owner)) refuse("this vault's owner is a contract, and only an account can sign its runs", 422);
   const terms = {
     vault,
     destination: destination.key,
@@ -79,6 +107,8 @@ export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "r
     allowCredit: allowCredit as boolean,
     memo,
   };
+  const { owner, situation } = await chain.readVault(vault, destination);
+  if (StrKey.isValidContract(owner)) return createRuleSchedule(sql, rules, owner, terms, destination.domain, situation.forwardFee, now);
   const digest = createHash("sha256")
     .update(JSON.stringify(terms, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value)))
     .digest();
@@ -87,10 +117,90 @@ export async function createSchedule(sql: Database, chain: Pick<PaymentChain, "r
   return { ...(await show(sql, schedule, now)), transaction: consent.transaction };
 }
 
+/** The rule a smart account's owner signs, and the schedule saved unconfirmed until the chain shows that rule. */
+async function createRuleSchedule(
+  sql: Database,
+  rules: ScheduleRules | null,
+  wallet: string,
+  terms: Omit<NewSchedule, "consentHash" | "rule">,
+  domain: number,
+  forwardFee: bigint,
+  now: number,
+) {
+  const { chain, scheduler } = signing(rules);
+  if (terms.allowCredit) refuse("a passkey account's schedule pays from the vault's cash only: its rule lets Veltrin's scheduler key call pay_out and nothing else", 422);
+  if ((await chain.wasmOf(wallet)) !== SMART_ACCOUNT_WASM) refuse("this vault's owner is a contract Veltrin can't schedule payments for", 422);
+  const maxFee = toStellarUnits(forwardFee) * RULE_FEE_HEADROOM;
+  const rule = {
+    wallet,
+    maxAmount: toStellarUnits(terms.amount) + maxFee,
+    maxFee,
+    periodSeconds: terms.everyDays * DAY_SECONDS - RULE_SLACK_SECONDS,
+    notBefore: new Date(`${terms.startsOn}T00:00:00Z`),
+    ruleId: null,
+  };
+  const call = addPayOutRule(wallet, RULE_NAME, {
+    vault: terms.vault,
+    recipient: getAddress(terms.recipient),
+    domain,
+    maxAmount: rule.maxAmount,
+    maxFee,
+    periodSeconds: rule.periodSeconds,
+    notBefore: rule.notBefore.getTime() / 1000,
+    scheduler,
+  });
+  let built;
+  try {
+    built = await chain.buildForSigners(call);
+  } catch (error) {
+    console.error(error);
+    return refuse("the network would refuse this schedule's rule now. Try again", 409);
+  }
+  const schedule = await saveSchedule(sql, { ...terms, consentHash: "", rule });
+  return { ...(await show(sql, schedule, now)), func: built.func, auth: built.auth };
+}
+
+function signing(rules: ScheduleRules | null): { chain: ScheduleRules["chain"]; scheduler: ExternalSigner } {
+  return rules?.scheduler ? { chain: rules.chain, scheduler: rules.scheduler } : refuse("schedules for a vault a passkey account owns are off on this server", 503);
+}
+
+/** Lists the schedule once the chain shows the rule it asked for, under the account's rule `ruleId`. */
+async function confirmScheduleRule(sql: Database, rules: ScheduleRules | null, schedule: Schedule, input: unknown, now: number) {
+  const { chain, scheduler } = signing(rules);
+  const rule = schedule.rule!;
+  const ruleId = record(input).ruleId;
+  if (typeof ruleId !== "number" || !Number.isInteger(ruleId) || ruleId < 0) refuse("ruleId must be the account's context rule id");
+  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
+  const onChain = await chain.schedule(rule.wallet, ruleId as number);
+  const matches =
+    onChain !== null &&
+    onChain.kind === "pay_out" &&
+    onChain.vault === schedule.vault &&
+    onChain.maxAmount === rule.maxAmount &&
+    onChain.periodSeconds === rule.periodSeconds &&
+    onChain.notBefore === rule.notBefore.getTime() / 1000 &&
+    onChain.scheduler.verifier === scheduler.verifier &&
+    onChain.scheduler.publicKey === Buffer.from(scheduler.publicKey).toString("hex") &&
+    onChain.payout?.recipient === Buffer.from(evmRecipient(schedule.recipient as `0x${string}`)).toString("hex") &&
+    onChain.payout.domain === destination.domain &&
+    onChain.payout.maxFee === rule.maxFee;
+  if (!matches) refuse("the account's rule isn't the one asked for here. Nothing was turned on", 422);
+  if (!(await markRuleConfirmed(sql, schedule.id, ruleId as number))) refuse("this schedule is already confirmed or cancelled", 409);
+  return show(sql, (await findSchedule(sql, schedule.id))!, now);
+}
+
 /** Lists and quotes the schedule from now on, once the transaction it came with is signed by the vault's owner. */
-export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil">, id: string, input: unknown, now = Date.now()) {
+export async function confirmSchedule(
+  sql: Database,
+  chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil">,
+  id: string,
+  input: unknown,
+  now = Date.now(),
+  rules: ScheduleRules | null = null,
+) {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
   if (schedule.confirmedAt) refuse("this schedule is already confirmed", 409);
+  if (schedule.rule) return confirmScheduleRule(sql, rules, schedule, input, now);
   const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
   const { owner } = await chain.readVault(schedule.vault, destination);
   const signed = text(record(input), "transaction");
@@ -107,10 +217,28 @@ export async function confirmSchedule(sql: Database, chain: Pick<PaymentChain, "
  * can never land, and its data entry names this schedule, so a confirmation's signature can't cancel.
  * Nothing is stored, so anyone asking again can't replace the one the owner is signing.
  */
-export async function askToCancelSchedule(sql: Database, chain: Pick<PaymentChain, "readVault" | "buildConsent">, id: string, now = Date.now()) {
+export async function askToCancelSchedule(
+  sql: Database,
+  chain: Pick<PaymentChain, "readVault" | "buildConsent">,
+  id: string,
+  now = Date.now(),
+  rules: ScheduleRules | null = null,
+) {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
   if (!schedule.confirmedAt) refuse("this schedule was never confirmed, so there's nothing to cancel", 409);
   if (schedule.cancelledAt) refuse("this schedule is already cancelled", 409);
+  if (schedule.rule) {
+    // A smart account cancels by removing the rule, one signature that takes away all the scheduler key could do.
+    const reads = rules?.chain ?? refuse("schedules for a vault a passkey account owns are off on this server", 503);
+    let built;
+    try {
+      built = await reads.buildForSigners(removeRule(schedule.rule.wallet, schedule.rule.ruleId!));
+    } catch (error) {
+      console.error(error);
+      return refuse("the network would refuse this now. Try again", 409);
+    }
+    return { ...(await show(sql, schedule, now)), func: built.func, auth: built.auth };
+  }
   const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
   const { owner } = await chain.readVault(schedule.vault, destination);
   const consent = await chain.buildConsent(owner, cancelDigest(schedule.id), new Date(now + CONSENT_VALID_MS));
@@ -128,10 +256,17 @@ export async function cancelSchedule(
   id: string,
   input: unknown,
   now = Date.now(),
+  rules: ScheduleRules | null = null,
 ) {
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
   if (!schedule.confirmedAt) refuse("this schedule was never confirmed, so there's nothing to cancel", 409);
   if (schedule.cancelledAt) refuse("this schedule is already cancelled", 409);
+  if (schedule.rule) {
+    const reads = rules?.chain ?? refuse("schedules for a vault a passkey account owns are off on this server", 503);
+    if ((await reads.schedule(schedule.rule.wallet, schedule.rule.ruleId!)) !== null) refuse("the account still has this schedule's rule. Remove it from your account first", 409);
+    if (!(await markCancelled(sql, id))) refuse("this schedule is already cancelled", 409);
+    return show(sql, (await findSchedule(sql, id))!, now);
+  }
   const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
   const { owner } = await chain.readVault(schedule.vault, destination);
   const signed = text(record(input), "transaction");
@@ -193,6 +328,13 @@ async function show(sql: Database, schedule: Schedule, now: number) {
     funding: schedule.allowCredit ? "cash, credit or a sale" : "cash only",
     allowCredit: schedule.allowCredit,
     memo: schedule.memo,
+    signedBy: schedule.rule ? "veltrin_scheduler" : "owner",
+    rule: schedule.rule && {
+      ruleId: schedule.rule.ruleId,
+      maxBurn: formatUnits(schedule.rule.maxAmount, STELLAR_DECIMALS),
+      maxFee: formatUnits(schedule.rule.maxFee, STELLAR_DECIMALS),
+      periodSeconds: schedule.rule.periodSeconds,
+    },
     missedRuns: `skipped after ${RUN_WINDOW_DAYS} days, never paid late`,
     open,
     runs: runs.reverse(),
