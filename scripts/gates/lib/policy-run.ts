@@ -9,7 +9,8 @@ import { Address, BASE_FEE, Keypair, nativeToScVal, Operation, rpc, TransactionB
 import { contractAddress } from "@veltrin/chains/addresses";
 import { SMART_ACCOUNT_WASM, STELLAR, VAULT_POLICY } from "@veltrin/chains/network";
 import { arg, buildWithAuth, contractWasm, invoke, read, server, signAndSubmit, submit, summarize } from "@veltrin/chains/stellar";
-import { assert } from "@veltrin/chains/util";
+import { assert, isAccountMissing } from "@veltrin/chains/util";
+import { balanceOf, poolPosition, vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { sendAs } from "./code.ts";
 import { entryAddress, signAccountEntry, signerArg, type Ed25519Signer } from "./smart-account.ts";
 
@@ -84,8 +85,8 @@ export interface FeePayer {
   merge(): Promise<string>;
 }
 
-export function feePayer(owner: Keypair): FeePayer {
-  const key = Keypair.random();
+/** `key` defaults to a fresh one. The sweep passes the key a run left behind. */
+export function feePayer(owner: Keypair, key = Keypair.random()): FeePayer {
 
   async function fund(xlm: string): Promise<string> {
     const source = await server.getAccount(owner.publicKey());
@@ -153,4 +154,88 @@ export function feePayer(owner: Keypair): FeePayer {
   }
 
   return { key, fund, deploySmartAccount, signedBy, merge };
+}
+
+/** Whether `address` has an account, telling a missing account apart from any other failure to look. */
+export async function accountExists(address: string): Promise<boolean> {
+  try {
+    await server.getAccount(address);
+    return true;
+  } catch (error) {
+    if (isAccountMissing(error)) return false;
+    throw error;
+  }
+}
+
+/** Whether `contract` has been deployed. The RPC sometimes misses an entry it holds, so it says no only after three looks. */
+export async function deployed(contract: string): Promise<boolean> {
+  const instance = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(contract).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  for (let look = 0; look < 3; look++) {
+    if ((await server.getLedgerEntries(instance)).entries.length > 0) return true;
+  }
+  return false;
+}
+
+export interface VaultPosition {
+  debt: bigint;
+  cash: bigint;
+  collateralShares: bigint;
+  debtShares: bigint;
+}
+
+export async function vaultPosition(reader: Keypair, vault: string, pool: string): Promise<VaultPosition> {
+  const [debt, cash, shares] = await Promise.all([vaultRead<bigint>(reader, vault, "debt"), vaultRead<bigint>(reader, vault, "cash"), poolPosition(reader, pool, vault)]);
+  return { debt, cash, ...shares };
+}
+
+/** USDC beyond a vault's debt that a top-up adds, for the interest that accrues before the repayment lands. */
+const INTEREST_ALLOWANCE = 1000n;
+
+/**
+ * Empties a run's vault and smart account back into `owner`, signed by `signer` under the account's
+ * rule `ruleId` and paid by `payer`: the debt from the vault's cash, topped up by `owner` if the cash
+ * is short, then all the collateral, the cash, and the account's XLM and USDC. Blend withdraws a whole
+ * position when asked for more than it holds. It reads the chain before each step, so it can run again
+ * after a partial success, and a vault that was never deployed only has the account emptied.
+ */
+export async function emptyHeld(owner: Keypair, payer: FeePayer, signer: Ed25519Signer, ruleId: number, held: { wallet: string; vault: string }) {
+  const { wallet, vault } = held;
+  const as = (func: xdr.HostFunction): Promise<Signed> => payer.signedBy(wallet, signer, ruleId, func);
+  const steps: Record<string, ReturnType<typeof summarize> | string> = {};
+  let vaultAfter: VaultPosition | null = null;
+  if (await deployed(vault)) {
+    const pool = await vaultPool(owner, vault);
+    const start = await vaultPosition(owner, vault, pool);
+    if (start.debt > 0n) {
+      const shortfall = start.debt + INTEREST_ALLOWANCE - start.cash;
+      if (shortfall > 0n) {
+        const spare = await balanceOf(owner, STELLAR.usdc, owner.publicKey());
+        assert(spare >= shortfall, `repaying ${vault}'s debt needs ${shortfall} more USDC, in Stellar's seven decimals, and ${owner.publicKey()} holds ${spare}`);
+        steps.toppedUp = await send(owner, STELLAR.usdc, vault, shortfall);
+      }
+      const cash = await vaultRead<bigint>(owner, vault, "cash");
+      steps.repaid = sent(await as(callOf(vault, "repay", [arg.i128(cash)])), "the run's signer repays the rest").sent;
+    }
+    const repaid = await vaultPosition(owner, vault, pool);
+    assert(repaid.debtShares === 0n, `debt left after repaying: ${repaid.debtShares} shares`);
+    if (repaid.collateralShares > 0n) {
+      steps.collateral = sent(await as(callOf(vault, "withdraw", [arg.address(STELLAR.xlm), arg.i128(repaid.collateralShares * 2n)])), "the run's signer withdraws the XLM").sent;
+    }
+    const cash = await vaultRead<bigint>(owner, vault, "cash");
+    if (cash > 0n) steps.cash = sent(await as(callOf(vault, "withdraw_cash", [arg.i128(cash)])), "the run's signer withdraws the cash").sent;
+    vaultAfter = await vaultPosition(owner, vault, pool);
+    assert(vaultAfter.debtShares === 0n && vaultAfter.collateralShares === 0n && vaultAfter.cash === 0n, `${vault} isn't empty`);
+  }
+  const returned = { xlm: await balanceOf(owner, STELLAR.xlm, wallet), usdc: await balanceOf(owner, STELLAR.usdc, wallet), to: owner.publicKey() };
+  for (const [asset, amount, label] of [[STELLAR.xlm, returned.xlm, "xlmReturned"], [STELLAR.usdc, returned.usdc, "usdcReturned"]] as const) {
+    if (amount === 0n) continue;
+    steps[label] = sent(await as(callOf(asset, "transfer", [arg.address(wallet), arg.address(owner.publicKey()), arg.i128(amount)])), `the run's signer sends back ${label}`).sent;
+  }
+  return { returned, steps, vaultAfter };
 }

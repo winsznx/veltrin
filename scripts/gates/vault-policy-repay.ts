@@ -26,10 +26,10 @@ import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, VAULT_POLICY, VAULT_POLI
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { arg, contractWasm, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
-import { balanceOf, poolPosition, vaultPool, vaultRead } from "@veltrin/chains/vault";
+import { vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
 import { keepRunKeys } from "./lib/run-keys.ts";
-import { callOf, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
+import { callOf, emptyHeld, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, vaultPosition, type Signed, type VaultPosition } from "./lib/policy-run.ts";
 import { authSigners, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
 
 const FEE_KEY_XLM = "20";
@@ -59,42 +59,13 @@ const runKeys = keepRunKeys("scripts/gates/vault-policy-repay.ts", owner.publicK
 
 const asOwner = (wallet: string, func: xdr.HostFunction): Promise<Signed> => signedBy(wallet, accountOwner, OWNER_RULE, func);
 
-async function position(vault: string, pool: string) {
-  const [debt, cash, shares] = await Promise.all([vaultRead<bigint>(owner, vault, "debt"), vaultRead<bigint>(owner, vault, "cash"), poolPosition(owner, pool, vault)]);
-  return { debt, cash, ...shares };
-}
-
-/**
- * Empties the vault and the account back into the project's owner account, signed by the owner key:
- * the rest of the debt from the vault's cash, all the collateral, the cash, then the account's XLM
- * and USDC. Blend withdraws a whole position when asked for more than it holds.
- */
-async function unwind(wallet: string, vault: string, pool: string) {
-  const steps: Record<string, ReturnType<typeof summarize>> = {};
-  const start = await position(vault, pool);
-  if (start.debt > 0n) steps.repaid = sent(await asOwner(wallet, callOf(vault, "repay", [arg.i128(start.cash)])), "the owner key repays the rest").sent;
-  const repaid = await position(vault, pool);
-  assert(repaid.debtShares === 0n, `debt left after repaying: ${repaid.debtShares} shares`);
-  if (repaid.collateralShares > 0n) {
-    steps.collateral = sent(await asOwner(wallet, callOf(vault, "withdraw", [arg.address(STELLAR.xlm), arg.i128(repaid.collateralShares * 2n)])), "the owner key withdraws the XLM").sent;
-  }
-  const cash = await vaultRead<bigint>(owner, vault, "cash");
-  if (cash > 0n) steps.cash = sent(await asOwner(wallet, callOf(vault, "withdraw_cash", [arg.i128(cash)])), "the owner key withdraws the cash").sent;
-  const held = { xlm: await balanceOf(owner, STELLAR.xlm, wallet), usdc: await balanceOf(owner, STELLAR.usdc, wallet) };
-  for (const [asset, amount] of [[STELLAR.xlm, held.xlm], [STELLAR.usdc, held.usdc]] as const) {
-    if (amount === 0n) continue;
-    const label = asset === STELLAR.xlm ? "xlmReturned" : "usdcReturned";
-    steps[label] = sent(await asOwner(wallet, callOf(asset, "transfer", [arg.address(wallet), arg.address(owner.publicKey()), arg.i128(amount)])), `the owner key sends back ${label}`).sent;
-  }
-  const end = await position(vault, pool);
-  assert(end.debtShares === 0n && end.collateralShares === 0n && end.cash === 0n, "the vault isn't empty");
-  return { returned: { ...held, to: owner.publicKey() }, steps, vaultAfter: end };
-}
+const position = (vault: string, pool: string): Promise<VaultPosition> => vaultPosition(owner, vault, pool);
+const unwind = (wallet: string, vault: string) => emptyHeld(owner, fees, accountOwner, OWNER_RULE, { wallet, vault });
 
 assert((await contractWasm(VAULT_POLICY)) === VAULT_POLICY_WASM, `${VAULT_POLICY} doesn't run the policy code this tree builds`);
 const fundedFeeKey = await fees.fund(FEE_KEY_XLM);
 /** Set once the vault exists, so a failure from then on empties it as well as merging the fee key back. */
-let funds: { wallet: string; vault: string; pool: string } | undefined;
+let funds: { wallet: string; vault: string } | undefined;
 
 try {
   const { wallet, created } = await fees.deploySmartAccount(accountOwner);
@@ -105,7 +76,7 @@ try {
   const config = await vaultRead<{ owner: string }>(owner, vault, "config");
   assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
   const pool = await vaultPool(owner, vault);
-  funds = { wallet, vault, pool };
+  funds = { wallet, vault };
   const xlmSent = await send(owner, STELLAR.xlm, wallet, COLLATERAL);
   const marginSent = await send(owner, STELLAR.usdc, vault, INTEREST_MARGIN);
 
@@ -162,7 +133,7 @@ try {
   assert((await scheduleOf(owner, wallet, ruleId)) === null, `the policy still holds the schedule of rule ${ruleId}`);
   const afterRevoke = refusedWith(await asScheduler(repay(REPAY_CAP)), "a repayment after the rule was removed", CONTEXT_RULE_NOT_FOUND);
 
-  const unwound = await unwind(wallet, vault, pool);
+  const unwound = await unwind(wallet, vault);
   const merged = await fees.merge();
 
   await record(
@@ -213,7 +184,7 @@ try {
   console.error(`the run failed, so what it holds goes back to ${owner.publicKey()}`);
   const left = funds;
   const unwound = left
-    ? await retried("unwinding", () => unwind(left.wallet, left.vault, left.pool)).then(
+    ? await retried("unwinding", () => unwind(left.wallet, left.vault)).then(
         (done) => (console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`), true),
         (failed: unknown) => (console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`), false),
       )
