@@ -9,7 +9,7 @@ import { Address, BASE_FEE, Keypair, nativeToScVal, Operation, rpc, TransactionB
 import { contractAddress } from "@veltrin/chains/addresses";
 import { SMART_ACCOUNT_WASM, STELLAR, VAULT_POLICY } from "@veltrin/chains/network";
 import { arg, buildWithAuth, contractWasm, invoke, read, server, signAndSubmit, submit, summarize } from "@veltrin/chains/stellar";
-import { assert, isAccountMissing } from "@veltrin/chains/util";
+import { assert, isAccountMissing, whilePreflightBusy } from "@veltrin/chains/util";
 import { balanceOf, poolPosition, vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { sendAs } from "./code.ts";
 import { entryAddress, signAccountEntry, signerArg, type Ed25519Signer } from "./smart-account.ts";
@@ -124,7 +124,7 @@ export function feePayer(owner: Keypair, key = Keypair.random()): FeePayer {
       .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
       .setTimeout(60)
       .build();
-    const simulation = await server.simulateTransaction(transaction);
+    const simulation = await whilePreflightBusy(() => server.simulateTransaction(transaction));
     if (rpc.Api.isSimulationError(simulation)) throw new Error(`recording the auth of a call failed: ${simulation.error}`);
     return simulation.result?.auth ?? [];
   }
