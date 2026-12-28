@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Address, xdr } from "@stellar/stellar-sdk";
-import { STELLAR } from "@veltrin/chains/network";
+import { STELLAR } from "./network.ts";
 import { ruleIdsFor } from "./smart-account.ts";
 
 const VAULT = "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX";
