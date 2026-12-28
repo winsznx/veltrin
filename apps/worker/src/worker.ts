@@ -6,6 +6,7 @@ import type { InvoiceCursor } from "@veltrin/store/invoices";
 import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
 import { followOnce, type Following } from "./follow.ts";
 import { REPAY_MS, repayOnce, type RepayPorts } from "./repay.ts";
+import { payScheduledOnce, type ScheduledPorts } from "./scheduled.ts";
 import type { Ports } from "./ports.ts";
 import { step } from "./step.ts";
 import { SWEEP_MS, sweepOnce } from "./sweep.ts";
@@ -82,6 +83,8 @@ export interface RunOptions {
   following?: Following;
   /** Repays smart accounts' vaults under their rules. Left out, with no scheduler key, nothing repays automatically. */
   repaying?: RepayPorts;
+  /** Pays smart accounts' schedules under their rules. Left out, with no scheduler key, those schedules wait. */
+  paying?: ScheduledPorts;
 }
 
 /**
@@ -89,7 +92,7 @@ export interface RunOptions {
  * takes one step at a time, because a lane only works on a transfer while it holds the lease.
  * The sweeper keeps its own clock beside them.
  */
-export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following, repaying }: RunOptions = {}): Promise<void> {
+export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following, repaying, paying }: RunOptions = {}): Promise<void> {
   async function work(): Promise<void> {
     while (!signal.aborted) {
       let worked = false;
@@ -133,5 +136,15 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(REPAY_MS, undefined, { signal }).catch(() => undefined);
     }
   }
-  await Promise.all([sweep(), ...(following ? [follow(following)] : []), ...(repaying ? [repay(repaying)] : []), ...Array.from({ length: lanes }, work)]);
+  async function pay(ports: ScheduledPorts): Promise<void> {
+    while (!signal.aborted) {
+      try {
+        await payScheduledOnce(sql, ports, log);
+      } catch (error) {
+        log("scheduled round failed", { problem: String(error) });
+      }
+      await delay(REPAY_MS, undefined, { signal }).catch(() => undefined);
+    }
+  }
+  await Promise.all([sweep(), ...(following ? [follow(following)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
 }
