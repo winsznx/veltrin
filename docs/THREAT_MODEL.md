@@ -87,20 +87,29 @@ burn or refuse a valid one. Veltrin trusts CCTP for that, as every CCTP user doe
 
 ## The Blend pool
 
-New vaults use `CDTNXULE…`, Veltrin's own deployment of Blend v2.1's contracts on testnet, with
-code matching Blend's own v2.1 deployment byte for byte. It isn't part of Blend's official testnet
-deployment. Veltrin's pool admin key administers it. With that key Veltrin could freeze the pool
+New vaults use `CB5IEISP…`, a pool that Blend's official v2.1 factory deployed on testnet, backed
+by Blend's official testnet backstop. The factory deploys only Blend's own pool code, and the
+backstop, its Comet pool and the emitter are Blend's. Veltrin's pool admin key administers the pool.
+With that key Veltrin could freeze the pool
 with `set_status`, change its backstop take rate, position limit and minimum collateral, change
 emissions, hand the admin role on, or queue a change to a reserve's settings, which Blend makes
 wait a week now that the pool is out of setup. The key can't change the pool's oracle, which Blend
 fixes when the pool is created. A wrong reserve setting could let a borrow through that should
-fail, or get a vault liquidated.
+fail, or get a vault liquidated. The same account deposited the 500 BLND:USDC LP tokens the Blend
+team sent for this pool's backstop. It could queue them for withdrawal, and once enough is queued,
+Blend's `update_status` takes the pool off active and it stops lending.
 
 The pool's oracle is Veltrin's deployment of Blend's oracle-aggregator, `CC3HDO7L…`, which reads Reflector's external USD
 feed. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
 publishers set the price the pool uses. Before lending, the API checks that the pool's price is
 under two hours old and within 200 basis points of RedStone, the one feed that reads nothing the
 pool's oracle reads. That check runs only in the API, not in the contract.
+
+Vaults made earlier on 28 Dec 2026 used `CDTNXULE…`, Veltrin's own deployment of Blend v2.1's
+contracts, with code matching Blend's own v2.1 deployment byte for byte. It isn't part of Blend's
+official testnet deployment, and Veltrin held every role in it: the pool's admin, the backstop's
+tokens and the emitter's. It's retired: the API lends nothing new against it, and its vaults can
+still repay and withdraw there.
 
 The vaults made before 28 Dec 2026 use `CAPBMXIQ…`, a Blend v2 pool deployed by Blend's official
 factory for a third party who administers it and runs the mock oracle that prices it. That party
@@ -123,11 +132,13 @@ that's thin or moved before the quote gives a poor price, which the owner sees a
 
 ## Schedules
 
-A schedule never pays by itself. Each run is a quote the owner reviews and signs. A run claims its
+A schedule on a vault an account owns never pays by itself. Each run is a quote the owner reviews
+and signs. A run claims its
 due date when it's sent, so two quotes for one run can't both pay. The claim is released only once
 the run's transaction can no longer land: refused by the network, or found expired or failed by
 the worker. A missed run is skipped after
-three days and never caught up. To stop a schedule, the owner stops signing its runs.
+three days and never caught up. To stop a schedule, the owner stops signing its runs. A schedule
+on a vault a smart account owns pays without the owner, under the policy below.
 
 ## The vault policy's scheduler
 
@@ -156,14 +167,21 @@ repayment, and any repayment once the rule was removed, in
 
 Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler that passed the cap
 as each payment's fee limit would pay up to the cap in fees. A scheduler should pass Circle's
-quote. The app doesn't use `PayOut` schedules yet.
+quote. The API asks for a fee cap of three times Circle's quote when it builds a payout schedule's
+rule, and the worker passes the run's quote as its fee limit. A payout schedule's rule pays from the
+vault's cash only, since the scheduler can call `pay_out` and nothing that borrows or sells. With a
+`PayOut` schedule, a stolen scheduler key can pay the schedule's one recipient on its one chain, at
+most once a period, up to the run's amount plus the fee cap, and Circle keeps whatever fee limit it
+passes. The schedule's total limit and last run live in the API, not the policy, so such a key
+could keep paying past them until the owner removes the rule.
 
-Veltrin's worker holds the scheduler key that automatic repayment rules name. It's a key of its
-own, kept only in the worker's environment and apart from the keeper and fee keys, and it holds no
-XLM, since the API's fee relay pays its fees. Every rule it can act under is a `Repay` schedule a
-smart account installed for one vault, so a stolen scheduler key can do what the paragraph on
-`Repay` above says and no more, and an owner who removes the rule takes away all it can do for that
-vault. The API turns a rule on only once the chain shows the cap, period, vault and key it asked
+Veltrin's worker holds the scheduler key that automatic repayment rules and payout schedules name.
+It's a key of its own, kept only in the worker's environment and apart from the keeper and fee keys,
+and it holds no XLM, since the API's fee relay pays its fees. Every rule it can act under is a
+`Repay` or `PayOut` schedule a smart account installed for one vault, so a stolen scheduler key can
+do what the paragraphs on each say and no more, and an owner who removes the rule takes away all it
+can do for that vault. The API turns a rule on only once the chain shows the cap, period, vault and key it asked
 for, and the worker reads the rule again before each repayment and repays at most the vault's cash,
 its debt and the cap. The deployed worker repaid a vault this way in
-`evidence/policy/automatic-repayment-674f0e440032.json`.
+`evidence/policy/automatic-repayment-674f0e440032.json`, and paid a weekly schedule's first run in
+`evidence/policy/scheduled-payout-rule-674f0e440032.json`.
