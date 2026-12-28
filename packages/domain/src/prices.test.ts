@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkPrices, gapBps, type AssetPrices } from "./prices.ts";
+import { checkPrices, gapBps, type AssetPrices, type IndependentFeed } from "./prices.ts";
 
 const NOW = 1_798_073_151;
 /** XLM as the pool, Reflector and RedStone reported it on 24 Dec 2026. */
 const xlm = (changes: Partial<AssetPrices> = {}): AssetPrices => ({
   asset: "xlm",
   symbol: "XLM",
-  stable: false,
+  needed: 2,
   pool: { price: 1_152_490n, decimals: 7, timestamp: 1_798_070_700 },
   independent: [
     { source: "Reflector", quote: { price: 11_468_202_602_728n, decimals: 14, timestamp: 1_798_073_100 }, maxAgeSeconds: 900 },
@@ -60,7 +60,7 @@ test("collateral needs two fresh second opinions, a stablecoin one", () => {
   assert.deepEqual(checkPrices([xlm(oneLeft)], NOW).blockers, [
     "XLM: only 1 independent price is recent enough, and credit against it needs 2",
   ]);
-  assert.equal(checkPrices([xlm({ ...oneLeft, asset: "usdc", symbol: "USDC", stable: true })], NOW).ok, true);
+  assert.equal(checkPrices([xlm({ ...oneLeft, asset: "usdc", symbol: "USDC", needed: 1 })], NOW).ok, true);
 });
 
 test("a RedStone quote hours old no longer counts for collateral", () => {
@@ -73,6 +73,53 @@ test("a RedStone quote hours old no longer counts for collateral", () => {
 });
 
 test("every asset in the position is checked", () => {
-  const usdc = xlm({ asset: "usdc", symbol: "USDC", stable: true, pool: null });
+  const usdc = xlm({ asset: "usdc", symbol: "USDC", needed: 1, pool: null });
   assert.deepEqual(checkPrices([xlm(), usdc], NOW).blockers, ["USDC: the pool's oracle has no price"]);
+});
+
+/** XLM on a pool whose oracle reads Reflector, so RedStone is the only second opinion and the one that's needed. */
+const onlyRedStone = (redstone: Partial<IndependentFeed["quote"] & object> | null, pool = xlm().pool): AssetPrices =>
+  xlm({
+    needed: 1,
+    pool,
+    independent: [
+      { source: "RedStone", quote: redstone === null ? null : { price: 11_495_880n, decimals: 8, timestamp: 1_798_067_730, ...redstone }, maxAgeSeconds: 7_200 },
+    ],
+  });
+
+test("with RedStone the only second opinion, a fresh RedStone price within 2% lets credit through", () => {
+  // #given the pool's XLM price 26 basis points from a fresh RedStone price
+  // #when prices are checked
+  const checked = checkPrices([onlyRedStone({})], NOW);
+  // #then nothing blocks credit
+  assert.deepEqual(checked.blockers, []);
+});
+
+test("with RedStone the only second opinion, a gap over 2% from RedStone refuses credit", () => {
+  // #given RedStone's XLM price 201 basis points above the pool's
+  const pool = { price: 10_000_000n, decimals: 7, timestamp: NOW };
+  const apart = onlyRedStone({ price: 10_201_000n * 10n, timestamp: NOW }, pool);
+  // #when prices are checked
+  const checked = checkPrices([apart], NOW);
+  // #then the gap blocks credit, while 200 basis points still passes
+  assert.deepEqual(checked.blockers, ["XLM: the pool's price is 201 basis points from RedStone"]);
+  assert.equal(checkPrices([onlyRedStone({ price: 10_200_000n * 10n, timestamp: NOW }, pool)], NOW).ok, true);
+});
+
+test("with RedStone the only second opinion, a stale or missing RedStone price refuses credit", () => {
+  // #given RedStone's XLM price past its two-hour window, and no RedStone price at all
+  const stale = onlyRedStone({ timestamp: NOW - 7_201 });
+  const missing = onlyRedStone(null);
+  // #when prices are checked
+  // #then neither leaves a second opinion, so credit stops
+  assert.deepEqual(checkPrices([stale], NOW).blockers, ["XLM: no independent price is recent enough to compare"]);
+  assert.deepEqual(checkPrices([missing], NOW).blockers, ["XLM: no independent price is recent enough to compare"]);
+});
+
+test("an asset configured to need no second opinion is refused, never waved through", () => {
+  // #given XLM set to need zero independent prices
+  // #when prices are checked
+  const checked = checkPrices([xlm({ needed: 0 })], NOW);
+  // #then credit stops rather than skip the comparison
+  assert.deepEqual(checked.blockers, ["XLM: no independent price is configured to compare"]);
 });

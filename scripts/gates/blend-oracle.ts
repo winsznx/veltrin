@@ -18,7 +18,7 @@ import { checkPrices } from "@veltrin/domain/prices";
 import { contractAddress } from "@veltrin/chains/addresses";
 import { stellarAsset } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
-import { STELLAR } from "@veltrin/chains/network";
+import { ORACLE_AGGREGATOR, STELLAR } from "@veltrin/chains/network";
 import { arg, contractExists, contractWasm, invoke, read, server, submit, summarize, type Receipt } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
@@ -162,7 +162,8 @@ for (const { asset, symbol } of ASSETS) {
 }
 
 const now = Math.floor(Date.now() / 1000);
-const check = checkPrices(await readPrices(deployer.publicKey(), { prices, pool: { priceDecimals: DECIMALS } }, ASSETS.map(({ asset }) => asset)), now);
+// Checked as the pool reading this oracle will be: Reflector is its own price there, so RedStone alone is compared.
+const check = checkPrices(await readPrices(deployer.publicKey(), { prices, pool: { priceDecimals: DECIMALS } }, ASSETS.map(({ asset }) => asset), ORACLE_AGGREGATOR), now);
 assert(check.ok, `Veltrin's price check refuses the aggregator: ${check.blockers.join("; ")}`);
 
 await record(

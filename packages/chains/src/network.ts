@@ -24,8 +24,48 @@ export const SOROSWAP = {
 /** The funded vault anyone can watch at /demo, without a wallet. */
 export const DEMO_VAULT = "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
 
-/** Deployed by the official Blend v2 factory and lending Circle's testnet USDC. */
+/** The independent price feeds Veltrin compares a pool's prices with before new credit. */
+export type PriceFeed = "Reflector" | "RedStone";
+
+export interface BlendPool {
+  address: string;
+  /** The Blend release whose factory deployed it and whose backstop it's staked in. */
+  version: "v2" | "v2.1";
+  /** The feeds that read nothing this pool's oracle reads, so each is a real second opinion on it. */
+  secondOpinions: readonly PriceFeed[];
+  /** How many fresh second opinions credit against collateral needs here. A stablecoin always needs one. */
+  collateralNeeds: number;
+  /** A retired pool still serves the vaults already on it, to repay and withdraw, and lends them nothing new. */
+  retired: boolean;
+}
+
+/** How a pool's prices are checked: which feeds are independent of its oracle, and how many collateral needs. */
+export type SecondOpinions = Pick<BlendPool, "secondOpinions" | "collateralNeeds">;
+
+/**
+ * Blend's oracle-aggregator CC3HDO7L…OASQB reads Reflector's external USD feed, so on a pool priced
+ * by it Reflector is the pool's own price, and RedStone is the one second opinion credit needs.
+ */
+export const ORACLE_AGGREGATOR: SecondOpinions = { secondOpinions: ["RedStone"], collateralNeeds: 1 };
+
+/** Every Blend pool a Veltrin vault has been deployed on, so a vault on any of them can still be read. */
+export const BLEND_POOLS: readonly BlendPool[] = [
+  {
+    // Deployed by the official Blend v2 factory and lending Circle's testnet USDC, with its deployer's mock oracle.
+    address: "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
+    version: "v2",
+    secondOpinions: ["Reflector", "RedStone"],
+    collateralNeeds: 2,
+    retired: false,
+  },
+];
+
+/** The pool every new vault is deployed on. */
 export const BLEND_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
+
+export function blendPool(address: string): BlendPool | undefined {
+  return BLEND_POOLS.find((pool) => pool.address === address);
+}
 
 /** Kept for the gate scripts, which predate the registry. */
 export const BASE_SEPOLIA = EVM_CHAINS["base-sepolia"];

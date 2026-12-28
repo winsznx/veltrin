@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { BLEND_POOLS, BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_WASM, type BlendPool } from "@veltrin/chains/network";
+import type { PriceCheck } from "@veltrin/domain/prices";
 import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
-import { knownVault, type ContractReads, type VaultConfig } from "./testnet.ts";
+import { knownVault, poolPriceCheck, RETIRED_POOL, type ContractReads, type VaultConfig } from "./testnet.ts";
 
 /** The selling vault as `scripts/deploy.ts` recorded it: its address, owner, code and config. */
 const VAULT = sellingVault.vault.address;
@@ -126,4 +127,37 @@ test("a vault on the first working sale's code is still served with its sale", a
 
   // #then its owner can still sell through it
   assert.equal(sells, true);
+});
+
+test("a vault is served on the pool its own config names, from every pool a vault was deployed on", async () => {
+  // #given the selling vault's config, wired to the v2 pool it was deployed on
+  // #when it is checked
+  const { pool } = await knownVault(VAULT, reads());
+
+  // #then the API reads it against that pool, from the list of every Veltrin pool
+  assert.equal(pool.address, CONFIG.pool);
+  assert.equal(BLEND_POOLS.includes(pool), true);
+});
+
+const passing: PriceCheck = { checkedAt: 1, ok: true, blockers: [], assets: [] };
+const pool = (retired: boolean): BlendPool => ({ address: "C", version: "v2", secondOpinions: ["RedStone"], collateralNeeds: 1, retired });
+
+test("a retired pool refuses new credit even when its prices pass", () => {
+  // #given a passing price check
+  // #when credit on a retired pool and on a live one is checked
+  const retired = poolPriceCheck(pool(true), passing);
+  const live = poolPriceCheck(pool(false), passing);
+
+  // #then only the retired pool blocks, and says repaying and withdrawing still work
+  assert.deepEqual([retired.ok, retired.blockers], [false, [RETIRED_POOL]]);
+  assert.deepEqual([live.ok, live.blockers], [true, []]);
+});
+
+test("a retired pool keeps the price check's own blockers after its own", () => {
+  // #given a price check that already blocks
+  const failing: PriceCheck = { ...passing, ok: false, blockers: ["XLM: the pool's price is out of date"] };
+
+  // #when credit on a retired pool is checked
+  // #then both reasons are reported, the retirement first
+  assert.deepEqual(poolPriceCheck(pool(true), failing).blockers, [RETIRED_POOL, "XLM: the pool's price is out of date"]);
 });

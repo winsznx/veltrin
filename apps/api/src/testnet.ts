@@ -2,7 +2,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
-import { BLEND_POOL, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { blendPool, type BlendPool, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
@@ -27,7 +27,7 @@ import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
 import { payoutArg, saleArg } from "@veltrin/chains/vault";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
-import { checkPrices } from "@veltrin/domain/prices";
+import { checkPrices, type PriceCheck } from "@veltrin/domain/prices";
 import { RequestError, type PaymentChain, type VaultCall } from "./payments.ts";
 import { Unconfirmed, type VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
@@ -75,7 +75,7 @@ const rpcCode = (reason: unknown): unknown => (typeof reason === "object" && rea
  * any plan that needs one. The owner is whoever the vault's own config names, so only their
  * signature counts for it.
  */
-export async function knownVault(vault: string, reads: ContractReads): Promise<{ config: VaultConfig; sells: boolean }> {
+export async function knownVault(vault: string, reads: ContractReads): Promise<{ config: VaultConfig; pool: BlendPool; sells: boolean }> {
   const [wasm, config] = await Promise.allSettled([reads.wasm(vault), reads.config(vault)]);
   if (wasm.status === "rejected") {
     if (rpcCode(wasm.reason) === 404) throw new RequestError(404, `there is no vault at ${vault}`);
@@ -84,14 +84,23 @@ export async function knownVault(vault: string, reads: ContractReads): Promise<{
   const code = VAULT_CODES.get(wasm.value);
   if (!code) throw new RequestError(422, `${vault} runs code this API doesn't know (wasm ${wasm.value})`);
   if (config.status === "rejected") throw config.reason;
-  const { pool, usdc, messenger, router, collection_wasm } = config.value;
-  if (pool !== BLEND_POOL || usdc !== STELLAR.usdc || messenger !== STELLAR.messenger) {
+  const { usdc, messenger, router, collection_wasm } = config.value;
+  const pool = blendPool(config.value.pool);
+  if (!pool || usdc !== STELLAR.usdc || messenger !== STELLAR.messenger) {
     throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
   }
   if (Buffer.from(collection_wasm).toString("hex") !== code.collection) {
     throw new RequestError(422, `${vault} opens its invoice addresses with code this API doesn't know`);
   }
-  return { config: config.value, sells: code.sale && router === SOROSWAP.router };
+  return { config: config.value, pool, sells: code.sale && router === SOROSWAP.router };
+}
+
+/** A vault on a retired pool can still repay and withdraw. It borrows nothing new. */
+export const RETIRED_POOL = "this vault's Blend pool is retired, so it lends nothing new. Repaying and withdrawing still work";
+
+/** The price check as credit on `pool` sees it: a retired pool blocks credit whatever its prices say. */
+export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck {
+  return pool.retired ? { ...checked, ok: false, blockers: [RETIRED_POOL, ...checked.blockers] } : checked;
 }
 
 /** Reads go through `reader`, any funded account. Nothing here signs. */
@@ -101,22 +110,22 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
   };
 
-  async function pricesFor(vault: string) {
-    const [reading, positions] = await Promise.all([readPool(reader, BLEND_POOL), readPositions(reader, BLEND_POOL, vault)]);
+  async function pricesFor(vault: string, pool: BlendPool) {
+    const [reading, positions] = await Promise.all([readPool(reader, pool.address), readPositions(reader, pool.address, vault)]);
     const held = new Set([...Object.keys(positions.collateral), ...Object.keys(positions.liabilities)]);
     const assets = reading.pool.reserves
       .filter(({ asset, config: reserve }) => asset === STELLAR.usdc || held.has(String(reserve.index)))
       .map(({ asset }) => asset);
-    const prices = checkPrices(await readPrices(reader, reading, assets), reading.ledgerTime);
+    const prices = poolPriceCheck(pool, checkPrices(await readPrices(reader, reading, assets, pool), reading.ledgerTime));
     return { reading, positions, prices };
   }
 
   return {
     async readVault(vault, destination) {
-      const [{ config, sells }, cash, { reading, positions, prices }, fee] = await Promise.all([
-        knownVault(vault, reads),
+      const { config, pool, sells } = await knownVault(vault, reads);
+      const [cash, { reading, positions, prices }, fee] = await Promise.all([
         read<bigint>(reader, { contract: vault, method: "cash" }),
-        pricesFor(vault),
+        pricesFor(vault, pool),
         forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold),
       ]);
       const sale = sells ? { asset: STELLAR.xlm, market: await xlmUsdcMarket(reader), slippageBps: SALE_SLIPPAGE_BPS } : null;
@@ -136,7 +145,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     },
 
     async creditBlockers(vault) {
-      return (await pricesFor(vault)).prices.blockers;
+      return (await pricesFor(vault, (await knownVault(vault, reads)).pool)).prices.blockers;
     },
 
     build: (owner, vault, call, validUntil) => buildUnsigned(owner, vaultCall(vault, call), validUntil),

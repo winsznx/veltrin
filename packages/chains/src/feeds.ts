@@ -1,7 +1,7 @@
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import type { AssetPrices, IndependentFeed } from "@veltrin/domain/prices";
 import type { PoolReading } from "./blend.ts";
-import { STELLAR } from "./network.ts";
+import { STELLAR, type PriceFeed, type SecondOpinions } from "./network.ts";
 import { read } from "./stellar.ts";
 
 /** Reflector's testnet feed of external prices. It publishes every `resolution` seconds. */
@@ -65,23 +65,22 @@ async function orMissing(source: string, feed: Promise<IndependentFeed>): Promis
 /** The prices a pool's oracle gave and the decimals they're in, as `readPool` returns them. */
 export type OracleReading = Pick<PoolReading, "prices"> & { pool: Pick<PoolReading["pool"], "priceDecimals"> };
 
-/** The pool's price and two independent prices for each asset, ready for `checkPrices`. */
-export async function readPrices(reader: string, reading: OracleReading, assets: string[]): Promise<AssetPrices[]> {
+/** The pool's price and every price independent of its oracle, for each asset, ready for `checkPrices`. */
+export async function readPrices(reader: string, reading: OracleReading, assets: string[], pool: SecondOpinions): Promise<AssetPrices[]> {
+  const feed = (source: PriceFeed, symbol: string, stable: boolean): Promise<IndependentFeed> =>
+    orMissing(source, source === "Reflector" ? reflector(reader, symbol) : redstone(reader, symbol, stable));
   return Promise.all(
     assets.map(async (asset) => {
       const known = ASSETS[asset];
       if (!known) throw new Error(`no independent feed is configured for ${asset}`);
       const { symbol, stable } = known;
-      const pool = reading.prices[asset];
+      const price = reading.prices[asset];
       return {
         asset,
         symbol,
-        stable,
-        pool: pool ? { price: pool.price, decimals: reading.pool.priceDecimals, timestamp: pool.timestamp } : null,
-        independent: await Promise.all([
-          orMissing("Reflector", reflector(reader, symbol)),
-          orMissing("RedStone", redstone(reader, symbol, stable)),
-        ]),
+        needed: stable ? 1 : pool.collateralNeeds,
+        pool: price ? { price: price.price, decimals: reading.pool.priceDecimals, timestamp: price.timestamp } : null,
+        independent: await Promise.all(pool.secondOpinions.map((source) => feed(source, symbol, stable))),
       };
     }),
   );
