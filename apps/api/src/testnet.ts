@@ -7,6 +7,7 @@ import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
   arg,
   buildConsent,
+  buildForSigners,
   buildWithAuth,
   buildUnsigned,
   buildUnsignedOperation,
@@ -19,6 +20,7 @@ import {
   transactionHash,
   transactionValidUntil,
   verifySigned,
+  type Call,
 } from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
 import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
@@ -137,16 +139,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
       return (await pricesFor(vault)).prices.blockers;
     },
 
-    build(owner, vault, { method, borrow, sale, payout }: VaultCall, validUntil) {
-      const payoutValue = payoutArg({ ...payout, forward: true });
-      const args =
-        method === "pay_out"
-          ? [payoutValue]
-          : method === "borrow_and_pay_out"
-            ? [arg.i128(borrow), payoutValue]
-            : [saleArg(sale ?? refuseSale()), arg.i128(borrow), payoutValue];
-      return buildUnsigned(owner, { contract: vault, method, args }, validUntil);
-    },
+    build: (owner, vault, call, validUntil) => buildUnsigned(owner, vaultCall(vault, call), validUntil),
+    buildForContract: (vault, call) => buildForSigners(reader, vaultCall(vault, call)),
 
     verify: verifySigned,
     validUntil: transactionValidUntil,
@@ -200,7 +194,7 @@ export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
     assemble: async (func, auth) => {
       const built = await buildWithAuth(feePayer.publicKey(), func, auth);
       if ("refused" in built) throw new Refused(built.refused);
-      return { hash: built.hash, maxFee: built.fee, envelope: built.transaction };
+      return { hash: built.hash, maxFee: built.fee, validUntil: built.validUntil, envelope: built.transaction };
     },
     send: async ({ envelope }) => {
       try {
@@ -212,6 +206,17 @@ export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
       }
     },
   };
+}
+
+function vaultCall(vault: string, { method, borrow, sale, payout }: VaultCall): Call {
+  const payoutValue = payoutArg({ ...payout, forward: true });
+  const args =
+    method === "pay_out"
+      ? [payoutValue]
+      : method === "borrow_and_pay_out"
+        ? [arg.i128(borrow), payoutValue]
+        : [saleArg(sale ?? refuseSale()), arg.i128(borrow), payoutValue];
+  return { contract: vault, method, args };
 }
 
 function refuseSale(): never {

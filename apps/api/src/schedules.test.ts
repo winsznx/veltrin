@@ -37,6 +37,9 @@ function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
     },
     verify: (transaction, hash, signer) => (transaction === `${signer}:${hash}` ? null : "not signed by the owner"),
     validUntil: (transaction) => consentWindows.get(transaction.split(":")[1] ?? "") ?? null,
+    buildForContract: async () => {
+      throw new Error("no vault here is owned by a contract");
+    },
     send: async (transaction) => {
       if (refuseSends) throw new SubmissionRejected("stale sequence number");
       sent.push(transaction);

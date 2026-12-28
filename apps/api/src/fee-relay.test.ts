@@ -68,7 +68,7 @@ function fakeChain(options: { maxFee?: bigint; simulation?: string; send?: (asse
     wasmOf: async (address) => WASM[address] ?? null,
     assemble: async () => {
       if (options.simulation) throw new Refused(options.simulation);
-      return { hash: randomBytes(32).toString("hex"), maxFee: options.maxFee ?? 300_000n, envelope: "" };
+      return { hash: randomBytes(32).toString("hex"), maxFee: options.maxFee ?? 300_000n, validUntil: new Date(Date.now() + 60_000), envelope: "" };
     },
     send: async (assembled) => {
       sending += 1;

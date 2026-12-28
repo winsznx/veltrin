@@ -1,4 +1,5 @@
-import { StrKey } from "@stellar/stellar-sdk";
+import { createHash } from "node:crypto";
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { getAddress, isAddress } from "viem";
 import { STELLAR } from "@veltrin/chains/network";
 import { evmChain, payoutChains, type EvmChain } from "@veltrin/chains/registry";
@@ -52,7 +53,18 @@ export interface PaymentChain {
   buildConsent(owner: string, digest: Buffer, validUntil: Date): Promise<{ transaction: string; hash: string }>;
   /** Sends, retrying while the network is busy until shortly before `validUntil`. */
   send(transaction: string, validUntil: Date): Promise<void>;
+  /** For an owner that is a contract: the call as a host function, with the auth entries it must sign. Throws if it would fail. */
+  buildForContract(vault: string, call: VaultCall): Promise<{ func: string; auth: string[] }>;
+  /** Veltrin's fee relay, which sends a contract owner's signed call. Unset when the relay is off. */
+  sponsor?: Sponsor;
 }
+
+/** Sends a signed host function from Veltrin's fee account. `beforeSend` gets its hash and time bound first, and may stop it. */
+export type Sponsor = (
+  func: xdr.HostFunction,
+  auth: xdr.SorobanAuthorizationEntry[],
+  beforeSend: (sending: { hash: string; validUntil: Date }) => Promise<void>,
+) => Promise<{ data: { hash: string; status: string } }>;
 
 export class RequestError extends Error {
   readonly status: number;
@@ -229,8 +241,8 @@ export async function createQuote(sql: Database, chain: PaymentChain, input: unk
   if (!payoutChains().includes(destination)) refuse(`payouts to ${destination.name} aren't offered: none has been proven yet`);
 
   const reading = await chain.readVault(vault, destination);
-  // A contract owner can't sign in a wallet, so a quote for one could never be paid.
-  if (!StrKey.isValidEd25519PublicKey(reading.owner)) refuse("this vault's owner is a contract, and only an account can sign a payment here", 422);
+  // A contract owner signs auth entries, not a transaction, so only the fee relay can send its payment.
+  if (StrKey.isValidContract(reading.owner) && !chain.sponsor) refuse("this vault's owner is a contract, and this server isn't paying network fees to send its payment", 422);
   const funding = planFunding(net, { ...reading.situation, creditBlockers: reading.prices.blockers }, constraints);
   const quote = await saveQuote(sql, {
     vault,
@@ -286,6 +298,7 @@ export async function prepareTransaction(sql: Database, chain: PaymentChain, id:
       recipient: quote.recipient as `0x${string}`,
     },
   };
+  if (StrKey.isValidContract(quote.owner)) return prepareForContract(sql, chain, quote, kind, call, now);
   let built;
   try {
     built = await chain.build(quote.owner, quote.vault, call, quote.validUntil);
@@ -297,15 +310,92 @@ export async function prepareTransaction(sql: Database, chain: PaymentChain, id:
   return { quote: id, plan: kind, transaction: built.transaction, hash: built.hash, validUntil: quote.validUntil.toISOString() };
 }
 
+/** The call a contract owner signs: a host function and its auth entries, kept as the quote's transaction. */
+async function prepareForContract(sql: Database, chain: PaymentChain, quote: Quote, kind: PlanKind, call: VaultCall, now: number) {
+  let built;
+  try {
+    built = await chain.buildForContract(quote.vault, call);
+  } catch (error) {
+    console.error(error);
+    return refuse("the network would refuse this payment now. Ask for a new quote", 409);
+  }
+  const prepared = JSON.stringify(built);
+  const digest = createHash("sha256").update(`${quote.id}\n${prepared}`).digest("hex");
+  if (!(await choosePlan(sql, quote.id, kind, prepared, digest, new Date(now)))) refuse("the quote changed or expired", 409);
+  return { quote: quote.id, plan: kind, transaction: null, hash: digest, func: built.func, auth: built.auth, validUntil: quote.validUntil.toISOString() };
+}
+
+const signedAddress = ({ credentials }: xdr.SorobanAuthorizationEntry) =>
+  credentials.type === "sorobanCredentialsAddress" ? credentials.address : credentials.type === "sorobanCredentialsAddressV2" ? credentials.addressV2 : null;
+
+/**
+ * The owner's signed auth entries, only if each is the one prepared, for the same invocation and
+ * nonce, signed by the owner's address. The network checks the signatures when it simulates them.
+ */
+export function readSignedAuth(prepared: string[], given: unknown, owner: string): xdr.SorobanAuthorizationEntry[] {
+  if (!Array.isArray(given) || given.length !== prepared.length || !given.every((entry) => typeof entry === "string"))
+    refuse(`auth must be the ${prepared.length} prepared auth entries, signed`);
+  return (given as string[]).map((entry, index) => {
+    let signed;
+    try {
+      signed = xdr.SorobanAuthorizationEntry.fromXdr(Buffer.from(entry, "base64"));
+    } catch {
+      return refuse("an auth entry is not valid XDR");
+    }
+    const expected = xdr.SorobanAuthorizationEntry.fromXdr(Buffer.from(prepared[index]!, "base64"));
+    const [mine, theirs] = [signedAddress(expected), signedAddress(signed)];
+    if (!mine || !theirs || Address.fromScAddress(theirs.address).toString() !== owner || theirs.nonce !== mine.nonce || !signed.rootInvocation.equals(expected.rootInvocation))
+      refuse("an auth entry isn't the one prepared for this payment, signed by the vault's owner", 422);
+    return signed;
+  });
+}
+
 /** Accepts the signed transaction only if it is exactly the one prepared, signed by the vault's owner. */
 export async function submitPayment(sql: Database, chain: PaymentChain, input: unknown, now = Date.now()) {
   const body = record(input);
   const quote = await liveQuote(sql, text(body, "quote"), now);
   if (!quote.transactionHash) refuse("choose a plan before paying", 409);
+  if (StrKey.isValidContract(quote.owner)) return submitForContract(sql, chain, quote, body, now);
   const signed = text(body, "transaction");
   const problem = chain.verify(signed, quote.transactionHash!, quote.owner);
   if (problem) refuse(problem, 422);
 
+  const { transfer, run } = await claimPayment(sql, chain, quote, quote.transactionHash!, quote.validUntil, now);
+  try {
+    await chain.send(signed, quote.validUntil);
+  } catch (error) {
+    console.error(error);
+    // Only an outright refusal proves it was not sent. Anything else may still land, and the worker will find out.
+    const refused = error instanceof SubmissionRejected;
+    if (refused && run) await releaseRun(sql, quote.id);
+    return { transfer: transfer.id, sent: refused ? "refused" : "unconfirmed", problem: (error as Error).message };
+  }
+  return { transfer: transfer.id, sent: "sent" };
+}
+
+/** Sends a contract owner's signed call through the fee relay, recording the burn under the relayed transaction's hash first. */
+async function submitForContract(sql: Database, chain: PaymentChain, quote: Quote, body: Record<string, unknown>, now: number) {
+  const sponsor = chain.sponsor ?? refuse("this server isn't paying network fees, so a contract owner's payment can't be sent", 503);
+  const prepared = JSON.parse(quote.transaction ?? "{}") as { func: string; auth: string[] };
+  const auth = readSignedAuth(prepared.auth, body.auth, quote.owner);
+  let claimed: Awaited<ReturnType<typeof claimPayment>> | undefined;
+  try {
+    await sponsor(xdr.HostFunction.fromXdr(Buffer.from(prepared.func, "base64")), auth, async ({ hash, validUntil }) => {
+      claimed = await claimPayment(sql, chain, quote, hash, validUntil, now);
+    });
+  } catch (error) {
+    if (!claimed) throw error;
+    console.error(error);
+    // Not accepted means not sent. Anything else may still land, and the worker will find out.
+    const refused = error instanceof RequestError && error.status === 502;
+    if (refused && claimed.run) await releaseRun(sql, quote.id);
+    return { transfer: claimed.transfer.id, sent: refused ? "refused" : "unconfirmed", problem: (error as Error).message };
+  }
+  return { transfer: claimed!.transfer.id, sent: "sent" };
+}
+
+/** Uses the quote and records its burn as `sourceTx`, after the last checks that can still stop it. */
+async function claimPayment(sql: Database, chain: PaymentChain, quote: Quote, sourceTx: string, sourceValidUntil: Date, now: number) {
   const { funding } = quote.body as ReturnType<typeof quoteBody>;
   const chosen = funding.plans.find(({ kind }) => kind === quote.chosenPlan);
   // The contract doesn't check prices, so this is the last moment the API can stop credit on a stale one.
@@ -325,22 +415,13 @@ export async function submitPayment(sql: Database, chain: PaymentChain, input: u
     speed: "standard",
     sourceDomain: STELLAR.domain,
     destinationDomain: destinationOf(quote).domain,
-    sourceTx: quote.transactionHash!,
-    sourceValidUntil: quote.validUntil,
+    sourceTx,
+    sourceValidUntil,
     vault: quote.vault,
     recipient: quote.recipient,
     invoice: null,
     amount: parseUnits(funding.burn, STELLAR_DECIMALS) / STELLAR_UNITS_PER_CCTP_UNIT,
   });
   await linkTransfer(sql, quote.id, transfer.id);
-  try {
-    await chain.send(signed, quote.validUntil);
-  } catch (error) {
-    console.error(error);
-    // Only an outright refusal proves it was not sent. Anything else may still land, and the worker will find out.
-    const refused = error instanceof SubmissionRejected;
-    if (refused && run) await releaseRun(sql, quote.id);
-    return { transfer: transfer.id, sent: refused ? "refused" : "unconfirmed", problem: (error as Error).message };
-  }
-  return { transfer: transfer.id, sent: "sent" };
+  return { transfer, run };
 }

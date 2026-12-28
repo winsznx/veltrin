@@ -115,7 +115,7 @@ export async function buildWithAuth(
   source: string,
   func: xdr.HostFunction,
   auth: xdr.SorobanAuthorizationEntry[],
-): Promise<{ transaction: string; hash: string; fee: bigint } | { refused: string }> {
+): Promise<{ transaction: string; hash: string; fee: bigint; validUntil: Date } | { refused: string }> {
   const account = await server.getAccount(source);
   const unsimulated = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth }))
@@ -124,7 +124,23 @@ export async function buildWithAuth(
   const simulation = await whilePreflightBusy(() => server.simulateTransaction(unsimulated, undefined, "enforce"));
   if (rpc.Api.isSimulationError(simulation)) return { refused: simulation.error };
   const assembled = rpc.assembleTransaction(unsimulated, simulation).build();
-  return { transaction: assembled.toXDR(), hash: Buffer.from(assembled.hash()).toString("hex"), fee: BigInt(assembled.fee) };
+  const validUntil = new Date(Number(assembled.timeBounds?.maxTime ?? 0) * 1000);
+  return { transaction: assembled.toXDR(), hash: Buffer.from(assembled.hash()).toString("hex"), fee: BigInt(assembled.fee), validUntil };
+}
+
+/**
+ * `call` as a host function with the auth entries its signers must sign, recorded by simulating
+ * it from `source`, which must not be one of them. For a signer that is a contract, such as a smart
+ * account, which signs auth entries instead of a transaction. Throws if it would fail.
+ */
+export async function buildForSigners(source: string, call: Call): Promise<{ func: string; auth: string[] }> {
+  const transaction = await build(source, call);
+  const simulation = await whilePreflightBusy(() => server.simulateTransaction(transaction));
+  if (rpc.Api.isSimulationError(simulation)) throw new Error(`${call.method}: ${simulation.error}`);
+  const envelope = transaction.toEnvelope();
+  const body = envelope.type === "envelopeTypeTx" ? envelope.v1.tx.operations[0]?.body : undefined;
+  if (body?.type !== "invokeHostFunction") throw new Error(`${call.method} built no host function`);
+  return { func: body.invokeHostFunctionOp.hostFunction.toXdr("base64"), auth: (simulation.result?.auth ?? []).map((entry) => entry.toXdr("base64")) };
 }
 
 /** Signs an envelope `signer` is the source of, sends it and waits for the ledger's verdict. */

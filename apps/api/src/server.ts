@@ -20,7 +20,7 @@ import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { handleMcp, rpcError, type McpSources } from "./mcp.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
-import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment } from "./payments.ts";
+import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment, type Sponsor } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
 import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 import { feeRelayChain, testnetChain } from "./testnet.ts";
@@ -43,7 +43,6 @@ const ACCOUNT = "G[A-Z2-7]{55}";
 
 const sql = connect(requireEnv("DATABASE_URL"));
 await migrate(sql);
-const chain = testnetChain(requireEnv("READ_ACCOUNT"));
 const prepared = new Prepared(sql);
 const demoKey = process.env.DEMO_PAYER_SECRET;
 const demoPayer: DemoPayer | null = demoKey
@@ -56,6 +55,10 @@ const feeKey = process.env.FEE_PAYER_SECRET;
 const feePayer = feeKey ? Keypair.fromSecret(feeKey) : null;
 /** Veltrin paying network fees on testnet. Off when no fee account key is set. */
 const feeRelay = feePayer ? new FeeRelay(sql, feeRelayChain(feePayer)) : null;
+const chain = {
+  ...testnetChain(requireEnv("READ_ACCOUNT")),
+  sponsor: feeRelay ? ((func, auth, beforeSend) => feeRelay.sponsor(func, auth, undefined, beforeSend)) satisfies Sponsor : undefined,
+};
 /** Set only when a proxy that rewrites X-Forwarded-For sits in front, as in `deploy/Caddyfile.example`. */
 const TRUST_PROXY = Boolean(process.env.TRUST_PROXY);
 /** Each POST reads or writes the chain, so one client gets a few at once and one every five seconds after. */

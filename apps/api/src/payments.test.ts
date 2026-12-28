@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { getAddress } from "viem";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import type { SaleMarket } from "@veltrin/domain/planner";
@@ -10,7 +10,7 @@ import type { Database } from "@veltrin/store/database";
 import { findQuote } from "@veltrin/store/quotes";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { find } from "@veltrin/store/transfers";
-import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain, type VaultCall } from "./payments.ts";
+import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain, type Sponsor, type VaultCall } from "./payments.ts";
 
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 const OWNER = Keypair.random().publicKey();
@@ -26,10 +26,26 @@ interface FakeOptions {
   sale?: SaleMarket;
   /** What the price check finds when the payment is submitted. */
   blockersAtSubmit?: string[];
+  sponsor?: Sponsor;
 }
 
+const SMART_ACCOUNT = StrKey.encodeContract(Buffer.alloc(32, 9));
+
+const invocation = (method: string) =>
+  new xdr.InvokeContractArgs({ contractAddress: new Address(VAULT).toScAddress(), functionName: method, args: [] });
+
+/** The owner's auth entry for `method`, unsigned unless `signature` is given. */
+const ownerEntry = (method: string, { nonce = 5n, signer = SMART_ACCOUNT, signature = xdr.ScVal.scvVoid() as xdr.ScVal } = {}) =>
+  new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+      new xdr.SorobanAddressCredentials({ address: new Address(signer).toScAddress(), nonce, signatureExpirationLedger: 900, signature }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation(method)), subInvocations: [] }),
+  });
+const signedEntry = (method: string, options: { nonce?: bigint; signer?: string } = {}) => ownerEntry(method, { ...options, signature: xdr.ScVal.scvSymbol("signed") }).toXdr("base64");
+
 /** Stands in for the chains. A "signed" transaction is `signer:hash`, so tests can forge one. */
-function fakeChain(cash: bigint, { owner = OWNER, sale, blockersAtSubmit = [] }: FakeOptions = {}) {
+function fakeChain(cash: bigint, { owner = OWNER, sale, blockersAtSubmit = [], sponsor }: FakeOptions = {}) {
   const built: VaultCall[] = [];
   const sent: string[] = [];
   const chain: PaymentChain = {
@@ -53,6 +69,11 @@ function fakeChain(cash: bigint, { owner = OWNER, sale, blockersAtSubmit = [] }:
     send: async (transaction) => {
       sent.push(transaction);
     },
+    buildForContract: async (_vault, call) => {
+      built.push(call);
+      return { func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation(call.method)).toXdr("base64"), auth: [ownerEntry(call.method).toXdr("base64")] };
+    },
+    sponsor,
   };
   return { chain, built, sent };
 }
@@ -137,14 +158,95 @@ test("a quote is made for every chain with a proven payout and refused for any o
   assert.equal((await refusal(createQuote(sql, chain, { ...request, destination: "nowhere" }, NOW)))[0], 400);
 });
 
-test("a vault owned by a contract is refused at quote time, since only an account can sign here", async () => {
-  // #given a vault whose owner is a contract address
+test("a vault owned by a contract is refused at quote time when this server pays no network fees", async () => {
+  // #given a vault whose owner is a contract address, and no fee relay
   const { chain } = fakeChain(60_000_000n, { owner: VAULT });
   // #when it is quoted
   const [status, message] = await refusal(createQuote(sql, chain, request, NOW));
-  // #then no quote is saved for a payment nobody could sign
+  // #then no quote is saved for a payment nothing could send
   assert.equal(status, 422);
-  assert.match(message, /owner is a contract/);
+  assert.match(message, /owner is a contract, and this server isn't paying network fees/);
+});
+
+/** A fee relay that records what it was asked to send, calling `beforeSend` with a made-up hash. */
+function fakeSponsor(outcome: "sent" | "refused before" | "not accepted" = "sent") {
+  const asked: { func: string; auth: string[]; recordedFirst: boolean }[] = [];
+  const hash = "ab".repeat(32);
+  const sponsor: Sponsor = async (func, auth, beforeSend) => {
+    if (outcome === "refused before") throw new RequestError(422, "the network would refuse this: Error(Auth, InvalidAction)");
+    let recordedFirst = false;
+    await beforeSend({ hash, validUntil: new Date(NOW + 60_000) }).then(() => (recordedFirst = true));
+    asked.push({ func: func.toXdr("base64"), auth: auth.map((entry) => entry.toXdr("base64")), recordedFirst });
+    if (outcome === "not accepted") throw new RequestError(502, "the network did not accept it");
+    return { data: { hash, status: "SUCCESS" } };
+  };
+  return { sponsor, asked, hash };
+}
+
+async function contractOwnedQuote(sponsor: Sponsor) {
+  const fake = fakeChain(60_000_000n, { owner: SMART_ACCOUNT, sponsor });
+  const quote = await createQuote(sql, fake.chain, request, NOW);
+  const prepared = await prepareTransaction(sql, fake.chain, quote.id, { plan: "cash" }, NOW);
+  return { ...fake, quote, prepared };
+}
+
+test("a contract owner gets the call and its auth entries to sign, not a transaction", async () => {
+  // #given a vault owned by a smart account, with the fee relay on
+  const { prepared } = await contractOwnedQuote(fakeSponsor().sponsor);
+
+  // #when its cash plan is prepared
+  // #then it carries the pay_out host function and the owner's one unsigned entry
+  assert.deepEqual([prepared.transaction, "auth" in prepared && prepared.auth.length], [null, 1]);
+});
+
+test("a contract owner's signed payment goes through the fee relay, recorded under the relayed hash before it's sent", async () => {
+  // #given a prepared payment and a relay
+  const relay = fakeSponsor();
+  const { chain, quote } = await contractOwnedQuote(relay.sponsor);
+
+  // #when the owner's signed entry is submitted
+  const paid = await submitPayment(sql, chain, { quote: quote.id, auth: [signedEntry("pay_out")] }, NOW);
+
+  // #then the relay sent the signed entry, the transfer follows the relayed hash, and it was recorded first
+  const transfer = await find(sql, paid.transfer);
+  assert.deepEqual([paid.sent, transfer?.sourceTx, relay.asked[0]?.auth, relay.asked[0]?.recordedFirst], ["sent", relay.hash, [signedEntry("pay_out")], true]);
+});
+
+test("an auth entry that isn't the one prepared is refused, and nothing is relayed", async () => {
+  // #given a prepared payment
+  const relay = fakeSponsor();
+  const { chain, quote } = await contractOwnedQuote(relay.sponsor);
+
+  // #when entries with another nonce, another signer, another call, or the wrong count are submitted
+  const statuses = [];
+  for (const auth of [[signedEntry("pay_out", { nonce: 6n })], [signedEntry("pay_out", { signer: VAULT })], [signedEntry("borrow")], []])
+    statuses.push((await refusal(submitPayment(sql, chain, { quote: quote.id, auth }, NOW)))[0]);
+
+  // #then each is refused and nothing went to the relay
+  assert.deepEqual([statuses, relay.asked.length], [[422, 422, 422, 400], 0]);
+});
+
+test("a payment the relay refuses before recording leaves the quote open to try again", async () => {
+  // #given a prepared payment whose first relay attempt fails in simulation
+  const refusing = fakeSponsor("refused before");
+  const { chain, quote } = await contractOwnedQuote(refusing.sponsor);
+  const [status] = await refusal(submitPayment(sql, chain, { quote: quote.id, auth: [signedEntry("pay_out")] }, NOW));
+
+  // #when the quote is read
+  // #then it was refused with the network's reason and nothing used the quote
+  assert.deepEqual([status, (await findQuote(sql, quote.id))!.usedAt], [422, null]);
+});
+
+test("a payment recorded and then not accepted by the network is reported refused", async () => {
+  // #given a prepared payment whose relay records it and then can't get it accepted
+  const relay = fakeSponsor("not accepted");
+  const { chain, quote } = await contractOwnedQuote(relay.sponsor);
+
+  // #when the signed entry is submitted
+  const paid = await submitPayment(sql, chain, { quote: quote.id, auth: [signedEntry("pay_out")] }, NOW);
+
+  // #then the transfer exists for the worker to settle, and the reply says it was refused
+  assert.equal(paid.sent, "refused");
 });
 
 test("a sale plan becomes one sell_and_pay_out call that asks the pair for at least the burn", async () => {

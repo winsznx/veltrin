@@ -37,6 +37,8 @@ export interface Assembled {
   hash: string;
   /** The fee it may be charged at most, in stroops. */
   maxFee: bigint;
+  /** The end of its time bound, after which no ledger can include it. */
+  validUntil: Date;
   envelope: string;
 }
 
@@ -54,6 +56,8 @@ export interface FeeRelayChain {
   /** Signs and sends it, and waits for the ledger. Throws Unconfirmed if it was accepted and hasn't landed yet. */
   send(assembled: Assembled): Promise<{ hash: string; status: string; ledger: number; charged: bigint }>;
 }
+
+export type BeforeSend = (sending: { hash: string; validUntil: Date }) => Promise<void>;
 
 type Target = { kind: "call"; contract: string; method: string } | { kind: "deploy"; deployer: string; wasm: string };
 
@@ -153,20 +157,37 @@ export class FeeRelay {
 
   async relay(input: unknown, now: () => Date = () => new Date()) {
     const { func, auth } = readRelayRequest(input);
+    return this.sponsor(func, auth, now);
+  }
+
+  /**
+   * Sends one host function with its signed auth entries, under the same checks and caps as a relay
+   * request. `beforeSend` runs once the transaction is built and booked, with its hash and time
+   * bound, so a caller can record it first. If it throws, nothing is sent.
+   */
+  async sponsor(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], now: () => Date = () => new Date(), beforeSend?: BeforeSend) {
     checkCredentials(auth, this.#chain.payer);
     const target = targetOf(func);
     await checkTarget(this.#chain, func, target);
-    const next = this.#queue.then(() => this.#send(func, auth, target.kind === "call" ? target.contract : target.deployer, now));
+    const next = this.#queue.then(() => this.#send(func, auth, target.kind === "call" ? target.contract : target.deployer, now, beforeSend));
     this.#queue = next.catch(() => undefined);
     return next;
   }
 
-  async #send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], contract: string, now: () => Date) {
+  async #send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], contract: string, now: () => Date, beforeSend?: BeforeSend) {
     const assembled = await this.#assemble(func, auth);
     if (assembled.maxFee > this.#caps.perTransaction)
       refuse(422, `this would cost up to ${xlm(assembled.maxFee)} XLM in fees, past the ${xlm(this.#caps.perTransaction)} XLM Veltrin pays for one transaction`);
     const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, contract, maxFee: assembled.maxFee }, this.#caps, now());
     if (full) refuse(429, FULL[full]);
+    if (beforeSend) {
+      try {
+        await beforeSend({ hash: assembled.hash, validUntil: assembled.validUntil });
+      } catch (error) {
+        await releaseSponsorship(this.#sql, assembled.hash);
+        throw error;
+      }
+    }
     let sent;
     try {
       sent = await this.#chain.send(assembled);
