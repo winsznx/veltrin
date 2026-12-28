@@ -21,10 +21,10 @@ the owner signs every payout, and any account can finish a transfer the worker l
 ## The pieces
 
 - `contracts/stellar/vault`: one per owner. It holds XLM collateral and USDC cash, borrows from a
-  Blend v2 pool, sells through Soroswap, burns through CCTP, and divides income by the owner's
+  Blend v2.1 pool, sells through Soroswap, burns through CCTP, and divides income by the owner's
   rule. `config` names every contract it calls. They're fixed at deploy, so no caller can swap in
   another pool, router or messenger. Its address comes from the owner's account and a salt, which
-  changed with each vault code ("veltrin vault 1" to "3"), so `GET /accounts/:account/vault` looks
+  changed with each vault code and with the move to the v2.1 pool ("veltrin vault 1" to "5"), so `GET /accounts/:account/vault` looks
   at every salt and returns the newest vault deployed.
 - `contracts/stellar/collection`: one per invoice, deployed by the vault with `open_collection`.
   It has a single function, `sweep`, which only its vault can call, and which moves everything it

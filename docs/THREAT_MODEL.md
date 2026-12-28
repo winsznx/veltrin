@@ -86,16 +86,31 @@ burn or refuse a valid one. Veltrin trusts CCTP for that, as every CCTP user doe
 
 ## The Blend pool
 
-The pool, `CAPBMXIQ…`, was deployed by Blend's official factory, but a third party administers it
-and runs the oracle that prices it. They could change prices, freeze the pool, or change its
-parameters. A wrong price could let a borrow through that should fail, or get the vault
-liquidated. Before lending, the API checks that the pool's price is under two hours old and within
-200 basis points of two independent feeds. That check runs only in the API, not in the contract.
+New vaults use `CDTNXULE…`, Veltrin's own deployment of Blend v2.1's contracts on testnet, with
+code matching Blend's own v2.1 deployment byte for byte. It isn't part of Blend's official testnet
+deployment. Veltrin's pool admin key administers it. With that key Veltrin could freeze the pool
+with `set_status`, change its backstop take rate, position limit and minimum collateral, change
+emissions, hand the admin role on, or queue a change to a reserve's settings, which Blend makes
+wait a week now that the pool is out of setup. The key can't change the pool's oracle, which Blend
+fixes when the pool is created. A wrong reserve setting could let a borrow through that should
+fail, or get a vault liquidated.
+
+The pool's oracle is Blend's oracle-aggregator `CC3HDO7L…`, which reads Reflector's external USD
+feed. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
+publishers set the price the pool uses. Before lending, the API checks that the pool's price is
+under two hours old and within 200 basis points of RedStone, the one feed that reads nothing the
+pool's oracle reads. That check runs only in the API, not in the contract.
+
+The vaults made before 28 Dec 2026 use `CAPBMXIQ…`, a Blend v2 pool deployed by Blend's official
+factory for a third party who administers it and runs the mock oracle that prices it. That party
+could change prices, freeze the pool, or change its parameters. The pool is retired: the API lends
+nothing new against it, and its vaults can still repay and withdraw there.
 
 ## The price feeds
 
-Reflector and RedStone are read only by the API, to check the pool's price. They don't move money.
-If either is stale, wrong or missing, the API refuses new credit until both are fresh again.
+RedStone, and for the retired pool Reflector too, are read only by the API, to check the pool's
+price. They don't move money. If a feed the check needs is stale, wrong or missing, the API refuses
+new credit until it's fresh again.
 Paying from cash and selling don't depend on them.
 
 ## Soroswap
