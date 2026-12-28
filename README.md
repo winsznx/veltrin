@@ -356,6 +356,19 @@ failed transaction can't be built from one.
 | Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79`, on Blend v2 |
 | Its invoice address | `CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA` | `dba4f5e1` from commit `15b7b79` |
 | First demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale, on Blend v2 |
+| Vault policy | `CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36` | `674f0e44` from commit `6660bbf`, new and not audited |
+
+The vault policy, [`contracts/stellar/vault-policy/src/lib.rs`](contracts/stellar/vault-policy/src/lib.rs),
+is new Veltrin code and has not been audited. It's a policy for OpenZeppelin's smart account,
+`stellar-accounts` v0.8.0, that lets the account's scheduler key call one vault function, `pay_out`
+to one recipient on one chain or `repay`, up to a cap per call and at most once a period, with no
+owner signature. It has no admin and no upgrade. A schedule is revoked by removing its whole
+context rule with `remove_context_rule`, never with `remove_policy`, which would leave the scheduler
+free to make any call to the vault. On testnet the scheduler key alone paid twice, a period apart,
+and the policy refused a payment over the cap, to another address, to another chain, with a fee
+limit over the cap, too early, and to another function. After the rule was removed, the next
+payment was refused ([run](evidence/policy/vault-policy-674f0e440032.json),
+[deploy record](evidence/deploy/vault-policy-674f0e440032.json)). The app doesn't use it yet.
 
 `pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:

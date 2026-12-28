@@ -1,6 +1,6 @@
-Veltrin has two Soroban contracts on Stellar testnet. The vault holds one owner's collateral, debt and cash, pays out through Circle CCTP, and divides incoming payments by the owner's rule. The collection is a receiving address for one invoice, which only its vault can empty. Everything else a vault touches belongs to someone else: Blend's pool, Circle's USDC and CCTP contracts, and Soroswap's router.
+Veltrin has three Soroban contracts on Stellar testnet. The vault holds one owner's collateral, debt and cash, pays out through Circle CCTP, and divides incoming payments by the owner's rule. The collection is a receiving address for one invoice, which only its vault can empty. The vault policy lets a smart account's scheduler key call one vault function within limits, and it's new and not audited. Everything else a vault touches belongs to someone else: Blend's pool, Circle's USDC and CCTP contracts, and Soroswap's router.
 
-This page lists both contracts' code hashes and deployments, every public function with who may call it, the events and errors, and the third-party contracts they call. Every address links to stellar.expert on testnet.
+This page lists the contracts' code hashes and deployments, every public function with who may call it, the events and errors, and the third-party contracts they call. Every address links to stellar.expert on testnet.
 
 ## Code hashes
 
@@ -10,8 +10,9 @@ Every new vault runs the same uploaded code, and so does every collection. The h
 |---|---|
 | Vault | `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724` |
 | Collection | `dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6` |
+| Vault policy | `674f0e4400327d736f78fd64b628abc56a433f80bfa4f175b6d411e97aad781c` |
 
-Both are built with `pnpm build:contracts` and Stellar CLI 30.0.1. The deploy script refuses to deploy if the build gives other hashes. The vault code was uploaded in transaction [`b9c5f091`](https://stellar.expert/explorer/testnet/tx/b9c5f0914db58de3400ce2d01afda0e4d8bb5f7117ac58dae0c8ef554e7745af), recorded in [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json).
+All three are built with `pnpm build:contracts` and Stellar CLI 30.0.1. The deploy script refuses to deploy if the build gives other hashes. The vault code was uploaded in transaction [`b9c5f091`](https://stellar.expert/explorer/testnet/tx/b9c5f0914db58de3400ce2d01afda0e4d8bb5f7117ac58dae0c8ef554e7745af), recorded in [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json).
 
 Older vaults still run older code, and the API serves them too:
 
@@ -29,6 +30,7 @@ Older vaults still run older code, and the API serves them too:
 | Its first invoice address | [`CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36`](https://stellar.expert/explorer/testnet/contract/CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36) | `dba4f5e1` | [deploy/vault-c8738cdd856c-CBQNWCZU.json](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json) |
 | Earlier demo vault, on Blend v2, emptied | [`CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`](https://stellar.expert/explorer/testnet/contract/CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6) | `c8738cdd` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json), [demo/leave-retired-pool-CDAXBRMA.json](/records/demo/leave-retired-pool-CDAXBRMA.json) |
 | Its first invoice address | [`CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG`](https://stellar.expert/explorer/testnet/contract/CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG) | `dba4f5e1` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) |
+| Vault policy | [`CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36`](https://stellar.expert/explorer/testnet/contract/CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36) | `674f0e44` | [deploy/vault-policy-674f0e440032.json](/records/deploy/vault-policy-674f0e440032.json) |
 | Vault for the settlement reruns | [`CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN`](https://stellar.expert/explorer/testnet/contract/CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN) | `c8738cdd` | [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json) |
 | Selling vault | [`CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT`](https://stellar.expert/explorer/testnet/contract/CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT) | `15cc1aa8` | [deploy/vault-15cc1aa8b5f4.json](/records/deploy/vault-15cc1aa8b5f4.json) |
 | Retired vault that can't sell | [`CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A`](https://stellar.expert/explorer/testnet/contract/CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A) | `d5286a90` | [deploy/vault-d5286a90cc60.json](/records/deploy/vault-d5286a90cc60.json) |
@@ -150,6 +152,68 @@ A refused call fails the whole transaction, so nothing changes. Each error has a
 A call from anyone but the owner fails the host's own auth check rather than a vault error, as a stranger's `withdraw_cash` did in [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82). The three test-only errors need a vault with no rule, a paused rule or an empty invoice address, and simulation refuses those calls before they can be sent.
 
 The pool and the messenger have their own errors, which reach the vault's caller as they are. A borrow past the pool's health limit fails with `Error(Contract, #1205)`, which Blend calls `InvalidHf`, as [payments/credit-limit.json](/records/payments/credit-limit.json) recorded. See [Prices and health](/docs/prices-and-health).
+
+## The vault policy
+
+The vault policy is a policy for OpenZeppelin's smart account, `stellar-accounts` v0.8.0. It's new Veltrin code and it has not been audited. Its source is `contracts/stellar/vault-policy/src/lib.rs`.
+
+A smart account owns a vault the way an account does, and its owner key, such as a passkey, signs for it. The policy lets the account hand one narrow job to a second key, the scheduler, so a schedule can pay without the owner signing each run. The owner signs once, to add a context rule scoped to calls to the vault, with the scheduler as its only signer and the policy installed on it with its limits. After that the scheduler can make the one call the limits allow, and nothing else.
+
+| Schedule | The scheduler may call | The policy refuses |
+|---|---|---|
+| `PayOut` | The vault's `pay_out` | Another recipient or CCTP domain, an amount over the cap, a fee limit over the cap, a payment before `not_before` or before the period has passed since the last one |
+| `Repay` | The vault's `repay` | An amount over the cap, a repayment before `not_before` or before the period has passed since the last one |
+
+Every other vault function, a call to another contract, and a call the scheduler didn't sign are refused. The policy has no admin and no upgrade. It keeps one record for each smart account and context rule, and only that account can write it.
+
+To revoke a schedule, the owner removes its whole context rule with `remove_context_rule`, which uninstalls the policy with it. Veltrin never uses `remove_policy` for that. Removing only the policy would leave the scheduler a signer of a rule scoped to the vault with no policy on it, and the account lets such a rule's signers make any call to the vault alone. A test in `contracts/stellar/vault-policy/src/test_account.rs` shows both, and Veltrin's fee relay refuses to pay for a `remove_policy` call.
+
+Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler should pass Circle's fee quote as each payment's `max_fee`, not the policy's fee cap. The cap is only the most the policy accepts.
+
+### On testnet
+
+A gate run on 28 Dec 2026 used a fresh smart account with an Ed25519 owner key standing in for a passkey, and a vault that account owns. The owner key added one rule with the policy, a 1 USDC cap and a two-minute period, for payments to Base Sepolia ([record](/records/policy/vault-policy-674f0e440032.json)).
+
+| Step | Result |
+|---|---|
+| Two payments a period apart, signed by the scheduler key alone | Both paid, [`17fb5b3f`](https://stellar.expert/explorer/testnet/tx/17fb5b3f5497d0d1459c147cfa932d1c76aeadfb6ab6c3b3c62cdd1b10948902) and [`8e806200`](https://stellar.expert/explorer/testnet/tx/8e806200129407c7b5213dea8a4e954d1aaf86a227561a7d611b0bec96802496), and Circle's forwarder minted both on Base |
+| A payment over the cap | Refused, `AmountOverCap` (4118) |
+| A payment to another address | Refused, `WrongRecipient` (4115) |
+| A payment to another chain | Refused, `WrongDomain` (4116) |
+| A fee limit over the cap | Refused, `FeeOverCap` (4120) |
+| A payment before the period had passed | Refused, `PeriodNotElapsed` (4122) |
+| Another vault function | Refused, `WrongFunction` (4112) |
+| The next payment after the owner key removed the rule, in [`26b908a7`](https://stellar.expert/explorer/testnet/tx/26b908a73560bdf9210a08a26e12151dfdae1d81df6ff843c7f93a414acbdcb7) | Refused by the account, `ContextRuleNotFound` (3000) |
+
+The refusals were simulated with the signatures they would carry and never sent. The account reports only that authorization failed, and the policy's code is in the simulation's diagnostic events. A throwaway key paid every fee, with no relayer.
+
+The app doesn't use the policy yet. Schedules today are still signed by the owner run by run, and the API refuses a schedule for a vault whose owner is a contract.
+
+### Policy errors
+
+| Code | Error | When |
+|---|---|---|
+| 4100 | `AlreadyInstalled` | The rule already has a schedule from this policy |
+| 4101 | `NotInstalled` | The rule has no schedule from this policy |
+| 4102 | `RuleNotScopedToVault` | The rule isn't scoped to calls to exactly the schedule's vault |
+| 4103 | `SchedulerNotInRule` | The scheduler isn't one of the rule's signers |
+| 4104 | `InvalidMaxAmount` | The amount cap is zero or less |
+| 4105 | `InvalidMaxFee` | The fee cap is below zero |
+| 4106 | `InvalidPeriod` | The period is zero |
+| 4110 | `NotAContractCall` | What's being authorized isn't a contract call |
+| 4111 | `WrongContract` | The call isn't to the schedule's vault |
+| 4112 | `WrongFunction` | The call is to another vault function |
+| 4113 | `SchedulerNotAuthenticated` | The scheduler didn't sign |
+| 4114 | `InvalidArguments` | The call's arguments aren't the one argument the function takes |
+| 4115 | `WrongRecipient` | The payment goes to another recipient |
+| 4116 | `WrongDomain` | The payment goes to another CCTP domain |
+| 4117 | `AmountNotPositive` | The amount is zero or less |
+| 4118 | `AmountOverCap` | The amount is over the cap |
+| 4119 | `FeeNegative` | The fee limit is below zero |
+| 4120 | `FeeOverCap` | The fee limit is over the cap |
+| 4121 | `TooEarly` | The call comes before `not_before` |
+| 4122 | `PeriodNotElapsed` | The period hasn't passed since the last call let through |
+| 4123 | `PeriodOverflow` | The last call's time plus the period is past the largest timestamp, so no later call can be let through |
 
 ## Third-party contracts
 

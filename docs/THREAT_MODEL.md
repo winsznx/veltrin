@@ -95,7 +95,7 @@ wait a week now that the pool is out of setup. The key can't change the pool's o
 fixes when the pool is created. A wrong reserve setting could let a borrow through that should
 fail, or get a vault liquidated.
 
-The pool's oracle is Blend's oracle-aggregator `CC3HDO7L…`, which reads Reflector's external USD
+The pool's oracle is Veltrin's deployment of Blend's oracle-aggregator, `CC3HDO7L…`, which reads Reflector's external USD
 feed. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
 publishers set the price the pool uses. Before lending, the API checks that the pool's price is
 under two hours old and within 200 basis points of RedStone, the one feed that reads nothing the
@@ -127,3 +127,24 @@ due date when it's sent, so two quotes for one run can't both pay. The claim is 
 the run's transaction can no longer land: refused by the network, or found expired or failed by
 the worker. A missed run is skipped after
 three days and never caught up. To stop a schedule, the owner stops signing its runs.
+
+## The vault policy's scheduler
+
+The vault policy, `contracts/stellar/vault-policy`, is new Veltrin code and has not been audited.
+It lets a smart account that owns a vault give a scheduler key one vault call, `pay_out` to one
+recipient on one CCTP domain or `repay`, with a cap per call, a fee cap, a start time and a least
+period between calls. Someone holding the scheduler key can make that call at most once a period,
+up to the cap, and nothing else: another function, another contract, another recipient or chain,
+a larger amount or fee limit, or an early call is refused. They can't change the limits, since
+only the smart account can write its record, and the policy has no admin and no upgrade.
+
+The owner revokes a schedule by removing its whole context rule with `remove_context_rule`.
+Removing only the policy with `remove_policy` would leave the scheduler a signer of a rule scoped
+to the vault with no policy on it, and the account would let that key alone make any call to the
+vault. Veltrin never calls `remove_policy`, its fee relay refuses to sponsor it, and a test shows
+what it would leave behind. An owner who calls it from their own wallet would hand the scheduler
+the vault.
+
+Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler that passed the cap
+as each payment's fee limit would pay up to the cap in fees. A scheduler should pass Circle's
+quote. The app doesn't use the policy yet.

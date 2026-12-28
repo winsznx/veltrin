@@ -79,15 +79,21 @@ Relaying a payout costs the worker gas, and anyone can sign a payout straight to
 
 ## Prices are checked before credit
 
-Credit depends on the price of XLM, so before it lends the API checks the Blend pool's own price against Reflector and RedStone. The pool's price has to be under two hours old and within 200 basis points of each fresh feed. If it isn't, new credit stops and the app says which check failed. Paying from cash and selling don't depend on this check. [Prices and health](/docs/prices-and-health) has the full rules and the recorded readings.
+Credit depends on the price of XLM, so before it lends the API checks the Blend pool's own price against RedStone. The pool reads Reflector's price, so Reflector can't check it. The pool's price has to be under two hours old and within 200 basis points of RedStone's fresh price. If it isn't, new credit stops and the app says which check failed. Paying from cash and selling don't depend on this check. [Prices and health](/docs/prices-and-health) has the full rules and the recorded readings.
 
 The price check runs in the API, not in the contract. If you call the vault directly and skip the API, Blend still refuses a borrow that would leave the position unhealthy, and the vault still refuses a sale that returns less than its minimum. The freshness and deviation checks, the two-minute quote and a schedule's run limits don't apply.
+
+## The vault policy is new and not audited
+
+The vault policy lets a smart account's scheduler key make one vault call, `pay_out` to one recipient on one chain or `repay`, up to a cap per call and at most once a period, with no owner signature. It's new Veltrin code and it has not been audited. A gate run on testnet paid twice with the scheduler key alone and refused a payment over the cap, to another address, to another chain, with a fee limit over the cap, too early, and to another vault function. Once the owner removed the schedule's rule, the next payment was refused ([record](/records/policy/vault-policy-674f0e440032.json)).
+
+A schedule is revoked by removing its whole context rule with `remove_context_rule`. Removing only the policy with `remove_policy` would leave the scheduler free to make any call to the vault, so Veltrin never does it and its fee relay won't pay for it. The app doesn't use the policy yet. See [Contracts](/docs/contracts#the-vault-policy).
 
 ## What Veltrin can't protect you from
 
 - Losing your key. Your Stellar key controls the vault. Nothing in Veltrin can recover it, or stop someone who has it.
 - Signing the wrong transaction. If the API or the web app were tampered with, they could ask you to sign something else. Your wallet shows the contract, function and arguments before you sign, and that's the defence. Veltrin keeps each transaction to one contract call so it's short to read.
-- The Blend pool's operator. The pool, `CAPBMXIQ…`, was deployed through Blend's official factory, but a third party administers it and runs the oracle that prices it. They could change prices, freeze the pool or change its parameters. A wrong price could let a borrow through that should fail, or get the vault liquidated. Veltrin uses this pool because it lends Circle's testnet USDC, which CCTP can burn. See [Contracts](/docs/contracts).
+- The Blend pool's admin. The pool new vaults use, `CDTNXULE…`, is Veltrin's own deployment of Blend v2.1's contracts on testnet, with code matching Blend's, and Veltrin's pool admin key administers it. With that key Veltrin could freeze the pool or change its parameters, and a wrong reserve setting could let a borrow through that should fail, or get a vault liquidated. Its price comes from Reflector, through Veltrin's deployment of Blend's oracle-aggregator, and no key can re-point it. Vaults made before 28 Dec 2026 use the retired `CAPBMXIQ…`, which a third party administers and prices. See [Contracts](/docs/contracts).
 - Circle. Circle's attestation service signs every CCTP message, and Circle sets the fee within the most you agreed to. If it stops, transfers wait. Veltrin trusts CCTP not to mint without a burn or refuse a valid one, as every CCTP user does.
 - A thin market. A sale goes through Soroswap's XLM and USDC pair. A pair that's thin, or moved before the quote, gives a poor price. The review shows the cost against the oracle's price, and you can decline. No sale is refused for that cost alone.
 - Liquidation. If XLM falls far enough, Blend can liquidate part of your collateral. See [Prices and health](/docs/prices-and-health#liquidation-risk-on-blend).
