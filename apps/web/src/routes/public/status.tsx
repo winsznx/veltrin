@@ -1,4 +1,4 @@
-import { Activity, CircleCheck, CircleMinus, CirclePause, CircleX, Database, Satellite, Send, Workflow, type LucideIcon } from "lucide-react";
+import { Activity, CircleCheck, CircleMinus, CirclePause, CircleX, Database, Fuel, Satellite, Send, Workflow, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Status } from "../../lib/api.ts";
 import { ago, clock, money } from "../../lib/format.ts";
@@ -67,9 +67,20 @@ function Board({ status, checkedAt }: { status: Status; checkedAt: number }): Re
           detail={status.demoPayer.available ? `${money(status.demoPayer.leftToday)} USDC left today, up to ${money(status.demoPayer.perVault)} a day for each vault` : "Not set up on this server"}
           pill={status.demoPayer.available ? <Pill tone="done">Available</Pill> : <Pill tone="split" icon={CircleMinus}>Off</Pill>}
         />
+        <Row
+          icon={Fuel}
+          name="Network fees"
+          detail={status.feePayer ? feeDetail(status.feePayer) : "Not set up on this server"}
+          pill={status.feePayer ? <Pill tone="done">Paying</Pill> : <Pill tone="split" icon={CircleMinus}>Off</Pill>}
+        />
       </ul>
     </>
   );
+}
+
+function feeDetail({ balanceXlm, lastDay }: NonNullable<Status["feePayer"]>): string {
+  const paid = `paid ${money(lastDay.feesXlm, 4)} XLM for ${lastDay.transactions} ${lastDay.transactions === 1 ? "transaction" : "transactions"} in the last day`;
+  return balanceXlm === null ? `Veltrin's fee account ${paid}. Its balance couldn't be read` : `Veltrin's fee account holds ${money(balanceXlm)} XLM and ${paid}`;
 }
 
 function BoardSkeleton(): ReactNode {
@@ -77,7 +88,7 @@ function BoardSkeleton(): ReactNode {
     <div aria-busy="true" aria-label="Checking status">
       <Skeleton width="100%" height={72} radius={16} />
       <ul className="status-list">
-        {[0, 1, 2, 3, 4].map((row) => (
+        {[0, 1, 2, 3, 4, 5].map((row) => (
           <li key={row} className="status-row">
             <Skeleton width={40} height={40} radius={12} />
             <div>

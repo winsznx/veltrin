@@ -291,6 +291,8 @@ export interface Status {
   stellar: { healthy: boolean; ledger?: number; ledgerAgeSeconds?: number };
   worker: { lastStepAt: string | null };
   demoPayer: { available: boolean; perPayment: string; perVault: string; leftToday: string };
+  /** The account Veltrin pays network fees from on testnet, or null when the relay is off. */
+  feePayer: { account: string; balanceXlm: string | null; lastDay: { transactions: number; feesXlm: string } } | null;
 }
 
 export interface Checkout {
