@@ -90,6 +90,8 @@ Send the signed envelope as `{ "transaction": "<signed envelope>" }` to `POST /t
 4. It answers `202` with `{ "transfer": "<id>", "sent": "sent" }`. `sent` is `"refused"` when the network refused it outright, and `"unconfirmed"` when it may still land, each with a `problem`. The worker follows the transfer from there.
 5. `GET /receipts/:transfer` shows it move. See [Receipts and activity](/docs/receipts-and-activity).
 
+A vault whose owner is a contract, such as a smart account, signs auth entries instead of a transaction, and only goes through when this server runs the [fee relay](#fee-relay). Step 2 then returns `transaction: null` with `func`, the vault call as a base64 host function, and `auth`, the owner's unsigned auth entries. Step 3 takes `{ "quote": "<id>", "auth": ["<signed entry>", ...] }`. Each entry must be the one prepared, for the same call and nonce, signed by the owner's address, or it's refused with `422` and nothing is sent. The fee relay then sends it from Veltrin's fee account, and the transfer follows that transaction's hash, recorded before it goes out. With the relay off, `POST /quotes` refuses a contract owner with `422`.
+
 The plans a quote can offer are `cash`, `cash_and_credit`, `credit`, `sell` and `sell_and_credit`. [Fund a payment](/docs/fund-a-payment) explains how they're chosen.
 
 ### Schedule consent
