@@ -20,22 +20,21 @@
  *
  *   pnpm gate scripts/gates/vault-policy.ts
  */
-import { randomBytes } from "node:crypto";
-import { Address, BASE_FEE, Keypair, nativeToScVal, Operation, rpc, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Keypair, xdr } from "@stellar/stellar-sdk";
 import { keccak256, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
+import { vaultOf } from "@veltrin/chains/addresses";
 import { base, baseUsdcBalance } from "@veltrin/chains/base";
 import { forwardFee, isAttested, RateLimited, waitForMessage } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, VAULT_POLICY, VAULT_POLICY_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
-import { arg, buildWithAuth, contractWasm, invoke, read, server, signAndSubmit, submit, summarize } from "@veltrin/chains/stellar";
+import { arg, contractWasm, server, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { evmRecipient, payoutArg, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
-import { sendAs } from "./lib/code.ts";
 import { record } from "./lib/evidence.ts";
-import { authSigners, entryAddress, signAccountEntry, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
+import { callOf, feePayer, hostFunction, refusedWith, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
+import { authSigners, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
 import { isTransient, retrying, routeThrough, steadyRelay, type NetworkEvent } from "./lib/steady.ts";
 
 const FEE_KEY_XLM = "50";
@@ -51,8 +50,6 @@ const PERIOD_SECONDS = 120;
 const CLOCK_MARGIN_SECONDS = 15;
 const STANDARD_FINALITY = 2000;
 const CIRCLE_TIMEOUT_MS = 15 * 60_000;
-/** Ledgers each signature stays valid for, about five minutes. */
-const SIGNATURE_LEDGERS = 60;
 /** The account's own first rule, made by its constructor, which its owner signs under. */
 const OWNER_RULE = 0;
 /** The account's error for a rule id that names no rule, from stellar-accounts v0.8.0's smart account. */
@@ -65,7 +62,8 @@ const FALLBACK_RPC = "https://rpc.ankr.com/stellar_testnet_soroban";
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
-const feeKey = Keypair.random();
+const fees = feePayer(owner);
+const { key: feeKey, signedBy } = fees;
 const accountOwner: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
 const scheduler: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
 
@@ -80,87 +78,9 @@ const circleTransient = (error: unknown): boolean =>
   isTransient(error) || error instanceof RateLimited || (error instanceof Error && /^Iris answered 5\d\d/.test(error.message));
 const patiently = <T>(call: string, ask: () => Promise<T>): Promise<T> => retrying(call, ask, circleTransient, { log });
 
-const u64 = (value: number): xdr.ScVal => nativeToScVal(BigInt(value), { type: "u64" });
-const callOf = (contract: string, method: string, args: xdr.ScVal[]): xdr.HostFunction =>
-  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: method, args }));
-
-function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
-  if (body.type !== "invokeHostFunction") throw new Error(`${body.type} is not a host function`);
-  return body.invokeHostFunctionOp.hostFunction;
-}
-
-async function fundFeeKey(): Promise<string> {
-  const source = await server.getAccount(owner.publicKey());
-  const transaction = new TransactionBuilder(source, { fee: "1000", networkPassphrase: STELLAR.passphrase })
-    .addOperation(Operation.createAccount({ destination: feeKey.publicKey(), startingBalance: FEE_KEY_XLM }))
-    .setTimeout(60)
-    .build();
-  transaction.sign(owner);
-  const receipt = await submit(transaction);
-  assert(receipt.status === "SUCCESS", `funding the fee key failed in ${receipt.hash}`);
-  return receipt.hash;
-}
-
-/** The auth entries `func` needs, recorded by simulating it from the fee key. */
-async function authFor(func: xdr.HostFunction): Promise<xdr.SorobanAuthorizationEntry[]> {
-  const source = await server.getAccount(feeKey.publicKey());
-  const transaction = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
-    .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
-    .setTimeout(60)
-    .build();
-  const simulation = await server.simulateTransaction(transaction);
-  if (rpc.Api.isSimulationError(simulation)) throw new Error(`recording the auth of a call failed: ${simulation.error}`);
-  return simulation.result?.auth ?? [];
-}
-
-type Signed = { sent: ReturnType<typeof summarize>; result: unknown } | { refused: string; codes: number[] };
-
-/**
- * `func` with the smart account's auth signed by `signer` alone under the account's rule `ruleId`, and
- * the fee key paying. Simulated with exactly that auth enforced first: a call the account or its
- * policies refuse is never sent, and comes back with the refusal and its error codes.
- */
-async function signedBy(wallet: string, signer: Ed25519Signer, ruleId: number, func: xdr.HostFunction): Promise<Signed> {
-  const entries = await authFor(func);
-  const strangers = entries.map(entryAddress).filter((address) => address !== wallet);
-  assert(strangers.length === 0, `the call also needs authorization from ${strangers.join(", ")}`);
-  const expiration = (await server.getLatestLedger()).sequence + SIGNATURE_LEDGERS;
-  const built = await buildWithAuth(feeKey.publicKey(), func, entries.map((entry) => signAccountEntry(entry, signer, ruleId, expiration)));
-  if ("refused" in built) return built;
-  const receipt = await signAndSubmit(built.transaction, feeKey);
-  assert(receipt.status === "SUCCESS", `${receipt.hash} ended ${receipt.status}`);
-  return { sent: summarize(receipt), result: receipt.result };
-}
-
-function sent(outcome: Signed, label: string): { sent: ReturnType<typeof summarize>; result: unknown } {
-  assert("sent" in outcome, `${label} was refused: ${"refused" in outcome ? outcome.refused.split("\n")[0] : ""}`);
-  console.error(`${label}: ${outcome.sent.hash}`);
-  return outcome;
-}
-
-function refusedWith(outcome: Signed, label: string, code: number): { codes: number[]; error: string } {
-  assert("refused" in outcome, `${label} was let through in ${"sent" in outcome ? outcome.sent.hash : ""}`);
-  assert(outcome.codes.includes(code), `${label} was refused with ${outcome.codes.join(", ") || "no contract error"}, expected ${code}: ${outcome.refused.split("\n")[0]}`);
-  console.error(`${label}: refused with ${outcome.codes.join(", ")}`);
-  return { codes: outcome.codes, error: outcome.refused.split("\n")[0]! };
-}
-
-async function send(asset: string, to: string, amount: bigint): Promise<string> {
-  const receipt = await invoke(owner, { contract: asset, method: "transfer", args: [arg.address(owner.publicKey()), arg.address(to), arg.i128(amount)] });
-  assert(receipt.status === "SUCCESS", `sending ${amount} of ${asset} to ${to} failed in ${receipt.hash}`);
-  return receipt.hash;
-}
-
-interface ScheduleState {
-  last_paid: bigint | null;
-}
-
-const scheduleOf = (wallet: string, ruleId: number): Promise<ScheduleState | null> =>
-  read<ScheduleState | null>(owner.publicKey(), { contract: VAULT_POLICY, method: "schedule", args: [arg.address(wallet), arg.u32(ruleId)] });
-
 /** Waits until a period has passed since the schedule's last payment, by the ledger's clock plus a margin. */
 async function waitOutPeriod(wallet: string, ruleId: number): Promise<number> {
-  const state = await scheduleOf(wallet, ruleId);
+  const state = await scheduleOf(owner, wallet, ruleId);
   assert(typeof state?.last_paid === "bigint", "the schedule records no payment");
   const due = Number(state.last_paid) + PERIOD_SECONDS + CLOCK_MARGIN_SECONDS;
   const waitMs = Math.max(0, due * 1000 - Date.now());
@@ -190,28 +110,15 @@ async function delivered(hash: string) {
 }
 
 assert((await contractWasm(VAULT_POLICY)) === VAULT_POLICY_WASM, `${VAULT_POLICY} doesn't run the policy code this tree builds`);
-const fundedFeeKey = await fundFeeKey();
-
-const accountSalt = randomBytes(32);
-const created = await sendAs(
-  feeKey,
-  Operation.createCustomContract({
-    address: new Address(feeKey.publicKey()),
-    wasmHash: Buffer.from(SMART_ACCOUNT_WASM, "hex"),
-    salt: accountSalt,
-    constructorArgs: [xdr.ScVal.scvVec([signerArg(accountOwner)]), xdr.ScVal.scvMap([])],
-  }),
-);
-const wallet = contractAddress(feeKey.publicKey(), accountSalt);
-assert((await contractWasm(wallet)) === SMART_ACCOUNT_WASM, `${wallet} doesn't run stellar-accounts v0.8.0`);
-console.error(`smart account ${wallet} in ${created.hash}`);
+const fundedFeeKey = await fees.fund(FEE_KEY_XLM);
+const { wallet, created } = await fees.deploySmartAccount(accountOwner);
 
 const vault = vaultOf(wallet);
 const deploy = sent(await signedBy(wallet, accountOwner, OWNER_RULE, hostFunction(deployVaultOperation(wallet))), "the owner key deploys the vault");
 assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
 const config = await vaultRead<{ owner: string }>(owner, vault, "config");
 assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
-const funded = await send(STELLAR.usdc, vault, CASH);
+const funded = await send(owner, STELLAR.usdc, vault, CASH);
 
 try {
 
@@ -244,7 +151,7 @@ try {
     "the owner key adds the schedule's rule",
   );
   const ruleId = Number((added.result as { id: number }).id);
-  assert((await scheduleOf(wallet, ruleId)) !== null, `the policy holds no schedule for rule ${ruleId}`);
+  assert((await scheduleOf(owner, wallet, ruleId)) !== null, `the policy holds no schedule for rule ${ruleId}`);
 
   const payout = (changes: Partial<Parameters<typeof payoutArg>[0]> = {}): xdr.HostFunction =>
     callOf(vault, "pay_out", [payoutArg({ amount: PAYMENT, maxFee: feeCap, domain: BASE_SEPOLIA.domain, recipient: payee, forward: true, ...changes })]);
@@ -279,7 +186,7 @@ try {
 
   const secondPaidAt = await waitOutPeriod(wallet, ruleId);
   const revoked = sent(await signedBy(wallet, accountOwner, OWNER_RULE, callOf(wallet, "remove_context_rule", [arg.u32(ruleId)])), "the owner key removes the rule");
-  assert((await scheduleOf(wallet, ruleId)) === null, `the policy still holds the schedule of rule ${ruleId}`);
+  assert((await scheduleOf(owner, wallet, ruleId)) === null, `the policy still holds the schedule of rule ${ruleId}`);
   const afterRevoke = refusedWith(await asScheduler(payout()), "a payment after the rule was removed", CONTEXT_RULE_NOT_FOUND);
 
   const mints = { first: await delivered(first.sent.hash), second: await delivered(second.sent.hash) };
