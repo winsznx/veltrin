@@ -19,7 +19,7 @@ Open [veltrin.xyz/demo](https://veltrin.xyz/demo) for the funded demo vault, rea
 API=https://api.veltrin.xyz
 curl -s $API/health/ready
 curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
-  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "vault": "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X",
   "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
   "amount": "2",
   "destination": "arbitrum-sepolia",
@@ -28,13 +28,24 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
 curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
 ```
 
-The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is an earlier payment of 0.5 USDC to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
+The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is the earlier demo vault's 25 USDC payment to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
 
 Quotes never move money. Paying needs the vault owner's signature in their own wallet.
 
 ### The demo vault's history
 
-The demo vault is `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`. It runs vault code `c8738cdd`, which is what this tree builds, on Veltrin's own Blend v2.1 pool, and every run in this table used it on 28 Dec 2026. Each evidence file is named after that code.
+The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 Dec 2026.
+
+| Run | Result | Evidence |
+|---|---|---|
+| The vault holds its Blend position | It pledged 2,000 XLM, borrowed 10 USDC and repaid 4, and the pool records the collateral and debt in the vault's name, none in the owner's | [run](evidence/gate-zero/G0.2.json) |
+| A failed burn rolls back the borrow | A 2 USDC borrow and burn with a fee limit equal to the amount, which Circle's messenger refuses after the borrow has run, failed on chain and left the debt and cash exactly as they were. The retry borrowed 2 USDC and burned it in one transaction | [run](evidence/gate-zero/G0.6.json) |
+| A smart account's scheduler pays out on its own | The scheduler key alone paid 1 USDC to Base twice, a period apart. The policy refused six other calls, and the next payment after the owner removed the rule | [run](evidence/policy/vault-policy-674f0e440032.json) |
+| A smart account's scheduler repays on its own | The scheduler key alone repaid 0.3 USDC, and the policy refused a repayment over the cap, another function, an early one and, after the rule was removed, the next | [run](evidence/policy/vault-policy-repay-674f0e440032.json) |
+| Automatic repayment through the deployed API and worker | The owner set a 0.3 USDC daily cap, the worker repaid 0.3 USDC with no signature from the owner, and the owner revoked the rule | [run](evidence/policy/automatic-repayment-674f0e440032.json) |
+| A smart account's weekly payout schedule through the deployed API and worker | The owner signed the schedule's rule once, the worker paid its first run with no signature from the owner, and 1.000000 arrived on Base. The owner cancelled it | [run](evidence/policy/scheduled-payout-rule-674f0e440032.json) |
+
+These runs used the earlier demo vault, `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`, with the same code on Veltrin's own deployment of Blend v2.1, on 28 Dec 2026. That pool is retired, the vault repaid and withdrew everything there ([record](evidence/demo/leave-retired-pool-CBQNWCZU.json)), and its runs stay on record as they were. Each evidence file is named after that code.
 
 | Run | Result | Evidence |
 |---|---|---|
@@ -46,9 +57,9 @@ The demo vault is `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`. It
 | 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 2,000.00 to 1,990.00 and health from 46.84 to 46.61 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
 
-The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, so the demo lists them in its activity. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so the demo lists them too, each marked as made outside the app.
+The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, so that vault's activity lists them. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so its activity lists them too, each marked as made outside the app.
 
-These runs used the earlier demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, with the same code on the retired Blend v2 pool, from 25 to 27 Dec 2026. That vault has been emptied, and its runs stay on record as they were.
+These runs used the demo vault before that, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, with the same code on the retired Blend v2 pool, from 25 to 27 Dec 2026. That vault has been emptied, and its runs stay on record as they were.
 
 | Run | Result | Evidence |
 |---|---|---|
@@ -349,9 +360,10 @@ failed transaction can't be built from one.
 
 | Contract | Address | Code |
 |---|---|---|
-| Demo vault | `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX` | `c8738cdd` from commit `e3a1da6`, on Blend v2.1 |
+| Demo vault | `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X` | `c8738cdd` from commit `2a643b8`, on the official Blend v2.1 pool |
+| Earlier demo vault | `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX` | `c8738cdd` from commit `e3a1da6`, on the self-deployed Blend v2.1 pool, emptied |
 | Its invoice address | `CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36` | `dba4f5e1` from commit `e3a1da6` |
-| Earlier demo vault | `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` | `c8738cdd` from commit `5431fbd`, on Blend v2, emptied |
+| Demo vault before that | `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` | `c8738cdd` from commit `5431fbd`, on Blend v2, emptied |
 | Its invoice address | `CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG` | `dba4f5e1` from commit `5431fbd` |
 | Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79`, on Blend v2 |
 | Its invoice address | `CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA` | `dba4f5e1` from commit `15b7b79` |
@@ -378,11 +390,18 @@ the API, which builds the rule, and turns it on only once the chain shows that c
 then repays the vault's debt from its cash once a day, up to the cap, signed by a scheduler key of
 its own. That key holds no XLM, since the API's fee relay pays its fees. Through the deployed API and
 worker, an owner key set a 0.3 USDC cap, the worker repaid 0.3 USDC on its own in
-[`b40a4d0a`](https://stellar.expert/explorer/testnet/tx/b40a4d0a3c04c51e16d07369528b03c4e812484b0c65719816a4fd37d4b34332),
+[`4dd22170`](https://stellar.expert/explorer/testnet/tx/4dd22170876d4186330f7e7377d0a6fb47f10aa8c7c315b1f8db50b7adbc6458),
 and the owner revoked the rule in one step
-([run](evidence/policy/automatic-repayment-674f0e440032.json)). The app's screen for it on
-`/app/rules` isn't built yet, since it needs passkey sign-in in the app, and payout schedules still
-need the owner's signature run by run.
+([run](evidence/policy/automatic-repayment-674f0e440032.json)).
+
+A payout schedule on such a vault runs the same way. The owner signs its rule once, and the worker
+pays each run with the scheduler key alone, from the vault's cash only. Through the deployed API and
+worker, the first run of a weekly 1 USDC schedule paid in
+[`1904e44a`](https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43),
+1.000000 arrived on Base, and the owner cancelled it in one step
+([run](evidence/policy/scheduled-payout-rule-674f0e440032.json)). The app's screens for both rules on
+`/app/rules` aren't built yet, since they need passkey sign-in in the app. A schedule on a vault an
+account owns still needs the owner's signature run by run.
 
 `pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
@@ -390,7 +409,9 @@ the wasm hashes, the commit and CLI they were built with, and the upload and dep
 
 The evidence index, [`evidence/README.md`](evidence/README.md), names the vault code each file ran
 against and the Blend pool its vaults used. Files named `-c8738cdd856c` ran against today's code,
-on the demo vault `CBQNWCZU` on Blend v2.1 or, before 28 Dec 2026, on `CDAXBRMA` on Blend v2.
+on the demo vault `CBQNWCZU` on the self-deployed Blend v2.1 pool or, before 28 Dec 2026, on
+`CDAXBRMA` on Blend v2. Runs redone on the official v2.1 pool keep the self-deployed pool's
+version under [`evidence/v2.1-self-deployed/`](evidence/v2.1-self-deployed).
 Files that name `CBE4MCWS` ran against `15cc1aa8`, which counts what an invoice address reports
 having swept rather than its own balance change and publishes no events for the owner's changes. Files that name
 `CA3WDTUV` ran against `784bc0ba`. There the rule's repayment cap applies to each `allocate` call
@@ -405,12 +426,36 @@ still serves that vault, to read, fund, withdraw and pay out, but never offers i
 
 ### Blend v2.1
 
-On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, from Blend's own code. Blend's
-public testnet backstop can't be funded to the pool's threshold from any public source, so no pool
-on it can become active, and Blend funds its own testnet deploys the same way: with
+New vaults use `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`, a pool that Blend's
+official v2.1 pool factory deployed, backed by Blend's official testnet backstop. The Blend team sent
+the pool's admin 500 BLND:USDC LP tokens for this backstop, and all 500 went into it for this pool,
+worth 212,605.36 BLND and 6,208.79 USDC, over Blend's threshold of
+`floor(blnd)^4 x floor(usdc) >= 10^25` in whole tokens. Veltrin administers the pool. All 9
+transactions are in [`evidence/blend/official-pool-v2.1.json`](evidence/blend/official-pool-v2.1.json).
+
+| Contract | Testnet address | Wasm | Whose |
+|---|---|---|---|
+| Lending pool | `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM` | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | Deployed by Blend's official factory, administered by Veltrin |
+| Pool factory | `CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS` | `31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9` | Blend's official v2.1 factory, the one its backstop stores |
+| Backstop | `CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI` | `c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2` | Blend's official testnet backstop, the one Blend's app ships with |
+| Backstop's Comet pool | `CBHZQXQFXPSQSG7DP5GKM6WQ6GOLNDKJNDY2OCPU3GDFE27OXUF6JIBV` | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | Blend's BLND:USDC pool |
+| Emitter | `CC3WJVJINN4E3LPMNTWKK7LQZLYDQMZHZA7EZGXATPHHBPKNZRIO3KZ6` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | Blend's |
+| Price oracle | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | Veltrin's deployment of [oracle-aggregator v2.0.0](https://github.com/blend-capital/oracle-aggregator/releases/tag/v2.0.0_oracle-aggregator_cli22.0.1), over Reflector. Its admin is its own address |
+
+The pool lends Circle's testnet USDC and XLM, with the reserve settings of Blend's own Testnet v2.1
+pool `CB3447A4`. It takes 10% of interest for the backstop, as Blend's pool does. blend-utils' own
+scripts ran every step they cover: `setupPool`, `setupReserve`, `fund-backstop`, `set-status` and
+`update-status`. The pool became active the way Blend intends, through a backstop deposit and then
+`update_status`, never an admin shortcut: `set_status(3)` once and then `update_status` to active,
+which matches Blend's own test setup.
+
+Before the official backstop could be funded, vaults used Veltrin's own deployment of Blend v2.1's
+contracts, from Blend's own code, brought up with
 [blend-utils](https://github.com/blend-capital/blend-utils/tree/b05242df30b6b6caf9d317646f754541824a5a8b)
-and its own key. This deployment isn't part of Blend's official testnet deployment. Each contract
-runs the same wasm, byte for byte, as Blend's own v2.1 contracts on testnet and mainnet:
+and Veltrin's own key. That deployment isn't part of Blend's official testnet deployment. It's
+retired: the API lends nothing new against it, and its vaults can still repay and withdraw there, as
+the earlier demo vault did ([record](evidence/demo/leave-retired-pool-CBQNWCZU.json)). Each of its
+contracts runs the same wasm, byte for byte, as Blend's own v2.1 contracts on testnet and mainnet:
 
 | Contract | Veltrin's testnet address | Wasm | Blend's own, testnet | Blend's own, mainnet | Source |
 |---|---|---|---|---|---|
@@ -419,17 +464,12 @@ runs the same wasm, byte for byte, as Blend's own v2.1 contracts on testnet and 
 | Lending pool | `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV` | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CB3447A4…A52Q` | `CBAKAZUE…QWAO` | blend-contracts-v2 v2.0.0 |
 | Emitter | `CCEDV4PJ7KBULU2OGMORIQVTA3UJPHFUSKY2VX2KYTYUT7SMZI5XZZF5` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | `CC3WJVJI…3KZ6` | `CCOQM6S7…RGRR` | [blend-contracts v1.0.0](https://github.com/blend-capital/blend-contracts-v2/blob/c19abee5b9be4f49e0cda9057e87d343e5dcc095/emitter/README.md), which v2 uses |
 | Backstop's Comet pool | `CCPTXWCTOA2SAHO2T5ENTSPKTZLYRD3UCVRY2QVGFDSWXOAUB324FUQN` | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | `CBHZQXQF…JIBV` | `CASYAKK3…MIHE` | [comet-contracts-v1 v1.1.0](https://github.com/CometDEX/comet-contracts-v1/tree/v1.1.0) |
-| Price oracle | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | | | [oracle-aggregator v2.0.0](https://github.com/blend-capital/oracle-aggregator/releases/tag/v2.0.0_oracle-aggregator_cli22.0.1), over Reflector |
 
-The pool lends Circle's testnet USDC and XLM, with the reserve settings of Blend's own Testnet v2.1
-pool `CB3447A4`. It takes 10% of interest for the backstop, as Blend's pool does. blend-utils' own
-scripts ran every step they cover: `deployBlend`, `setupPool`, `setupReserve`, `fund-backstop`,
-`set-status` and `update-status`. The pool became active the way Blend intends, through a backstop
-deposit and then `update_status`, never an admin shortcut: `set_status(3)` once and then
-`update_status` to active, which matches Blend's own test setup. All 36 transactions are in
+It had the same reserves and oracle and reached active the same way, after blend-utils'
+`deployBlend` brought up its factory, backstop and emitter. All 36 transactions are in
 [`evidence/blend/pool-v2.1.json`](evidence/blend/pool-v2.1.json).
 
-The backstop holds two test tokens of Veltrin's own, so nothing can mistake them for Blend's BLND or
+Its backstop holds two test tokens of Veltrin's own, so nothing can mistake them for Blend's BLND or
 Circle's USDC. VLTSTAKE (`CBTAZNTS3JE2HD27DTI4YEJCINBPNDU7KJAFE4CTR3ZKU7M56ESTWJAK`) stands where
 BLND does, as the 80% side of the backstop's Comet pool and the token the emitter mints. VLTPAIR
 (`CD6ZTREFBD7MKSYUXZBT7D5LREGB7AWGVON5S6MJ7WH5JYAQVMGHRF7V`) stands where USDC does, as the 20%
@@ -502,8 +542,8 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves.
 - Payouts go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, and income comes from the same four.
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
-- On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, with hashes matching
-  Blend's, because Blend's public testnet backstop can't be funded to the threshold.
+- New vaults use one Blend v2.1 pool, deployed by Blend's official v2.1 factory and backed by
+  Blend's official testnet backstop.
 - A quote must be signed within two minutes and can be paid once.
 - The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
 - The worker relays a payout made outside the app itself only from 1 USDC, and at most 5 times a vault
@@ -519,7 +559,9 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   to a burst of 60, then 120 a minute.
 - Owners sign with a Stellar wallet. There are no API keys or webhooks.
 - Automatic repayment is only for a vault a smart account owns, at most once a day up to the
-  owner's cap, and is set through the API for now. The `/app/rules` screen for it isn't built yet.
+  owner's cap. Payout schedules that pay without the owner signing each run are only for such a
+  vault too, and pay from cash only. Both are set through the API for now. The `/app/rules` screen
+  for them isn't built yet.
 - Invoices only: no carts, products or refunds.
 
 ## Outside user
