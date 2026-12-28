@@ -1,9 +1,9 @@
 {
-  "readAt": "2026-12-25T01:08:46Z",
+  "readAt": "2026-12-28T18:17:29Z",
   "source": "GET responses from https://api.veltrin.xyz, saved so the prerendered landing shows recorded payments with no network. The scheduled run's payee is the USDC mint in its Base Sepolia transaction.",
   "receipts": [
     {
-      "id": "bf88d1bd-4944-4f4b-b860-ad40e9bac1e9",
+      "id": "1525c070-bd4a-4320-b233-6c47cbcc9180",
       "direction": "out",
       "chain": {
         "key": "base-sepolia",
@@ -14,19 +14,19 @@
       "funds": "delivered",
       "problem": null,
       "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
-      "sent": "25.055843",
+      "sent": "25.052624",
       "delivered": "25.000000",
-      "fee": "0.055843",
+      "fee": "0.052624",
       "transactions": {
         "burn": {
           "chain": "Stellar testnet",
-          "hash": "90790a4a67b361096e90e83b3d768f542c555111f5a5cc008fed6772f7eccb07",
-          "url": "https://stellar.expert/explorer/testnet/tx/90790a4a67b361096e90e83b3d768f542c555111f5a5cc008fed6772f7eccb07"
+          "hash": "b685443ce5b1d118f7ea300ce777ff56f4f60a0c408f93142c043559de9755d4",
+          "url": "https://stellar.expert/explorer/testnet/tx/b685443ce5b1d118f7ea300ce777ff56f4f60a0c408f93142c043559de9755d4"
         },
         "mint": {
           "chain": "Base Sepolia",
-          "hash": "0x9ab1816c578cc60d69d5ca223c598d5d829a34c5049ba86d01248ca6d8fd1661",
-          "url": "https://sepolia.basescan.org/tx/0x9ab1816c578cc60d69d5ca223c598d5d829a34c5049ba86d01248ca6d8fd1661"
+          "hash": "0x441f87cd0fd8b61325d6adae337318c5cb55580db7db696e7a68efca9e73e6ea",
+          "url": "https://sepolia.basescan.org/tx/0x441f87cd0fd8b61325d6adae337318c5cb55580db7db696e7a68efca9e73e6ea"
         },
         "allocation": null
       },
@@ -35,29 +35,29 @@
       "timeline": [
         {
           "state": "SOURCE_SUBMITTING",
-          "at": "2026-12-25T00:23:34.374Z"
+          "at": "2026-12-28T18:00:56.803Z"
         },
         {
           "state": "ATTESTATION_PENDING",
-          "at": "2026-12-25T00:23:41.153Z"
+          "at": "2026-12-28T18:01:03.439Z"
         },
         {
           "state": "ATTESTED",
-          "at": "2026-12-25T00:23:45.652Z"
+          "at": "2026-12-28T18:01:08.341Z"
         },
         {
           "state": "DELIVERY_CONFIRMED",
-          "at": "2026-12-25T00:23:48.321Z"
+          "at": "2026-12-28T18:01:10.935Z"
         },
         {
           "state": "RECONCILED",
-          "at": "2026-12-25T00:23:48.328Z"
+          "at": "2026-12-28T18:01:10.943Z"
         }
       ],
       "scheduled": null
     },
     {
-      "id": "274f2e5c-1aef-4eeb-87b6-e68b37d4b893",
+      "id": "3a31301a-7782-4528-b447-8b2ec8a7825c",
       "direction": "in",
       "chain": {
         "key": "base-sepolia",
@@ -67,25 +67,25 @@
       "state": "RECONCILED",
       "funds": "delivered",
       "problem": null,
-      "recipient": "CCY5ZGVXQOCXUQTBPJWZPEDUDILCR6YB7DJ33ING7PAQCS2C6EXYX7VG",
+      "recipient": "CDVP6R4NXAZRZHMNPFQCB7MG3WPCMMMH5SFUKW25YVYBCFMSMDYS4WUM",
       "sent": "10.002602",
       "delivered": "10.001302",
       "fee": "0.001300",
       "transactions": {
         "burn": {
           "chain": "Base Sepolia",
-          "hash": "0x58c653d12c08cbaa74e315734238a0fd5d5572f95c15c71eacd1e0fd36580197",
-          "url": "https://sepolia.basescan.org/tx/0x58c653d12c08cbaa74e315734238a0fd5d5572f95c15c71eacd1e0fd36580197"
+          "hash": "0x580d85eef470ddb6c1a1bdf64131b6532c352b907fb8e1e14a55ddb4cd08ecaa",
+          "url": "https://sepolia.basescan.org/tx/0x580d85eef470ddb6c1a1bdf64131b6532c352b907fb8e1e14a55ddb4cd08ecaa"
         },
         "mint": {
           "chain": "Stellar testnet",
-          "hash": "74a3975bb32527de1f77463bde70fd59e04992caa8c0625943bbe96ddd705483",
-          "url": "https://stellar.expert/explorer/testnet/tx/74a3975bb32527de1f77463bde70fd59e04992caa8c0625943bbe96ddd705483"
+          "hash": "d719b94660458a3383b04758a264ba095cb46263671bcbcd4703f0112f654dd7",
+          "url": "https://stellar.expert/explorer/testnet/tx/d719b94660458a3383b04758a264ba095cb46263671bcbcd4703f0112f654dd7"
         },
         "allocation": {
           "chain": "Stellar testnet",
-          "hash": "9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24",
-          "url": "https://stellar.expert/explorer/testnet/tx/9095899b09628f93b9ba584dcf17d68fdca767ac995387818c63700f058e0f24"
+          "hash": "a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb",
+          "url": "https://stellar.expert/explorer/testnet/tx/a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb"
         }
       },
       "allocation": {
@@ -99,45 +99,45 @@
       "timeline": [
         {
           "state": "SOURCE_SUBMITTING",
-          "at": "2026-12-25T00:24:00.754Z"
+          "at": "2026-12-28T18:01:30.918Z"
         },
         {
           "state": "ATTESTATION_PENDING",
-          "at": "2026-12-25T00:24:00.909Z"
+          "at": "2026-12-28T18:01:31.172Z"
         },
         {
           "state": "ATTESTED",
-          "at": "2026-12-25T00:24:05.369Z"
+          "at": "2026-12-28T18:01:35.620Z"
         },
         {
           "state": "DESTINATION_SUBMITTING",
-          "at": "2026-12-25T00:24:06.253Z"
+          "at": "2026-12-28T18:01:36.551Z"
         },
         {
           "state": "DELIVERY_CONFIRMED",
-          "at": "2026-12-25T00:24:11.306Z"
+          "at": "2026-12-28T18:01:43.945Z"
         },
         {
           "state": "ALLOCATING",
-          "at": "2026-12-25T00:24:11.840Z"
+          "at": "2026-12-28T18:01:44.460Z"
         },
         {
           "state": "RECONCILED",
-          "at": "2026-12-25T00:24:16.347Z"
+          "at": "2026-12-28T18:01:46.844Z"
         }
       ],
       "scheduled": null
     }
   ],
   "invoice": {
-    "id": "de6602f8-8af3-4288-8cca-ef55116ccb06",
-    "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+    "id": "dafcb565-cb3a-47bf-82ae-96525765aed9",
+    "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
     "title": "Design review",
     "amount": "2.500000",
-    "dueOn": "2027-01-08",
-    "createdAt": "2026-12-25T01:08:20.202Z",
-    "collection": "CDJFTP3VAZB72UEOSFDPSW6SRP3P4K4BEYKCJGZNHFBYZR7LONGEYRFL",
-    "network": "Base Sepolia or Arbitrum Sepolia",
+    "dueOn": "2027-01-11",
+    "createdAt": "2026-12-28T18:17:03.273Z",
+    "collection": "CCBE4FJDP4RD6XTQGOJ23UMSD6X4AQEC6U6DRAU4WDELSOKPOODRA4NE",
+    "network": "Base Sepolia, Ethereum Sepolia, Arbitrum Sepolia or Polygon PoS Amoy",
     "destination": "Stellar testnet",
     "status": "open",
     "received": "0.000000",
