@@ -16,8 +16,8 @@ const FIRST_VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 const WASM_SUFFIX = /-([0-9a-f]{12})\.json$/;
 /** Where a run against the retired Blend v2 pool keeps its record once the same flow is rerun on v2.1. */
 const V2_FOLDER = "v2/";
-/** Each Blend pool a vault of this repo has used, to the release the docs name it by. */
-const POOL_VERSION = new Map(BLEND_POOLS.map(({ address, version }) => [address, version]));
+/** Each Blend pool a vault of this repo has used, to its release and whose factory and backstop it sits on. */
+const POOL_VERSION = new Map(BLEND_POOLS.map(({ address, version, stack }) => [address, `${version} ${stack}`]));
 
 const SOURCES: [RegExp, string][] = [
   [/^gate-zero\/G0\.(1|9)\.json$/, BY_HAND],
@@ -94,19 +94,23 @@ const VAULT_POOL = new Map<string, string>([
 const FIRST_V21_VAULT_AT = field(JSON.parse(readFileSync(`${ROOT}evidence/deploy/vault-c8738cdd856c-CBQNWCZU.json`, "utf8")), "recordedAt")!;
 
 /**
- * The Blend pool a run's vaults used: v2 for a record kept under v2/, v2.1 for the pool's own records,
- * the release of every pool the file names, directly or through a vault this repo deployed, or else
- * the one release any vault used when the run was recorded.
+ * The Blend pool a run's vaults used: v2 for a record kept under v2/, the pool a Blend record's own
+ * `pool` field names (a Blend record without one ran no vault), the release and stack of every pool the
+ * file names, directly or through a vault this repo deployed, or else the one pool any vault used when
+ * the run was recorded.
  */
-function blendRelease(file: string, text: string, recorded: string | null): string {
-  if (file.startsWith(V2_FOLDER)) return "v2";
-  if (file.startsWith("blend/")) return "v2.1";
+function blendRelease(file: string, json: unknown, text: string, recorded: string | null): string {
+  if (file.startsWith(V2_FOLDER)) return "v2 official";
+  if (file.startsWith("blend/")) {
+    const own = field(json, "pool") ?? field(Reflect.get(json as object, "pool"), "address");
+    return (own === null ? undefined : POOL_VERSION.get(own)) ?? "none: no vault ran";
+  }
   const pools = [...POOL_VERSION.keys()].filter((pool) => text.includes(pool));
   const throughVaults = [...VAULT_POOL].filter(([vault]) => text.includes(vault)).map(([, pool]) => pool);
   const releases = [...new Set([...pools, ...throughVaults].map((pool) => POOL_VERSION.get(pool)))].sort();
   if (releases.length > 0) return releases.join(" and ");
-  if (recorded === null) return "v2";
-  return recorded < FIRST_V21_VAULT_AT ? "v2" : "not named in the file";
+  if (recorded === null) return "v2 official";
+  return recorded < FIRST_V21_VAULT_AT ? "v2 official" : "not named in the file";
 }
 
 /**
@@ -128,7 +132,7 @@ const rows = files(`${ROOT}evidence`).map((file) => {
   const added = execFileSync("git", ["log", "--diff-filter=A", "--format=%h", "--", `evidence/${file}`], { cwd: ROOT, encoding: "utf8" }).trim().split("\n").at(-1) || "not committed yet";
   const ran = field(json, "commit");
   const recorded = field(json, "recordedAt") ?? "not stated";
-  return `| [${file}](${file}) | ${source.startsWith("scripts/") ? `[\`${source}\`](../${source})` : source} | ${vaultCode(file, json, text)} | ${blendRelease(file, text, field(json, "recordedAt"))} | ${recorded} | ${ran ? `\`${ran.slice(0, 7)}\`` : "not stated"} | \`${added}\` |`;
+  return `| [${file}](${file}) | ${source.startsWith("scripts/") ? `[\`${source}\`](../${source})` : source} | ${vaultCode(file, json, text)} | ${blendRelease(file, json, text, field(json, "recordedAt"))} | ${recorded} | ${ran ? `\`${ran.slice(0, 7)}\`` : "not stated"} | \`${added}\` |`;
 });
 
 writeFileSync(
@@ -143,7 +147,7 @@ G0.1 (tool versions and a first contract) and G0.9 (funding and the first health
 
 Three collections on the demo vault never received a payment: CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY, CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A and CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO. Each was opened for a gasless payment from Ethereum Sepolia that no bundler accepted, so nothing was sent to it. They hold no USDC and no invoice in the app lists them. \`chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json\` has the errors.
 
-Blend pool is the release of the Blend pool the run's vaults used: the pool the file names, directly or through a vault, or else the one every vault used when the run was recorded. Every vault until 28 Dec 2026 was on \`v2\`, CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW, a third party's pool on Blend's official v2 factory, now retired: its vaults repay and withdraw there and borrow nothing new. \`v2.1\` is CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV, Veltrin's own deployment of Blend v2.1's contracts with code matching Blend's own, which every new vault uses. It isn't part of Blend's official testnet deployment. When a Blend flow was rerun on v2.1, its v2 record moved under [v2/](v2) with the same path, and the new run took the old path.
+Blend pool is the Blend pool the run's vaults used, by release and by whose factory and backstop it sits on: the pool the file names, directly or through a vault, or else the one every vault used when the run was recorded. Every vault until 28 Dec 2026 was on \`v2 official\`, CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW, a third party's pool on Blend's official v2 factory. Later that day new vaults moved to \`v2.1 self-deployed\`, CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV, Veltrin's own deployment of Blend v2.1's contracts with code matching Blend's own. Both are retired now: their vaults repay and withdraw there and borrow nothing new. Every new vault uses \`v2.1 official\`, CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM, deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop. When a Blend flow was rerun on v2.1, its v2 record moved under [v2/](v2) with the same path, and the new run took the old path.
 
 Vault code is the first 12 characters of the vault wasm's hash. A file states it, or carries it in its name, or names a vault this repo deployed: \`c8738cdd856c\` is today's code, run by the demo vault CBQNWCZU on v2.1 and before it by CDAXBRMA on v2, \`15cc1aa8b5f4\` the selling vault CBE4MCWS, \`784bc0baf173\` the first demo vault CA3WDTUV and \`d5286a90cc60\` the retired CB37XSPU. "Not named in the file" means the run didn't record which vault it used.
 
