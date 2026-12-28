@@ -39,7 +39,10 @@ import { isTransient, retrying, routeThrough, steadyRelay, type NetworkEvent } f
 const FEE_KEY_XLM = "50";
 /** One USDC in Stellar's seven decimals: each payment, and the schedule's cap. */
 const PAYMENT = 1_0000000n;
-const CASH = 2n * PAYMENT;
+/** The smallest step CCTP carries, in Stellar's seven decimals. The vault refuses an amount between steps. */
+const CCTP_STEP = 10n;
+/** Two payments and one more, so a call over the cap is still one the vault's cash could pay, and only the policy refuses it. */
+const CASH = 3n * PAYMENT;
 /** The least time between two payments. Short, so the run can show a payment let through once it passes. */
 const PERIOD_SECONDS = 120;
 /** Seconds past the period the gate waits, so its clock and the ledger's can't disagree about it. */
@@ -248,10 +251,10 @@ await schedulerOnly(first.sent.hash);
 const cashAfterFirst = await vaultRead<bigint>(owner, vault, "cash");
 
 const refusals = {
-  overCap: refusedWith(await asScheduler(payout({ amount: PAYMENT + 1n })), "a payment over the cap", POLICY_ERROR.AmountOverCap),
+  overCap: refusedWith(await asScheduler(payout({ amount: PAYMENT + CCTP_STEP })), "a payment over the cap", POLICY_ERROR.AmountOverCap),
   otherRecipient: refusedWith(await asScheduler(payout({ recipient: STRANGER })), "a payment to another address", POLICY_ERROR.WrongRecipient),
   otherDomain: refusedWith(await asScheduler(payout({ domain: EVM_CHAINS["arbitrum-sepolia"].domain })), "a payment to another chain", POLICY_ERROR.WrongDomain),
-  feeOverCap: refusedWith(await asScheduler(payout({ maxFee: feeCap + 1n })), "a fee limit over the cap", POLICY_ERROR.FeeOverCap),
+  feeOverCap: refusedWith(await asScheduler(payout({ maxFee: feeCap + CCTP_STEP })), "a fee limit over the cap", POLICY_ERROR.FeeOverCap),
   tooEarly: refusedWith(await asScheduler(payout()), "a second payment before the period", POLICY_ERROR.PeriodNotElapsed),
   otherFunction: refusedWith(await asScheduler(callOf(vault, "withdraw_cash", [arg.i128(PAYMENT)])), "withdrawing the vault's cash", POLICY_ERROR.WrongFunction),
 };
