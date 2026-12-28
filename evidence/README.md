@@ -15,6 +15,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | File | Written by | Vault code | Blend pool | Recorded at | Commit that ran it | Commit that added it |
 |---|---|---|---|---|---|---|
 | [activity/outside-app-c8738cdd856c.json](activity/outside-app-c8738cdd856c.json) | [`scripts/gates/outside-app.ts`](../scripts/gates/outside-app.ts) | `c8738cdd856c` | v2 | 2026-12-25T11:06:18.629Z | `3ddb19a` | `246d459` |
+| [blend/official-pool-v2.1.json](blend/official-pool-v2.1.json) | [`scripts/blend-official.ts`](../scripts/blend-official.ts) | not named in the file | v2.1 | 2026-12-28T21:58:40.016Z | `43d3609` | `not committed yet` |
 | [blend/oracle-aggregator-c8738cdd856c.json](blend/oracle-aggregator-c8738cdd856c.json) | [`scripts/gates/blend-oracle.ts`](../scripts/gates/blend-oracle.ts) | `c8738cdd856c` | v2.1 | 2026-12-28T13:44:05.844Z | `4c94dac` | `08e4e77` |
 | [blend/pool-v2.1.json](blend/pool-v2.1.json) | [`scripts/blend-v21.ts`](../scripts/blend-v21.ts) | not named in the file | v2.1 | 2026-12-28T16:46:31.790Z | `aea14c0` | `96b0f2d` |
 | [blend/supply-GBVANORR-20261228T1659.json](blend/supply-GBVANORR-20261228T1659.json) | [`scripts/blend-supply.ts`](../scripts/blend-supply.ts) | not named in the file | v2.1 | 2026-12-28T16:59:36.365Z | `8fc70cf` | `d38424c` |

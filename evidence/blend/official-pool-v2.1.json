@@ -1,0 +1,176 @@
+{
+  "gate": "official-pool-v2.1",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T21:58:40.016Z",
+  "commit": "43d3609440a5fe1c964310ce1c7f3d0b70c95299",
+  "uncommittedChanges": false,
+  "meaning": "Veltrin's Blend pool on Blend's official v2.1 testnet deployment: deployed by Blend's official v2.1 pool factory and backed by Blend's official testnet backstop, with BLND:USDC LP tokens the Blend team sent the pool admin for this backstop. It lends Circle's testnet USDC and XLM, priced by Blend's oracle-aggregator over Reflector, with the reserve settings of Blend's own Testnet v2.1 pool.",
+  "published": {
+    "repo": "github.com/blend-capital/blend-ui",
+    "commit": "a10974f661ad646c701c10203739aca7ee03aa3a",
+    "file": ".env.testnet",
+    "key": "NEXT_PUBLIC_BACKSTOP_V2_1",
+    "backstop": "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI"
+  },
+  "contracts": {
+    "backstop": {
+      "address": "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI",
+      "wasm": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2"
+    },
+    "factory": {
+      "address": "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS",
+      "wasm": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9"
+    },
+    "comet": {
+      "address": "CBHZQXQFXPSQSG7DP5GKM6WQ6GOLNDKJNDY2OCPU3GDFE27OXUF6JIBV",
+      "wasm": "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687"
+    },
+    "emitter": {
+      "address": "CC3WJVJINN4E3LPMNTWKK7LQZLYDQMZHZA7EZGXATPHHBPKNZRIO3KZ6",
+      "wasm": "438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89"
+    },
+    "pool": {
+      "address": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
+      "wasm": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
+    },
+    "blnd": "CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF",
+    "backstopUsdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
+  },
+  "factoryDeploys": {
+    "backstop": "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI",
+    "poolHash": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
+  },
+  "blendUtils": {
+    "commit": "b05242df30b6b6caf9d317646f754541824a5a8b",
+    "used": [
+      "setupPool",
+      "setupReserve",
+      "fund-backstop.js",
+      "set-status.js",
+      "update-status.js"
+    ]
+  },
+  "pool": {
+    "address": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
+    "admin": "GC2HCGOTM4FD7D5LSYGURQ73DTSWZGRKMEBCCLDM2MW7PKNDCCIT4HZM",
+    "salt": "6b711d23ad2eb30935247340c6bb74affa1cf4b3b368c262fc2dd39e59dfd2ed",
+    "oracle": "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB",
+    "referencePool": "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q",
+    "settings": {
+      "name": "Veltrin",
+      "backstopTakeRate": 1000000,
+      "maxPositions": 8,
+      "minCollateral": "0"
+    },
+    "config": {
+      "bstop_rate": 1000000,
+      "max_positions": 8,
+      "min_collateral": "0",
+      "oracle": "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB",
+      "status": 1
+    }
+  },
+  "reserves": [
+    {
+      "symbol": "USDC",
+      "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "config": {
+        "index": 0,
+        "decimals": 7,
+        "c_factor": 9500000,
+        "l_factor": 9500000,
+        "util": 7000000,
+        "max_util": 9500000,
+        "r_base": 5000,
+        "r_one": 300000,
+        "r_two": 1000000,
+        "r_three": 10000000,
+        "reactivity": 20,
+        "supply_cap": "170141183460469231731687303715884105727",
+        "enabled": true
+      }
+    },
+    {
+      "symbol": "XLM",
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "config": {
+        "index": 1,
+        "decimals": 7,
+        "c_factor": 9000000,
+        "l_factor": 9000000,
+        "util": 5000000,
+        "max_util": 9500000,
+        "r_base": 5000,
+        "r_one": 300000,
+        "r_two": 2000000,
+        "r_three": 10000000,
+        "reactivity": 50,
+        "supply_cap": "170141183460469231731687303715884105727",
+        "enabled": true
+      }
+    }
+  ],
+  "backstop": {
+    "lpFromTheBlendTeam": "500.0000000",
+    "depositedThisRun": "500.0000000",
+    "adminLpBefore": "500.0000000",
+    "adminLpAfter": "0.0000000",
+    "poolData": {
+      "blnd": "2126053647000",
+      "q4w_pct": "0",
+      "shares": "5000000000",
+      "token_spot_price": "620878605",
+      "tokens": "5000000000",
+      "usdc": "62087860500"
+    },
+    "worth": {
+      "blnd": "212605.3647336",
+      "usdc": "6208.7860870",
+      "cometSupply": "26419198660"
+    },
+    "threshold": {
+      "formula": "floor(blnd)^4 x floor(usdc) >= 10^25 in whole tokens, from backstop/src/backstop/pool.rs",
+      "threshold": "10000000000000000000000000",
+      "product": "12683689564938810186280000"
+    }
+  },
+  "activation": "set_status(3) once and then update_status to active, as Blend's own test setup does",
+  "transactions": [
+    {
+      "step": "setupPool",
+      "hash": "b1f3e1c9da24374003a5b02b116677445c674d6faf252dc42467ca6894f783db"
+    },
+    {
+      "step": "setupPool",
+      "hash": "184f89d061ea6af2d49a0624d9884d3467b657d4642b5fa34da9c2ae7a6496bb"
+    },
+    {
+      "step": "setupReserve USDC",
+      "hash": "1193af52e9e448ea19af8ab4a41956ad60ff7a9b772f4e403b2d5d4226730e66"
+    },
+    {
+      "step": "setupReserve USDC",
+      "hash": "70a52041267f5b814335520b73c0182ce22ab41c77e0100d055d20660faad9a2"
+    },
+    {
+      "step": "setupReserve XLM",
+      "hash": "15649320017c723dc7e43eeca98feb0b4e574dce6dd9429fc8809408c6ae89ff"
+    },
+    {
+      "step": "setupReserve XLM",
+      "hash": "9e23d5912bfefc09cd6aabc6b712077774fc3e6022a6f31d1040d2013f49af4c"
+    },
+    {
+      "step": "fund-backstop.js",
+      "hash": "d6a37095eed8f96e8f26ee16bcc307dbef83b26496a18f6ab8f666709e9d86d8"
+    },
+    {
+      "step": "set-status.js 3",
+      "hash": "782dc2e5286c68c41d44ba9a2ad95604be4b98fe7cfc795071bd9c5d3b121240"
+    },
+    {
+      "step": "update-status.js",
+      "hash": "8e419e35ee9a76dbffd87a04de6aa93d72c858f3ccfb473e8a86f3c30535967a"
+    }
+  ]
+}
