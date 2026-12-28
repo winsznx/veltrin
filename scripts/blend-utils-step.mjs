@@ -1,7 +1,7 @@
 /**
- * Runs one step of Blend's own deploy tooling, blend-utils, unchanged: `scripts/blend-v21.ts` calls it once
- * per step that blend-utils covers. It only adds a log of every transaction blend-utils sends, since
- * blend-utils prints no hash when a send succeeds.
+ * Runs one step of Blend's own deploy tooling, blend-utils, unchanged: `scripts/blend-v21.ts` and
+ * `scripts/blend-official.ts` call it once per step that blend-utils covers. It only adds a log of
+ * every transaction blend-utils sends, since blend-utils prints no hash when a send succeeds.
  *
  *   BLEND_UTILS     a blend-utils checkout at b05242df30b6b6caf9d317646f754541824a5a8b, built with its own tsc
  *   BLEND_STEP_LOG  the file each sent transaction's hash is appended to, one JSON line each

@@ -28,22 +28,8 @@ import { contractAddress } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./gates/lib/evidence.ts";
-import { COMET_START, COMET_WEIGHTS, ORACLE, POOL_SALT, POOL_SETTINGS, poolAddress, REFERENCE_POOL, RESERVES, STAKE_MARGIN_BPS, TEST_TOKENS, THRESHOLD } from "./gates/lib/blend-pool.ts";
+import { BLEND_CODE, BLEND_UTILS_COMMIT, COMET_START, COMET_WEIGHTS, ORACLE, POOL_SALT, POOL_SETTINGS, poolAddress, REFERENCE_POOL, RESERVES, STAKE_MARGIN_BPS, TEST_TOKENS, THRESHOLD } from "./gates/lib/blend-pool.ts";
 
-/** blend-utils at the commit whose bundled wasm hashes to Blend's own v2.1 deployment. */
-const BLEND_UTILS_COMMIT = "b05242df30b6b6caf9d317646f754541824a5a8b";
-
-/**
- * Blend's own v2.1 contracts and the code they run, the same on testnet and mainnet, read on 28 Dec 2026.
- * The emitter is Blend's v1 emitter: blend-contracts-v2's emitter/README.md says v2 uses it.
- */
-const BLEND_CODE = {
-  factory: { hash: "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9", source: "blend-contracts-v2 v2.0.0 (c19abee)", testnet: "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS", mainnet: "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL", utils: "wasm_v2/pool_factory.wasm" },
-  backstop: { hash: "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2", source: "blend-contracts-v2 v2.0.0 (c19abee)", testnet: "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI", mainnet: "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ", utils: "wasm_v2/backstop.wasm" },
-  pool: { hash: "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e", source: "blend-contracts-v2 v2.0.0 (c19abee)", testnet: "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q", mainnet: "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO", utils: "wasm_v2/pool.wasm" },
-  emitter: { hash: "438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89", source: "blend-contracts v1.0.0 emitter (1c1daba)", testnet: "CC3WJVJINN4E3LPMNTWKK7LQZLYDQMZHZA7EZGXATPHHBPKNZRIO3KZ6", mainnet: "CCOQM6S7ICIUWA225O5PSJWUBEMXGFSSW2PQFO6FP4DQEKMS5DASRGRR", utils: "wasm_v1/emitter.wasm" },
-  comet: { hash: "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687", source: "comet-contracts-v1 v1.1.0 (b3a2d82)", testnet: "CBHZQXQFXPSQSG7DP5GKM6WQ6GOLNDKJNDY2OCPU3GDFE27OXUF6JIBV", mainnet: "CASYAKK3SHDN6S2E6IUOBVRXT3KKPVQCVQO4GNBDTVE6XZQQMW4UMIHE", utils: null },
-} as const;
 type Code = keyof typeof BLEND_CODE;
 
 const COMET_WASM = "target/testnet-wasm/blend-comet-v2.1.wasm";
