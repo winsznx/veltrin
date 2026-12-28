@@ -15,7 +15,7 @@
  */
 import type { IncomingMessage } from "node:http";
 import { fileURLToPath } from "node:url";
-import { Contract, Keypair, Operation, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Address, Contract, Keypair, Operation, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
 import { chromium, type CDPSession } from "playwright-core";
 import { createServer } from "vite";
 import { keccak256, type Hex } from "viem";
@@ -91,26 +91,38 @@ async function passkeySignatures(cdp: CDPSession, authenticatorId: string): Prom
   return credentials[0]!.signCount;
 }
 
-/** The signers named in each address credential of a confirmed transaction, as hex or contract strings. */
-async function authSigners(hash: string): Promise<string[]> {
+interface AuthSigner {
+  kind: string;
+  verifier: string;
+  key: string;
+}
+
+/**
+ * Each signer in the smart account's auth payload of a confirmed transaction: the kind, the verifier
+ * contract and the key in hex. The payload's signer map is keyed by a vector, which `scValToNative`
+ * would turn into a mangled string, so the map is walked entry by entry.
+ */
+async function authSigners(hash: string, account: string): Promise<AuthSigner[]> {
   const found = await server._getTransaction(hash);
   assert(found.status === "SUCCESS" && found.envelopeXdr !== undefined, `${hash} isn't a successful transaction`);
   const transaction = TransactionBuilder.fromXDR(found.envelopeXdr, STELLAR.passphrase);
   assert("operations" in transaction, `${hash} is a fee bump`);
   const operation = transaction.operations[0];
   assert(operation?.type === "invokeHostFunction", `${hash} isn't a contract call`);
-  const text: string[] = [];
-  const collect = (value: unknown): void => {
-    if (value instanceof Uint8Array) text.push(Buffer.from(value).toString("hex"));
-    else if (typeof value === "string") text.push(value);
-    else if (value instanceof Map) value.forEach((entry, key) => (collect(key), collect(entry)));
-    else if (Array.isArray(value)) value.forEach(collect);
-    else if (value !== null && typeof value === "object") Object.values(value).forEach(collect);
-  };
+  const signers: AuthSigner[] = [];
   for (const { credentials } of operation.auth ?? []) {
-    if (credentials.type === "sorobanCredentialsAddress") collect(scValToNative(credentials.address.signature));
+    const address =
+      credentials.type === "sorobanCredentialsAddress" ? credentials.address : credentials.type === "sorobanCredentialsAddressV2" ? credentials.addressV2 : undefined;
+    if (!address || Address.fromScAddress(address.address).toString() !== account) continue;
+    assert(address.signature.type === "scvMap", `the account's credential in ${hash} isn't an auth payload`);
+    const entry = (address.signature.map ?? []).find(({ key }) => scValToNative(key) === "signers");
+    assert(entry?.val.type === "scvMap", `the account's auth payload in ${hash} names no signers`);
+    for (const { key } of entry.val.map ?? []) {
+      const [kind, verifier, bytes] = scValToNative(key) as [string, string, Uint8Array];
+      signers.push({ kind, verifier, key: Buffer.from(bytes).toString("hex") });
+    }
   }
-  return text;
+  return signers;
 }
 
 /** Circle's timeouts, dropped connections, rate limits and 5xx answers. A quote Circle doesn't give isn't retried. */
@@ -234,10 +246,12 @@ try {
     page.evaluate(([ruleId, secret]) => window.passkeyGate.useRecoverySigner(ruleId, secret), [ruleId, recoveryKey.secret()] as const),
   );
   const rule = await reread(() => read<{ name: string; signers: unknown[] }>(owner.publicKey(), { contract: wallet, method: "get_context_rule", args: [arg.u32(ruleId)] }));
-  const recoverySigners = await reread(() => authSigners(used.hash));
+  const recoverySigners = await reread(() => authSigners(used.hash, wallet));
   assert(used.passkeySignatures === 0, `the passkey signed the recovery change ${used.passkeySignatures} times`);
-  assert(recoverySigners.includes(recoveryPublicKey), "the recovery change carries no signature from the recovery key");
-  assert(!recoverySigners.includes(WEBAUTHN_VERIFIER), "the recovery change carries a passkey signature");
+  assert(
+    recoverySigners.length === 1 && recoverySigners[0]!.verifier === ED25519_VERIFIER && recoverySigners[0]!.key === recoveryPublicKey,
+    `the recovery change was signed by ${JSON.stringify(recoverySigners)}, not the recovery key alone`,
+  );
   assert(rule.name === "Recovery, used once", `the recovery rule is named ${rule.name}`);
 
   await record(
@@ -267,7 +281,7 @@ try {
       recovery: {
         signer: { kind: "Ed25519, through the kit's Ed25519 verifier", publicKey: recoveryPublicKey },
         added: { ...addSigner, ruleId, rule: "CallContract on the smart account itself", signedBy: "the passkey" },
-        used: { ...used, change: "renamed its own rule to \"Recovery, used once\"", signedBy: "the recovery key alone" },
+        used: { ...used, change: "renamed its own rule to \"Recovery, used once\"", signedBy: "the recovery key alone", signers: recoverySigners },
       },
       network: {
         primary: STELLAR.rpcUrl,
