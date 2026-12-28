@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Position } from "../../lib/api.ts";
 import { amount, compare, isPositive, money, owed, yearly } from "../../lib/format.ts";
+import { fallToFloor } from "../../lib/health.ts";
 import { usePosition } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
@@ -10,18 +11,6 @@ import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { ActionForm } from "./fund.tsx";
 import "../../styles/manage.css";
-
-/**
- * With debt fixed, health moves in step with the collateral's price, so the fall that brings health
- * to the floor is 1 - floor / health.
- */
-export function fallToFloor(health: string | null, minHealth: string): number | null {
-  if (health === null) return null;
-  const now = Number(health);
-  const floor = Number(minHealth);
-  if (!(now > 0) || !(floor > 0)) return null;
-  return Math.max(0, (1 - floor / now) * 100);
-}
 
 function minutes(seconds: number | null): string {
   if (seconds === null) return "no reading";
