@@ -14,9 +14,10 @@
  * before the period has passed, and another vault function. Once the period has passed the scheduler
  * pays again. The owner key then removes the whole rule with `remove_context_rule`, and the scheduler's
  * next payment is refused by the account itself. Circle's forwarder mints both payments on Base, and the
- * gate reads every result back from the chains rather than trusting a simulation. Whatever cash is left
- * in the vault goes back to the project's owner account at the end, or as soon as a step fails, since
- * the run's keys are thrown away with it.
+ * gate reads every result back from the chains rather than trusting a simulation. At the end, or as
+ * soon as a step fails, whatever the vault and the account hold goes back to the project's owner
+ * account and the fee key merges back into it. The run's keys sit in a git-ignored file under
+ * internal/ until that's done, so `scripts/sweep-gate-keys.ts` can finish the job if the run dies.
  *
  *   pnpm gate scripts/gates/vault-policy.ts
  */
@@ -33,7 +34,8 @@ import { arg, contractWasm, server, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { evmRecipient, payoutArg, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
-import { callOf, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
+import { keepRunKeys } from "./lib/run-keys.ts";
+import { callOf, emptyHeld, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
 import { authSigners, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
 import { isTransient, retrying, routeThrough, steadyRelay, type NetworkEvent } from "./lib/steady.ts";
 
@@ -66,6 +68,8 @@ const fees = feePayer(owner);
 const { key: feeKey, signedBy } = fees;
 const accountOwner: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
 const scheduler: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
+const runKeys = keepRunKeys("scripts/gates/vault-policy.ts", owner.publicKey(), feeKey, { accountOwner: accountOwner.key, scheduler: scheduler.key });
+const emptied = (wallet: string, vault: string) => emptyHeld(owner, fees, accountOwner, OWNER_RULE, { wallet, vault });
 
 const network: NetworkEvent[] = [];
 const log = (event: Omit<NetworkEvent, "at">): void => {
@@ -89,18 +93,6 @@ async function waitOutPeriod(wallet: string, ruleId: number): Promise<number> {
   return Number(state.last_paid);
 }
 
-/** Hands the vault's cash back to the project's owner account, signed by the owner key: out of the vault, then out of the account. */
-async function returnCash(wallet: string, vault: string) {
-  const cash = await vaultRead<bigint>(owner, vault, "cash");
-  if (cash === 0n) return null;
-  const withdrawn = sent(await signedBy(wallet, accountOwner, OWNER_RULE, callOf(vault, "withdraw_cash", [arg.i128(cash)])), "the owner key withdraws the vault's cash");
-  const returned = sent(
-    await signedBy(wallet, accountOwner, OWNER_RULE, callOf(STELLAR.usdc, "transfer", [arg.address(wallet), arg.address(owner.publicKey()), arg.i128(cash)])),
-    "the owner key sends it back",
-  );
-  return { amount: cash, to: owner.publicKey(), withdrawn: withdrawn.sent, returned: returned.sent };
-}
-
 async function delivered(hash: string) {
   await patiently("Circle attestation", () => waitForMessage(STELLAR.domain, hash, CIRCLE_TIMEOUT_MS, isAttested));
   const message = await patiently("Circle delivery", () => waitForMessage(STELLAR.domain, hash, CIRCLE_TIMEOUT_MS, (found) => Boolean(found.forwardTxHash)));
@@ -111,16 +103,19 @@ async function delivered(hash: string) {
 
 assert((await contractWasm(VAULT_POLICY)) === VAULT_POLICY_WASM, `${VAULT_POLICY} doesn't run the policy code this tree builds`);
 const fundedFeeKey = await fees.fund(FEE_KEY_XLM);
-const { wallet, created } = await fees.deploySmartAccount(accountOwner);
-
-const vault = vaultOf(wallet);
-const deploy = sent(await signedBy(wallet, accountOwner, OWNER_RULE, hostFunction(deployVaultOperation(wallet))), "the owner key deploys the vault");
-assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
-const config = await vaultRead<{ owner: string }>(owner, vault, "config");
-assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
-const funded = await send(owner, STELLAR.usdc, vault, CASH);
+/** Set once the smart account exists, so a failure from then on empties it and its vault as well as merging the fee key back. */
+let held: { wallet: string; vault: string } | undefined;
 
 try {
+  const { wallet, created } = await fees.deploySmartAccount(accountOwner);
+  const vault = vaultOf(wallet);
+  held = { wallet, vault };
+  runKeys.holds({ wallet, vault, signer: "accountOwner", rule: OWNER_RULE });
+  const deploy = sent(await signedBy(wallet, accountOwner, OWNER_RULE, hostFunction(deployVaultOperation(wallet))), "the owner key deploys the vault");
+  assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
+  const config = await vaultRead<{ owner: string }>(owner, vault, "config");
+  assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
+  const funded = await send(owner, STELLAR.usdc, vault, CASH);
 
   const quotedFee = await patiently("Circle forwarding fee", () => forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
   const feeCap = toStellarUnits(2n * quotedFee);
@@ -191,7 +186,8 @@ try {
 
   const mints = { first: await delivered(first.sent.hash), second: await delivered(second.sent.hash) };
   const received = (await baseUsdcBalance(payee)) - heldBefore;
-  const leftover = await returnCash(wallet, vault);
+  const leftover = await emptied(wallet, vault);
+  const merged = await fees.merge();
 
   await record(
     `vault-policy-${VAULT_POLICY_WASM.slice(0, 12)}`,
@@ -199,7 +195,7 @@ try {
       meaning:
         "A smart account's scheduler key, with no signature from the account's owner key, paid from the account's vault twice through Veltrin's vault policy, a period apart. The policy refused a payment over the cap, to another address, to another chain, with a fee limit over the cap and before the period had passed, and refused another vault function. Once the owner key removed the schedule's whole rule, the account refused the scheduler's next payment. The owner key is an Ed25519 key standing in for a passkey. The policy is new Veltrin code and has not been audited.",
       policy: { address: VAULT_POLICY, wasm: VAULT_POLICY_WASM, audit: "New Veltrin code. It has not been audited." },
-      fees: { payer: feeKey.publicKey(), funded: fundedFeeKey, note: "A throwaway key made for this run paid every fee. No relayer was used." },
+      fees: { payer: feeKey.publicKey(), funded: fundedFeeKey, mergedBack: merged, note: "A throwaway key made for this run paid every fee and merged back into the project's owner account at the end. No relayer was used." },
       smartAccount: {
         address: wallet,
         wasm: SMART_ACCOUNT_WASM,
@@ -236,17 +232,27 @@ try {
         scheduleAfter: null,
         nextPayment: afterRevoke,
       },
-      leftoverCash: leftover,
+      unwound: leftover,
       network: { primary: STELLAR.rpcUrl, fallback: FALLBACK_RPC, events: network },
       unit: "USDC in Stellar's seven decimals, except payment amounts and the fee quote in CCTP's six",
     },
     "policy",
   );
+  runKeys.release();
 } catch (error) {
-  console.error(`the run failed, so the vault's cash goes back to ${owner.publicKey()}`);
-  await retried("returning the cash", () => returnCash(wallet, vault)).then(
-    (returned) => console.error(`returned: ${JSON.stringify(returned, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`),
-    (failed: unknown) => console.error(`returning the cash failed too: ${failed instanceof Error ? failed.message : String(failed)}`),
+  console.error(`the run failed, so what it holds goes back to ${owner.publicKey()}`);
+  const left = held;
+  const unwound = left
+    ? await retried("unwinding", () => emptied(left.wallet, left.vault)).then(
+        (done) => (console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`), true),
+        (failed: unknown) => (console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`), false),
+      )
+    : true;
+  const merged = await retried("merging the fee key back", () => fees.merge()).then(
+    (hash) => (console.error(`fee key merged back in ${hash}`), true),
+    (failed: unknown) => (console.error(`merging the fee key back failed: ${failed instanceof Error ? failed.message : String(failed)}`), false),
   );
+  if (unwound && merged) runKeys.release();
+  else console.error(`the run's keys stay in ${runKeys.path} until \`pnpm gate scripts/sweep-gate-keys.ts\` returns what they hold`);
   throw error;
 }
