@@ -18,7 +18,7 @@ One hundredth of a percent. 10000 basis points is 100%. Your [income rule](/docs
 
 ### Blend
 
-The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2 pool in your vault's name, and the vault borrows USDC from the same pool. The pool, `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`, was deployed through Blend's official factory by a third party, who runs it and the oracle that prices it. Veltrin uses it because it lends Circle's testnet USDC ([deploy transaction](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae)). See [Prices and health](/docs/prices-and-health).
+The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2.1 pool in your vault's name, and the vault borrows USDC from the same pool. On testnet the pool, `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV`, is part of Veltrin's own deployment of Blend v2.1's contracts, with hashes matching Blend's, because Blend's public testnet backstop can't be funded to the threshold. It isn't part of Blend's official testnet deployment. Vaults made before 28 Dec 2026 use a retired Blend v2 pool, `CAPBMXIQ…`, where they can still repay and withdraw. See [Contracts](/docs/contracts#blend-v2-1-on-testnet) and [Prices and health](/docs/prices-and-health).
 
 ### Burn
 
@@ -120,11 +120,11 @@ The record of one payment, in or out. It shows the hash on Stellar and on the ot
 
 ### RedStone
 
-An independent price feed on Stellar. The API reads it with [Reflector](/docs/glossary#reflector) to check the Blend pool's price before it lets a payment borrow. See [Prices and health](/docs/prices-and-health).
+An independent price feed on Stellar. The Blend v2.1 pool's oracle reads [Reflector](/docs/glossary#reflector), so RedStone is the one feed the API checks the pool's price against before it lets a payment borrow. See [Prices and health](/docs/prices-and-health).
 
 ### Reflector
 
-An independent price feed on Stellar. With [RedStone](/docs/glossary#redstone), it's one of the two feeds the API checks the pool's price against. On 20 Dec 2026 the pool's XLM price was 72 basis points from Reflector's and 63 from RedStone's ([record](/records/gate-zero/G0.8.json)).
+A price feed on Stellar. Blend's oracle-aggregator, which prices the Blend v2.1 pool, reads Reflector's USD feed, so on that pool Reflector is the pool's own price and [RedStone](/docs/glossary#redstone) is the second opinion. On 28 Dec 2026 the pool's XLM price matched Reflector's to the basis point, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). The API checked the retired v2 pool, whose operator ran its own oracle, against both Reflector and RedStone.
 
 ### Refusal
 

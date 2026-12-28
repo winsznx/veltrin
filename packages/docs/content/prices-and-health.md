@@ -1,4 +1,4 @@
-Credit in Veltrin is a Blend loan against the XLM your vault holds, so its safety depends on the price of XLM. Veltrin reads three kinds of price: the Blend pool's own oracle, which decides your health, two independent feeds that check the oracle before any new credit, and Soroswap's reserves, which set the price of a sale.
+Credit in Veltrin is a Blend loan against the XLM your vault holds, so its safety depends on the price of XLM. Veltrin reads three kinds of price: the Blend pool's own oracle, which decides your health, an independent feed that checks the oracle before any new credit, and Soroswap's reserves, which set the price of a sale.
 
 This page covers where each comes from, how your borrowing health is worked out, when new credit stops and what the app says then, and what liquidation means for your collateral.
 
@@ -6,9 +6,9 @@ This page covers where each comes from, how your borrowing health is worked out,
 
 | Price | Read from | Used for |
 | --- | --- | --- |
-| The pool's oracle | The oracle the Blend pool names in its config, via its `lastprice` | Your health, your credit, and the value a sale is compared with |
-| Reflector | Reflector's testnet contract `CCYOZJCO…` | Checking the pool's price before credit |
+| The pool's oracle | The oracle the Blend pool names in its config, via its `lastprice`. On the v2.1 pool that's Blend's oracle-aggregator `CC3HDO7L…`, which reads Reflector | Your health, your credit, and the value a sale is compared with |
 | RedStone | RedStone's testnet adapter `CBIHT4HV…` | Checking the pool's price before credit |
+| Reflector | Reflector's testnet contract `CCYOZJCO…` | The v2.1 pool's own price, through the aggregator. It checked the retired v2 pool's price |
 | Soroswap | The XLM and USDC pair's `get_reserves` | What a sale returns |
 
 Every address is in [Official sources](/docs/official-sources), with the page it came from.
@@ -17,11 +17,13 @@ Every address is in [Official sources](/docs/official-sources), with the page it
 
 Health is whatever the Blend pool says it is, so Veltrin uses the pool's own oracle price for it, never an outside one. The API reads the pool's config, then asks that oracle for the last price of each asset the vault holds or owes, with its timestamp.
 
-The pool, `CAPBMXIQ…`, was deployed through Blend's official factory by a third party, who administers it and runs its oracle. They can change its prices. That's why the API checks the oracle against two feeds it doesn't run before it lends. See [Security](/docs/security#what-veltrin-cant-protect-you-from).
+The pool new vaults use, `CDTNXULE…`, is Veltrin's own deployment of Blend v2.1's contracts. Its oracle is Blend's oracle-aggregator, deployed from Blend's own release over Reflector's external USD feed. The aggregator's admin is its own address, so no key can change which feed prices an asset. Since Reflector is the pool's own price, the API checks the pool against RedStone, the one feed that reads nothing the aggregator reads.
 
-### Reflector and RedStone
+Vaults made before 28 Dec 2026 use the retired v2 pool `CAPBMXIQ…`, which a third party administers with a mock oracle of their own. The API checked it against both Reflector and RedStone, and lends nothing new there now. See [Security](/docs/security#what-veltrin-cant-protect-you-from).
 
-Both are price feeds on Stellar testnet that only the API reads. They never move money and never set your health. Each counts as fresh for a set time, based on how often it publishes.
+### RedStone and Reflector
+
+Both are price feeds on Stellar testnet. The API reads them directly only to check the pool's price. They never move money, and only the pool's own oracle sets your health. Each counts as fresh for a set time, based on how often it publishes.
 
 - Reflector is fresh for three of its publishing rounds.
 - RedStone publishes when a price moves, so it's fresh for 2 hours for XLM and 24 hours for USDC, which can go hours without moving.
@@ -40,12 +42,12 @@ Before it quotes any plan that borrows, and again when you send a signed payment
 | --- | --- |
 | The pool's price is there | The oracle has a price above zero, with sane decimals |
 | The pool's price is recent | Under 2 hours old. Blend's own limit is 24 hours. |
-| Enough fresh feeds | XLM needs two fresh independent prices. USDC needs one. |
+| Enough fresh feeds | On the v2.1 pool, XLM and USDC each need RedStone's price to be fresh. The retired v2 pool needed two fresh feeds for XLM and one for USDC |
 | The prices agree | The pool's price is within 200 basis points of every fresh feed |
 
 The two-hour limit comes from the pool's oracle, which has published at least hourly in every reading so far, so two hours means it has missed one.
 
-The recorded check put the pool's XLM price at 0.117371 USD, 3474 seconds old, with Reflector 72 basis points away and RedStone 63 ([record](/records/gate-zero/G0.8.json)). Before a 0.5 USDC payment from credit, XLM was 68 basis points from Reflector and 26 from RedStone, and USDC 2 from each ([record](/records/payments/payment-from-credit.json)).
+The recorded check on the v2.1 pool put its XLM price at 0.1092584 USD, 117 seconds old. Reflector's price was the same to the basis point and the same age, as it should be for the feed the pool reads, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). On the retired v2 pool the same check found Reflector 72 basis points away and RedStone 63 ([record](/records/v2/gate-zero/G0.8.json)). Before a 0.5 USDC payment from credit, XLM was 68 basis points from Reflector and 26 from RedStone, and USDC 2 from each ([record](/records/payments/payment-from-credit.json)).
 
 The review shows the result as a pill, "Prices agree within" the widest gap, or "Prices need a look", with each feed's gap beside it.
 

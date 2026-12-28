@@ -29,11 +29,11 @@ Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC
 
 The Blend and Soroswap links point at a fixed commit of each project's contracts file, so the address you read there is the one Veltrin took, even if the file changes later.
 
-### The Blend pool
+### The Blend pools
 
-The pool isn't the one Blend lists as its own testnet pool. Blend's official v2 factory, the one in Blend's contracts file, deployed it in transaction `e0c6be31` on 10 Mar 2026, for a third party who administers it and runs its oracle. Veltrin uses it because it lends Circle's testnet USDC. The pool Blend lists lends Blend's own test USDC, which CCTP can't burn.
+New vaults use Veltrin's own deployment of Blend v2.1's contracts, so this list doesn't hold them: Veltrin administers that pool. Each of its contracts runs the same wasm as Blend's own v2.1 deployment, and [Contracts](/docs/contracts#blend-v2-1-on-testnet) lists them with their hashes. Its oracle reads Reflector, so the API compares its prices with RedStone before it lends.
 
-Its operator can change its prices or freeze it. That's why the API compares the pool's prices with Reflector and RedStone before it lends against them. See [Prices and health](/docs/prices-and-health).
+The retired v2 pool isn't the one Blend lists as its own testnet pool. Blend's official v2 factory, the one in Blend's contracts file, deployed it in transaction `e0c6be31` on 10 Mar 2026, for a third party who administers it and runs its oracle. Veltrin used it because it lends Circle's testnet USDC. Its operator can change its prices or freeze it, so while it lent to Veltrin's vaults the API compared its prices with Reflector and RedStone. See [Prices and health](/docs/prices-and-health).
 
 ## Circle's attestation service
 
@@ -69,7 +69,7 @@ Every EVM address here came from a docs table. The messenger and transmitter on 
 | CCTP contracts on Stellar | Each address runs a contract, and the check reports the wasm it runs |
 | Circle attestation API | Its fee endpoint for Stellar to Base Sepolia answers `200` |
 | Blend v2 pool factory | `is_pool` is `true` for the pool and `false` for an address that isn't one |
-| Blend v2 pool | Its deploy transaction succeeded and called the factory's `deploy`, and the check reports the oracle that prices it |
+| Blend v2 pool, retired | Its deploy transaction succeeded and called the factory's `deploy`, and the check reports the oracle that prices it |
 | Reflector | `decimals()` is 14, and it has a price for XLM |
 | RedStone | `read_price_data` returns a price for XLM |
 | Soroswap router and factory | The router's `get_factory()` is the factory, and the factory's pair for XLM and USDC is `CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS` |

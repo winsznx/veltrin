@@ -25,12 +25,14 @@ Older vaults still run older code, and the API serves them too:
 
 | Contract | Address | Code | Record |
 |---|---|---|---|
-| Demo vault | [`CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`](https://stellar.expert/explorer/testnet/contract/CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6) | `c8738cdd` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) |
+| Demo vault, on Blend v2.1 | [`CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`](https://stellar.expert/explorer/testnet/contract/CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX) | `c8738cdd` | [deploy/vault-c8738cdd856c-CBQNWCZU.json](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json) |
+| Its first invoice address | [`CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36`](https://stellar.expert/explorer/testnet/contract/CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36) | `dba4f5e1` | [deploy/vault-c8738cdd856c-CBQNWCZU.json](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json) |
+| Earlier demo vault, on Blend v2, emptied | [`CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`](https://stellar.expert/explorer/testnet/contract/CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6) | `c8738cdd` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json), [demo/leave-retired-pool-CDAXBRMA.json](/records/demo/leave-retired-pool-CDAXBRMA.json) |
 | Its first invoice address | [`CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG`](https://stellar.expert/explorer/testnet/contract/CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG) | `dba4f5e1` | [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) |
 | Vault for the settlement reruns | [`CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN`](https://stellar.expert/explorer/testnet/contract/CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN) | `c8738cdd` | [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json) |
 | Selling vault | [`CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT`](https://stellar.expert/explorer/testnet/contract/CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT) | `15cc1aa8` | [deploy/vault-15cc1aa8b5f4.json](/records/deploy/vault-15cc1aa8b5f4.json) |
 | Retired vault that can't sell | [`CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A`](https://stellar.expert/explorer/testnet/contract/CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A) | `d5286a90` | [deploy/vault-d5286a90cc60.json](/records/deploy/vault-d5286a90cc60.json) |
-| First demo vault | [`CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR`](https://stellar.expert/explorer/testnet/contract/CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR) | `784bc0ba` | Recorded in the gate-zero runs, such as [gate-zero/G0.2.json](/records/gate-zero/G0.2.json) |
+| First demo vault | [`CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR`](https://stellar.expert/explorer/testnet/contract/CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR) | `784bc0ba` | Recorded in the gate-zero runs on Blend v2, such as [v2/gate-zero/G0.2.json](/records/v2/gate-zero/G0.2.json) |
 
 Each deploy record holds the wasm hashes, the commit and CLI they were built with, the upload and deploy transactions, the vault's config and its first invoice address.
 
@@ -153,7 +155,8 @@ The pool and the messenger have their own errors, which reach the vault's caller
 
 | Contract | Address | How Veltrin uses it |
 |---|---|---|
-| Blend v2 pool | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | Holds every vault's collateral and lends it USDC. The vault calls `submit`, `get_positions` and `get_reserve` |
+| Blend v2.1 pool | [`CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV`](https://stellar.expert/explorer/testnet/contract/CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV) | Holds every new vault's collateral and lends it USDC. The vault calls `submit`, `get_positions` and `get_reserve` |
+| Blend v2 pool, retired | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | Holds what the vaults made before 28 Dec 2026 still have there. They repay and withdraw, and borrow nothing new |
 | Circle USDC | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | The vault's cash. The vault and collections call `balance`, `transfer` and `approve` |
 | XLM | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | The collateral the app offers |
 | CCTP token messenger | [`CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP`](https://stellar.expert/explorer/testnet/contract/CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP) | Burns a payout. The vault calls `deposit_for_burn_with_hook` or `deposit_for_burn` |
@@ -162,7 +165,9 @@ The pool and the messenger have their own errors, which reach the vault's caller
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | Sells collateral. The vault calls `router_pair_for` and `swap_exact_tokens_for_tokens` |
 | Soroswap XLM and USDC pair | [`CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Where a sale's XLM goes. The vault authorises exactly one transfer to it for each sale |
 
-The pool isn't Blend's own testnet pool. Blend's official v2 factory deployed it, in transaction [`e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae), for a third party who administers it and runs the oracle that prices it. Veltrin uses it because it lends Circle's testnet USDC, which CCTP can burn. Blend's own testnet pool lends Blend's test USDC, which CCTP can't. Its operator could change prices or freeze it, which is why the API checks Reflector and RedStone before it lends against it. [Official sources](/docs/official-sources) lists where each address came from.
+On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, with hashes matching Blend's, because Blend's public testnet backstop can't be funded to the threshold a pool needs to lend. It isn't part of Blend's official testnet deployment. [Blend v2.1 on testnet](#blend-v2-1-on-testnet) lists each contract. The pool lends Circle's testnet USDC, which CCTP can burn, and its oracle is Blend's oracle-aggregator over Reflector, so the API checks its prices against RedStone before it lends.
+
+The retired v2 pool isn't Blend's own either. Blend's official v2 factory deployed it, in transaction [`e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae), for a third party who administers it and runs the mock oracle that prices it. [Official sources](/docs/official-sources) lists where each address came from.
 
 On the EVM side, payouts land through Circle's USDC, `TokenMessengerV2` and `MessageTransmitterV2` on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. `GET /chains` returns those addresses, and [Chains and testnet](/docs/chains-and-testnet) explains which directions each chain is proven for.
 
@@ -173,7 +178,10 @@ The vault's main tests use stand-ins for the pool, the messenger and the router.
 | Code | Pinned wasm hash | Ran at |
 |---|---|---|
 | Blend pool | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CAPBMXIQ...` |
-| The pool's oracle | `66c0b87b5eb481be594175d59e66ec9a9ac8945be0fec4e09f6c28bf7a1708be` | `CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE` |
+| Blend v2.1 pool factory | `31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9` | `CBZXXYZK...` |
+| Blend v2.1 backstop | `c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2` | `CBGSFY6N...` |
+| Comet v1.1 | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | `CBHZQXQF...` |
+| Blend's mock oracle | `66c0b87b5eb481be594175d59e66ec9a9ac8945be0fec4e09f6c28bf7a1708be` | `CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE` |
 | CCTP token messenger | `a04c09f4bf064cfafb7e4e931752de15a216af1d59373bdd9d53908e7d29a9fe` | `CDNG7HXA...` |
 | CCTP message transmitter | `8927f7389410044b35b1d3d0d7d42ea4ed0677dea18cb1bd89be4a980566c614` | `CBJ6MTCK...` |
 
@@ -184,14 +192,31 @@ The tests, in `contracts/stellar/vault/src/test_testnet_code.rs`:
 - `circles_messenger_burns_a_payout_and_its_transmitter_sends_the_message`
 - `circles_messenger_refuses_a_payout_to_a_domain_it_doesnt_know`
 
-Only Blend's backstop is a stand-in there, because the pool asks it whether enough is staked to lend.
+Only Blend's backstop is a stand-in there, because the pool asks it whether enough is staked to lend. A third set, in `contracts/stellar/vault/src/test_blend_v21.rs`, runs Blend v2.1's own factory, backstop and Comet code too. It sets up a pool the way Veltrin's testnet deployment was set up and checks each step of the way to active: an empty backstop and an admin shortcut are refused, 99 of the 100 LP tokens the threshold needs leave the pool on ice, 100 make it active, and the vault then borrows, repays and withdraws there.
+
+## Blend v2.1 on testnet
+
+Every contract runs the same wasm, byte for byte, as Blend's own v2.1 deployment on testnet and mainnet. [blend/pool-v2.1.json](/records/blend/pool-v2.1.json) records each address, its hash and all 36 transactions.
+
+| Contract | Address | Wasm | Same code as Blend's |
+|---|---|---|---|
+| Pool factory | `CAJYMR6LU5NLU4HK73MCMMTLAMGBOLX2UBYXOTF5WH4ULPTVJ37ATUPT` | `31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9` | `CBZXXYZK…` on testnet, `CACUXRNB…` on mainnet |
+| Backstop | `CCH3AIAQM7NQGUC6NBGRQEXRQVXQM4XIPG54YJZL6WN6VNKQG5OUZ5EB` | `c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2` | `CBGSFY6N…` on testnet, `CCS4AZ5O…` on mainnet |
+| Lending pool | `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV` | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CB3447A4…` on testnet, `CBAKAZUE…` on mainnet |
+| Emitter, Blend's v1 emitter, which v2 uses | `CCEDV4PJ7KBULU2OGMORIQVTA3UJPHFUSKY2VX2KYTYUT7SMZI5XZZF5` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | `CC3WJVJI…` on testnet, `CCOQM6S7…` on mainnet |
+| Backstop's Comet pool, Comet v1.1 | `CCPTXWCTOA2SAHO2T5ENTSPKTZLYRD3UCVRY2QVGFDSWXOAUB324FUQN` | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | `CBHZQXQF…` on testnet, `CASYAKK3…` on mainnet |
+| Oracle-aggregator, over Reflector | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | Blend's v2.0.0 release |
+
+The pool and its reserves copy Blend's own Testnet v2.1 pool `CB3447A4…`: Circle USDC and XLM with the same factors and rates, and 10% of interest to the backstop. blend-utils' own scripts, at commit `b05242d`, ran each step they cover: `deployBlend`, `setupPool`, `setupReserve`, `fund-backstop`, `set-status` and `update-status`. The pool reached active through a backstop deposit and then `update_status`: `set_status(3)` once and then `update_status` to active, which matches Blend's own test setup.
+
+The backstop holds two of Veltrin's own test tokens, named so they can't pass for Blend's BLND or Circle's USDC. VLTSTAKE stands where BLND does and VLTPAIR where USDC does, at 80% and 20% of the Comet pool. Their issuer issued only what the threshold needs plus 5%, then locked itself, so no more can be issued. Blend's threshold is `floor(stake)^4 x floor(pair) >= 10^25` in whole tokens. With the Comet pool started at 4 VLTSTAKE to 1 VLTPAIR, `256 x pair^5 >= 10^25 x 1.05`, which gives 33,312 VLTPAIR and 133,248 VLTSTAKE. That product is the Comet pool's invariant to the fifth power, so no swap can bring the backstop under the threshold.
 
 ## Check the code yourself
 
 Compare the code a vault runs with the hash on this page. stellar.expert shows it on the contract's page, or fetch it with the Stellar CLI, as each deploy record suggests:
 
 ```sh
-stellar contract fetch --id CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6 --network testnet | shasum -a 256
+stellar contract fetch --id CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX --network testnet | shasum -a 256
 ```
 
-It should print `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724`. Then open the deploy transaction from [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json), [`9dffd124`](https://stellar.expert/explorer/testnet/tx/9dffd1240e1194bf9573b10f115d2726af5bd8d360ae3f6884d149c03daee045), and check the config it passed matches the table above. [Evidence](/docs/evidence) covers the rest of the recorded runs.
+It should print `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724`. Then open the deploy transaction from [deploy/vault-c8738cdd856c-CBQNWCZU.json](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json), [`88c086f9`](https://stellar.expert/explorer/testnet/tx/88c086f971cdd8db5a273c7a3f34a4b1f49f76ea8d52cd80ae7c69ba36de637b), and check the config it passed matches the table above. [Evidence](/docs/evidence) covers the rest of the recorded runs.
