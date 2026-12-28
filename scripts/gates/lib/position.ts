@@ -1,7 +1,7 @@
 import type { Keypair } from "@stellar/stellar-sdk";
 import { readPool, readPositions } from "@veltrin/chains/blend";
-import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
-import { vaultRead } from "@veltrin/chains/vault";
+import { STELLAR } from "@veltrin/chains/network";
+import { vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { accrueAll, debtIn, health, maxBorrow } from "@veltrin/domain/blend";
 
 /** The health floor the API uses when the owner sets none. */
@@ -10,9 +10,10 @@ const DEFAULT_FLOOR = 12_500_000n;
 /** The vault's money as the pool and the vault see it now, in Stellar units. */
 export async function position(owner: Keypair, vault: string) {
   const reader = owner.publicKey();
+  const blendPool = await vaultPool(owner, vault);
   const [reading, positions, cash, reserve] = await Promise.all([
-    readPool(reader, BLEND_POOL),
-    readPositions(reader, BLEND_POOL, vault),
+    readPool(reader, blendPool),
+    readPositions(reader, blendPool, vault),
     vaultRead<bigint>(owner, vault, "cash"),
     vaultRead<bigint>(owner, vault, "reserve"),
   ]);

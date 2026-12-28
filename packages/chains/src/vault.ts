@@ -1,5 +1,5 @@
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
-import { BLEND_POOL, STELLAR } from "./network.ts";
+import { STELLAR } from "./network.ts";
 import { arg, read, type Call } from "./stellar.ts";
 
 const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
@@ -52,10 +52,15 @@ export const balanceOf = (reader: Keypair, asset: string, holder: string) =>
 export const vaultRead = <T>(reader: Keypair, vault: string, method: string, args: xdr.ScVal[] = []) =>
   read<T>(reader.publicKey(), { contract: vault, method, args });
 
-/** Reads the pool's own record for `holder`, independent of anything the vault reports. */
-export async function poolPosition(reader: Keypair, holder: string): Promise<PoolPosition> {
+/** The Blend pool a vault was deployed on, which its config fixes for good. */
+export async function vaultPool(reader: Keypair, vault: string): Promise<string> {
+  return (await vaultRead<{ pool: string }>(reader, vault, "config")).pool;
+}
+
+/** Reads `blendPool`'s own record for `holder`, independent of anything the vault reports. */
+export async function poolPosition(reader: Keypair, blendPool: string, holder: string): Promise<PoolPosition> {
   const source = reader.publicKey();
-  const pool = (call: Omit<Call, "contract">) => ({ contract: BLEND_POOL, ...call });
+  const pool = (call: Omit<Call, "contract">) => ({ contract: blendPool, ...call });
   const positions = await read<{ collateral: Record<string, bigint>; liabilities: Record<string, bigint> }>(
     source,
     pool({ method: "get_positions", args: [new Address(holder).toScVal()] }),

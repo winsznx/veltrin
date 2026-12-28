@@ -27,3 +27,19 @@ test("a pool priced by Blend's aggregator over Reflector compares with RedStone 
   // #then Reflector, which it reads, is no second opinion, and RedStone is the one credit needs
   assert.deepEqual(ORACLE_AGGREGATOR, { secondOpinions: ["RedStone"], collateralNeeds: 1 });
 });
+
+test("new vaults go on Veltrin's own v2.1 pool, priced by the aggregator", () => {
+  // #given the pool new vaults are deployed on
+  const pool = blendPool(BLEND_POOL);
+
+  // #then it's the v2.1 deployment, and its one second opinion is RedStone
+  assert.deepEqual([pool?.version, pool?.secondOpinions, pool?.collateralNeeds], ["v2.1", ["RedStone"], 1]);
+});
+
+test("the v2 pool CAPBMXIQ is still listed, retired, so its vaults can repay and withdraw", () => {
+  // #given the Blend v2 pool the earlier vaults use
+  const pool = blendPool("CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW");
+
+  // #then it's listed as v2 and retired, with its own two feeds kept
+  assert.deepEqual([pool?.version, pool?.retired, pool?.secondOpinions], ["v2", true, ["Reflector", "RedStone"]]);
+});

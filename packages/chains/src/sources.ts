@@ -1,4 +1,4 @@
-import { BLEND_POOL, IRIS_URL, SOROSWAP, STELLAR } from "./network.ts";
+import { IRIS_URL, SOROSWAP, STELLAR } from "./network.ts";
 import { EVM_CHAINS } from "./registry.ts";
 
 /** How an address was tied to its official source. */
@@ -21,7 +21,9 @@ const BLEND_CONTRACTS = "https://github.com/blend-capital/blend-utils/blob/3e719
 const SOROSWAP_CONTRACTS = "https://github.com/soroswap/core/blob/bb90a65556d8eee0dc698ac75de0f280e547fedc/public/testnet.contracts.json";
 
 export const BLEND_FACTORY = "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6";
-/** The pool's creation, through Blend's factory, by the account that administers it and its oracle. */
+/** The Blend v2 pool the earlier vaults use, retired: they repay and withdraw there and borrow nothing new. */
+export const BLEND_V2_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
+/** That pool's creation, through Blend's factory, by the account that administers it and its oracle. */
 export const BLEND_POOL_DEPLOY = "e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae";
 export const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
 export const REDSTONE = "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3";
@@ -38,7 +40,7 @@ export const OFFICIAL_SOURCES: OfficialSource[] = [
   { what: "CCTP CctpForwarder", network: stellar, address: STELLAR.forwarder, url: CIRCLE_CCTP_STELLAR, how: "docs table" },
   { what: "Circle attestation API (sandbox)", network: "CCTP testnets", address: IRIS_URL, url: "https://developers.circle.com/cctp/references/technical-guide", how: "docs table" },
   { what: "Blend v2 pool factory", network: stellar, address: BLEND_FACTORY, url: BLEND_CONTRACTS, how: "docs table" },
-  { what: "Blend v2 pool lending Circle USDC", network: stellar, address: BLEND_POOL, url: `https://stellar.expert/explorer/testnet/tx/${BLEND_POOL_DEPLOY}`, how: "deploy transaction" },
+  { what: "Blend v2 pool lending Circle USDC, retired", network: stellar, address: BLEND_V2_POOL, url: `https://stellar.expert/explorer/testnet/tx/${BLEND_POOL_DEPLOY}`, how: "deploy transaction" },
   { what: "Reflector external prices", network: stellar, address: REFLECTOR, url: "https://orchestrator-testnet.reflector.network/config", how: "docs table" },
   {
     what: "RedStone price adapter",

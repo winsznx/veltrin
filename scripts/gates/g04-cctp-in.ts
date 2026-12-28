@@ -6,10 +6,10 @@ import { baseUsdcBalance } from "@veltrin/chains/base";
 import { decodeMessage, forwarderHook } from "@veltrin/chains/cctp";
 import { allocate, invoiceId, openCollection, poolRepayment } from "@veltrin/chains/collection";
 import { isAttested, waitForMessage } from "@veltrin/chains/iris";
-import { BASE_SEPOLIA, BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
 import { payCollection } from "@veltrin/chains/payment";
 import { arg, invoke, summarize } from "@veltrin/chains/stellar";
-import { balanceOf, toStellarUnits } from "@veltrin/chains/vault";
+import { balanceOf, toStellarUnits, vaultPool } from "@veltrin/chains/vault";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { DEFAULT_INBOUND_SPEED, FINALITY, type Speed } from "@veltrin/domain/finality";
 import { record } from "./lib/evidence.ts";
@@ -21,6 +21,7 @@ const speed: Speed = process.argv[2] === "standard" ? "standard" : DEFAULT_INBOU
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
 const vault = requireEnv("VAULT_ID");
+const pool = await vaultPool(owner, vault);
 const payerKey = requireEnv("BASE_SECRET") as Hex;
 const payer = privateKeyToAccount(payerKey).address;
 
@@ -65,6 +66,6 @@ await record(`G0.4-${speed}`, {
   allocation: {
     transaction: summarize(applied.receipt),
     split: applied.split,
-    poolRepayment: poolRepayment(applied.receipt, BLEND_POOL),
+    poolRepayment: poolRepayment(applied.receipt, pool),
   },
 });

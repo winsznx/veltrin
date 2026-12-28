@@ -4,7 +4,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { forwardFee } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
 import { arg, invoke, invokeUnchecked, summarize, type Call } from "@veltrin/chains/stellar";
-import { balanceOf, payoutArg, poolPosition, toStellarUnits } from "@veltrin/chains/vault";
+import { balanceOf, payoutArg, poolPosition, toStellarUnits, vaultPool } from "@veltrin/chains/vault";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
 
@@ -13,6 +13,7 @@ const STANDARD_FINALITY = 2000;
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const vault = requireEnv("VAULT_ID");
+const pool = await vaultPool(owner, vault);
 const recipient = privateKeyToAccount(requireEnv("BASE_SECRET") as `0x${string}`).address;
 const quoted = toStellarUnits(await forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
 
@@ -22,7 +23,7 @@ const borrowAndPay = (maxFee: bigint): Call => ({
   args: [arg.i128(AMOUNT), payoutArg({ amount: AMOUNT, maxFee, domain: BASE_SEPOLIA.domain, recipient, forward: true })],
 });
 const state = async () => ({
-  debtShares: (await poolPosition(owner, vault)).debtShares,
+  debtShares: (await poolPosition(owner, pool, vault)).debtShares,
   vaultUsdc: await balanceOf(owner, STELLAR.usdc, vault),
 });
 

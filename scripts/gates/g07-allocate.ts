@@ -1,9 +1,9 @@
 /** G0.7: a stranger triggers the owner's rule on an invoice receipt and nothing else. */
 import { Keypair } from "@stellar/stellar-sdk";
 import { allocate, invoiceId, openCollection, poolRepayment } from "@veltrin/chains/collection";
-import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { STELLAR } from "@veltrin/chains/network";
 import { arg, invoke, invokeUnchecked, simulate, summarize, type Call } from "@veltrin/chains/stellar";
-import { balanceOf, poolPosition, vaultRead } from "@veltrin/chains/vault";
+import { balanceOf, poolPosition, vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
 
@@ -14,6 +14,7 @@ const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const payer = Keypair.fromSecret(requireEnv("STRANGER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
 const vault = requireEnv("VAULT_ID");
+const blendPool = await vaultPool(owner, vault);
 const invoice = invoiceId(`g07-${Date.now()}`);
 
 const setRule = await invoke(owner, {
@@ -37,7 +38,7 @@ const payment = await invoke(payer, {
 });
 
 const state = async () => ({
-  debtShares: (await poolPosition(owner, vault)).debtShares,
+  debtShares: (await poolPosition(owner, blendPool, vault)).debtShares,
   reserve: await vaultRead<bigint>(owner, vault, "reserve"),
   cash: await vaultRead<bigint>(owner, vault, "cash"),
   ownerUsdc: await balanceOf(owner, STELLAR.usdc, owner.publicKey()),
@@ -47,7 +48,7 @@ const state = async () => ({
 const before = await state();
 const { receipt, split } = await allocate(keeper, vault, invoice);
 const after = await state();
-const pool = poolRepayment(receipt, BLEND_POOL);
+const pool = poolRepayment(receipt, blendPool);
 
 assert(split.repaid === (PAYMENT * BigInt(RULE.repayBps)) / 10_000n, "repaid differs from the rule");
 assert(split.reserved === (PAYMENT * BigInt(RULE.reserveBps)) / 10_000n, "reserved differs from the rule");

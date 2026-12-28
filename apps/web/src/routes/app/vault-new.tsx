@@ -12,7 +12,7 @@ import { Pill } from "../../ui/status.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
 import "../../styles/manage.css";
 
-const POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
+const POOL = "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV";
 
 function ConnectToCreate(): ReactNode {
   const { watchDemo } = useSession();
@@ -154,7 +154,7 @@ export function VaultNew(): ReactNode {
               <dt>Lends and borrows in</dt>
               <dd>
                 <a className="link" href={stellarExpert("contract", POOL)} target="_blank" rel="noreferrer">
-                  Blend pool {short(POOL)}
+                  Blend v2.1 pool {short(POOL)}
                   <ExternalLink className="i" aria-hidden="true" />
                 </a>
               </dd>

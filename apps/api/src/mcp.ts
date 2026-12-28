@@ -44,7 +44,7 @@ export function contracts(): unknown {
     code: { vault: VAULT_WASM, collection: COLLECTION_WASM },
     stellar: [
       stellar("Demo vault", DEMO_VAULT),
-      stellar("Blend pool", BLEND_POOL),
+      stellar("Blend v2.1 pool, Veltrin's own deployment of Blend's code", BLEND_POOL),
       stellar("USDC", STELLAR.usdc),
       stellar("XLM", STELLAR.xlm),
       stellar("CCTP token messenger", STELLAR.messenger),

@@ -9,9 +9,9 @@ import { readFile } from "node:fs/promises";
 import { Asset, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { getAddress, isAddressEqual, parseAbi } from "viem";
 import { evmClient } from "@veltrin/chains/evm";
-import { BLEND_POOL, IRIS_URL, SOROSWAP, STELLAR } from "@veltrin/chains/network";
+import { IRIS_URL, SOROSWAP, STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
-import { BLEND_FACTORY, BLEND_POOL_DEPLOY, OFFICIAL_SOURCES, REDSTONE, REFLECTOR, type OfficialSource } from "@veltrin/chains/sources";
+import { BLEND_FACTORY, BLEND_POOL_DEPLOY, BLEND_V2_POOL, OFFICIAL_SOURCES, REDSTONE, REFLECTOR, type OfficialSource } from "@veltrin/chains/sources";
 import { arg, contractWasm, read } from "@veltrin/chains/stellar";
 
 /** The owner account of the demo vault, public and funded. Any funded account works. */
@@ -62,16 +62,16 @@ const stellarChecks: Record<string, () => Promise<string>> = {
   },
   [BLEND_FACTORY]: async () => {
     expect(await stellarRead<boolean>(BLEND_FACTORY, "is_pool", [arg.address(STELLAR.xlm)]), false, "is_pool(XLM)");
-    return expect(await stellarRead<boolean>(BLEND_FACTORY, "is_pool", [arg.address(BLEND_POOL)]), true, "is_pool(pool)");
+    return expect(await stellarRead<boolean>(BLEND_FACTORY, "is_pool", [arg.address(BLEND_V2_POOL)]), true, "is_pool(pool)");
   },
-  [BLEND_POOL]: async () => {
+  [BLEND_V2_POOL]: async () => {
     const transaction = await horizon<{ successful: boolean }>(`/transactions/${BLEND_POOL_DEPLOY}`);
     expect(transaction.successful, true, "the deploy transaction's success");
     const { _embedded } = await horizon<{ _embedded: { records: { parameters: { value: string }[] }[] } }>(`/transactions/${BLEND_POOL_DEPLOY}/operations`);
     const [contract, method] = _embedded.records[0]!.parameters.map(({ value }) => scValToNative(xdr.ScVal.fromXDR(value, "base64")));
     expect(contract, BLEND_FACTORY, "the contract the deploy transaction calls");
     expect(method, "deploy", "the function it calls");
-    const config = await stellarRead<{ oracle: string }>(BLEND_POOL, "get_config");
+    const config = await stellarRead<{ oracle: string }>(BLEND_V2_POOL, "get_config");
     return `deployed by ${BLEND_POOL_DEPLOY.slice(0, 12)} through the factory, priced by oracle ${config.oracle}`;
   },
   [REFLECTOR]: async () => {

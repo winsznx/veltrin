@@ -1,6 +1,9 @@
-/** G0.8: compares the pool's collateral price with two feeds the pool does not control. */
+/**
+ * G0.8: compares the collateral price of the pool new vaults go on with the feeds it doesn't read.
+ * Reflector is read too: on the v2.1 pool it's the pool's own source, through Blend's aggregator.
+ */
 import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
+import { BLEND_POOL, blendPool, STELLAR } from "@veltrin/chains/network";
 import { arg, read } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
@@ -38,6 +41,8 @@ async function redstone(feed: string) {
   };
 }
 
+const listed = blendPool(BLEND_POOL);
+assert(listed !== undefined && !listed.retired, `${BLEND_POOL} isn't a listed pool that still lends`);
 const { oracle } = await read<{ oracle: string }>(source, { contract: BLEND_POOL, method: "get_config" });
 const pool = await sep40(oracle, asset("Stellar", arg.address(STELLAR.xlm)));
 const independent = {
@@ -56,6 +61,9 @@ const describe = (feed: typeof pool) => ({
 
 await record("G0.8", {
   asset: "XLM",
+  blendPool: { address: BLEND_POOL, version: listed.version, oracle },
+  secondOpinions: listed.secondOpinions,
+  meaning: `Reflector and RedStone against the price the pool reads. The pool's oracle reads Reflector, so ${listed.secondOpinions.join(" and ")} is what credit compares with.`,
   pool: describe(pool),
   reflector: describe(independent.reflector),
   redstone: describe(independent.redstone),

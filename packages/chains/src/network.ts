@@ -51,17 +51,25 @@ export const ORACLE_AGGREGATOR: SecondOpinions = { secondOpinions: ["RedStone"],
 /** Every Blend pool a Veltrin vault has been deployed on, so a vault on any of them can still be read. */
 export const BLEND_POOLS: readonly BlendPool[] = [
   {
+    // Veltrin's own deployment of Blend v2.1's contracts, with code matching Blend's own v2.1 deployment,
+    // priced by Blend's oracle-aggregator over Reflector: evidence/blend/pool-v2.1.json.
+    address: "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+    version: "v2.1",
+    ...ORACLE_AGGREGATOR,
+    retired: false,
+  },
+  {
     // Deployed by the official Blend v2 factory and lending Circle's testnet USDC, with its deployer's mock oracle.
     address: "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW",
     version: "v2",
     secondOpinions: ["Reflector", "RedStone"],
     collateralNeeds: 2,
-    retired: false,
+    retired: true,
   },
 ];
 
 /** The pool every new vault is deployed on. */
-export const BLEND_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
+export const BLEND_POOL = "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV";
 
 export function blendPool(address: string): BlendPool | undefined {
   return BLEND_POOLS.find((pool) => pool.address === address);

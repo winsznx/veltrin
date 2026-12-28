@@ -215,11 +215,11 @@ try {
     page.evaluate(([operation, contract]) => window.passkeyGate.sign(operation, contract, "deploy"), [deployVaultOperation(wallet).toXDR("base64"), vault] as const),
   );
   assert((await reread(() => contractWasm(vault))) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
-  const config = await reread(() => vaultRead<{ owner: string }>(owner, vault, "config"));
+  const config = await reread(() => vaultRead<{ owner: string; pool: string }>(owner, vault, "config"));
   assert(config.owner === wallet, `the vault's owner is ${config.owner}, not the smart account`);
 
   const deposit = await step(cdp, authenticatorId, "deposit XLM", ownerStep({ kind: "deposit", asset: STELLAR.xlm, amount: COLLATERAL }));
-  const position = await reread(() => poolPosition(owner, vault));
+  const position = await reread(() => poolPosition(owner, config.pool, vault));
   const addCash = await step(cdp, authenticatorId, "add cash", ownerStep({ kind: "add_cash", amount: PAYMENT }));
   const cashBefore = await reread(() => vaultRead<bigint>(owner, vault, "cash"));
   assert(cashBefore === PAYMENT, `the vault holds ${cashBefore} cash, expected ${PAYMENT}`);

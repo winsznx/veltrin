@@ -4,8 +4,8 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { readPool, readPositions } from "@veltrin/chains/blend";
-import { BLEND_POOL, STELLAR } from "@veltrin/chains/network";
-import { arg, simulate } from "@veltrin/chains/stellar";
+import { STELLAR } from "@veltrin/chains/network";
+import { arg, read, simulate } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { POOL_MIN_HEALTH, accrueAll, maxBorrow } from "@veltrin/domain/blend";
 import { formatUnits } from "@veltrin/domain/units";
@@ -26,7 +26,8 @@ async function poolAnswer(amount: bigint): Promise<string> {
   }
 }
 
-const [reading, positions] = await Promise.all([readPool(owner, BLEND_POOL), readPositions(owner, BLEND_POOL, vault)]);
+const pool = (await read<{ pool: string }>(owner, { contract: vault, method: "config" })).pool;
+const [reading, positions] = await Promise.all([readPool(owner, pool), readPositions(owner, pool, vault)]);
 const limit = maxBorrow(accrueAll(reading.pool, BigInt(reading.ledgerTime)), positions, STELLAR.usdc, POOL_MIN_HEALTH);
 const under = await poolAnswer(limit - MARGIN);
 const over = await poolAnswer(limit + MARGIN);
