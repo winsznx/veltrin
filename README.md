@@ -86,10 +86,10 @@ curl localhost:4000/health/ready
 
 `pnpm build:contracts` comes before the tests because the vault's tests load the built wasm, so
 `cargo test` on its own fails until it has run. Beside its stand-ins, the vault also runs against
-the code Blend's pool and oracle and Circle's messenger and transmitter run on testnet:
-`pnpm test:contracts` fetches each by its pinned wasm hash with `stellar contract fetch` into
-`target/testnet-wasm` and checks the hash before the tests use it. Only Blend's backstop stays a
-stand-in there. None of that code is kept in this repository. `pnpm verify` runs every test against `test-db`,
+the code Blend's v2.1 factory, backstop, pool and Comet pool, Blend's testnet mock oracle and
+Circle's messenger and transmitter run on testnet: `pnpm test:contracts` fetches each by its pinned
+wasm hash with `stellar contract fetch` into `target/testnet-wasm` and checks the hash before the
+tests use it. None of that code is kept in this repository. `pnpm verify` runs every test against `test-db`,
 a throwaway Postgres on port 5472 that keeps nothing on disk. Set `TEST_DATABASE_URL` to point the tests somewhere else. They never read
 `DATABASE_URL`, so they can't touch the stack's own database. The worker spends testnet
 gas, so it stays off until you put funded keys in `.env` and run
@@ -167,9 +167,12 @@ get. It reads the vault's cash, its Blend position and the pool's prices, then p
 cash, a sale, cash plus credit, credit, and a sale plus credit. Each shows what it sells and
 borrows, the debt and health before and after, the borrow rate, what the sale costs against the
 pool's price, and why it can't be used if it can't. Borrowing is off unless the request sets
-`allowBorrow`. Health is computed with the pool's own rounding. New credit is refused when a price is
-stale or more than 200 basis points from Reflector or RedStone. Collateral needs two fresh feeds,
-and RedStone counts as fresh for two hours for XLM and a day for USDC.
+`allowBorrow`. Health is computed with the pool's own rounding. The v2.1 pool's oracle is Blend's
+oracle-aggregator over Reflector, so Reflector is the pool's own price and RedStone is the
+independent check. New credit is refused when RedStone's price is stale or more than 200 basis
+points from the pool's, and when RedStone has no fresh price at all. RedStone counts as fresh for
+two hours for XLM and a day for USDC. The retired v2 pool, priced by its operator's mock oracle,
+was checked against both Reflector and RedStone.
 
 Sales go through the Soroswap router to its XLM and Circle USDC pair, called by the vault itself,
 with a minimum out 1% under the quote. Soroswap's testnet pair holds real depth, so no Stellar DEX
@@ -339,21 +342,23 @@ failed transaction can't be built from one.
 
 | Contract | Address | Code |
 |---|---|---|
-| Demo vault | `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` | `c8738cdd` from commit `5431fbd` |
+| Demo vault | `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX` | `c8738cdd` from commit `e3a1da6`, on Blend v2.1 |
+| Its invoice address | `CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36` | `dba4f5e1` from commit `e3a1da6` |
+| Earlier demo vault | `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` | `c8738cdd` from commit `5431fbd`, on Blend v2, emptied |
 | Its invoice address | `CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG` | `dba4f5e1` from commit `5431fbd` |
-| Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79` |
+| Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79`, on Blend v2 |
 | Its invoice address | `CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA` | `dba4f5e1` from commit `15b7b79` |
-| First demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale |
-| Blend v2 pool it uses | `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` | Blend's |
+| First demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale, on Blend v2 |
 
 `pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
 the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
 
 The evidence index, [`evidence/README.md`](evidence/README.md), names the vault code each file ran
-against. Files named `-c8738cdd856c` ran against the demo vault on today's code. Files that name
-`CBE4MCWS` ran against `15cc1aa8`, which counts what an invoice address reports having swept rather
-than its own balance change and publishes no events for the owner's changes. Files that name
+against and the Blend pool its vaults used. Files named `-c8738cdd856c` ran against today's code,
+on the demo vault `CBQNWCZU` on Blend v2.1 or, before 28 Dec 2026, on `CDAXBRMA` on Blend v2.
+Files that name `CBE4MCWS` ran against `15cc1aa8`, which counts what an invoice address reports
+having swept rather than its own balance change and publishes no events for the owner's changes. Files that name
 `CA3WDTUV` ran against `784bc0ba`. There the rule's repayment cap applies to each `allocate` call
 rather than to each invoice, so allocating after every payment can repay more than one allocation
 at the end. The settlement runs and the first payment runs don't record which vault they used.
@@ -364,11 +369,51 @@ USDC balance between authorising the router's transfer and the swap, so every sa
 The fix is in commit `ab880ec`. Every other entry point matches the current code, so the API
 still serves that vault, to read, fund, withdraw and pay out, but never offers it a sale.
 
-The pool isn't Blend's own testnet pool. Blend's factory deployed it, in transaction
-`e0c6be31…`, for a third party who administers it and runs the oracle that prices it. Veltrin
-uses it because it lends Circle's testnet USDC. Blend's own pool lends Blend's test USDC, which
-CCTP can't burn. Its operator can change prices or freeze it, which is why the API checks
-Reflector and RedStone before lending against it.
+### Blend v2.1
+
+On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, from Blend's own code. Blend's
+public testnet backstop can't be funded to the pool's threshold from any public source, so no pool
+on it can become active, and Blend funds its own testnet deploys the same way: with
+[blend-utils](https://github.com/blend-capital/blend-utils/tree/b05242df30b6b6caf9d317646f754541824a5a8b)
+and its own key. This deployment isn't part of Blend's official testnet deployment. Each contract
+runs the same wasm, byte for byte, as Blend's own v2.1 contracts on testnet and mainnet:
+
+| Contract | Veltrin's testnet address | Wasm | Blend's own, testnet | Blend's own, mainnet | Source |
+|---|---|---|---|---|---|
+| Pool factory | `CAJYMR6LU5NLU4HK73MCMMTLAMGBOLX2UBYXOTF5WH4ULPTVJ37ATUPT` | `31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9` | `CBZXXYZK…73PS` | `CACUXRNB…63AL` | [blend-contracts-v2 v2.0.0](https://github.com/blend-capital/blend-contracts-v2/tree/c19abee5b9be4f49e0cda9057e87d343e5dcc095) |
+| Backstop | `CCH3AIAQM7NQGUC6NBGRQEXRQVXQM4XIPG54YJZL6WN6VNKQG5OUZ5EB` | `c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2` | `CBGSFY6N…U6DI` | `CCS4AZ5O…OQMJ` | blend-contracts-v2 v2.0.0 |
+| Lending pool | `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV` | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CB3447A4…A52Q` | `CBAKAZUE…QWAO` | blend-contracts-v2 v2.0.0 |
+| Emitter | `CCEDV4PJ7KBULU2OGMORIQVTA3UJPHFUSKY2VX2KYTYUT7SMZI5XZZF5` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | `CC3WJVJI…3KZ6` | `CCOQM6S7…RGRR` | [blend-contracts v1.0.0](https://github.com/blend-capital/blend-contracts-v2/blob/c19abee5b9be4f49e0cda9057e87d343e5dcc095/emitter/README.md), which v2 uses |
+| Backstop's Comet pool | `CCPTXWCTOA2SAHO2T5ENTSPKTZLYRD3UCVRY2QVGFDSWXOAUB324FUQN` | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | `CBHZQXQF…JIBV` | `CASYAKK3…MIHE` | [comet-contracts-v1 v1.1.0](https://github.com/CometDEX/comet-contracts-v1/tree/v1.1.0) |
+| Price oracle | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | | | [oracle-aggregator v2.0.0](https://github.com/blend-capital/oracle-aggregator/releases/tag/v2.0.0_oracle-aggregator_cli22.0.1), over Reflector |
+
+The pool lends Circle's testnet USDC and XLM, with the reserve settings of Blend's own Testnet v2.1
+pool `CB3447A4`. It takes 10% of interest for the backstop, as Blend's pool does. blend-utils' own
+scripts ran every step they cover: `deployBlend`, `setupPool`, `setupReserve`, `fund-backstop`,
+`set-status` and `update-status`. The pool became active the way Blend intends, through a backstop
+deposit and then `update_status`, never an admin shortcut: `set_status(3)` once and then
+`update_status` to active, which matches Blend's own test setup. All 36 transactions are in
+[`evidence/blend/pool-v2.1.json`](evidence/blend/pool-v2.1.json).
+
+The backstop holds two test tokens of Veltrin's own, so nothing can mistake them for Blend's BLND or
+Circle's USDC. VLTSTAKE (`CBTAZNTS3JE2HD27DTI4YEJCINBPNDU7KJAFE4CTR3ZKU7M56ESTWJAK`) stands where
+BLND does, as the 80% side of the backstop's Comet pool and the token the emitter mints. VLTPAIR
+(`CD6ZTREFBD7MKSYUXZBT7D5LREGB7AWGVON5S6MJ7WH5JYAQVMGHRF7V`) stands where USDC does, as the 20%
+side. Their issuer, `GCYJLUXXYWL7QGBDB6EWDJQRXNXZKG7Q6ENOWRX3OR65MKYA52OXMKLC`, issued exactly what
+the threshold needs plus a 5% margin, handed VLTSTAKE to the emitter, then locked itself, so no more
+of either can be issued. The pool's threshold, from `pool/src/pool/status.rs`, is
+`floor(stake)^4 x floor(pair) >= 10^25` in whole tokens. With the Comet pool started at 4 VLTSTAKE
+to 1 VLTPAIR, both sides are priced alike at 80/20, so `256 x pair^5 >= 10^25 x 1.05`. That gives
+33,312 VLTPAIR and 133,248 VLTSTAKE, a product of 1.0501 x 10^25. `stake^4 x pair` is the Comet
+pool's invariant to the fifth power, so no swap can bring the backstop under the threshold.
+[`contracts/stellar/vault/src/test_blend_v21.rs`](contracts/stellar/vault/src/test_blend_v21.rs)
+runs the same steps on Blend's pinned code, and the vault borrowing from the result.
+
+Until 28 Dec 2026 every vault used `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`, a
+Blend v2 pool that Blend's official factory deployed, in transaction `e0c6be31…`, for a third party
+who administers it and runs the mock oracle that prices it. It's retired: the API lends nothing new
+against it, and its vaults can still repay and withdraw there, as the earlier demo vault did
+([record](evidence/demo/leave-retired-pool-CDAXBRMA.json)). Its runs keep their records, labelled v2.
 
 Testnet rent is paid ahead. `pnpm gate scripts/extend-ttl.ts` extends every code and instance
 entry due within 60 days to 90 days and records each live-until ledger under
@@ -419,6 +464,8 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves.
 - Payouts go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, and income comes from the same four.
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
+- On testnet, Veltrin runs its own deployment of Blend v2.1's contracts, with hashes matching
+  Blend's, because Blend's public testnet backstop can't be funded to the threshold.
 - A quote must be signed within two minutes and can be paid once.
 - The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
 - The worker relays a payout made outside the app itself only from 1 USDC, and at most 5 times a vault
