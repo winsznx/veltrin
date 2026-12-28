@@ -53,7 +53,6 @@ const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const fees = feePayer(owner);
 const { key: feeKey } = fees;
 const accountOwner: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
-const runKeys = keepRunKeys("scripts/gates/automatic-repayment.ts", owner.publicKey(), feeKey, { accountOwner: accountOwner.key });
 
 interface RuleView {
   id: string;
@@ -114,6 +113,8 @@ const unwind = (wallet: string, vault: string) => emptyHeld(owner, fees, account
 assert((await contractWasm(VAULT_POLICY)) === VAULT_POLICY_WASM, `${VAULT_POLICY} doesn't run the policy code this tree builds`);
 const offered = await api<{ offered: boolean }>("GET", "/vaults/CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX/repay-rule");
 assert(offered.offered, `${API} offers no automatic repayment`);
+/** Written only once the checks above pass, so a run that never funds its keys leaves nothing to sweep. */
+const runKeys = keepRunKeys("scripts/gates/automatic-repayment.ts", owner.publicKey(), feeKey, { accountOwner: accountOwner.key });
 const fundedFeeKey = await fees.fund(FEE_KEY_XLM);
 /** Set once the vault exists, so a failure from then on empties it as well as merging the fee key back. */
 let funds: { wallet: string; vault: string } | undefined;
