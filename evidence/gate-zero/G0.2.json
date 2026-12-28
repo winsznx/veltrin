@@ -1,0 +1,65 @@
+{
+  "gate": "G0.2",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:06:13.786Z",
+  "commit": "5de6017261c6facdaa9ee135aac2611364c4a803",
+  "uncommittedChanges": false,
+  "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "owner": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+  "amounts": {
+    "collateralXlm": "20000000000",
+    "borrowUsdc": "100000000",
+    "repayUsdc": "40000000"
+  },
+  "transactions": {
+    "deposit": {
+      "hash": "293854e44e4d18333d19f1b861c0366f3a6b712d40ddc6e1f84e85e651c40422",
+      "status": "SUCCESS",
+      "ledger": 6490777,
+      "feeStroops": "1088467",
+      "instructions": 2541658,
+      "confirmMs": 6840
+    },
+    "borrow": {
+      "hash": "8fd4f3faf3de1fb2856f023e3e791f083949ca12077eb3e235f488846712aa10",
+      "status": "SUCCESS",
+      "ledger": 6490779,
+      "feeStroops": "258033",
+      "instructions": 8816278,
+      "confirmMs": 5487
+    },
+    "repay": {
+      "hash": "0990fbee2b1112da28ffa8f551ad73fcb66c16e18645667cab8705e3bb788ceb",
+      "status": "SUCCESS",
+      "ledger": 6490781,
+      "feeStroops": "11924",
+      "instructions": 4316922,
+      "confirmMs": 5354
+    }
+  },
+  "poolRecord": {
+    "before": {
+      "collateralShares": "0",
+      "debtShares": "0"
+    },
+    "afterDeposit": {
+      "collateralShares": "20000000000",
+      "debtShares": "0"
+    },
+    "afterBorrow": {
+      "collateralShares": "20000000000",
+      "debtShares": "100000000"
+    },
+    "afterRepay": {
+      "collateralShares": "20000000000",
+      "debtShares": "60000001"
+    },
+    "ownerPosition": {
+      "collateralShares": "0",
+      "debtShares": "0"
+    }
+  },
+  "vaultUsdcAfterBorrow": "100000000",
+  "vaultDebt": "60000002"
+}
