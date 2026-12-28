@@ -1,0 +1,90 @@
+{
+  "gate": "G0.7",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:09:07.238Z",
+  "commit": "6c301ffb343c1ba8cd60af98f29825ddc4d3ed8b",
+  "uncommittedChanges": false,
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "rule": {
+    "repayBps": 5000,
+    "reserveBps": 2000,
+    "maxRepay": "500000000"
+  },
+  "caller": "GCVERV67OLPOASM2KF4URGUVXBA3P4LKE57FZIAI77VJCJIRUJHKMEGP",
+  "collection": "CBPQTZMQKB7D7NIDXKBEPPSUWDDCPDROOKMCWKKXKZTJHXBEGB7BQB2R",
+  "transactions": {
+    "setRule": {
+      "hash": "15fa1ae6befb5fb25645845c6b47e9d4c67d453535bb00d516b343f8e3a242c8",
+      "status": "SUCCESS",
+      "ledger": 6490806,
+      "feeStroops": "289065",
+      "instructions": 747966,
+      "confirmMs": 7363
+    },
+    "openCollection": {
+      "hash": "c74b2496b65a01376165c81df53e93c43837ec90b3d4b08056d88e4476065d46",
+      "status": "SUCCESS",
+      "ledger": 6490807,
+      "feeStroops": "384793",
+      "instructions": 1331287,
+      "confirmMs": 2546
+    },
+    "payment": {
+      "hash": "a3e8a49c1f0430c8800b6cc7c20d307e166716798bf5248a1fc9f3e351376dcc",
+      "status": "SUCCESS",
+      "ledger": 6490808,
+      "feeStroops": "169800",
+      "instructions": 289658,
+      "confirmMs": 4473
+    },
+    "allocate": {
+      "hash": "b4b3a4f9d1215bc736a4a187960d0c9fe04c790dfde7fdb08b4a2475a9ba6318",
+      "status": "SUCCESS",
+      "ledger": 6490811,
+      "feeStroops": "436639",
+      "instructions": 5422093,
+      "confirmMs": 5100
+    }
+  },
+  "received": "50000000",
+  "split": {
+    "released": "15000000",
+    "repaid": "25000000",
+    "reserved": "10000000"
+  },
+  "poolRepayment": {
+    "amount": "25000000",
+    "sharesBurned": "24999999"
+  },
+  "states": {
+    "before": {
+      "debtShares": "80000001",
+      "reserve": "0",
+      "cash": "60000000",
+      "ownerUsdc": "206289927",
+      "collectionUsdc": "50000000"
+    },
+    "after": {
+      "debtShares": "55000002",
+      "reserve": "10000000",
+      "cash": "60000000",
+      "ownerUsdc": "221289927",
+      "collectionUsdc": "0"
+    }
+  },
+  "refusedForKeeper": {
+    "allocateAgain": "Error(Contract, #5)",
+    "borrow": {
+      "hash": "0ccaee6afd279b23464d9088c70349ea4deafd6f4d16d8f5a25387cf55a07cac",
+      "status": "FAILED"
+    },
+    "withdrawCash": {
+      "hash": "7415f11a25d139a03741767f68b14ed0c8107477543613dbe1fa65cc3550b657",
+      "status": "FAILED"
+    },
+    "withdrawCollateral": {
+      "hash": "afad55d63f856e26f3c323b6cf03fd3e4899a6e943e63419573ecb6ff8b2c138",
+      "status": "FAILED"
+    }
+  }
+}
