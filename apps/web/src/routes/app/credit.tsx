@@ -127,7 +127,7 @@ function Collateral({ position }: { position: Position }): ReactNode {
           </tbody>
         </table>
       </div>
-      <p className="hint collateral-note">Total {money(position.collateralValue)} USD. Credit is set by the pool's price, and every quote checks it against Reflector and RedStone first.</p>
+      <p className="hint collateral-note">Total {money(position.collateralValue)} USD. Credit is set by the pool's price, and every quote checks it against RedStone first.</p>
     </section>
   );
 }

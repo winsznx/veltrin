@@ -215,7 +215,7 @@ export const gates = {
     released: fromUnits(String(split.split.released), 7),
     allocateAgain: split.refusedForKeeper.allocateAgain,
   },
-  prices: { pool: prices.pool.usd, reflectorGapBps: prices.reflector.gapFromPoolBps, redstoneGapBps: prices.redstone.gapFromPoolBps },
+  prices: { pool: prices.pool.usd, redstoneGapBps: prices.redstone.gapFromPoolBps },
 };
 
 const TRANSFER_STATES: readonly TransferState[] = [

@@ -49,10 +49,10 @@ export function Security(): ReactNode {
 
       <InfoChapter id="prices" title="Prices are checked first">
         <p>
-          Credit depends on the price of XLM, so Veltrin checks the Blend pool's oracle before it quotes. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old, and it's compared with Reflector and RedStone. If a fresh feed is more than {PRICE_POLICY.maxGapBps} basis points away, or none is fresh, the quote is refused and the app says which check failed.
+          Credit depends on the price of XLM, so Veltrin checks the Blend pool's oracle before it quotes. The pool reads Reflector's price through Veltrin's deployment of Blend's oracle-aggregator, so Reflector can't check it, and RedStone does. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old. If RedStone's price is more than {PRICE_POLICY.maxGapBps} basis points away, or isn't fresh, the quote is refused and the app says which check failed.
         </p>
         <p>
-          The recorded check put the pool at {gates.prices.pool} USD, {gates.prices.reflectorGapBps} basis points from Reflector and {gates.prices.redstoneGapBps} from RedStone.
+          The recorded check put the pool at {gates.prices.pool} USD, {gates.prices.redstoneGapBps} basis points from RedStone.
         </p>
       </InfoChapter>
 
