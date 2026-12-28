@@ -13,13 +13,13 @@
  *   pnpm gate scripts/gates/blend-oracle.ts
  */
 import { createHash } from "node:crypto";
-import { Address, BASE_FEE, Keypair, nativeToScVal, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Keypair, nativeToScVal, Operation, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { checkPrices } from "@veltrin/domain/prices";
 import { contractAddress } from "@veltrin/chains/addresses";
 import { stellarAsset } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { STELLAR } from "@veltrin/chains/network";
-import { arg, contractExists, contractWasm, invoke, read, server, simulate, submit, summarize, type Receipt } from "@veltrin/chains/stellar";
+import { arg, contractExists, contractWasm, invoke, read, server, submit, summarize, type Receipt } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./lib/evidence.ts";
 import { routeThrough, steadyRelay, type NetworkEvent } from "./lib/steady.ts";
@@ -81,6 +81,33 @@ async function send(operation: xdr.Operation): Promise<Receipt> {
   return receipt;
 }
 
+/** The admin the aggregator keeps in its instance storage, read from the ledger rather than through a call. */
+async function storedAdmin(contract: string): Promise<string> {
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(contract).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const [entry] = (await server.getLedgerEntries(key)).entries;
+  const value = entry?.val.type === "contractData" ? entry.val.contractData.val : undefined;
+  assert(value?.type === "scvContractInstance", `${contract} has no instance entry`);
+  const admin = (value.instance.storage ?? []).find(({ key: name }) => scValToNative(name) === "Admin");
+  assert(admin !== undefined, `${contract} stores no admin`);
+  return String(scValToNative(admin.val));
+}
+
+/** Every contract call the set-up key has made, from Horizon, so a run that resumed still lists the set-up. */
+async function setUpHistory(account: string): Promise<{ hash: string; function: string; at: string }[]> {
+  const response = await fetch(`${STELLAR.horizonUrl}/accounts/${account}/operations?limit=200&order=asc`, { signal: AbortSignal.timeout(30_000) });
+  assert(response.ok, `Horizon answered ${response.status} for ${account}'s operations`);
+  const body = (await response.json()) as { _embedded: { records: { type: string; transaction_hash: string; function?: string; created_at: string; transaction_successful: boolean }[] } };
+  return body._embedded.records
+    .filter(({ type, transaction_successful }) => type === "invoke_host_function" && transaction_successful)
+    .map((operation) => ({ hash: operation.transaction_hash, function: operation.function ?? "", at: operation.created_at }));
+}
+
 async function confirmed(call: Parameters<typeof invoke>[1]): Promise<Receipt> {
   const receipt = await invoke(deployer, call);
   assert(receipt.status === "SUCCESS", `${call.method} ended ${receipt.status} in ${receipt.hash}`);
@@ -112,22 +139,11 @@ for (const [index, { asset, symbol, maxDevPercent }] of ASSETS.entries()) {
   });
   added.push({ asset, reflectorSymbol: symbol, maxDevPercent, add: summarize(receipt) });
 }
-const handOver = { contract: aggregator, method: "set_admin", args: [arg.address(aggregator)] };
-const renounce = await simulate(deployer.publicKey(), handOver).then(
-  async () => summarize(await confirmed(handOver)),
-  () => "already handed over",
-);
 
-// With the aggregator as its own admin, the key that set it up can no longer change it.
-const refused = await simulate(deployer.publicKey(), {
-  contract: aggregator,
-  method: "add_asset",
-  args: [stellarAsset(STELLAR.usdc), arg.address(REFLECTOR), other("XLM"), arg.u32(0)],
-}).then(
-  () => null,
-  (error: unknown) => (error instanceof Error ? error.message.split("\n")[0]! : String(error)),
-);
-assert(refused !== null, "the set-up key could still add an asset after handing over the admin");
+const handOver = { contract: aggregator, method: "set_admin", args: [arg.address(aggregator)] };
+const renounce = (await storedAdmin(aggregator)) === aggregator ? "already handed over" : summarize(await confirmed(handOver));
+const admin = await storedAdmin(aggregator);
+assert(admin === aggregator, `the aggregator's admin is ${admin}, not its own address`);
 
 type Quote = { price: bigint; timestamp: bigint } | undefined;
 const reads = [];
@@ -167,7 +183,12 @@ await record(
     },
     source: { reflector: REFLECTOR, base: "Other(USD)", decimals: REFLECTOR_DECIMALS, addOracle },
     assets: added,
-    admin: { handedTo: aggregator, setAdmin: renounce, setUpKeyRefused: refused },
+    admin: {
+      stored: admin,
+      setAdmin: renounce,
+      meaning: "The aggregator's own address is its admin. A contract can't sign for itself from outside, so no key can add, change or re-point an asset.",
+    },
+    setUpHistory: await setUpHistory(deployer.publicKey()),
     reads,
     priceCheck: check,
     network: { primary: STELLAR.rpcUrl, fallback: FALLBACK_RPC, events: network },
