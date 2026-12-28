@@ -40,6 +40,7 @@ const SOURCES: [RegExp, string][] = [
   [/^payments\/stellar-transfer-[0-9a-f]{12}\.json$/, "scripts/gates/stellar-transfer.ts"],
   [/^passkeys\/passkey-owner-[0-9a-f]{12}\.json$/, "scripts/gates/passkey-owner.ts"],
   [/^policy\/vault-policy-[0-9a-f]{12}\.json$/, "scripts/gates/vault-policy.ts"],
+  [/^policy\/vault-policy-repay-[0-9a-f]{12}\.json$/, "scripts/gates/vault-policy-repay.ts"],
   [/^blend\/oracle-aggregator-[0-9a-f]{12}\.json$/, "scripts/gates/blend-oracle.ts"],
   [/^blend\/pool-v2\.1\.json$/, "scripts/blend-v21.ts"],
   [/^blend\/supply-[A-Z2-7]{8}-[0-9T]{13}\.json$/, "scripts/blend-supply.ts"],
