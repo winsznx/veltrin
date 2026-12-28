@@ -4,7 +4,8 @@ import { Link, Navigate, Outlet, useRouteError, type RouteObject } from "react-r
 import { HeadSync } from "./lib/head.tsx";
 import { useSession } from "./lib/session.tsx";
 import { Landing } from "./routes/landing/landing.tsx";
-import { AppShell, type RouteHandle } from "./shell/app-shell.tsx";
+import type { RouteHandle } from "./shell/app-gate.tsx";
+import { AppShell } from "./shell/app-shell.tsx";
 import { PublicShell } from "./shell/public-shell.tsx";
 import { EmptyState, ErrorState } from "./ui/states.tsx";
 
@@ -57,7 +58,7 @@ function Booting(): ReactNode {
   return <div className="booting" aria-busy="true" />;
 }
 
-const titled = (title: string, extra: Omit<RouteHandle, "title"> = {}): RouteHandle => ({ title, ...extra });
+const WITHOUT_VAULT: RouteHandle = { withoutVault: true };
 
 /** Wraps every page, so the head follows each move. */
 function Frame(): ReactNode {
@@ -105,40 +106,37 @@ const pages: RouteObject[] = [
     errorElement: <RouteError />,
     hydrateFallbackElement: <Booting />,
     children: [
-      { index: true, handle: titled("Home"), lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
-      { path: "vault/new", handle: titled("Create your vault", { withoutVault: true }), lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") },
-      { path: "fund", handle: titled("Add funds"), lazy: page(() => import("./routes/app/fund.tsx"), "Fund") },
+      { index: true, lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
+      { path: "vault/new", handle: WITHOUT_VAULT, lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") },
+      { path: "fund", lazy: page(() => import("./routes/app/fund.tsx"), "Fund") },
       {
         path: "pay",
-        handle: titled("Pay"),
         children: [
           { index: true, element: <Navigate to="new" replace /> },
           { path: "new", lazy: page(() => import("./routes/app/pay-new.tsx"), "PayNew") },
-          { path: "scheduled", handle: titled("Scheduled payments"), lazy: page(() => import("./routes/app/pay-scheduled.tsx"), "PayScheduled") },
-          { path: ":id", handle: titled("Payment"), lazy: page(() => import("./routes/app/pay-detail.tsx"), "PayDetail") },
+          { path: "scheduled", lazy: page(() => import("./routes/app/pay-scheduled.tsx"), "PayScheduled") },
+          { path: ":id", lazy: page(() => import("./routes/app/pay-detail.tsx"), "PayDetail") },
         ],
       },
-      { path: "receive", handle: titled("Get paid"), lazy: page(() => import("./routes/app/receive.tsx"), "Receive") },
+      { path: "receive", lazy: page(() => import("./routes/app/receive.tsx"), "Receive") },
       {
         path: "invoices",
-        handle: titled("Get paid"),
         children: [
           { index: true, element: <Navigate to="/app/receive" replace /> },
-          { path: "new", handle: titled("New invoice"), lazy: page(() => import("./routes/app/invoice-new.tsx"), "InvoiceNew") },
-          { path: ":id", handle: titled("Invoice"), lazy: page(() => import("./routes/app/invoice-detail.tsx"), "InvoiceDetail") },
+          { path: "new", lazy: page(() => import("./routes/app/invoice-new.tsx"), "InvoiceNew") },
+          { path: ":id", lazy: page(() => import("./routes/app/invoice-detail.tsx"), "InvoiceDetail") },
         ],
       },
-      { path: "credit", handle: titled("Credit"), lazy: page(() => import("./routes/app/credit.tsx"), "Credit") },
-      { path: "rules", handle: titled("Rules"), lazy: page(() => import("./routes/app/rules.tsx"), "Rules") },
+      { path: "credit", lazy: page(() => import("./routes/app/credit.tsx"), "Credit") },
+      { path: "rules", lazy: page(() => import("./routes/app/rules.tsx"), "Rules") },
       {
         path: "activity",
-        handle: titled("Activity"),
         children: [
           { index: true, lazy: page(() => import("./routes/app/activity.tsx"), "Activity") },
-          { path: ":id", handle: titled("Payment"), lazy: page(() => import("./routes/app/activity-detail.tsx"), "ActivityDetail") },
+          { path: ":id", lazy: page(() => import("./routes/app/activity-detail.tsx"), "ActivityDetail") },
         ],
       },
-      { path: "settings", handle: titled("Settings", { withoutVault: true }), lazy: page(() => import("./routes/app/settings.tsx"), "SettingsPage") },
+      { path: "settings", handle: WITHOUT_VAULT, lazy: page(() => import("./routes/app/settings.tsx"), "SettingsPage") },
       { path: "*", element: <NotFound /> },
     ],
   },

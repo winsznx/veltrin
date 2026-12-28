@@ -4,7 +4,11 @@ import { Link, Navigate, useMatches } from "react-router";
 import { useSession } from "../lib/session.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../ui/states.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
-import type { RouteHandle } from "./app-shell.tsx";
+
+export interface RouteHandle {
+  /** Routes that work before the owner has a vault, like creating one. */
+  withoutVault?: boolean;
+}
 
 function ConnectFirst(): ReactNode {
   const { watchDemo } = useSession();

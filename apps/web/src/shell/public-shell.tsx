@@ -8,7 +8,7 @@ import { REPO_URL } from "../lib/repo.ts";
 import { DEMO_VAULT } from "../lib/session.tsx";
 import { Mark, Wordmark } from "../ui/brand.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
-import { ThemeToggle } from "./app-shell.tsx";
+import { ThemeToggle } from "./top-bar.tsx";
 
 
 const LINKS = [
