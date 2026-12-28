@@ -33,7 +33,7 @@ Keep some XLM in your account as well. Every transaction you sign pays its netwo
 
 You need Circle's USDC on Stellar testnet in your wallet for this. The transaction is a plain USDC transfer from your account to the vault. The vault counts every USDC it holds beyond its reserve as cash, so the transfer adds to your cash the moment it lands. That's how the demo vault was topped up with 39.9536317 USDC in [`9a327cb8`](https://stellar.expert/explorer/testnet/tx/9a327cb8a615e22645fcee1bd814263fbcbfd7d4b63b4b801dfad9131fcf9311), after which its cash read 40.0000000 ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
-The card under the two forms, **Get paid in USDC**, opens [Get paid](/app/receive). That's the way to bring in USDC from Base, Arbitrum or Ethereum, with an invoice that splits by your rule when it lands. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+The card under the two forms, **Get paid in USDC**, opens [Get paid](/app/receive). That's the way to bring in USDC from Base, Arbitrum, Ethereum or Polygon, with an invoice that splits by your rule when it lands. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
 
 ## Typing an amount
 
@@ -50,7 +50,7 @@ While you can't sign, the inputs and buttons stay off. On the demo vault, the ca
 The panel beside the forms, **Your vault on Stellar**, shows your vault's address, a QR code of it, a copy button and **See it on stellar.expert**. Its note says "This is a contract address. Only a wallet that can send to contracts can pay it directly, so use the buttons here: they move funds through the vault and count them right away."
 
 - USDC that another Stellar wallet sends straight to this address counts as cash as soon as it lands, the same as **Add USDC**.
-- This is an address on Stellar. USDC on Base, Arbitrum or Ethereum can't be sent to it. Use an invoice instead.
+- This is an address on Stellar. USDC on Base, Arbitrum, Ethereum or Polygon can't be sent to it. Use an invoice instead.
 
 Only add XLM with **Add XLM**. XLM sent straight to the vault address isn't pledged, because only `deposit` puts XLM into the pool, so it doesn't count toward your credit. The app has no button that sends it back.
 

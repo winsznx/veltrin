@@ -2,6 +2,10 @@ Plain definitions of the words you'll meet in Veltrin and in these docs, from A 
 
 ## A
 
+### Amoy
+
+The name of Polygon's test network, which Veltrin uses as Polygon PoS Amoy. Gas there is paid in POL, and its USDC and POL are test assets with no value. See [Chains and testnet](/docs/chains-and-testnet).
+
 ### Attestation
 
 Circle's signature on a CCTP message, saying the USDC was burned on one chain and can be minted on the other. Nothing can be minted without it. A receipt shows the moment it arrives as "Signed by Circle", and while it's on its way the state reads "Waiting for Circle". On the demo vault's payout to Arbitrum on 25 Dec 2026, it arrived 8.0 seconds after the burn ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
@@ -18,7 +22,7 @@ The lending protocol on Stellar that your vault borrows from. Your XLM is pledge
 
 ### Burn
 
-The first half of a CCTP transfer. USDC is destroyed on the chain it leaves, and Circle signs an [attestation](/docs/glossary#attestation) so the same amount can be [minted](/docs/glossary#mint) on the other chain. A payout burns USDC on Stellar. An invoice payment burns it on Base, Arbitrum or Ethereum. A receipt shows the burn's hash.
+The first half of a CCTP transfer. USDC is destroyed on the chain it leaves, and Circle signs an [attestation](/docs/glossary#attestation) so the same amount can be [minted](/docs/glossary#mint) on the other chain. A payout burns USDC on Stellar. An invoice payment burns it on Base, Arbitrum, Ethereum or Polygon. A receipt shows the burn's hash.
 
 ## C
 
@@ -28,7 +32,7 @@ USDC held in your vault, shown as **Available cash** on **Overview**. You add it
 
 ### CCTP
 
-Circle's Cross-Chain Transfer Protocol, version 2. It moves USDC between chains by [burning](/docs/glossary#burn) it on one and [minting](/docs/glossary#mint) it on the other after Circle's [attestation](/docs/glossary#attestation). Veltrin uses it for every payout and every invoice payment from Base, Arbitrum or Ethereum. See [Chains and testnet](/docs/chains-and-testnet).
+Circle's Cross-Chain Transfer Protocol, version 2. It moves USDC between chains by [burning](/docs/glossary#burn) it on one and [minting](/docs/glossary#mint) it on the other after Circle's [attestation](/docs/glossary#attestation). Veltrin uses it for every payout and every invoice payment from Base, Arbitrum, Ethereum or Polygon. See [Chains and testnet](/docs/chains-and-testnet).
 
 ### Circle's fee
 
@@ -96,7 +100,7 @@ The second half of a CCTP transfer. After Circle's [attestation](/docs/glossary#
 
 ### Payout
 
-A payment from your vault to an EVM address on Base, Arbitrum or Ethereum Sepolia. The vault covers it by the [plan](/docs/glossary#plan) you pick and burns the USDC through CCTP in one Stellar transaction. In the app it starts on **Pay**. See [Pay someone](/docs/pay-someone).
+A payment from your vault to an EVM address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. The vault covers it by the [plan](/docs/glossary#plan) you pick and burns the USDC through CCTP in one Stellar transaction. In the app it starts on **Pay**. See [Pay someone](/docs/pay-someone).
 
 ### Plan
 
@@ -164,7 +168,7 @@ A Stellar account that isn't a vault's owner, used in Veltrin's test runs to sho
 
 ### Testnet
 
-A public network that works like the real one but carries assets with no value. Veltrin runs only on testnets, Stellar testnet with Base, Arbitrum and Ethereum Sepolia, so no real money moves. See [Chains and testnet](/docs/chains-and-testnet).
+A public network that works like the real one but carries assets with no value. Veltrin runs only on testnets, Stellar testnet with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy, so no real money moves. See [Chains and testnet](/docs/chains-and-testnet).
 
 ## U
 

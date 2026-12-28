@@ -70,7 +70,7 @@ Every payout made in the app asks Circle's forwarder to submit the mint on the d
 If the worker can't, or won't because the payout was made outside the app and is past its limits, anyone can finish delivery. Delivering it doesn't need Veltrin.
 
 1. Get the message and attestation from Circle's attestation API, `https://iris-api-sandbox.circle.com/v2/messages/27?transactionHash=` followed by the burn's hash. Stellar is CCTP domain 27.
-2. Call `receiveMessage(message, attestation)` on `MessageTransmitterV2` at `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275`, the same address on Base, Arbitrum and Ethereum Sepolia.
+2. Call `receiveMessage(message, attestation)` on `MessageTransmitterV2` at `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275`, the same address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy.
 
 CCTP accepts each message once, so a second delivery fails harmlessly. The worker records whoever delivered first. [Official sources](/docs/official-sources) has Circle's page for each address.
 
@@ -175,7 +175,7 @@ The demo payer pays checkout invoices from a testnet Base key, up to 5 USDC a pa
 | "the demo payer isn't available on this server" | Pay it yourself |
 | "open the invoice before asking for a payment" | Open the invoice's address first |
 
-The **Status** page shows how much the demo payer has left today. Paying from your own wallet needs test USDC and a little ETH on Base, Arbitrum or Ethereum Sepolia. [Get paid with an invoice](/docs/get-paid-with-an-invoice) walks through checkout.
+The **Status** page shows how much the demo payer has left today. Paying from your own wallet needs test USDC and a little ETH on Base, Arbitrum or Ethereum Sepolia, or a little POL on Polygon PoS Amoy. [Get paid with an invoice](/docs/get-paid-with-an-invoice) walks through checkout.
 
 ## Income that can't be divided
 

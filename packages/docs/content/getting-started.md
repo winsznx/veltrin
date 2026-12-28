@@ -1,6 +1,6 @@
 This page takes you from your first look at Veltrin to a funded vault of your own. You can watch the demo vault with no wallet at all, or connect a Stellar wallet, create your vault in one transaction and add XLM or USDC to it.
 
-Veltrin runs on Stellar testnet and pays out on Base, Arbitrum and Ethereum Sepolia. There's no account to make and no email to give. Your wallet is the only sign-in, and no real money moves.
+Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. There's no account to make and no email to give. Your wallet is the only sign-in, and no real money moves.
 
 ## Watch the demo vault
 
@@ -103,7 +103,7 @@ On a computer the menu runs down the left side. On a phone, the bottom bar has *
 | Where | What you'll find |
 | --- | --- |
 | **Overview** | What you can pay today, **Available cash**, **Available credit**, **Total debt**, **In transit**, the loop of your money and your latest activity. **Pay someone** and **Get paid** start from here. |
-| **Pay** | A new payment to an EVM address on Base, Arbitrum or Ethereum Sepolia, with every plan the vault can pay it by. |
+| **Pay** | A new payment to an EVM address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, with every plan the vault can pay it by. |
 | **Scheduled** | Payments that fall due every 1, 7, 14 or 30 days. |
 | **Get paid** | Your invoices, waiting and paid, **New invoice** and **Export CSV**. |
 | **Add funds** | **Add XLM** and **Add USDC**. |

@@ -181,7 +181,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /receipts/:id` | A transfer's receipt with both chains' hashes, and `scheduled` if it paid a schedule's run |
 | `GET /invoices/:id` | An invoice: amount, address, status and payments |
 | `GET /invoices/:id.pdf` | The invoice as a PDF. `409` until the owner opens its address |
-| `GET /invoices/:id/checkout` | The two calls a payer's wallet sends to pay it, approve and burn. Pick the chain with `?from=base-sepolia` or `?from=arbitrum-sepolia`. Base Sepolia is the default |
+| `GET /invoices/:id/checkout` | The two calls a payer's wallet sends to pay it, approve and burn. Pick the chain with `?from=` and its key: `base-sepolia`, `arbitrum-sepolia`, `ethereum-sepolia` or `polygon-amoy`. Base Sepolia is the default |
 | `GET /schedules/:id` | A schedule with its past runs, the run open now, and the next ones due |
 
 An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and `paid`. Paid means delivered and counted, never only sent.
@@ -190,7 +190,7 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 
 | Route | Status | What it does |
 |---|---|---|
-| `POST /quotes` | 201 | Quotes a payment to an address on Base, Arbitrum or Ethereum Sepolia, priced every way the vault could pay it |
+| `POST /quotes` | 201 | Quotes a payment to an address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, priced every way the vault could pay it |
 | `POST /quotes/:id/transaction` | 201 | Fixes one plan and builds the transaction for the owner to sign |
 | `POST /payments` | 202 | Sends the signed payment, only if it's exactly the one prepared |
 | `POST /vaults/:vault/transactions` | 201 | Builds an owner action for the owner to sign |
@@ -198,7 +198,7 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |
 | `POST /invoices/:id/open` | 201 | Builds a fresh transaction to open an invoice's address, for an owner who didn't sign the first |
-| `POST /invoices/:id/payments` | 202 | Reports a payer's burn on Base, Arbitrum or Ethereum Sepolia. The API reads it on chain first and records nothing on the payer's word |
+| `POST /invoices/:id/payments` | 202 | Reports a payer's burn on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. The API reads it on chain first and records nothing on the payer's word |
 | `POST /invoices/:id/demo-payment` | 202 | Has the demo payer pay the invoice from Base Sepolia |
 | `POST /schedules` | 201 | Saves a schedule and returns it with the consent transaction to sign |
 | `POST /schedules/:id/confirm` | 200 | Confirms a schedule once the owner signed its consent |
@@ -216,7 +216,7 @@ Anyone may call the write routes. A schedule or an invoice someone else creates 
 | `vault` | Yes | The paying vault |
 | `recipient` | Yes | The EVM address that receives the USDC |
 | `amount` | Yes | What the recipient gets at least, in USDC, up to 1,000,000 |
-| `destination` | No | `base-sepolia`, `arbitrum-sepolia` or `ethereum-sepolia`. Defaults to `base-sepolia` |
+| `destination` | No | `base-sepolia`, `arbitrum-sepolia`, `ethereum-sepolia` or `polygon-amoy`. Defaults to `base-sepolia` |
 | `allowBorrow` | No | Whether plans may borrow. Defaults to `false` |
 | `objective` | No | `lowest_cost`, `keep_cash`, `no_debt` or `keep_holdings`. Defaults to `lowest_cost` |
 | `minHealth` | No | The lowest health a plan may leave. Defaults to `1.25`, and must be above the pool's own minimum of `1.0000100` |

@@ -1,4 +1,4 @@
-A schedule pays the same recipient the same amount of USDC on Base, Arbitrum or Ethereum Sepolia every 1, 7, 14 or 30 days, up to a total you set. It never pays on its own. Each run opens on its due date, you review its quote and sign it like any other payment, and a run you don't sign in time is skipped, never paid late or twice.
+A schedule pays the same recipient the same amount of USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy every 1, 7, 14 or 30 days, up to a total you set. It never pays on its own. Each run opens on its due date, you review its quote and sign it like any other payment, and a run you don't sign in time is skipped, never paid late or twice.
 
 Schedules live on **Scheduled**, at [/app/pay/scheduled](/app/pay/scheduled), under the heading "Pay on a schedule."
 

@@ -22,7 +22,7 @@ export const DOC_SECTIONS: readonly DocGroup[] = [
       {
         slug: INTRODUCTION_SLUG,
         title: "What is Veltrin",
-        description: "A vault on Stellar that pays anyone in USDC on Base, Arbitrum or Ethereum, and lets each payment you get pay back what you borrowed.",
+        description: "A vault on Stellar that pays anyone in USDC on Base, Arbitrum, Ethereum or Polygon, and lets each payment you get pay back what you borrowed.",
       },
       {
         slug: "getting-started",
@@ -41,7 +41,7 @@ export const DOC_SECTIONS: readonly DocGroup[] = [
     pages: [
       { slug: "open-a-vault", title: "Open a vault", description: "Create the one vault your Stellar account owns, sign for it, and see where it lives." },
       { slug: "add-funds", title: "Add funds", description: "Deposit XLM as collateral or USDC as cash, and what each one lets you do." },
-      { slug: "pay-someone", title: "Pay someone", description: "Send USDC to an address on Base, Arbitrum or Ethereum, review the quote, sign it, and follow it to delivery." },
+      { slug: "pay-someone", title: "Pay someone", description: "Send USDC to an address on Base, Arbitrum, Ethereum or Polygon, review the quote, sign it, and follow it to delivery." },
       { slug: "fund-a-payment", title: "Fund a payment", description: "Pay from cash, sell XLM, borrow against it, or mix them, and how Veltrin picks the plans it offers." },
       { slug: "get-paid-with-an-invoice", title: "Get paid with an invoice", description: "Make an invoice, open its address, share the checkout, and see the payment land and split." },
       { slug: "your-income-rule", title: "Your income rule", description: "Choose how each payment you get splits between repaying debt, a reserve and your own wallet." },

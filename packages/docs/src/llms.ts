@@ -2,7 +2,7 @@ import { docAsMarkdown, type Doc } from "./library.ts";
 import { API_URL, DOC_SECTIONS, MCP_URL, SITE_URL } from "./manifest.ts";
 
 export const PRODUCT_SUMMARY =
-  "Veltrin is a vault on Stellar testnet that pays anyone in USDC on Base, Arbitrum or Ethereum Sepolia through Circle's CCTP, funded from cash, by selling XLM on Soroswap, or by borrowing USDC from a Blend pool against it. Each payment you get through an invoice is split by your own rule between repaying that debt, a reserve and your wallet. Testnet only: no real money moves.";
+  "Veltrin is a vault on Stellar testnet that pays anyone in USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy through Circle's CCTP, funded from cash, by selling XLM on Soroswap, or by borrowing USDC from a Blend pool against it. Each payment you get through an invoice is split by your own rule between repaying that debt, a reserve and your wallet. Testnet only: no real money moves.";
 
 export const markdownPath = (slug: string): string => `/docs/${slug}.md`;
 export const markdownUrl = (slug: string): string => `${SITE_URL}${markdownPath(slug)}`;

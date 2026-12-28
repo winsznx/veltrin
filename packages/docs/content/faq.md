@@ -2,7 +2,7 @@ Short answers to the questions people ask first. Each one links to the page with
 
 ## Is this real money?
 
-No. Veltrin runs on Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. Every asset in it is a test asset from a faucet, with no value. Mainnet is off, and no setting turns it on. See [Chains and testnet](/docs/chains-and-testnet#what-testnet-means-for-you).
+No. Veltrin runs on Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Every asset in it is a test asset from a faucet, with no value. Mainnet is off, and no setting turns it on. See [Chains and testnet](/docs/chains-and-testnet#what-testnet-means-for-you).
 
 ## Can I try it without a wallet?
 
@@ -34,15 +34,15 @@ You lose control of the vault. Your Stellar key is the only thing that controls 
 
 ## What does the person I pay need?
 
-An address on Base, Arbitrum or Ethereum Sepolia that starts with 0x. They don't sign up or install anything, and the USDC arrives at that address. See [Pay someone](/docs/pay-someone).
+An address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy that starts with 0x. They don't sign up or install anything, and the USDC arrives at that address. See [Pay someone](/docs/pay-someone).
 
 ## What does a client need to pay my invoice?
 
-An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on Base, Arbitrum or Ethereum Sepolia. They open your checkout link and sign two transactions. If they don't have one, the demo payer can pay invoices of up to 5 USDC from Base. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on Base, Arbitrum or Ethereum Sepolia, or a little test POL on Polygon PoS Amoy. They open your checkout link and sign two transactions. If they don't have one, the demo payer can pay invoices of up to 5 USDC from Base. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
 
-## Can my client pay from Ethereum?
+## Can my client pay from Ethereum or Polygon?
 
-Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
+Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A 1 USDC payment from Polygon PoS Amoy landed on 28 Dec 2026 and arrived in full, with no fee taken by Circle ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
 
 ## Should I sell XLM or borrow against it?
 
@@ -50,7 +50,7 @@ The quote shows you every plan side by side, with what each sells and borrows, w
 
 ## How long does a payment take?
 
-Payouts recorded on 25 Dec 2026 were attested by Circle about 8 seconds after the burn on Stellar and minted 3.6 to 11.2 seconds after that ([Arbitrum](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [Ethereum](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 17.1 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
+Payouts recorded on 25 Dec 2026 were attested by Circle about 8 seconds after the burn on Stellar and minted 3.6 to 11.2 seconds after that ([Arbitrum](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [Ethereum](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). A payout to Polygon PoS Amoy on 28 Dec 2026 was attested 5.2 seconds after the burn and minted 6.5 seconds later ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 17.1 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
 
 ## Why did my quote expire?
 

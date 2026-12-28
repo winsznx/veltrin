@@ -94,4 +94,4 @@ The price check runs in the API, not in the contract. If you call the vault dire
 
 ## Testnet only
 
-Veltrin runs on Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. Nothing in it holds real money. The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. [Chains and testnet](/docs/chains-and-testnet) covers what testnet means for the balances you see.
+Veltrin runs on Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money. The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. [Chains and testnet](/docs/chains-and-testnet) covers what testnet means for the balances you see.
