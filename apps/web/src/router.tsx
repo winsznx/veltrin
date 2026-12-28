@@ -101,11 +101,7 @@ const pages: RouteObject[] = [
   },
   {
     path: "/app",
-    element: (
-      <div className="app-root">
-        <AppShell />
-      </div>
-    ),
+    element: <AppShell />,
     errorElement: <RouteError />,
     hydrateFallbackElement: <Booting />,
     children: [

@@ -35,19 +35,19 @@ a.act:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 
 .act-refused { width: 34px; height: 34px; border-radius: 50%; background: var(--warn-wash); display: grid; place-items: center; color: var(--warn); }
 .act-refused .i { width: 17px; height: 17px; }
 
-@container app (max-width: 1200px) {
+@container app (max-width: 1060px) {
   .overview .page-head h1 { font-size: 40px; }
   .stat { padding: 16px 18px 18px; }
   .stat dd { font-size: 32px; }
   .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
 }
 
-@container app (max-width: 980px) {
+@container app (max-width: 840px) {
   .overview .page-head { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .lower { grid-template-columns: minmax(0, 1fr); }
 }
 
-@container app (max-width: 720px) {
+@container app (max-width: 680px) {
   .overview .page-head h1 { font-size: 30px; line-height: 1.07; }
   .overview .page-head p { display: none; }
   .stats { grid-template-columns: 1fr 1fr; border: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); border-radius: 16px; }
@@ -67,11 +67,11 @@ a.act:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 
   a.act { margin: 0 -14px; padding: 12px 14px; }
 }
 
-@container app (max-width: 560px) {
+@container app (max-width: 520px) {
   .act-signer { display: block; }
 }
 
-@container app (max-width: 360px) {
+@container app (max-width: 320px) {
   .overview .page-head h1 { font-size: 26px; }
   .stat dd { font-size: 22px; }
   .act-who b .chain { display: none; }

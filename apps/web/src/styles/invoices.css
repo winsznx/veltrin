@@ -115,10 +115,10 @@ a.pay-row:hover { background: var(--sunk); }
   .route-mini .dash { background: repeating-linear-gradient(180deg, var(--ink-3) 0 3px, transparent 3px 6px); }
 }
 
-@container app (max-width: 860px) {
+@container app (max-width: 720px) {
   .aside-stack { position: static; }
 }
-@container app (max-width: 720px) {
+@container app (max-width: 680px) {
   .inv-row { grid-template-columns: minmax(0, 1fr) auto; padding: 13px 14px; }
   .inv-icon { display: none; }
   .share { grid-template-columns: minmax(0, 1fr); justify-items: start; }

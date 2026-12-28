@@ -1,25 +1,28 @@
-/* The app shell sizes itself to its own width, so the same layout works in a browser window and
-   inside the landing page's laptop and phone frames. */
+/* The app's frame: a rail of places on the shell colour, and a workspace panel one step above it
+   where each page sits. Pages size themselves to the workspace, never the window, so the same page
+   rules work in the landing page's laptop and phone frames, which are `.app-root` containers. */
 .app-root { container: app / inline-size; }
-.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100svh; background: var(--canvas); }
 
-.side { background: var(--band); border-right: 1px solid var(--rule); padding: 22px 16px 20px; display: flex; flex-direction: column; gap: 28px; position: sticky; top: 0; height: 100svh; }
-.side-brand { padding: 0 8px; align-self: flex-start; border-radius: 8px; }
-.nav { display: grid; gap: 2px; }
-.nav a, .more-nav a { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-weight: 500; transition: background-color 120ms ease, color 120ms ease; }
-.nav a .i, .more-nav a .i { color: var(--ink-3); }
-.nav a:hover { background: var(--sunk); color: var(--ink); }
-.nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-chip); }
-.nav a[aria-current="page"] .i { color: var(--signal-ink); }
-.side-foot { margin-top: auto; display: grid; gap: 10px; }
-.vault-card { background: var(--surface); border-radius: 12px; padding: 14px; box-shadow: inset 0 0 0 1px var(--rule); display: grid; gap: 10px; }
-.vault-card .row { display: flex; align-items: center; gap: 10px; }
-.vault-card b { font-weight: 600; font-size: 14px; white-space: nowrap; }
-.vault-card small { display: block; color: var(--ink-3); font-size: 12.5px; }
-.vault-card .pill { justify-self: start; }
+.shell { --rail: 224px; --gutter: 16px; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100svh; background: var(--shell); }
+.rail { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; gap: 22px; padding: 20px 12px 16px; overflow-y: auto; }
+.rail-brand { align-self: flex-start; padding: 6px 10px; border-radius: 10px; }
+.rail-nav { display: grid; gap: 4px; }
+.rail-nav a { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: var(--radius-row); color: var(--ink-2); font-size: 15px; font-weight: 500; transition: background-color 120ms ease, color 120ms ease; }
+.rail-nav a .i { width: 20px; height: 20px; opacity: 0.8; }
+.rail-nav a:hover { background: var(--shell-raised); color: var(--ink); }
+.rail-nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-raised); }
+.rail-nav a[aria-current="page"] .i { color: var(--signal-ink); opacity: 1; }
+.rail-nav-quiet a { min-height: 40px; font-size: 14.5px; }
+.rail-foot { margin-top: auto; display: grid; gap: 14px; }
+.network-line { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 10px 0; border-top: 1px solid var(--rule-shell); font-size: 13px; color: var(--ink-3); }
+.network-state { margin-left: auto; font-weight: 500; color: var(--ink-2); }
+.network-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.network-dot.is-live { background: var(--done); }
+.network-dot.is-wait { background: var(--warn); }
+.network-dot.is-down { background: var(--signal); }
 
-.app-main { min-width: 0; padding: 0 48px 48px; display: flex; flex-direction: column; }
-.top { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.workspace { min-width: 0; margin: 12px 12px 12px 0; display: flex; flex-direction: column; background: var(--workspace); border-radius: var(--radius-workspace); box-shadow: var(--shadow-workspace); }
+.top { min-height: 68px; padding: 0 var(--gutter); border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .crumb { color: var(--ink-3); font-size: 14px; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .crumb b { color: var(--ink); font-weight: 600; }
 .crumb-part { display: inline-flex; gap: 6px; }
@@ -34,13 +37,34 @@
 .account-line { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: var(--sunk); margin-bottom: 4px; }
 .account-line img { border-radius: 9px; }
 .account-line code { display: block; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
-.page { flex: 1; outline: none; }
+.page { flex: 1; outline: none; padding: 12px var(--gutter) 48px; container: app / inline-size; }
 .gate-skeleton { display: grid; gap: 14px; padding-top: 18px; }
 
 .m-top, .tabs { display: none; }
 .more-nav { display: grid; gap: 2px; }
+.more-nav a { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-weight: 500; }
+.more-nav a .i { color: var(--ink-3); }
 .more-nav a:hover { background: var(--sunk); color: var(--ink); }
 .more-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+
+@media (min-width: 768px) { .shell { --gutter: 20px; } }
+@media (min-width: 1024px) {
+  .shell { --rail: 262px; --gutter: 26px; }
+  .rail { padding: 22px 16px 16px; }
+}
+@media (min-width: 1440px) { .shell { --gutter: 36px; } }
+
+@media (max-width: 767px) {
+  .shell { display: block; background: var(--workspace); }
+  .rail, .top { display: none; }
+  .workspace { margin: 0; border-radius: 0; box-shadow: none; }
+  .page { padding: 4px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
+  .m-top { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; padding: 0 var(--gutter); }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--rule); z-index: 20; }
+  .tabs a, .tabs button { display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+  .tabs a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  .tabs a[aria-current="page"] .i { color: var(--signal-ink); }
+}
 
 /* A page's own header: a sentence headline, a quieter line, and its actions. */
 .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; padding: 18px 0 28px; }
@@ -59,41 +83,25 @@
 .watch-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
 .watch-note .i { width: 15px; height: 15px; }
 
-@container app (max-width: 1200px) {
-  .app { grid-template-columns: 76px minmax(0, 1fr); }
-  .side { padding: 22px 14px; align-items: center; }
-  .side-brand { padding: 0; }
-  .side-brand .brand { font-size: 0 !important; gap: 0; }
-  .nav a { width: 48px; justify-content: center; padding: 0; }
-  .nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-  .side-foot, .net { display: none; }
-  .app-main { padding: 0 32px 32px; }
+/* Page thresholds are the workspace's content width. */
+@container app (max-width: 1060px) {
   .page-head h1 { font-size: 38px; }
   .two-col { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; }
 }
 
-@container app (max-width: 860px) {
+@container app (max-width: 720px) {
   .two-col { grid-template-columns: minmax(0, 1fr); }
   .aside-card { position: static; }
 }
 
-@container app (max-width: 720px) {
-  .app { display: block; }
-  .side, .top { display: none; }
-  .app-main { padding: 0 20px calc(96px + env(safe-area-inset-bottom)); }
-  .m-top { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+@container app (max-width: 680px) {
   .page-head { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 6px 0 18px; }
   .page-head h1 { font-size: 30px; line-height: 1.07; }
   .page-head p { font-size: 14.5px; margin-top: 8px; }
   .page-head .actions .btn { flex: 1; }
-  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--rule); z-index: 20; }
-  .tabs a, .tabs button { display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
-  .tabs a[aria-current="page"] { color: var(--ink); font-weight: 600; }
-  .tabs a[aria-current="page"] .i { color: var(--signal-ink); }
   .aside-card { padding: 18px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--rule); }
 }
 
-@container app (max-width: 360px) {
-  .app-main { padding: 0 14px calc(96px + env(safe-area-inset-bottom)); }
+@container app (max-width: 320px) {
   .page-head h1 { font-size: 26px; }
 }

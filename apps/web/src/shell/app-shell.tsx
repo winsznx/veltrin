@@ -1,8 +1,7 @@
 import { ChevronDown, Ellipsis, Eye, LogOut, Moon, Settings, Sun, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, Outlet, useMatches } from "react-router";
-import { ago, short } from "../lib/format.ts";
-import { usePosition } from "../lib/queries.ts";
+import { short } from "../lib/format.ts";
 import { useSession } from "../lib/session.tsx";
 import { setTheme, useTheme } from "../lib/theme.ts";
 import { localZone, TimeZoneProvider } from "../lib/time-zone.tsx";
@@ -13,7 +12,8 @@ import { Pill } from "../ui/status.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
 import { AppGate } from "./app-gate.tsx";
 import { PlaceLinks } from "./place-links.tsx";
-import { PLACES, PRIMARY_PLACES, SECONDARY_PLACES } from "./places.ts";
+import { PRIMARY_PLACES, SECONDARY_PLACES } from "./places.ts";
+import { Rail } from "./rail.tsx";
 
 export interface RouteHandle {
   title?: string;
@@ -28,29 +28,6 @@ export function ThemeToggle(): ReactNode {
     <button type="button" className="icon-btn" onClick={() => setTheme(next)} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
       {theme === "dark" ? <Sun className="i" aria-hidden="true" /> : <Moon className="i" aria-hidden="true" />}
     </button>
-  );
-}
-
-function VaultCard(): ReactNode {
-  const { vault } = useSession();
-  const position = usePosition(vault);
-  if (!vault) return null;
-  return (
-    <div className="vault-card">
-      <div className="row">
-        <Logo name="stellar" size={22} decorative />
-        <div>
-          <b>Vault {short(vault)}</b>
-          <small>Blend pool, Stellar testnet</small>
-        </div>
-      </div>
-      {position.data &&
-        (position.data.prices.ok ? (
-          <Pill tone="done">Prices checked {ago(new Date(position.data.prices.checkedAt * 1000).toISOString())}</Pill>
-        ) : (
-          <Pill tone="warn">Prices need a look</Pill>
-        ))}
-    </div>
   );
 }
 
@@ -138,22 +115,12 @@ export function AppShell(): ReactNode {
   const [more, setMore] = useState(false);
   return (
     <TimeZoneProvider zone={localZone()}>
-      <div className="app">
+      <div className="shell">
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <aside className="side">
-          <Link to="/" className="side-brand" aria-label="Veltrin home">
-            <Wordmark size={26} />
-          </Link>
-          <nav className="nav" aria-label="App">
-            <PlaceLinks places={PLACES} />
-          </nav>
-          <div className="side-foot">
-            <VaultCard />
-          </div>
-        </aside>
-        <div className="app-main">
+        <Rail />
+        <div className="workspace">
           <header className="top">
             <Crumb />
             <div className="top-right">

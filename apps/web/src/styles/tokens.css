@@ -35,6 +35,16 @@
   --font: "Switzer", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mark: #C8125E;
   --focus: #C8125E;
+  --shell: var(--panel);
+  --shell-raised: var(--band);
+  --workspace: var(--canvas);
+  --rule-shell: var(--rule-strong);
+  --shadow-workspace: 0 1px 2px rgba(16, 22, 38, 0.04), 0 8px 24px rgba(16, 22, 38, 0.04);
+  --shadow-raised: 0 1px 2px rgba(16, 22, 38, 0.06), 0 4px 12px -4px rgba(16, 22, 38, 0.12);
+  --radius-row: 14px;
+  --radius-panel: 16px;
+  --radius-module: 18px;
+  --radius-workspace: 22px;
   --track-display: -0.03em;
   --track-head: -0.022em;
   --word: 0.04em;
@@ -70,6 +80,11 @@
   --shadow-chip: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 22px -8px rgba(0, 0, 0, 0.7);
   --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 30px 60px -20px rgba(0, 0, 0, 0.8);
   --dark-band: #05070A;
+  --shell: var(--dark-band);
+  --shell-raised: var(--band);
+  --rule-shell: var(--rule);
+  --shadow-workspace: 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-raised: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 16px -8px rgba(0, 0, 0, 0.7);
   --mark: #E0558C;
   --focus: #E0558C;
 }

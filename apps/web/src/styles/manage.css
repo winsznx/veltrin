@@ -95,15 +95,15 @@
 .set-account img, .set-account .logo { border-radius: 5px; flex: none; }
 .set-theme { margin-top: 8px; justify-self: start; }
 
-@container app (max-width: 1200px) {
+@container app (max-width: 1060px) {
   .credit-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@container app (max-width: 980px) {
+@container app (max-width: 840px) {
   .action-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-@container app (max-width: 720px) {
+@container app (max-width: 680px) {
   .credit-stats { gap: 10px; }
   .credit-stat { padding: 12px 14px 14px; }
   .credit-stat dd { font-size: 22px; }
@@ -128,7 +128,7 @@
   .deposit { justify-items: stretch; }
 }
 
-@container app (max-width: 360px) {
+@container app (max-width: 320px) {
   .credit-stats { grid-template-columns: minmax(0, 1fr); }
   .set-theme { width: 100%; }
   .set-theme button { padding: 0 6px; }

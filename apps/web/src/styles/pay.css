@@ -83,11 +83,11 @@
 .rule-pause { display: grid; gap: 12px; }
 .rule-pause-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-@container app (max-width: 1100px) {
+@container app (max-width: 960px) {
   .rules .two-col { grid-template-columns: minmax(0, 1fr); }
 }
 
-@container app (max-width: 560px) {
+@container app (max-width: 520px) {
   .rule-form { padding: 16px; }
   .rule-fields { grid-template-columns: 1fr 1fr; }
   .rule-fields > .field:last-child { grid-column: 1 / -1; }
@@ -95,17 +95,17 @@
   .rule-sentence { font-size: 15.5px; }
 }
 
-@container app (max-width: 1200px) {
+@container app (max-width: 1060px) {
   .pay .two-col { grid-template-columns: minmax(0, 1fr) 360px; }
   .review-title { font-size: 38px; }
 }
 
-@container app (max-width: 860px) {
+@container app (max-width: 720px) {
   .pay .two-col { grid-template-columns: minmax(0, 1fr); }
   .summary { margin-top: 8px; }
 }
 
-@container app (max-width: 720px) {
+@container app (max-width: 680px) {
   .review-title { font-size: 28px; margin: 8px 0 8px; }
   .review-lede { font-size: 14px; gap: 8px; }
   .block { margin-top: 18px; }
