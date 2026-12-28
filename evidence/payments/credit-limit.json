@@ -1,0 +1,22 @@
+{
+  "gate": "credit-limit",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T18:08:54.412Z",
+  "commit": "924dbb0e3d345baefe07ebf135fd034583b0278b",
+  "uncommittedChanges": false,
+  "unit": "USDC, seven decimals",
+  "vault": "CB6IXCP2GEX4W4UKOFNDG6GNAJ67LWLA3XETX2U3YOD7YOSPXS2CFJ47",
+  "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+  "binds": "health",
+  "ledgerTime": 1798481326,
+  "modelLimit": "1.8782722",
+  "underLimit": {
+    "amount": "1.8682722",
+    "pool": "accepted"
+  },
+  "overLimit": {
+    "amount": "1.8882722",
+    "pool": "Error(Contract, #1205)",
+    "meaning": "InvalidHf: health would fall below 1.0000100"
+  }
+}
