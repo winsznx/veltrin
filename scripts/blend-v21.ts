@@ -60,8 +60,11 @@ const SUPPLY_REQUEST = 0;
 const ISSUER_XLM = "5";
 /** What the owner lends the pool, Stellar units, so it has USDC for the demo's payouts on credit. */
 const SUPPLY = BigInt(option("--supply") ?? "10") * 10_000_000n;
-/** XLM the pool admin should hold before a testnet run: it pays for every upload and deploy. */
-const ADMIN_XLM_NEEDED = 150n * 10_000_000n;
+/**
+ * XLM the pool admin should hold before a testnet run: 5 for the issuer's account, and fees. The
+ * simulation put the dearest step, the pool's deploy, at 0.056 XLM, so 25 leaves wide room for uploads.
+ */
+const ADMIN_XLM_NEEDED = 25n * 10_000_000n;
 
 const NETWORKS = {
   local: { rpcUrl: "http://localhost:8000/rpc", horizonUrl: "http://localhost:8000", passphrase: "Standalone Network ; February 2017", friendbot: "http://localhost:8000/friendbot" },
