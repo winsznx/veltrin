@@ -1,7 +1,8 @@
 /**
- * Fetches the third-party contracts the vault's tests run as they are deployed on Stellar testnet,
- * by wasm hash, into target/testnet-wasm. A file already there is kept only if its hash matches,
- * so the tests always run exactly the pinned code. Nothing here is committed.
+ * Fetches the third-party contracts the vault's and the vault policy's tests run as they are
+ * deployed on Stellar testnet, by wasm hash, into target/testnet-wasm. A file already there is
+ * kept only if its hash matches, so the tests always run exactly the pinned code. Nothing here
+ * is committed.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -24,6 +25,7 @@ const PINNED: Pinned[] = [
   { file: "blend-comet-v2.1.wasm", hash: "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687", contract: "CBHZQXQFXPSQSG7DP5GKM6WQ6GOLNDKJNDY2OCPU3GDFE27OXUF6JIBV" },
   { file: "cctp-token-messenger-minter.wasm", hash: "a04c09f4bf064cfafb7e4e931752de15a216af1d59373bdd9d53908e7d29a9fe", contract: "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP" },
   { file: "cctp-message-transmitter.wasm", hash: "8927f7389410044b35b1d3d0d7d42ea4ed0677dea18cb1bd89be4a980566c614", contract: "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY" },
+  { file: "smart-account.wasm", hash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1", contract: "CAE2MV4VPVCE4PNBMHWF3SJI6EZ3UNOG7EXK4XJ63GSXPXZOZQ6MUCKN" },
 ];
 
 const DIR = join(import.meta.dirname, "..", "target", "testnet-wasm");
