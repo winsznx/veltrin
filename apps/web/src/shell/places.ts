@@ -43,7 +43,6 @@ export const ALIASES: readonly Alias[] = [
   { path: "/app/invoices/:id", place: "get-paid", label: "Invoice" },
   { path: "/app/fund", place: "credit", label: "Add funds" },
   { path: "/app/activity/:id", place: "activity", label: "Payment" },
-  { path: "/app/vault/new", place: "home", label: "Create your vault" },
 ];
 
 export interface Where {

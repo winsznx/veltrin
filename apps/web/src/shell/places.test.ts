@@ -29,7 +29,6 @@ test("a child route marks its parent place and names itself after it", () => {
   assert.deepEqual(currentPlace("/app/invoices/dafcb565-cb3a-47bf-82ae-96525765aed9").trail, ["Get paid", "Invoice"]);
   assert.deepEqual(currentPlace("/app/fund").trail, ["Credit", "Add funds"]);
   assert.deepEqual(currentPlace("/app/activity/c39570b2-50d1-400c-937e-94cdf740482f").trail, ["Activity", "Payment"]);
-  assert.equal(currentPlace("/app/vault/new").place?.key, "home");
 });
 
 test("a literal segment beats a wildcard one", () => {

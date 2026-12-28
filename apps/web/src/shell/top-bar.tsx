@@ -45,7 +45,7 @@ export function ThemeToggle(): ReactNode {
   );
 }
 
-function NetworkChip(): ReactNode {
+export function NetworkChip(): ReactNode {
   const { tone, label } = useNetwork();
   return (
     <span className="net" title={`Stellar testnet: ${label}`}>

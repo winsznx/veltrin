@@ -6,6 +6,7 @@ import { useSession } from "./lib/session.tsx";
 import { Landing } from "./routes/landing/landing.tsx";
 import type { RouteHandle } from "./shell/app-gate.tsx";
 import { AppShell } from "./shell/app-shell.tsx";
+import { FocusShell } from "./shell/focus-shell.tsx";
 import { PublicShell } from "./shell/public-shell.tsx";
 import { EmptyState, ErrorState } from "./ui/states.tsx";
 
@@ -93,12 +94,27 @@ const pages: RouteObject[] = [
       { path: "/status", lazy: page(() => import("./routes/public/status.tsx"), "StatusPage") },
       { path: "/limits", lazy: page(() => import("./routes/public/limits.tsx"), "Limits") },
       { path: "/sources", lazy: page(() => import("./routes/public/sources.tsx"), "Sources") },
-      { path: "/start", lazy: page(() => import("./routes/public/start.tsx"), "Start") },
-      { path: "/connect", lazy: page(() => import("./routes/public/connect.tsx"), "Connect") },
       { path: "/checkout/:id", lazy: page(() => import("./routes/public/checkout.tsx"), "Checkout") },
       { path: "/receipt/:id", lazy: page(() => import("./routes/public/receipt.tsx"), "PublicReceipt") },
       { path: "*", element: <NotFound /> },
     ],
+  },
+  {
+    element: <FocusShell />,
+    errorElement: <RouteError />,
+    hydrateFallbackElement: <Booting />,
+    children: [
+      { path: "/start", lazy: page(() => import("./routes/public/start.tsx"), "Start") },
+      { path: "/connect", lazy: page(() => import("./routes/public/connect.tsx"), "Connect") },
+    ],
+  },
+  {
+    path: "/app/vault/new",
+    element: <FocusShell gated />,
+    handle: WITHOUT_VAULT,
+    errorElement: <RouteError />,
+    hydrateFallbackElement: <Booting />,
+    children: [{ index: true, lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") }],
   },
   {
     path: "/app",
@@ -107,7 +123,6 @@ const pages: RouteObject[] = [
     hydrateFallbackElement: <Booting />,
     children: [
       { index: true, lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
-      { path: "vault/new", handle: WITHOUT_VAULT, lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") },
       { path: "fund", lazy: page(() => import("./routes/app/fund.tsx"), "Fund") },
       {
         path: "pay",
