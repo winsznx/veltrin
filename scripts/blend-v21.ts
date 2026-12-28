@@ -3,6 +3,8 @@
  *
  *   node --env-file=.env scripts/blend-v21.ts --network local          the whole run on a local quickstart network
  *   node --env-file=.env scripts/blend-v21.ts --network testnet        reads testnet and says what's missing; sends nothing
+ *   node --env-file=.env scripts/blend-v21.ts --network testnet --simulate
+ *       reads testnet and simulates every step that doesn't need an earlier one, with the real arguments; sends nothing
  *   node --env-file=.env scripts/blend-v21.ts --network testnet --go   sends every step that hasn't happened yet
  *
  * Blend's public testnet backstop can't be funded to the threshold from any public source, so this
@@ -76,6 +78,8 @@ assert(networkName === "local" || networkName === "testnet", "--network is local
 const network = NETWORKS[networkName];
 const local = networkName === "local";
 const go = local || process.argv.includes("--go");
+const simulateOnly = process.argv.includes("--simulate");
+assert(!(simulateOnly && go), "--simulate sends nothing, so it can't go with --go or --network local");
 const server = new rpc.Server(network.rpcUrl, { allowHttp: local });
 const sha256 = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
 
@@ -90,7 +94,8 @@ const stepLog = path.join(runDir, `${book}.steps.jsonl`);
 const key = (name: string): Keypair => (local ? Keypair.random() : Keypair.fromSecret(requireEnv(name)));
 const admin = key("POOL_ADMIN_SECRET");
 const owner = key("OWNER_SECRET");
-const issuer = key("TEST_TOKEN_ISSUER_SECRET");
+/** Until the issuer's key is made for the real run, a simulation works out the tokens from a stand-in issuer. */
+const issuer = !local && !go && !process.env.TEST_TOKEN_ISSUER_SECRET ? Keypair.random() : key("TEST_TOKEN_ISSUER_SECRET");
 
 const stakeAsset = new Asset(TEST_TOKENS.stake.code, issuer.publicKey());
 const pairAsset = new Asset(TEST_TOKENS.pair.code, issuer.publicKey());
@@ -403,4 +408,107 @@ function formatUnits(units: bigint): string {
   return `${whole}.${fraction}`;
 }
 
-await main();
+interface Simulated {
+  step: string;
+  ok: boolean;
+  minResourceFee?: string;
+  result?: unknown;
+  error?: string;
+}
+
+async function simulateStep(step: string, operation: xdr.Operation, source = admin.publicKey()): Promise<Simulated> {
+  const account = await server.getAccount(source);
+  const built = new TransactionBuilder(account, { fee: "100", networkPassphrase: network.passphrase }).addOperation(operation).setTimeout(60).build();
+  const simulated = await server.simulateTransaction(built);
+  if (rpc.Api.isSimulationSuccess(simulated)) {
+    return { step, ok: true, minResourceFee: simulated.minResourceFee, result: simulated.result ? scValToNative(simulated.result.retval) : undefined };
+  }
+  return { step, ok: false, error: rpc.Api.isSimulationError(simulated) ? simulated.error : "the simulation asked for a restore" };
+}
+
+/**
+ * The testnet stand-in for a local run, for when a local network doesn't fit on disk. Each step that needs
+ * nothing an earlier step makes is simulated with its real arguments. The rest are only read about, and say so.
+ */
+async function simulateTestnet(): Promise<void> {
+  const files = checkCode();
+  const deployedCode = await Promise.all(
+    (Object.entries(BLEND_CODE) as [Code, (typeof BLEND_CODE)[Code]][])
+      .filter(([name]) => name !== "pool")
+      .map(async ([name, code]) => ({ name, contract: code.testnet, wasm: await deployedHash(code.testnet), expected: code.hash })),
+  );
+  const codeOnChain = await Promise.all(Object.entries(BLEND_CODE).map(async ([name, code]) => ({ name, hash: code.hash, uploaded: await codeExists(code.hash) })));
+
+  const ownerUsdc = await tryRead<bigint>(STELLAR.usdc, "balance", [address(owner.publicKey())]);
+  const adminAccount = await accountEntry(admin.publicKey());
+  const reference = await Promise.all(
+    RESERVES.map(async ({ symbol, config }) => {
+      const asset = symbol === "USDC" ? "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU" : STELLAR.xlm;
+      const theirs = await read<{ config: Record<string, unknown> }>(REFERENCE_POOL, "get_reserve", [address(asset)]);
+      const mismatched = Object.entries(config).filter(([field, value]) => !["index", "supply_cap", "enabled"].includes(field) && String(theirs.config[field]) !== String(value));
+      return { symbol, copiedFrom: asset, mismatched: mismatched.map(([field]) => field) };
+    }),
+  );
+  const prices = await Promise.all(
+    reserveAssets.map(async (asset) => ({ asset, lastprice: await tryRead<{ price: bigint; timestamp: bigint }>(ORACLE, "lastprice", [xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Stellar"), address(asset)])]) })),
+  );
+
+  const factorySalt = createHash("sha256").update("veltrin blend v2.1 factory simulation").digest();
+  const backstopSalt = createHash("sha256").update("veltrin blend v2.1 backstop simulation").digest();
+  const emitterSalt = createHash("sha256").update("veltrin blend v2.1 emitter simulation").digest();
+  const plannedFactory = contractId(admin.publicKey(), factorySalt);
+  const plannedBackstop = contractId(admin.publicKey(), backstopSalt);
+  const deploy = (codeName: Code, salt: Buffer, constructorArgs: xdr.ScVal[] = []): xdr.Operation =>
+    Operation.createCustomContract({ address: new Address(admin.publicKey()), wasmHash: Buffer.from(BLEND_CODE[codeName].hash, "hex"), salt, constructorArgs });
+  const poolInitMeta = xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("backstop"), val: address(plannedBackstop) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("blnd_id"), val: address(stakeToken) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("pool_hash"), val: xdr.ScVal.scvBytes(Buffer.from(BLEND_CODE.pool.hash, "hex")) }),
+  ]);
+  const poolArgs = [
+    address(admin.publicKey()),
+    xdr.ScVal.scvString(POOL_NAME),
+    xdr.ScVal.scvBytes(Buffer.from(POOL_SALT)),
+    address(ORACLE),
+    u32(POOL_SETTINGS.backstopTakeRate),
+    u32(POOL_SETTINGS.maxPositions),
+    i128(POOL_SETTINGS.minCollateral),
+  ];
+  const simulations = [
+    await simulateStep(`deploy the ${TEST_TOKENS.stake.code} asset contract`, Operation.createStellarAssetContract({ asset: stakeAsset })),
+    await simulateStep(`deploy the ${TEST_TOKENS.pair.code} asset contract`, Operation.createStellarAssetContract({ asset: pairAsset })),
+    await simulateStep("deploy the comet", deploy("comet", COMET_SALT)),
+    await simulateStep("deploy the emitter (blend-utils deployBlend)", deploy("emitter", emitterSalt)),
+    await simulateStep("deploy the factory with its constructor (blend-utils deployBlend)", deploy("factory", factorySalt, [poolInitMeta])),
+    await simulateStep(
+      "deploy the backstop with its constructor (blend-utils deployBlend)",
+      deploy("backstop", backstopSalt, [address(comet), address(contractId(admin.publicKey(), emitterSalt)), address(stakeToken), address(pairToken), address(plannedFactory), xdr.ScVal.scvVec([])]),
+    ),
+    // The same factory code as Veltrin's own, so its answer is the address formula and the argument check Veltrin's factory will give.
+    await simulateStep("deploy the pool through a v2.1 factory (blend-utils setupPool)", new Contract(BLEND_CODE.factory.testnet).call("deploy", ...poolArgs)),
+  ];
+  const poolFromBlendFactory = simulations.at(-1)?.result;
+
+  const report = {
+    mode: "testnet, read-only and simulated; nothing sent",
+    code: { files, deployedByBlend: deployedCode, uploadedOnTestnet: codeOnChain },
+    accounts: { admin: admin.publicKey(), adminXlmStroops: adminAccount?.balance, adminXlmNeeded: ADMIN_XLM_NEEDED, owner: owner.publicKey(), ownerCircleUsdc: ownerUsdc, supply: SUPPLY },
+    issuer: process.env.TEST_TOKEN_ISSUER_SECRET ? issuer.publicKey() : `${issuer.publicKey()} (a stand-in: the real issuer's key is made at the real run)`,
+    poolAddressFormula: { worksOutTo: poolAddress(BLEND_CODE.factory.testnet, admin.publicKey()), factoryGives: poolFromBlendFactory, agree: poolFromBlendFactory === poolAddress(BLEND_CODE.factory.testnet, admin.publicKey()) },
+    reservesAgainstBlendsTestnetPool: reference,
+    oracle: prices,
+    simulations,
+    notSimulated: [
+      "issuing and trusting the test tokens, creating and locking their issuer: classic operations, which RPC can't simulate",
+      "the comet's init, the reserves, the backstop deposit, set_status(3), update_status, handing VLTSTAKE to the emitter and the owner's supply: each needs a contract an earlier step makes. contracts/stellar/vault/src/test_blend_v21.rs runs them on Blend's pinned code",
+    ],
+  };
+  console.log(JSON.stringify(report, (_, value) => (typeof value === "bigint" ? value.toString() : value), 2));
+  assert(deployedCode.every(({ wasm, expected }) => wasm === expected), "a Blend contract on testnet runs other code than the table says");
+  assert(simulations.every(({ ok }) => ok), "a step failed to simulate");
+  assert(report.poolAddressFormula.agree, "the factory would put the pool elsewhere than the formula says");
+  assert(reference.every(({ mismatched }) => mismatched.length === 0), "a reserve differs from Blend's own testnet pool");
+}
+
+if (simulateOnly) await simulateTestnet();
+else await main();
