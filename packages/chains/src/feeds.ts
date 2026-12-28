@@ -62,8 +62,11 @@ async function orMissing(source: string, feed: Promise<IndependentFeed>): Promis
   }
 }
 
+/** The prices a pool's oracle gave and the decimals they're in, as `readPool` returns them. */
+export type OracleReading = Pick<PoolReading, "prices"> & { pool: Pick<PoolReading["pool"], "priceDecimals"> };
+
 /** The pool's price and two independent prices for each asset, ready for `checkPrices`. */
-export async function readPrices(reader: string, reading: PoolReading, assets: string[]): Promise<AssetPrices[]> {
+export async function readPrices(reader: string, reading: OracleReading, assets: string[]): Promise<AssetPrices[]> {
   return Promise.all(
     assets.map(async (asset) => {
       const known = ASSETS[asset];
