@@ -123,7 +123,8 @@ const sent: Sent[] = [];
 async function send(step: string, signer: Keypair, operation: xdr.Operation, also: Keypair[] = []): Promise<void> {
   const account = await server.getAccount(signer.publicKey());
   const built = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: network.passphrase }).addOperation(operation).setTimeout(120).build();
-  const prepared = await server.prepareTransaction(built);
+  // RPC simulates only contract calls, so a classic operation goes as built.
+  const prepared = Operation.fromXDRObject(operation).type === "invokeHostFunction" ? await server.prepareTransaction(built) : built;
   for (const keypair of [signer, ...also]) prepared.sign(keypair);
   const response = await server.sendTransaction(prepared);
   assert(response.status === "PENDING", `${step} was not accepted: ${response.status} ${response.errorResult?.result.type ?? ""}`);
