@@ -1,0 +1,73 @@
+{
+  "gate": "leave-retired-pool-CBQNWCZU",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T22:10:38.996Z",
+  "commit": "1c6de1d5254f6a00c073c4e92e293627ed38a472",
+  "uncommittedChanges": false,
+  "meaning": "The vault CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX on the retired Blend v2.1 pool CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV repaid all its debt, withdrew all its collateral and sent its cash to its owner, which a retired pool still allows. The owner's funds then go to a vault on the pool new vaults use.",
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "pool": {
+    "address": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+    "version": "v2.1",
+    "retired": true
+  },
+  "before": {
+    "cash": "13.3053114",
+    "reserve": "0.0000000",
+    "debt": "0.0000000",
+    "collateralShares": "19749080699",
+    "owner": {
+      "xlm": "777.7340205",
+      "usdc": "3.9897197"
+    }
+  },
+  "steps": [
+    {
+      "action": "release_reserve",
+      "hash": "1d1a2d983b16949411d7edd77f617602de2c5229410be73f64d9acaa8fac129b",
+      "status": "SUCCESS",
+      "ledger": 6494392,
+      "feeStroops": "3874",
+      "earlierRun": true
+    },
+    {
+      "action": "repay",
+      "hash": "77acafe48efc978e754e881faa19910d569a5bc6fba9a6e12f2e12d29c6931a6",
+      "status": "SUCCESS",
+      "ledger": 6494393,
+      "feeStroops": "11919",
+      "earlierRun": true
+    },
+    {
+      "action": "withdraw",
+      "amount": "3949.8161398",
+      "hash": "320c354c30c1c011f42e7eb3aaebe738ac8067188c4914dcdcf71a2c38352f51",
+      "status": "SUCCESS",
+      "ledger": 6494434,
+      "feeStroops": "14220",
+      "instructions": 2730466,
+      "confirmMs": 4535
+    },
+    {
+      "action": "withdraw_cash",
+      "amount": "13.3053114",
+      "hash": "0ca2bc8e0485c6d2eb66b1439def0fd01329096e4184adef59e6e329a4831e94",
+      "status": "SUCCESS",
+      "ledger": 6494435,
+      "feeStroops": "6895",
+      "instructions": 976907,
+      "confirmMs": 1932
+    }
+  ],
+  "after": {
+    "cash": "0.0000000",
+    "reserve": "0.0000000",
+    "debt": "0.0000000",
+    "collateralShares": "0",
+    "owner": {
+      "xlm": "2752.6399789",
+      "usdc": "17.2950311"
+    }
+  },
+  "unit": "USDC and XLM in seven decimals, shares as the pool counts them"
+}
