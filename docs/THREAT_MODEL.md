@@ -145,6 +145,14 @@ vault. Veltrin never calls `remove_policy`, its fee relay refuses to sponsor it,
 what it would leave behind. An owner who calls it from their own wallet would hand the scheduler
 the vault.
 
+With a `Repay` schedule, a stolen scheduler key can only spend the vault's cash on its own debt,
+up to the cap once a period. The vault repays at most what it owes and the repayment goes to the
+pool, so nothing leaves the owner's position. The worst it can do is use cash the owner meant for
+a payment, which the owner gets back by borrowing again. A gate run on testnet repaid with the
+scheduler key alone and refused a repayment over the cap, another vault function, an early
+repayment, and any repayment once the rule was removed, in
+`evidence/policy/vault-policy-repay-674f0e440032.json`.
+
 Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler that passed the cap
 as each payment's fee limit would pay up to the cap in fees. A scheduler should pass Circle's
 quote. The app doesn't use the policy yet.

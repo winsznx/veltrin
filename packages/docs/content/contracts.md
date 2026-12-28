@@ -185,7 +185,17 @@ A gate run on 28 Dec 2026 used a fresh smart account with an Ed25519 owner key s
 | Another vault function | Refused, `WrongFunction` (4112) |
 | The next payment after the owner key removed the rule, in [`26b908a7`](https://stellar.expert/explorer/testnet/tx/26b908a73560bdf9210a08a26e12151dfdae1d81df6ff843c7f93a414acbdcb7) | Refused by the account, `ContextRuleNotFound` (3000) |
 
-The refusals were simulated with the signatures they would carry and never sent. The account reports only that authorization failed, and the policy's code is in the simulation's diagnostic events. A throwaway key paid every fee, with no relayer.
+A second run the same day installed the `Repay` schedule, the scoped signer automatic repayment would run under. A fresh smart account's vault borrowed 1 USDC against 30 XLM, and the owner key added a rule with a 0.3 USDC cap and a two-minute period in [`f83a1a54`](https://stellar.expert/explorer/testnet/tx/f83a1a54c0927e54629e39044ce9b8a2d8b7a6328f87233525881e7be658a98a) ([record](/records/policy/vault-policy-repay-674f0e440032.json)).
+
+| Step | Result |
+|---|---|
+| A repayment up to the cap, signed by the scheduler key alone | Repaid in [`d9dc1f2c`](https://stellar.expert/explorer/testnet/tx/d9dc1f2c8309e925d4177af1ca19add571a285cea39cde9b808dca0e2ed5bef8). The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,963 shares to 6,999,975 |
+| A repayment over the cap | Refused, `AmountOverCap` (4118) |
+| Another vault function, `withdraw_cash` | Refused, `WrongFunction` (4112) |
+| A second repayment before the period had passed | Refused, `PeriodNotElapsed` (4122) |
+| The next repayment after the owner key removed the rule, in [`6daad79c`](https://stellar.expert/explorer/testnet/tx/6daad79c2c605d671992d481b7a7a8954419eb04442e6c5972ae80b1995880cb) | Refused by the account, `ContextRuleNotFound` (3000) |
+
+In both runs the refusals were simulated with the signatures they would carry and never sent. The account reports only that authorization failed, and the policy's code is in the simulation's diagnostic events. A throwaway key paid every fee, with no relayer.
 
 The app doesn't use the policy yet. Schedules today are still signed by the owner run by run, and the API refuses a schedule for a vault whose owner is a contract.
 

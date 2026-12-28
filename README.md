@@ -368,7 +368,10 @@ free to make any call to the vault. On testnet the scheduler key alone paid twic
 and the policy refused a payment over the cap, to another address, to another chain, with a fee
 limit over the cap, too early, and to another function. After the rule was removed, the next
 payment was refused ([run](evidence/policy/vault-policy-674f0e440032.json),
-[deploy record](evidence/deploy/vault-policy-674f0e440032.json)). The app doesn't use it yet.
+[deploy record](evidence/deploy/vault-policy-674f0e440032.json)). A second run repaid a vault's
+debt from its cash with the scheduler key alone, and refused a repayment over the cap, another
+function, an early repayment and, once the rule was removed, the next repayment
+([run](evidence/policy/vault-policy-repay-674f0e440032.json)). The app doesn't use it yet.
 
 `pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
