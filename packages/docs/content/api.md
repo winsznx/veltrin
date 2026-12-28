@@ -105,6 +105,7 @@ Each client gets a token bucket for reads, one for writes, and one for the MCP s
 | `POST` | 6 | 12 a minute, one every 5 seconds |
 | `GET` | 60 | 120 a minute, two a second |
 | `/mcp` | 30 | 60 a minute, one a second |
+| `POST /relay` | 4 | 6 a minute, on top of the `POST` allowance |
 
 Past the limit you get `429` with a `retry-after` header in seconds:
 
@@ -116,7 +117,7 @@ Wait that long and try again. A vault's position is cached for 5 seconds and rea
 
 ## CORS
 
-Browsers on Veltrin's own web origins may call the API. For those origins it answers with `access-control-allow-origin`, allows `GET, POST, OPTIONS` and the `content-type` header, and lets the browser cache the preflight for 600 seconds. Other origins get no CORS headers, so a browser page elsewhere can't read the answers. Calls from a server, a script or `curl` work from anywhere.
+Browsers on Veltrin's own web origins may call the API. For those origins it answers with `access-control-allow-origin`, allows `GET, POST, OPTIONS` with the `content-type`, `x-client-name` and `x-client-version` headers, and lets the browser cache the preflight for 600 seconds. Other origins get no CORS headers, so a browser page elsewhere can't read the answers. Calls from a server, a script or `curl` work from anywhere.
 
 `/mcp` is the exception. Assistants call it from anywhere, so it answers every origin.
 
@@ -169,7 +170,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 |---|---|
 | `GET /health/live` | `{ "live": true }` while the process is up |
 | `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age. `503` if not ready. `GET /health` is the same |
-| `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, and `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today |
+| `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance and the fees it paid over the last day, or `null` with the relay off |
 | `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, whether payouts and income are offered, and the evidence file behind each |
 | `GET /vaults/:vault` | The vault's position: owner, cash, reserve, debt, credit, what it can pay, health, rule, paused, collateral with prices, money in transit, and the price checks |
 | `GET /vaults/:vault/activity` | Up to 50 newest entries: payments through the app as receipts, payouts the owner made outside the app, and calls the vault refused |
@@ -196,6 +197,7 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /vaults/:vault/transactions` | 201 | Builds an owner action for the owner to sign |
 | `POST /accounts/:account/vault` | 201 | Builds the transaction that creates the account's vault. `409` if it already has one on the current code |
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
+| `POST /relay` | 200 | Veltrin paying network fees on testnet. Sends a contract call or deployment, with auth entries its signers already signed, from Veltrin's fee account. See [Fee relay](#fee-relay) |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |
 | `POST /invoices/:id/open` | 201 | Builds a fresh transaction to open an invoice's address, for an owner who didn't sign the first |
 | `POST /invoices/:id/payments` | 202 | Reports a payer's burn on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. The API reads it on chain first and records nothing on the payer's word |
@@ -269,6 +271,30 @@ The `action` field picks what to build. Amounts are decimal strings with up to s
 | `destination` | No | The chain key. Defaults to `base-sepolia` |
 
 `POST /schedules/:id/confirm` and `POST /schedules/:id/cancel/confirm` take `{ "transaction": "<signed envelope>" }`.
+
+### Fee relay
+
+`POST /relay` takes what smart-account-kit's `RelayerClient` sends: `{ "func": "<host function>", "auth": ["<auth entry>", ...] }`, each as base64 XDR, with at most 8 auth entries. Veltrin's fee account is the transaction's source and pays its fee. The entries' signers only authorize the call. A successful reply is `{ "success": true, "data": { "hash": "...", "status": "SUCCESS", "ledger": 6488632 } }`, or `"status": "PENDING"` when the network took it and no ledger has included it yet.
+
+The relay refuses, with nothing sent:
+
+| Refusal | Status |
+|---|---|
+| A signed transaction to fee-bump, sent as `{ "xdr": ... }` | `400` |
+| A body that isn't base64 XDR, or more than 8 auth entries | `400` |
+| An auth entry with source account credentials, which would run on the fee account's own authority, or one signed by the fee account's address | `403` |
+| Anything but a contract call or a deployment from uploaded code | `403` |
+| A call into a contract that doesn't run Veltrin's vault code or the smart account code it supports, or a deployment of any other code | `403` |
+| A smart account call other than a change to its rules, signers or policies, such as `execute` or `upgrade` | `403` |
+| A vault deployed at any address or with any config other than the one Veltrin deploys it with | `403` |
+| A call into an address with no contract | `404` |
+| A transaction the network would refuse in simulation. The error is the network's own | `422` |
+| A fee above 1 XLM for one transaction | `422` |
+| More than 100 XLM in fees over the last 24 hours, more than 300 transactions in the last hour, or more than 30 in the last hour for one contract | `429` |
+
+Each fee is booked at the most it can cost before the transaction is sent, then settled at what the ledger charged, so the caps hold across requests and restarts. A transaction the network never accepted is unbooked. One that landed and failed keeps what it was charged, and the reply is `422` with its hash. The relay sends one transaction at a time.
+
+The smart account code is OpenZeppelin's stellar-accounts v0.8.0, wasm `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`, as smart-account-kit 0.11.1 deploys it. Neither the kit nor this relay has been audited.
 
 ## Response examples
 
