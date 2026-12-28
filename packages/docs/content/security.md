@@ -67,7 +67,7 @@ The API's one key is the optional demo payer, a testnet Base key that pays check
 
 ## What the worker can and can't do
 
-The worker holds two testnet keys. A Stellar key submits CCTP mints and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither key can move a vault's money.
+The worker holds three testnet keys. A Stellar key submits CCTP mints and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither can move a vault's money. The third, the scheduler key, signs automatic repayments, and only for a vault whose smart account installed a rule naming it: once a day, up to the owner's cap, from the vault's cash to its own debt. It holds no XLM, since the API's fee relay pays its fees, and an owner who removes the rule takes away all it can do there ([record](/records/policy/automatic-repayment-674f0e440032.json)).
 
 - CCTP accepts each message once and mints to the recipient the burn named, so the worker can't redirect a payment or deliver one twice.
 - It never burns. You sign every burn, and the worker only follows it.
@@ -87,7 +87,7 @@ The price check runs in the API, not in the contract. If you call the vault dire
 
 The vault policy lets a smart account's scheduler key make one vault call, `pay_out` to one recipient on one chain or `repay`, up to a cap per call and at most once a period, with no owner signature. It's new Veltrin code and it has not been audited. A gate run on testnet paid twice with the scheduler key alone and refused a payment over the cap, to another address, to another chain, with a fee limit over the cap, too early, and to another vault function. Once the owner removed the schedule's rule, the next payment was refused ([record](/records/policy/vault-policy-674f0e440032.json)). A second run repaid a vault's debt from its cash with the scheduler key alone, then refused a repayment over the cap, another vault function and a second repayment too early, and refused the next repayment once the rule was removed ([record](/records/policy/vault-policy-repay-674f0e440032.json)).
 
-A schedule is revoked by removing its whole context rule with `remove_context_rule`. Removing only the policy with `remove_policy` would leave the scheduler free to make any call to the vault, so Veltrin never does it and its fee relay won't pay for it. The app doesn't use the policy yet. See [Contracts](/docs/contracts#the-vault-policy).
+A schedule is revoked by removing its whole context rule with `remove_context_rule`. Removing only the policy with `remove_policy` would leave the scheduler free to make any call to the vault, so Veltrin never does it and its fee relay won't pay for it. Automatic repayment uses the policy, as the worker's section above explains. See [Contracts](/docs/contracts#the-vault-policy).
 
 ## What Veltrin can't protect you from
 

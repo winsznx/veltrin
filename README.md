@@ -371,7 +371,18 @@ payment was refused ([run](evidence/policy/vault-policy-674f0e440032.json),
 [deploy record](evidence/deploy/vault-policy-674f0e440032.json)). A second run repaid a vault's
 debt from its cash with the scheduler key alone, and refused a repayment over the cap, another
 function, an early repayment and, once the rule was removed, the next repayment
-([run](evidence/policy/vault-policy-repay-674f0e440032.json)). The app doesn't use it yet.
+([run](evidence/policy/vault-policy-repay-674f0e440032.json)).
+
+Automatic repayment runs on it. The owner of a vault a smart account owns sets a daily cap through
+the API, which builds the rule, and turns it on only once the chain shows that cap. Veltrin's worker
+then repays the vault's debt from its cash once a day, up to the cap, signed by a scheduler key of
+its own. That key holds no XLM, since the API's fee relay pays its fees. Through the deployed API and
+worker, an owner key set a 0.3 USDC cap, the worker repaid 0.3 USDC on its own in
+[`b40a4d0a`](https://stellar.expert/explorer/testnet/tx/b40a4d0a3c04c51e16d07369528b03c4e812484b0c65719816a4fd37d4b34332),
+and the owner revoked the rule in one step
+([run](evidence/policy/automatic-repayment-674f0e440032.json)). The app's screen for it on
+`/app/rules` isn't built yet, since it needs passkey sign-in in the app, and payout schedules still
+need the owner's signature run by run.
 
 `pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
 code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
@@ -503,6 +514,8 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
   to a burst of 60, then 120 a minute.
 - Owners sign with a Stellar wallet. There are no API keys or webhooks.
+- Automatic repayment is only for a vault a smart account owns, at most once a day up to the
+  owner's cap, and is set through the API for now. The `/app/rules` screen for it isn't built yet.
 - Invoices only: no carts, products or refunds.
 
 ## Outside user

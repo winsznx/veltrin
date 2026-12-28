@@ -197,7 +197,15 @@ A second run the same day installed the `Repay` schedule, the scoped signer auto
 
 In both runs the refusals were simulated with the signatures they would carry and never sent. The account reports only that authorization failed, and the policy's code is in the simulation's diagnostic events. A throwaway key paid every fee, with no relayer.
 
-The app doesn't use the policy yet. Schedules today are still signed by the owner run by run, and the API refuses a schedule for a vault whose owner is a contract.
+A third run, later that day, went through what's deployed: the API built the rule, and Veltrin's worker repaid on its own with its scheduler key. A fresh smart account's vault borrowed 1 USDC against 30 XLM. The owner key asked the API for a 0.3 USDC daily cap, signed the `add_context_rule` call the API returned, and sent it through the API's fee relay in [`7a4d2d6f`](https://stellar.expert/explorer/testnet/tx/7a4d2d6f60d85cf3f5c48bfa001ecde992e9c418cf9a7d71f908c15ee3af187b) ([record](/records/policy/automatic-repayment-674f0e440032.json)).
+
+| Step | Result |
+|---|---|
+| The API turns the rule on | Only once the chain showed the cap, a one-day period, the vault and the worker's scheduler key |
+| The worker repays, with no signature from the owner | Repaid 0.3 USDC in [`b40a4d0a`](https://stellar.expert/explorer/testnet/tx/b40a4d0a3c04c51e16d07369528b03c4e812484b0c65719816a4fd37d4b34332), signed by the scheduler key alone and paid for by the fee relay. The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,924 shares to 6,999,948 |
+| The owner revokes the rule | `remove_context_rule` through the relay in [`b3fdc18b`](https://stellar.expert/explorer/testnet/tx/b3fdc18b404be83cc0d4ca3b61561620df823d1047df638ef83c0bf71a63e05c), and the API dropped the rule |
+
+The app's screen for automatic repayment isn't built yet. Payout schedules are still signed by the owner run by run, and the API refuses one for a vault whose owner is a contract.
 
 ### Policy errors
 

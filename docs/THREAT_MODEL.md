@@ -67,7 +67,8 @@ The worker holds two testnet keys: a Stellar key that submits CCTP mints and `al
 EVM key that submits `receiveMessage` on the destination chain. Neither key can move vault money.
 CCTP accepts each message once and mints to the recipient the burn named. `allocate` applies the
 owner's rule. A compromised worker could stop working, spend its own gas, or deliver messages
-early. It couldn't redirect a payment.
+early. It couldn't redirect a payment. It also holds the scheduler key for automatic repayment,
+covered under the vault policy's scheduler below.
 
 Every burn names any caller and asks Circle to forward the mint, so Circle's forwarder usually
 delivers it. The worker submits it itself only after two minutes without a delivery. Then it pays
@@ -155,4 +156,14 @@ repayment, and any repayment once the rule was removed, in
 
 Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler that passed the cap
 as each payment's fee limit would pay up to the cap in fees. A scheduler should pass Circle's
-quote. The app doesn't use the policy yet.
+quote. The app doesn't use `PayOut` schedules yet.
+
+Veltrin's worker holds the scheduler key that automatic repayment rules name. It's a key of its
+own, kept only in the worker's environment and apart from the keeper and fee keys, and it holds no
+XLM, since the API's fee relay pays its fees. Every rule it can act under is a `Repay` schedule a
+smart account installed for one vault, so a stolen scheduler key can do what the paragraph on
+`Repay` above says and no more, and an owner who removes the rule takes away all it can do for that
+vault. The API turns a rule on only once the chain shows the cap, period, vault and key it asked
+for, and the worker reads the rule again before each repayment and repays at most the vault's cash,
+its debt and the cap. The deployed worker repaid a vault this way in
+`evidence/policy/automatic-repayment-674f0e440032.json`.
