@@ -17,7 +17,8 @@
  * chain can be offered for payouts before its income is proven. If the payout landed but a later step
  * failed, `--payout <stellar tx>` reads it back from the chain instead of selling again. Its timings
  * can't be measured then, so they're null. `--payout-only` stops once the payout is recorded, and
- * `--income-only` proves income alone, for a chain whose payout is already on record.
+ * `--income-only` proves income alone, for a chain whose payout is already on record. An income record
+ * already on file is never written over: `--rerun` records a second run beside it, as <record>-rerun.json.
  *
  * The payer pays its own gas with `--gas eth`, in ETH or POL as the chain uses: approve, then burn, as two plain transactions,
  * the way a browser wallet pays at checkout. Its record is <chain>-income-<code>.json. Otherwise gas is
@@ -80,6 +81,12 @@ const ownGas = option("--gas") === "eth";
 assert(option("--gas") === undefined || ownGas, "--gas takes eth, or leave it out to pay gas in USDC");
 const bundler = option("--bundler");
 assert(!(ownGas && bundler), "--bundler only applies when gas is paid in USDC");
+const incomeRecord = `${chain.key}-income-${ownGas ? "" : "gasless-"}${RUN}${process.argv.includes("--rerun") ? "-rerun" : ""}`;
+const onFile = (file: URL): Promise<boolean> => access(file).then(() => true, () => false);
+assert(
+  process.argv.includes("--payout-only") || !(await onFile(new URL(`../../evidence/chains/${incomeRecord}.json`, import.meta.url))),
+  `${incomeRecord}.json is already on file; pass --rerun to record a second run beside it`,
+);
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const keeper = Keypair.fromSecret(requireEnv("KEEPER_SECRET"));
@@ -183,7 +190,7 @@ if (!incomeOnly) {
 
   const payoutFile = new URL(`../../evidence/chains/${chain.key}-payout-${RUN}.json`, import.meta.url);
   // A resumed run reads the payout back without its timings, so it never replaces a timed record.
-  if (!(await access(payoutFile).then(() => true, () => false))) {
+  if (!(await onFile(payoutFile))) {
     await record(
       `${chain.key}-payout-${RUN}`,
       {
@@ -280,7 +287,7 @@ const applied = await allocate(keeper, vault, invoice);
 const repaid = applied.split.repaid > 0n ? poolRepayment(applied.receipt, BLEND_POOL) : null;
 
 await record(
-  ownGas ? `${chain.key}-income-${RUN}` : `${chain.key}-income-gasless-${RUN}`,
+  incomeRecord,
   {
     chain: chainRecord,
     vault,
