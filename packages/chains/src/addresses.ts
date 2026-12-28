@@ -6,10 +6,10 @@ import { STELLAR } from "./network.ts";
  * The address a contract gets when `deployer` creates it with `salt`. A deployment can't land
  * anywhere else, so a vault or a collection can be found from its owner without a registry.
  */
-export function contractAddress(deployer: string, salt: Uint8Array): string {
+export function contractAddress(deployer: string, salt: Uint8Array, passphrase: string = STELLAR.passphrase): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
     new xdr.HashIdPreimageContractId({
-      networkId: hash(Buffer.from(STELLAR.passphrase)),
+      networkId: hash(Buffer.from(passphrase)),
       contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
         new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt: Buffer.from(salt) }),
       ),

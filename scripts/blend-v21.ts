@@ -21,7 +21,8 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { Address, Asset, Contract, hash, Keypair, nativeToScVal, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, Asset, Contract, hash, Keypair, nativeToScVal, Operation, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { contractAddress } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { record } from "./gates/lib/evidence.ts";
@@ -101,15 +102,7 @@ const reserveAssets = RESERVES.map((reserve) =>
   local ? (reserve.symbol === "USDC" ? localUsd.contractId(network.passphrase) : Asset.native().contractId(network.passphrase)) : reserve.asset,
 );
 
-function contractId(deployer: string, salt: Buffer): string {
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
-    new xdr.HashIdPreimageContractId({
-      networkId: hash(Buffer.from(network.passphrase)),
-      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt })),
-    }),
-  );
-  return StrKey.encodeContract(hash(preimage.toXDR()));
-}
+const contractId = (deployer: string, salt: Buffer): string => contractAddress(deployer, salt, network.passphrase);
 const comet = contractId(admin.publicKey(), COMET_SALT);
 
 interface Sent {
