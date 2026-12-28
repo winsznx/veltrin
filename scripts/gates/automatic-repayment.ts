@@ -19,20 +19,20 @@
  *
  *   pnpm gate scripts/gates/automatic-repayment.ts
  */
-import { Keypair, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { vaultOf } from "@veltrin/chains/addresses";
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, VAULT_POLICY, VAULT_POLICY_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { policySchedule } from "@veltrin/chains/policy";
-import { arg, contractWasm, server, summarize } from "@veltrin/chains/stellar";
+import { arg, contractWasm, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
+import { feeSourceOf, LIVE_API, liveApi, relayAs } from "./lib/live-api.ts";
 import { callOf, emptyHeld, feePayer, hostFunction, retried, send, sent, vaultPosition, type Signed, type VaultPosition } from "./lib/policy-run.ts";
 import { keepRunKeys } from "./lib/run-keys.ts";
-import { authSigners, signAccountEntry, type Ed25519Signer } from "./lib/smart-account.ts";
+import { authSigners, type Ed25519Signer } from "./lib/smart-account.ts";
 
-const API = process.env.VELTRIN_API || "https://api.veltrin.xyz";
 const FEE_KEY_XLM = "20";
 /** XLM the account pledges, in Stellar's seven decimals: enough collateral for the borrow at testnet prices. */
 const COLLATERAL = 30_0000000n;
@@ -45,7 +45,6 @@ const CAP_UNITS = 3000000n;
 const INTEREST_MARGIN = 1000000n;
 /** The worker looks every minute and waits 30 seconds past due, so a few minutes is plenty. */
 const WAIT_FOR_WORKER_MS = 8 * 60_000;
-const SIGNATURE_LEDGERS = 60;
 /** The account's own first rule, made by its constructor, which its owner signs under. */
 const OWNER_RULE = 0;
 
@@ -62,41 +61,10 @@ interface RuleView {
   repayments: { tx: string; amount: string; sentAt: string; status: "sent" | "landed" | "failed"; ledger: number | null }[];
 }
 
-async function api<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: body === undefined ? {} : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(90_000),
-  });
-  const text = await response.text();
-  assert(response.ok, `${method} ${path} answered ${response.status}: ${text}`);
-  return JSON.parse(text) as T;
-}
-
-/** Signs the account's auth entries the API built with the owner key and sends them through the API's fee relay. */
-async function relayAsOwner(built: { func: string; auth: string[] }): Promise<{ hash: string; ledger: number; returned: unknown; payer: string }> {
-  const expiration = (await server.getLatestLedger()).sequence + SIGNATURE_LEDGERS;
-  const auth = built.auth.map((entry) => signAccountEntry(xdr.SorobanAuthorizationEntry.fromXdr(entry, "base64"), accountOwner, OWNER_RULE, expiration).toXdr("base64"));
-  const { data } = await api<{ data: { hash: string; status: string; ledger?: number } }>("POST", "/relay", { func: built.func, auth });
-  assert(data.status === "SUCCESS" && data.ledger !== undefined, `the relay's ${data.hash} ended ${data.status}`);
-  const found = await server.getTransaction(data.hash);
-  assert(found.status === "SUCCESS", `${data.hash} isn't a successful transaction`);
-  return { hash: data.hash, ledger: data.ledger, returned: found.returnValue ? scValToNative(found.returnValue) : null, payer: await sourceOf(data.hash) };
-}
-
-/** The account that paid a transaction's fee. */
-async function sourceOf(hash: string): Promise<string> {
-  const found = await server._getTransaction(hash);
-  assert(found.envelopeXdr !== undefined, `${hash} has no envelope`);
-  const transaction = TransactionBuilder.fromXDR(found.envelopeXdr, STELLAR.passphrase);
-  return "feeSource" in transaction ? transaction.feeSource : transaction.source;
-}
-
 async function workerRepayment(vault: string): Promise<RuleView["repayments"][number]> {
   const until = Date.now() + WAIT_FOR_WORKER_MS;
   while (Date.now() < until) {
-    const { rule } = await api<{ rule: RuleView | null }>("GET", `/vaults/${vault}/repay-rule`);
+    const { rule } = await liveApi<{ rule: RuleView | null }>("GET", `/vaults/${vault}/repay-rule`);
     const landed = rule?.repayments.find(({ status }) => status === "landed");
     if (landed) return landed;
     const failed = rule?.repayments.find(({ status }) => status === "failed");
@@ -111,8 +79,8 @@ const position = (vault: string, pool: string): Promise<VaultPosition> => vaultP
 const unwind = (wallet: string, vault: string) => emptyHeld(owner, fees, accountOwner, OWNER_RULE, { wallet, vault });
 
 assert((await contractWasm(VAULT_POLICY)) === VAULT_POLICY_WASM, `${VAULT_POLICY} doesn't run the policy code this tree builds`);
-const offered = await api<{ offered: boolean }>("GET", "/vaults/CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX/repay-rule");
-assert(offered.offered, `${API} offers no automatic repayment`);
+const offered = await liveApi<{ offered: boolean }>("GET", "/vaults/CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX/repay-rule");
+assert(offered.offered, `${LIVE_API} offers no automatic repayment`);
 /** Written only once the checks above pass, so a run that never funds its keys leaves nothing to sweep. */
 const runKeys = keepRunKeys("scripts/gates/automatic-repayment.ts", owner.publicKey(), feeKey, { accountOwner: accountOwner.key });
 const fundedFeeKey = await fees.fund(FEE_KEY_XLM);
@@ -136,16 +104,16 @@ try {
   const deposited = sent(await asOwner(wallet, callOf(vault, "deposit", [arg.address(STELLAR.xlm), arg.i128(COLLATERAL)])), "the owner key pledges the XLM");
   const borrowed = sent(await asOwner(wallet, callOf(vault, "borrow", [arg.i128(BORROW)])), "the owner key borrows");
 
-  const asked = await api<RuleView & { func: string; auth: string[] }>("POST", `/vaults/${vault}/repay-rule`, { cap: CAP });
+  const asked = await liveApi<RuleView & { func: string; auth: string[] }>("POST", `/vaults/${vault}/repay-rule`, { cap: CAP });
   assert(asked.status === "asked", `the API's rule is ${asked.status}, not asked`);
-  const added = await relayAsOwner(asked);
+  const added = await relayAs(accountOwner, OWNER_RULE, asked);
   const ruleId = Number((added.returned as { id: number }).id);
   installed = { wallet, vault, id: asked.id, ruleId };
   console.error(`the owner key added rule ${ruleId} through the relay: ${added.hash}`);
   const schedule = await policySchedule(owner.publicKey(), wallet, ruleId);
   assert(schedule !== null && schedule.kind === "repay" && schedule.maxAmount === CAP_UNITS, `the policy holds ${JSON.stringify(schedule, (_, v: unknown) => (typeof v === "bigint" ? String(v) : v))} for rule ${ruleId}`);
   const beforeRepay = await position(vault, pool);
-  const confirmed = await api<RuleView>("POST", `/vaults/${vault}/repay-rule/${asked.id}/confirm`, { ruleId });
+  const confirmed = await liveApi<RuleView>("POST", `/vaults/${vault}/repay-rule/${asked.id}/confirm`, { ruleId });
   assert(confirmed.status === "live", `the API's rule is ${confirmed.status} after confirming`);
   console.error(`the API turned rule ${ruleId} on; waiting for the worker`);
 
@@ -157,7 +125,7 @@ try {
     `${repayment.tx} was signed by ${JSON.stringify(signers)}, not the scheduler key alone`,
   );
   const schedulerAddress = StrKey.encodeEd25519PublicKey(Buffer.from(schedule.scheduler.publicKey, "hex"));
-  const repaymentPayer = await sourceOf(repayment.tx);
+  const repaymentPayer = await feeSourceOf(repayment.tx);
   assert(repaymentPayer === added.payer, `${repayment.tx} was paid by ${repaymentPayer}, not the relay's fee account ${added.payer}`);
   assert(repaymentPayer !== schedulerAddress, `the scheduler key paid ${repayment.tx}'s fee itself`);
   const afterRepay = await position(vault, pool);
@@ -165,10 +133,10 @@ try {
   assert(afterRepay.debtShares < beforeRepay.debtShares, `the pool's debt shares didn't go down: ${beforeRepay.debtShares} to ${afterRepay.debtShares}`);
   const paidAt = (await policySchedule(owner.publicKey(), wallet, ruleId))?.lastPaid;
 
-  const removing = await api<{ func: string; auth: string[] }>("POST", `/vaults/${vault}/repay-rule/remove`);
-  const removed = await relayAsOwner(removing);
+  const removing = await liveApi<{ func: string; auth: string[] }>("POST", `/vaults/${vault}/repay-rule/remove`);
+  const removed = await relayAs(accountOwner, OWNER_RULE, removing);
   console.error(`the owner key removed rule ${ruleId} through the relay: ${removed.hash}`);
-  const dropped = await api<RuleView>("POST", `/vaults/${vault}/repay-rule/${asked.id}/removed`);
+  const dropped = await liveApi<RuleView>("POST", `/vaults/${vault}/repay-rule/${asked.id}/removed`);
   assert(dropped.status === "removed", `the API's rule is ${dropped.status} after removing it`);
   assert((await policySchedule(owner.publicKey(), wallet, ruleId)) === null, `the policy still holds the schedule of rule ${ruleId}`);
   installed = undefined;
@@ -181,7 +149,7 @@ try {
     {
       meaning:
         "Veltrin's deployed worker repaid a smart account's vault's debt from the vault's cash on its own, signed by the worker's scheduler key alone under a rule the account's owner installed through the deployed API, up to the daily cap the owner asked for. The API's fee relay paid every fee of the rule and the repayment, so the scheduler key holds no XLM. The owner then revoked the rule in one step and the API dropped it. The owner key is an Ed25519 key standing in for a passkey. The policy is new Veltrin code and has not been audited.",
-      api: API,
+      api: LIVE_API,
       policy: { address: VAULT_POLICY, wasm: VAULT_POLICY_WASM, audit: "New Veltrin code. It has not been audited." },
       fees: {
         relay: { payer: added.payer, note: "The API's fee relay paid for the owner's add_context_rule and remove_context_rule and the worker's repayment." },
@@ -230,7 +198,7 @@ try {
   if (rule) {
     await retried("removing the rule", async () => {
       sent(await asOwner(rule.wallet, callOf(rule.wallet, "remove_context_rule", [arg.u32(rule.ruleId)])), "the owner key removes the rule");
-      await api("POST", `/vaults/${rule.vault}/repay-rule/${rule.id}/removed`);
+      await liveApi("POST", `/vaults/${rule.vault}/repay-rule/${rule.id}/removed`);
     }).catch((failed: unknown) => console.error(`removing the rule failed too: ${failed instanceof Error ? failed.message : String(failed)}`));
   }
   const left = funds;
