@@ -50,7 +50,7 @@ assert(after.shares > before.shares, "the pool didn't credit the lender with sup
 await record(
   `supply-${lender.publicKey().slice(0, 8)}-${new Date().toISOString().slice(0, 16).replace(/[-:]/g, "")}`,
   {
-    meaning: `${lender.publicKey()}, one of Veltrin's own testnet accounts, lent ${whole} Circle testnet USDC to Veltrin's Blend ${pool.version} pool, so its vaults have USDC to borrow.`,
+    meaning: `${lender.publicKey()}, one of Veltrin's own testnet accounts, lent ${whole} Circle testnet USDC to the Blend ${pool.version} ${pool.stack} pool new vaults use, so its vaults have USDC to borrow.`,
     pool: BLEND_POOL,
     lender: lender.publicKey(),
     amount: formatUnits(amount, 7),
