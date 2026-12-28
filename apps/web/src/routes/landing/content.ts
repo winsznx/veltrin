@@ -203,7 +203,8 @@ export const survives = {
   })),
 };
 
-const payoutSeconds = [...gates.payouts.map(({ seconds }) => seconds), ((chainPayouts.arbitrum.attestedMs ?? 0) + (chainPayouts.arbitrum.mintedMs ?? 0)) / 1000];
+const chainSeconds = ({ attestedMs, mintedMs }: { attestedMs: number | null; mintedMs: number | null }): number => ((attestedMs ?? 0) + (mintedMs ?? 0)) / 1000;
+const payoutSeconds = [...gates.payouts.map(({ seconds }) => seconds), chainSeconds(chainPayouts.arbitrum), chainSeconds(chainPayouts.amoy)];
 const killedRuns = crashes.filter(({ delivered }) => delivered !== null);
 const fastIncome = baselines.find(({ what }) => what.includes("fast"));
 
@@ -216,7 +217,7 @@ export const measured = {
     {
       label: "Burn to mint",
       value: `${Math.round(Math.min(...payoutSeconds))} to ${Math.round(Math.max(...payoutSeconds))} s`,
-      body: `${payoutSeconds.length} payouts from Stellar, minted on Base and Arbitrum Sepolia.`,
+      body: `${payoutSeconds.length} payouts from Stellar, minted on Base Sepolia, Arbitrum Sepolia and Polygon PoS Amoy.`,
     },
     {
       label: "Income split by rule",
@@ -229,11 +230,12 @@ export const measured = {
       body: "Runs where the worker was killed, doubled or beaten to a step.",
     },
   ],
-  footnote: "Stellar testnet with Base and Arbitrum Sepolia, 20 and 24 Dec 2026. Test funds only. Each figure comes from a run recorded in the project's evidence files.",
+  footnote: "Stellar testnet with Base Sepolia, Arbitrum Sepolia and Polygon PoS Amoy, 20, 24 and 28 Dec 2026. Test funds only. Each figure comes from a run recorded in the project's evidence files.",
 };
 
 const arb = chainPayouts.arbitrum;
 const eth = chainPayouts.ethereum;
+const amoy = chainPayouts.amoy;
 
 export const receipts = {
   id: "receipts",
@@ -263,6 +265,14 @@ export const receipts = {
       record: `Paid ${money(eth.receipt.delivered ?? "0")} USDC to Ethereum Sepolia by selling ${money(eth.soldXlm)} XLM for ${money(eth.saleGot)} USDC. No debt taken.`,
       attribution: `${day(eth.recordedAt)}, from the selling vault`,
       link: { label: "See it on Etherscan", href: eth.receipt.transactions.mint?.url ?? "", external: true },
+    },
+    {
+      key: "polygon",
+      tab: "Polygon",
+      receipt: amoy.receipt,
+      record: `Paid ${money(amoy.receipt.delivered ?? "0")} USDC to Polygon PoS Amoy by selling ${money(amoy.soldXlm)} XLM for ${money(amoy.saleGot)} USDC. No debt taken.`,
+      attribution: `${day(amoy.recordedAt)}, Circle signed it in ${tenths(amoy.attestedMs ?? 0)}, minted ${tenths(amoy.mintedMs ?? 0)} later`,
+      link: { label: "See it on PolygonScan", href: amoy.receipt.transactions.mint?.url ?? "", external: true },
     },
   ],
 };

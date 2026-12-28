@@ -23,6 +23,7 @@ import arbitrumIncomeFile from "../../../../evidence/chains/arbitrum-sepolia-inc
 import arbitrumPayoutFile from "../../../../evidence/chains/arbitrum-sepolia-payout.json" with { type: "json" };
 import ethereumPayoutFile from "../../../../evidence/chains/ethereum-sepolia-payout.json" with { type: "json" };
 import latestEthereumPayout from "../../../../evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json" with { type: "json" };
+import amoyPayoutFile from "../../../../evidence/chains/polygon-amoy-payout-c8738cdd856c.json" with { type: "json" };
 import latestScheduledRun from "../../../../evidence/payments/scheduled-run-c8738cdd856c.json" with { type: "json" };
 import latestPlans from "../../../../evidence/payments/three-plans-c8738cdd856c.json" with { type: "json" };
 import vaultRefusals from "../../../../evidence/refusals/vault-c8738cdd856c.json" with { type: "json" };
@@ -42,6 +43,7 @@ const EVM_EXPLORERS: Record<string, string> = {
   "Base Sepolia": "https://sepolia.basescan.org",
   "Ethereum Sepolia": "https://sepolia.etherscan.io",
   "Arbitrum Sepolia": "https://sepolia.arbiscan.io",
+  "Polygon PoS Amoy": "https://amoy.polygonscan.com",
 };
 
 export function evmTx(chain: keyof typeof EVM_EXPLORERS, hash: string): RecordedTx {
@@ -373,7 +375,7 @@ function chainPayout(file: PayoutFile): ChainPayout {
   };
 }
 
-export const chainPayouts = { arbitrum: chainPayout(arbitrumPayoutFile), ethereum: chainPayout(ethereumPayoutFile) };
+export const chainPayouts = { arbitrum: chainPayout(arbitrumPayoutFile), ethereum: chainPayout(ethereumPayoutFile), amoy: chainPayout(amoyPayoutFile) };
 
 export interface LatestPayout {
   chain: { key: string; name: string };
@@ -401,6 +403,12 @@ export const latestPayouts: LatestPayout[] = [
     delivered: fromUnits(latestEthereumPayout.payout.arrived, 6),
     mint: evmTx("Ethereum Sepolia", latestEthereumPayout.payout.mint.hash),
     at: latestEthereumPayout.recordedAt,
+  },
+  {
+    chain: { key: "polygon-amoy", name: "Polygon PoS Amoy" },
+    delivered: fromUnits(amoyPayoutFile.payout.arrived, 6),
+    mint: evmTx("Polygon PoS Amoy", amoyPayoutFile.payout.mint.hash),
+    at: amoyPayoutFile.recordedAt,
   },
 ];
 

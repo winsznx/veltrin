@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { payoutChains } from "../../../../../packages/chains/src/registry.ts";
 import { CADENCES } from "../../../../../packages/domain/src/schedule.ts";
 import { allCopy, builtOn, checkOurWork, closing, footer, fund, hero, measured, parties, receipts, repay, schedules, SPLIT_TITLE, survives, whatItDoes } from "./content.ts";
 
@@ -139,11 +140,15 @@ test("the hero's loop is the demo vault's recorded debt, up on the payout and do
 });
 
 test("the measured figures are worked out from the recorded runs", () => {
-  // #given the gate-zero payouts, the Arbitrum payout and the crash runs
-  const arbitrum = field(evidenceFile("chains/arbitrum-sepolia-payout.json"), "payout");
+  // #given the gate-zero payouts, the Arbitrum and Amoy payouts and the crash runs
+  const timed = (path: string): number => {
+    const payout = field(evidenceFile(path), "payout");
+    return (count(payout, "burnToAttestationMs") + count(payout, "attestationToMintMs")) / 1000;
+  };
   const payouts = [
     ...list(evidenceFile("gate-zero/G0.3.json"), "runs").map((run) => count(run, "burnToMintMs") / 1000),
-    (count(arbitrum, "burnToAttestationMs") + count(arbitrum, "attestationToMintMs")) / 1000,
+    timed("chains/arbitrum-sepolia-payout.json"),
+    timed("chains/polygon-amoy-payout-c8738cdd856c.json"),
   ];
   const crashFiles = ["out-crash-after-burn", "out-own-relay-crash", "out-two-workers", "out-never-sent", "in-crash-twice", "in-settled-by-others"];
   const landedRuns = crashFiles.filter((name) => field(evidenceFile(`settlement/${name}.json`), "delivered") !== null);
@@ -158,6 +163,18 @@ test("the measured figures are worked out from the recorded runs", () => {
   assert.equal(split?.value, `${income.toFixed(1)} s`);
   assert.equal(twice?.value, `0 of ${landedRuns.length}`);
   assert.equal(survives.rows.length, crashFiles.length);
+});
+
+test("the receipts show a recorded payment for every chain Veltrin pays", () => {
+  // #given the chains the registry offers payouts to
+  const paid = payoutChains().map(({ key }) => key).sort();
+
+  // #when the receipt tabs' chains are read
+  const shown = receipts.tabs.map(({ receipt }) => receipt.chain?.key ?? "").sort();
+
+  // #then there is one tab per chain, and each tab's receipt delivered something
+  assert.deepEqual(shown, paid);
+  assert.equal(receipts.tabs.every(({ receipt }) => Number(receipt.delivered ?? 0) > 0), true);
 });
 
 test("the schedule copy offers exactly the cadences the product allows", () => {
