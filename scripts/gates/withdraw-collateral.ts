@@ -11,6 +11,8 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { STELLAR } from "@veltrin/chains/network";
 import { transactionEvents } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
+import { balanceOf } from "@veltrin/chains/vault";
+import { formatUnits } from "@veltrin/domain/units";
 import { sign } from "./lib/api.ts";
 import { record } from "./lib/evidence.ts";
 import { deployedVault, RUN } from "./lib/vault.ts";
@@ -53,13 +55,9 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   return reply;
 }
 
+/** The account's XLM as the XLM contract reports it over RPC, in Horizon's seven-decimal form. Horizon's account reads can fail while RPC's don't. */
 async function nativeBalance(account: string): Promise<string> {
-  const response = await fetch(new URL(`/accounts/${account}`, STELLAR.horizonUrl));
-  assert(response.ok, `Horizon answered ${response.status} for ${account}`);
-  const { balances } = (await response.json()) as { balances: { asset_type: string; balance: string }[] };
-  const native = balances.find(({ asset_type }) => asset_type === "native");
-  assert(native !== undefined, `${account} has no XLM balance`);
-  return native.balance;
+  return formatUnits(await balanceOf(owner, STELLAR.xlm, account), 7);
 }
 
 const pledged = (position: Position) => position.collateral.find(({ symbol }) => symbol === "XLM")?.amount ?? "0";
