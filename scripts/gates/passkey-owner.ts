@@ -23,7 +23,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { vaultOf } from "@veltrin/chains/addresses";
 import { base, baseUsdcBalance } from "@veltrin/chains/base";
 import { forwardFee, isAttested, RateLimited, waitForMessage } from "@veltrin/chains/iris";
-import { BASE_SEPOLIA, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { BASE_SEPOLIA, ED25519_VERIFIER, STELLAR, VAULT_WASM, WEBAUTHN_VERIFIER } from "@veltrin/chains/network";
 import { deployVaultOperation, ownerCall, type OwnerAction } from "@veltrin/chains/owner";
 import { arg, contractWasm, invoke, read, server, submit, type Call } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
@@ -36,9 +36,6 @@ import { RUN } from "./lib/vault.ts";
 
 /** stellar-accounts v0.8.0, the account build smart-account-kit 0.11.1 deploys new wallets on. */
 const ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
-/** The kit's testnet verifiers, from its demo configuration and deployment manifest. */
-const WEBAUTHN_VERIFIER = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F";
-const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FEE_KEY_XLM = "50";
 const COLLATERAL = 20_0000000n;

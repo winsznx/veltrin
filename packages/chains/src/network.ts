@@ -120,3 +120,7 @@ export const VAULT_POLICY = "CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFW
  * the account `scripts/gates/passkey-owner.ts` proved owning a vault with a passkey.
  */
 export const SMART_ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
+
+/** The verifiers smart-account-kit's testnet signers check through, from its demo configuration and deployment manifest. */
+export const WEBAUTHN_VERIFIER = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F";
+export const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
