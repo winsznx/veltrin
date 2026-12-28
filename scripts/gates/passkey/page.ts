@@ -65,11 +65,13 @@ window.passkeyGate = {
   },
 
   async useRecoverySigner(ruleId, secret) {
-    const { kit } = connected();
+    const { kit, setup } = connected();
     const { publicKey } = kit.externalSigners.addEd25519FromSecret(secret);
     const transaction = await kit.rules.updateName(ruleId, "Recovery, used once");
+    // The kit signs with an Ed25519 key only when it is told the key's on-chain signer, and skips it silently otherwise.
+    const signer = createEd25519Signer(setup.ed25519Verifier, hexBytes(publicKey));
     // The default rule matches calls to the account too, so the recovery rule has to be named.
-    const result = await kit.multiSigners.adminOperation(transaction, [{ type: "ed25519", ed25519PublicKey: publicKey }], {
+    const result = await kit.multiSigners.adminOperation(transaction, [{ type: "ed25519", ed25519PublicKey: publicKey, signer }], {
       forceMethod: "rpc",
       resolveContextRuleIds: () => [ruleId],
     });
