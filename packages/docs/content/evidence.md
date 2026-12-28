@@ -19,6 +19,8 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 
 [Contracts](/docs/contracts#deployed-contracts) lists each vault's full address and what its code does differently. "Not named" below means the run didn't record which vault it used.
 
+Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired. When a flow that touches Blend was rerun on Veltrin's own Blend v2.1 pool, its v2 record moved under `v2/` with the same path, such as [v2/gate-zero/G0.2.json](/records/v2/gate-zero/G0.2.json), and the new run took the old path. The index names the pool each file's vaults used.
+
 ## What each folder holds
 
 | Folder | What's in it |
@@ -52,7 +54,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 | [chains/ethereum-sepolia-payout.json](/records/chains/ethereum-sepolia-payout.json) | The first payout to Ethereum Sepolia, paid by selling XLM, 3.000000 arrived | `15cc1aa8b5f4` |
 | [chains/ethereum-sepolia-income-c8738cdd856c.json](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) | Income from Ethereum Sepolia to an invoice address, paid with an approve and a burn as plain transactions, gas in ETH: 1.000000 sent, 0.999900 arrived, split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | `c8738cdd856c` |
 | [chains/polygon-amoy-income-c8738cdd856c.json](/records/chains/polygon-amoy-income-c8738cdd856c.json) | Income from Polygon PoS Amoy to an invoice address, with no Circle fee: 1.000000 sent, 1.000000 arrived, split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner, gas paid in POL | `c8738cdd856c` |
-| [chains/polygon-amoy-income-c8738cdd856c.json](/records/chains/polygon-amoy-income-c8738cdd856c.json) | The first Amoy income run, with the same result. Its `gas.paidIn` says ETH, though the payer paid in POL, so the run above replaced it | `c8738cdd856c` |
+| [v2/chains/polygon-amoy-income-c8738cdd856c.json](/records/v2/chains/polygon-amoy-income-c8738cdd856c.json) | The first Amoy income run, on the retired v2 pool, with the same result. Its `gas.paidIn` says ETH, though the payer paid in POL, which a second v2 run, [v2/chains/polygon-amoy-income-c8738cdd856c-rerun.json](/records/v2/chains/polygon-amoy-income-c8738cdd856c-rerun.json), corrected. The v2.1 run above replaced both | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-income.json](/records/chains/arbitrum-sepolia-income.json) | Income from Arbitrum Sepolia to an invoice address: 1.000000 sent, 0.999870 arrived, split 0.499935 repaid, 0.199974 reserved and 0.299961 to the owner | `15cc1aa8b5f4` |
 
 ### Demo
