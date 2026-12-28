@@ -6,10 +6,10 @@ Some features are also held back on purpose, so the payment path could be finish
 
 | Limit | Value | What it means |
 | --- | --- | --- |
-| Networks | Testnet only | Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves. |
+| Networks | Testnet only | Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves. |
 | Collateral | XLM | One collateral asset, held in one Blend pool and sold on Soroswap. Credit is in USDC. |
-| Payouts | Three EVM testnets | Payments go to Base, Arbitrum or Ethereum Sepolia. |
-| Income | Three EVM testnets | Invoices are paid from Base, Arbitrum or Ethereum Sepolia, or as a direct USDC transfer on Stellar to the invoice's address. |
+| Payouts | Four EVM testnets | Payments go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. |
+| Income | Four EVM testnets | Invoices are paid from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, or as a direct USDC transfer on Stellar to the invoice's address. |
 | Quotes | 2 minutes | Sign within two minutes or ask for a new quote. A quote can be paid once. |
 | Demo payer | 5 USDC a payment | It pays demo invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault, and 30 USDC a day in total. |
 | Direct payouts | From 1 USDC | For a payout signed outside the app, the worker pays to relay it only from 1 USDC, and at most 5 times a vault in any 24 hours. |
@@ -28,6 +28,7 @@ A chain is offered only once a payout or a payment from it is in the evidence. T
 | Base Sepolia | [proof](/records/gate-zero/G0.3.json) | [proof](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](/records/chains/arbitrum-sepolia-payout.json) | [proof](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | [proof](/records/chains/ethereum-sepolia-payout.json) | [proof](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | [proof](/records/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
 
 A chain is offered for a direction only once a real transfer on it is on record, and each of these is. [Chains and testnet](/docs/chains-and-testnet) covers each chain.
 

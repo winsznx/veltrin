@@ -1,4 +1,4 @@
-Paying someone sends USDC from your vault on Stellar to an address on Base, Arbitrum or Ethereum Sepolia, through Circle's CCTP V2. You say how much the recipient should get, Veltrin quotes every way your vault could cover it, and you sign one transaction. Then the payment screen follows it until the USDC lands at the recipient's address.
+Paying someone sends USDC from your vault on Stellar to an address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, through Circle's CCTP V2. You say how much the recipient should get, Veltrin quotes every way your vault could cover it, and you sign one transaction. Then the payment screen follows it until the USDC lands at the recipient's address.
 
 The recipient needs no account and no app. They get plain USDC at their own address on the chain you pick.
 
@@ -8,11 +8,11 @@ The recipient needs no account and no app. They get plain USDC at their own addr
 - Get the recipient's address on the chain they want to be paid on. A wallet address or an exchange deposit address both work, as long as it's an EVM address that can receive USDC on that chain.
 - Keep your wallet on Testnet, with some XLM in your account for the Stellar network fee.
 
-Veltrin only offers a chain once a real payout to it is on record. Base Sepolia ([record](/records/gate-zero/G0.3.json)), Arbitrum Sepolia ([record](/records/chains/arbitrum-sepolia-payout.json)) and Ethereum Sepolia ([record](/records/chains/ethereum-sepolia-payout.json)) all have one. [Chains and testnet](/docs/chains-and-testnet) has more on each.
+Veltrin only offers a chain once a real payout to it is on record. Base Sepolia ([record](/records/gate-zero/G0.3.json)), Arbitrum Sepolia ([record](/records/chains/arbitrum-sepolia-payout.json)), Ethereum Sepolia ([record](/records/chains/ethereum-sepolia-payout.json)) and Polygon PoS Amoy ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)) all have one. [Chains and testnet](/docs/chains-and-testnet) has more on each.
 
 ## Send a payment
 
-1. On Overview, tap **Pay someone**, or open **Pay** in the menu. The screen at [/app/pay/new](/app/pay/new) is headed "Pay anyone in USDC on Base, Ethereum or Arbitrum."
+1. On Overview, tap **Pay someone**, or open **Pay** in the menu. The screen at [/app/pay/new](/app/pay/new) is headed "Pay anyone in USDC on Base, Ethereum, Arbitrum or Polygon PoS Amoy."
 2. Under **Arrives on**, pick the chain. It starts on Base Sepolia.
 3. Paste the address into **Recipient**. Once it reads as a valid address, a chip shows its short form, the full address and **Valid address**. See [Check the address](#check-the-address).
 4. Type the amount in **Recipient gets**. This is the amount that lands on the other chain, with Circle's fee added on top. The label shows "You can pay up to" and what your vault can cover today.
@@ -74,6 +74,7 @@ In the recorded runs, Circle kept the full maximum and the recipient got exactly
 | Base Sepolia | 1.000000 | 0.0527330 | 0.052733 | [record](/records/activity/outside-app-c8738cdd856c.json) |
 | Arbitrum Sepolia | 3.000000 | 0.0801490 | 0.080149 | [record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | Ethereum Sepolia | 3.000000 | 0.0967410 | 0.096741 | [record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+| Polygon PoS Amoy | 3.000000 | 0.0517100 | 0.051710 | [record](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
 Two more costs can come with a payment. A plan that borrows shows its interest a day, and a plan that sells shows what the sale costs against the oracle price. Your account also pays the Stellar network fee for the transaction in XLM. In the recorded runs above, it ran from 16,511 stroops for a payout from cash ([record](/records/activity/outside-app-c8738cdd856c.json)) to 185,101 stroops for one that sold and borrowed ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). [Fees](/docs/fees) lists every fee in one place.
 

@@ -1,12 +1,12 @@
-Your vault lives on Stellar. It pays out in USDC on Base, Arbitrum or Ethereum, and it gets paid from the same three, with Circle's CCTP V2 carrying the USDC between chains. This page lists which chain does what, the recorded transfer behind each one, and what testnet means for the money you see.
+Your vault lives on Stellar. It pays out in USDC on Base, Arbitrum, Ethereum or Polygon, and it gets paid from the same four, with Circle's CCTP V2 carrying the USDC between chains. This page lists which chain does what, the recorded transfer behind each one, and what testnet means for the money you see.
 
-All of it runs on test networks: Stellar testnet, Base Sepolia, Arbitrum Sepolia and Ethereum Sepolia. No real money moves, and nothing in Veltrin holds real money.
+All of it runs on test networks: Stellar testnet, Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves, and nothing in Veltrin holds real money.
 
 ## What testnet means for you
 
-Testnets are public networks that work like the real ones but carry assets with no value. The XLM, USDC and ETH you use there come from faucets, which hand them out for free. The demo vault was funded with test assets claimed from public faucets.
+Testnets are public networks that work like the real ones but carry assets with no value. The XLM, USDC, ETH and POL you use there come from faucets, which hand them out for free. The demo vault was funded with test assets claimed from public faucets.
 
-- Every transaction is real on its testnet. You can look up each hash on a public explorer: [stellar.expert](https://stellar.expert/explorer/testnet) for Stellar testnet, [sepolia.basescan.org](https://sepolia.basescan.org), [sepolia.arbiscan.io](https://sepolia.arbiscan.io) and [sepolia.etherscan.io](https://sepolia.etherscan.io) for the EVM chains.
+- Every transaction is real on its testnet. You can look up each hash on a public explorer: [stellar.expert](https://stellar.expert/explorer/testnet) for Stellar testnet, [sepolia.basescan.org](https://sepolia.basescan.org), [sepolia.arbiscan.io](https://sepolia.arbiscan.io), [sepolia.etherscan.io](https://sepolia.etherscan.io) and [amoy.polygonscan.com](https://amoy.polygonscan.com) for the EVM chains.
 - Mainnet is off. The top bar of the app always shows "Stellar testnet", and **Settings** says "Mainnet is off, and no setting here turns it on."
 - Veltrin signs on testnet only. If your Stellar wallet is set to another network, the app says "Your wallet is set to another network. Switch it to Testnet and sign again." and doesn't use it.
 - Contracts on Stellar pay rent to stay on the ledger. Veltrin pays it ahead on testnet and records each extension ([record](/records/rent/extend-2026-12-24T1743Z.json)).
@@ -23,21 +23,22 @@ Veltrin offers a direction on a chain only once a real transfer on it is on reco
 | Base Sepolia | Yes | Yes | [payout](/records/gate-zero/G0.3.json), [income](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | Yes | Yes | [payout](/records/chains/arbitrum-sepolia-payout.json), [income](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | Yes | Yes | [payout](/records/chains/ethereum-sepolia-payout.json), [income](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | Yes | Yes | [payout](/records/chains/polygon-amoy-payout-c8738cdd856c.json), [income](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
 
 The vault holds one collateral asset, XLM, pledged in one Blend pool and sold on Soroswap. Credit is in USDC.
 
 ### Why a payout can't pay a Veltrin invoice
 
-Payouts only go to EVM addresses. CCTP moves USDC between chains, and a Veltrin invoice's address is on Stellar, the same chain the vault is on. To pay someone who sent you a Veltrin invoice, pay their address on Base, Arbitrum or Ethereum instead. The recorded weekly schedule did that, paying invoice VT-2026-012 to the recipient's Base address ([record](/records/payments/scheduled-run-c8738cdd856c.json)).
+Payouts only go to EVM addresses. CCTP moves USDC between chains, and a Veltrin invoice's address is on Stellar, the same chain the vault is on. To pay someone who sent you a Veltrin invoice, pay their address on Base, Arbitrum, Ethereum or Polygon instead. The recorded weekly schedule did that, paying invoice VT-2026-012 to the recipient's Base address ([record](/records/payments/scheduled-run-c8738cdd856c.json)).
 
 ## Paying out
 
-On **Pay**, pick the chain under **Arrives on**, then paste the recipient's address. The recipient field takes an EVM address, which has the same form on all three chains. Check you've picked the chain the recipient expects to be paid on.
+On **Pay**, pick the chain under **Arrives on**, then paste the recipient's address. The recipient field takes an EVM address, which has the same form on all four chains. Check you've picked the chain the recipient expects to be paid on.
 
 | What the screen says | What it means | What to do |
 | --- | --- | --- |
 | "Enter the recipient's address." | The field is empty. | Paste the recipient's address. |
-| "That isn't an EVM address. It starts with 0x and has 40 more characters." | What you pasted isn't an EVM address. A Stellar address won't work here. | Ask the recipient for their address on Base, Arbitrum or Ethereum. |
+| "That isn't an EVM address. It starts with 0x and has 40 more characters." | What you pasted isn't an EVM address. A Stellar address won't work here. | Ask the recipient for their address on Base, Arbitrum, Ethereum or Polygon. |
 | "The capital letters don't match this address's checksum. Copy it again in full." | The address has a typo or was cut short. | Copy it again from the recipient. |
 | "Use a number with at most 6 decimals, like 60 or 12.50." | USDC on the EVM chains has six decimals, and the amount has more. | Round the amount to six decimals. |
 
@@ -52,16 +53,17 @@ These are recorded payouts from Stellar testnet. "Sent" is what the vault burned
 | Base Sepolia | 1.052733 | 1.000000 | 0.052733 | Delivered 11.5 seconds after the burn, mint [`0x4431da93`](https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6) | [25 Dec 2026](/records/activity/outside-app-c8738cdd856c.json) |
 | Arbitrum Sepolia | 3.080149 | 3.000000 | 0.080149 | Attested 8.0 seconds after the burn, minted 3.6 seconds later in [`0x7744c2b3`](https://sepolia.arbiscan.io/tx/0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7) | [25 Dec 2026](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | Ethereum Sepolia | 3.096741 | 3.000000 | 0.096741 | Attested 7.9 seconds after the burn, minted 11.2 seconds later in [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) | [25 Dec 2026](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+| Polygon PoS Amoy | 3.051710 | 3.000000 | 0.051710 | Attested 5.2 seconds after the burn, minted 6.5 seconds later in [`0x1fca2f58`](https://amoy.polygonscan.com/tx/0x1fca2f580a6609c8bfb4996dafc87a474c3fce6781dee0992bcf5129044ac5de) | [28 Dec 2026](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
 Each of those ran on the demo vault. The first payouts ever made to Base Sepolia, on 20 Dec 2026, took 11.2 to 13.3 seconds from burn to mint ([record](/records/gate-zero/G0.3.json)). [Pay someone](/docs/pay-someone) walks through a payout, and [Fees](/docs/fees) explains Circle's fee.
 
 ## Getting paid
 
-Every invoice has its own collection address on Stellar. A client pays it from Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia on the checkout page, and Circle delivers the USDC to that address. Then your income rule splits it.
+Every invoice has its own collection address on Stellar. A client pays it from Base Sepolia, Ethereum Sepolia, Arbitrum Sepolia or Polygon PoS Amoy on the checkout page, and Circle delivers the USDC to that address. Then your income rule splits it.
 
-### Paying from Base, Arbitrum or Ethereum
+### Paying from Base, Arbitrum, Ethereum or Polygon
 
-The person paying needs an EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC and a little test ETH on the chain they pay from. If the invoice offers more than one chain, they choose under **Pay from**. Checkout then runs these steps, each shown on the page:
+The person paying needs an EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test USDC on the chain they pay from and a little of its test gas token, which is ETH on the Sepolias and POL on Polygon PoS Amoy. If the invoice offers more than one chain, they choose under **Pay from**. Checkout then runs these steps, each shown on the page:
 
 1. "Connect your wallet"
 2. "Switch to" and the chain, such as "Switch to Base Sepolia"
@@ -77,7 +79,7 @@ Checkout uses Circle's fast transfer, which carries a small fee and lands in sec
 | What the screen says | What it means | What to do |
 | --- | --- | --- |
 | A message that starts "This wallet holds" and ends "Get test USDC from faucet.circle.com, then try again." | The wallet doesn't hold enough test USDC on that chain. | Get test USDC from faucet.circle.com, then pay again. |
-| "This wallet has no Base Sepolia ETH to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet has no ETH for gas on that chain. The same message names the chain they're paying from. | Get test ETH from a faucet for that chain, then pay again. |
+| "This wallet has no ETH on Base Sepolia to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet has nothing to pay gas with on that chain. The same message names the chain they're paying from and its gas token, ETH or POL. | Get test ETH, or POL for Polygon PoS Amoy, from a faucet for that chain, then pay again. |
 | "The wallet is still on another network. Switch it to Base Sepolia and try again." | The wallet didn't switch chains when asked. | Switch the network in the wallet, then pay again. |
 | "You closed the wallet without sending. Nothing was sent." | The payer declined in the wallet. | Pay again when ready. |
 | "Your payment left Base Sepolia. Don't pay again." | The USDC was sent, and reporting it to Veltrin failed. | Tap **Report it again**. Don't send a second payment. |
@@ -99,8 +101,9 @@ Someone on Stellar can send USDC directly to an invoice's address, which checkou
 | Base Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 5.6 seconds after the burn, minted on Stellar 5.5 seconds later | [20 Dec 2026](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 3.4 seconds after the burn, minted on Stellar 4.3 seconds later | [24 Dec 2026](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | 1.000000 | 0.999900 | 0.000100 | Attested 20.8 seconds after the burn in [`0x815a1ec9`](https://sepolia.etherscan.io/tx/0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b), minted on Stellar 5.6 seconds later | [26 Dec 2026](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | 1.000000 | 1.000000 | 0.000000 | Attested 7.4 seconds after the burn in [`0x78be88e3`](https://amoy.polygonscan.com/tx/0x78be88e3c1bc537e0c3fc5a1511f71525127f3c64c788aa68854f6ea6f1e6e8a), minted on Stellar 4.9 seconds later | [28 Dec 2026](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
 
-The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8).
+The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8). The Polygon PoS Amoy payment arrived in full, with no fee taken by Circle, and split 0.5000000 to the debt, 0.2000000 to the reserve and 0.3000000 to the owner, in [`4e19653f`](https://stellar.expert/explorer/testnet/tx/4e19653f49c61f9f0d0285e86339f05239e92a33b02f38940b1632dc4231096e).
 
 ## Check the chains yourself
 

@@ -7,9 +7,9 @@ This page lists each one, who takes it, what the recorded testnet runs paid, and
 | Fee | When | Who takes it | Recorded on testnet | Where you see it before signing |
 | --- | --- | --- | --- | --- |
 | Stellar network fee | Every transaction you sign | The Stellar network, paid in XLM by your account | 0.0016511 to 0.0185101 XLM for a payout | In the transaction your wallet asks you to sign |
-| Circle's forwarding fee | Every payout | Circle | 0.052733 USDC to Base, 0.080149 to Arbitrum, 0.096741 to Ethereum | **Circle fee, at most** and **Leaves the vault** on the review |
-| Circle's fast transfer fee | An invoice paid at fast finality, which checkout uses | Circle | 0.000130 USDC on 1 USDC | **Circle fee, at most** at checkout |
-| Payer's gas | An invoice paid from checkout | The payer's EVM chain, paid in ETH | Set by the chain | The payer's own wallet |
+| Circle's forwarding fee | Every payout | Circle | 0.052733 USDC to Base, 0.080149 to Arbitrum, 0.096741 to Ethereum, 0.051710 to Polygon | **Circle fee, at most** and **Leaves the vault** on the review |
+| Circle's fast transfer fee | An invoice paid at fast finality, which checkout uses | Circle | 0.000130 USDC on 1 USDC from Base, none on 1 USDC from Polygon | **Circle fee, at most** at checkout |
+| Payer's gas | An invoice paid from checkout | The payer's EVM chain, paid in ETH, or POL on Polygon PoS Amoy | Set by the chain | The payer's own wallet |
 | Soroswap's swap fee | A plan that sells XLM | The Soroswap pair | 0.3% of what's sold | The plan's line on the review, with the sale's cost |
 | Blend interest | While you owe | The Blend pool | 0.0008723 a year on the demo pool | **Interest** and **Debt after** on the review |
 
@@ -42,21 +42,22 @@ On the review, **Circle fee, at most** is that fee and **Leaves the vault** is t
 | To Base Sepolia | 1.052733 | 1.000000 | 0.052733 | [run](/records/activity/outside-app-c8738cdd856c.json) |
 | To Arbitrum Sepolia | 3.080149 | 3.000000 | 0.080149 | [run](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | To Ethereum Sepolia | 3.096741 | 3.000000 | 0.096741 | [run](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+| To Polygon PoS Amoy | 3.051710 | 3.000000 | 0.051710 | [run](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
-The mints are [`0x4431da93`](https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6) on Base, [`0x7744c2b3`](https://sepolia.arbiscan.io/tx/0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7) on Arbitrum and [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) on Ethereum.
+The mints are [`0x4431da93`](https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6) on Base, [`0x7744c2b3`](https://sepolia.arbiscan.io/tx/0x7744c2b306cab6fdf7c286f4b4d6501381c5616977e55e3c267099618dc740c7) on Arbitrum, [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) on Ethereum and [`0x1fca2f58`](https://amoy.polygonscan.com/tx/0x1fca2f580a6609c8bfb4996dafc87a474c3fce6781dee0992bcf5129044ac5de) on Polygon.
 
 Circle's fee changes with the route and over time, so the quote is the only figure that counts for your payment. A quote lasts two minutes.
 
 ## Circle's fee on an invoice
 
-An invoice payer sends USDC from Base, Arbitrum or Ethereum Sepolia through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
+An invoice payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
 
-- Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)).
+- Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)). 1.000000 USDC from Polygon PoS Amoy arrived as 1.0000000, so Circle kept nothing ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)).
 - Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 15 minutes 20 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).
 
 Checkout adds Circle's fee on top, so the invoice arrives whole. It allows up to twice the quoted fee, in case it moves before the burn, and shows that as **Circle fee, at most**. Whatever Circle doesn't take lands in the vault with the payment and is divided by your rule. A 10 USDC demo invoice from Base arrived as 10.0013020 and was split from that ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
-The payer also pays a little ETH for gas on their own chain, for two transactions: one allows Circle to move the amount, the next sends it.
+The payer also pays a little gas on their own chain, in ETH or in POL on Polygon PoS Amoy, for two transactions: one allows Circle to move the amount, the next sends it.
 
 ## Soroswap's fee and slippage when you sell
 

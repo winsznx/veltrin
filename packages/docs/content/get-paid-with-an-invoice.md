@@ -1,4 +1,4 @@
-An invoice asks for a fixed amount of USDC and gets its own address on Stellar. Your client pays it from a wallet on Base, Arbitrum or Ethereum Sepolia, Circle CCTP delivers the USDC to that address, and your [income rule](/docs/your-income-rule) splits it between your debt, your reserve and your own Stellar account as it lands.
+An invoice asks for a fixed amount of USDC and gets its own address on Stellar. Your client pays it from a wallet on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, Circle CCTP delivers the USDC to that address, and your [income rule](/docs/your-income-rule) splits it between your debt, your reserve and your own Stellar account as it lands.
 
 Everything here runs on testnet, so no real money moves. See [Chains and testnet](/docs/chains-and-testnet) for which chains are offered and why.
 
@@ -78,13 +78,13 @@ The checkout page needs no login. The link is the invitation, and the invoice fi
 
 The checkout page at `/checkout/<id>` reads "Pay X USDC for" and the invoice's title. Under it are the invoice's **Status**, **Circle fee, at most**, **You send**, **Pays into** and **Due**. **You send** is the invoice amount plus Circle's fee at most. Whatever part of that fee Circle doesn't take lands in the vault with the payment, so the vault gets at least the full amount. In the demo vault's run, the 10 USDC invoice from Base delivered 10.001302 USDC ([run](/records/demo/fund-vault-c8738cdd856c.json)). For how the fee is worked out, see [Fees](/docs/fees).
 
-### From a wallet on Base, Arbitrum or Ethereum
+### From a wallet on Base, Arbitrum, Ethereum or Polygon
 
 1. Open the checkout link.
-2. Under **Pay from**, pick **Base Sepolia**, **Ethereum Sepolia** or **Arbitrum Sepolia**. A link ending in `?from=arbitrum-sepolia` opens with Arbitrum picked, and `?from=ethereum-sepolia` with Ethereum.
+2. Under **Pay from**, pick **Base Sepolia**, **Ethereum Sepolia**, **Arbitrum Sepolia** or **Polygon PoS Amoy**. A link ending in `?from=arbitrum-sepolia` opens with Arbitrum picked, `?from=ethereum-sepolia` with Ethereum, and `?from=polygon-amoy` with Polygon PoS Amoy.
 3. Tap **Pay with** and the wallet's name, such as **Pay with MetaMask**. The page lists every wallet your browser announces.
 4. Follow the steps on the page as they tick off: "Connect your wallet", "Switch to Base Sepolia", "Check your USDC and gas", "Allow Circle to move the USDC", "Send it to the vault" and "Tell Veltrin to track it".
-5. Approve two transactions in your wallet. The first allows Circle to move exactly this amount. The second sends it. Each step shows its transaction hash, linked to the chain's explorer, once it's included. You pay a little Sepolia ETH for gas on that chain.
+5. Approve two transactions in your wallet. The first allows Circle to move exactly this amount. The second sends it. Each step shows its transaction hash, linked to the chain's explorer, once it's included. You pay a little gas on that chain, in Sepolia ETH or in POL on Polygon PoS Amoy.
 6. The page says "Sent from Base Sepolia. Circle is delivering it." and "It usually lands in the vault in about half a minute. This page follows it." Tap **Follow the receipt** to watch it arrive. See [Receipts and activity](/docs/receipts-and-activity).
 
 If the wallet asks to add the network, approve it. The page adds the chain for you when the wallet doesn't know it.
@@ -100,7 +100,7 @@ Once the page says "Your payment left Base Sepolia. Don't pay again." the USDC h
 | "A payment is already on its way. Wait for it to land before sending more." | A payment to this invoice is still moving. | Wait for it to land. |
 | "No EVM wallet found in this browser. Install one like MetaMask or Coinbase Wallet, or use the demo payer below." | The browser has no EVM wallet. | Install one, or use the [demo payer](#with-the-demo-payer). |
 | "This wallet holds X USDC on Base Sepolia and the payment needs Y with Circle's fee. Get test USDC from faucet.circle.com, then try again." | The wallet holds X, less than **You send**, which is Y. | Get test USDC from faucet.circle.com. |
-| "This wallet has no Base Sepolia ETH to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet can't pay gas. | Get Sepolia ETH for that chain from a faucet. |
+| "This wallet has no ETH on Base Sepolia to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet can't pay gas. On Polygon PoS Amoy the message asks for POL. | Get Sepolia ETH from a faucet for that chain, or POL for Polygon PoS Amoy. |
 | "You closed the wallet without sending. Nothing was sent." | You dismissed the wallet. | Tap **Try again with** and the wallet's name. |
 | "The wallet hasn't allowed this site yet. Connect it and try again." | The wallet hasn't connected this site. | Connect it in the wallet, then try again. |
 | "The wallet already has a request open. Finish or close it there first." | Another prompt is waiting in the wallet. | Finish or close it, then try again. |
@@ -167,7 +167,7 @@ On **Get paid**, invoices still waiting sit under **Waiting for payment** and th
 
 ## What happens when a payment lands
 
-1. The payer's burn confirms on Base, Arbitrum or Ethereum Sepolia.
+1. The payer's burn confirms on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
 2. Circle signs the burn.
 3. The USDC is minted to the invoice's address on Stellar.
 4. The worker calls `allocate`. The vault sweeps the address and splits what it received by your rule.
