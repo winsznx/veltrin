@@ -74,7 +74,7 @@ export function Receipts(): ReactNode {
     >
       <SectionHead id={`${receipts.id}-title`} label={receipts.label} title={receipts.title} />
       <div className="lp-tabs-row">
-        <div className="lp-tabs" role="tablist" aria-label="Chains" onKeyDown={onKeyDown} data-active={active}>
+        <div className="lp-tabs" role="tablist" aria-label="Chains" onKeyDown={onKeyDown}>
           {receipts.tabs.map((tab, index) => (
             <button
               key={tab.key}
@@ -89,7 +89,7 @@ export function Receipts(): ReactNode {
               {tab.tab}
             </button>
           ))}
-          <span className="lp-tabs-indicator" aria-hidden="true" />
+          <span className="lp-tabs-indicator" aria-hidden="true" style={{ width: `${100 / count}%`, transform: `translateX(${active * 100}%)` }} />
         </div>
         {hydrated && !reduced && (
           <button type="button" className="icon-btn lp-tabs-pause" onClick={() => setStopped(!stopped)} aria-label={stopped ? "Play the receipts" : "Pause the receipts"}>
