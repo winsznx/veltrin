@@ -1,0 +1,42 @@
+{
+  "gate": "vault-policy-674f0e440032",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:33:13.117Z",
+  "commit": "6660bbf4f09f16fe66ef77aebc7ab64a86300325",
+  "uncommittedChanges": false,
+  "builtFrom": {
+    "commit": "6660bbf4f09f16fe66ef77aebc7ab64a86300325",
+    "stellarCli": "30.0.1",
+    "command": "pnpm build:contracts"
+  },
+  "code": [
+    {
+      "name": "vault policy",
+      "hash": "674f0e4400327d736f78fd64b628abc56a433f80bfa4f175b6d411e97aad781c",
+      "bytes": 20921,
+      "upload": {
+        "hash": "de46203dd500c3189ed5ace00835d7ddee3c7e540ce6120e1d5977b929ae5a53",
+        "status": "SUCCESS",
+        "ledger": 6491105,
+        "feeStroops": "20612777",
+        "instructions": 18695102,
+        "confirmMs": 5358
+      }
+    }
+  ],
+  "policy": {
+    "address": "CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36",
+    "deployer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "salt": "sha256(\"veltrin vault policy 1\")",
+    "deploy": {
+      "hash": "eba6f86b8833346b09773f71c66b8f613438001cb5f68c59f08e61578e224695",
+      "status": "SUCCESS",
+      "ledger": 6491106,
+      "feeStroops": "22396",
+      "instructions": 912698,
+      "confirmMs": 4283
+    }
+  },
+  "audit": "New Veltrin code. It has not been audited.",
+  "check": "stellar contract fetch --id <policy> --network testnet | shasum -a 256"
+}
