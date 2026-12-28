@@ -1,5 +1,6 @@
 /** What the gate passes the passkey page. The fee key is a throwaway made for one run. */
 export interface PasskeySetup {
+  /** The gate's relay, which retries the network on the page's behalf. */
   rpcUrl: string;
   networkPassphrase: string;
   accountWasmHash: string;

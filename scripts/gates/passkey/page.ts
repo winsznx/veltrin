@@ -1,4 +1,4 @@
-import { contract, Keypair, xdr } from "@stellar/stellar-sdk";
+import { Config, contract, Keypair, xdr } from "@stellar/stellar-sdk";
 import { createCallContractContext, createEd25519Signer, SmartAccountKit, type TransactionResult } from "smart-account-kit";
 import type { PasskeyPage, PasskeySetup, Submitted } from "./gate-api.ts";
 
@@ -19,6 +19,8 @@ const hexBytes = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?
 
 window.passkeyGate = {
   async create(setup) {
+    // The gate serves its retrying RPC relay on localhost, over plain HTTP.
+    Config.setAllowHttp(new URL(setup.rpcUrl).hostname === "localhost");
     const kit = new SmartAccountKit({
       rpcUrl: setup.rpcUrl,
       networkPassphrase: setup.networkPassphrase,

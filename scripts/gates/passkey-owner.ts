@@ -8,10 +8,12 @@
  * whose one signer is an Ed25519 recovery key, and that key alone changes the account. A throwaway key
  * made for the run pays every fee, so no relayer is involved. The gate reads every result back from
  * the chain and Circle rather than trusting the page, and the passkey's signature counter shows which
- * steps it signed.
+ * steps it signed. The gate and the page reach the chain through one relay that retries the network,
+ * asks a second node before believing an account is missing, and logs each retry in the record.
  *
  *   pnpm gate scripts/gates/passkey-owner.ts
  */
+import type { IncomingMessage } from "node:http";
 import { fileURLToPath } from "node:url";
 import { Contract, Keypair, Operation, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
 import { chromium, type CDPSession } from "playwright-core";
@@ -20,7 +22,7 @@ import { keccak256, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { vaultOf } from "@veltrin/chains/addresses";
 import { base, baseUsdcBalance } from "@veltrin/chains/base";
-import { forwardFee, isAttested, waitForMessage } from "@veltrin/chains/iris";
+import { forwardFee, isAttested, RateLimited, waitForMessage } from "@veltrin/chains/iris";
 import { BASE_SEPOLIA, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation, ownerCall, type OwnerAction } from "@veltrin/chains/owner";
 import { arg, contractWasm, invoke, read, server, submit, type Call } from "@veltrin/chains/stellar";
@@ -28,6 +30,7 @@ import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import type { PasskeySetup, Submitted } from "./passkey/gate-api.ts";
 import { record } from "./lib/evidence.ts";
+import { isTransient, retrying, routeThrough, steadyRelay, type JsonRpcRequest, type NetworkEvent } from "./lib/steady.ts";
 import { RUN } from "./lib/vault.ts";
 
 /** stellar-accounts v0.8.0, the account build smart-account-kit 0.11.1 deploys new wallets on. */
@@ -43,11 +46,23 @@ const ACCOUNT_XLM = 25_0000000n;
 const PAYMENT = 1_0000000n;
 const STANDARD_FINALITY = 2000;
 const CIRCLE_TIMEOUT_MS = 15 * 60_000;
+/** A second public testnet node, asked when SDF's says an account that exists doesn't. */
+const FALLBACK_RPC = "https://rpc.ankr.com/stellar_testnet_soroban";
+const PAGE_PORT = 5179;
+const PAGE_RPC = `http://localhost:${PAGE_PORT}/rpc`;
 
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 const payee = privateKeyToAccount(keccak256(requireEnv("BASE_SECRET") as Hex)).address;
 const feeKey = Keypair.random();
 const recoveryKey = Keypair.random();
+
+const network: NetworkEvent[] = [];
+const log = (event: Omit<NetworkEvent, "at">): void => {
+  network.push({ at: new Date().toISOString(), ...event });
+  console.error(`network ${event.kind}, ${event.call}: ${event.detail}`);
+};
+const relay = steadyRelay({ primary: STELLAR.rpcUrl, fallback: FALLBACK_RPC, passphrase: STELLAR.passphrase, log });
+routeThrough(server, relay);
 
 const operationXdr = ({ contract, method, args = [] }: Call): string => new Contract(contract).call(method, ...args).toXDR("base64");
 
@@ -98,29 +113,28 @@ async function authSigners(hash: string): Promise<string[]> {
   return text;
 }
 
-/** Asks Circle again when a request times out, as one did on a slow line, up to five times. */
-async function patiently<T>(ask: () => Promise<T>): Promise<T> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await ask();
-    } catch (error) {
-      if (attempt >= 5 || !(error instanceof DOMException && error.name === "TimeoutError")) throw error;
-      console.error(`Circle didn't answer in time, asking again (${attempt})`);
-    }
-  }
-}
+/** Circle's timeouts, dropped connections, rate limits and 5xx answers. A quote Circle doesn't give isn't retried. */
+const circleTransient = (error: unknown): boolean =>
+  isTransient(error) || error instanceof RateLimited || (error instanceof Error && /^Iris answered 5\d\d/.test(error.message));
+const patiently = <T>(call: string, ask: () => Promise<T>): Promise<T> => retrying(call, ask, circleTransient, { log });
 
-/** Reads are safe to repeat, so a read a public RPC node drops or answers from a stale view is asked again. */
+/** A read a node answers from a stale view, such as a contract it hasn't seen deployed yet, is asked again. A read that keeps failing still stops the run. */
 async function reread<T>(ask: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await ask();
     } catch (error) {
       if (attempt >= 4) throw error;
-      console.error(`a read failed, asking again (${attempt}): ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+      log({ kind: "retry", call: "chain read", detail: `${error instanceof Error ? error.message.split("\n")[0] : String(error)}; attempt ${attempt} of 4, a node may not have caught up` });
       await sleep(2_000 * attempt);
     }
   }
+}
+
+async function readBody(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 async function step(cdp: CDPSession, authenticatorId: string, label: string, run: () => Promise<Submitted>) {
@@ -135,7 +149,22 @@ const vite = await createServer({
   root: fileURLToPath(new URL("./passkey/", import.meta.url)),
   configFile: false,
   logLevel: "warn",
-  server: { host: "localhost", port: 5179, strictPort: true, fs: { allow: [fileURLToPath(new URL("../../", import.meta.url))] } },
+  server: { host: "localhost", port: PAGE_PORT, strictPort: true, fs: { allow: [fileURLToPath(new URL("../../", import.meta.url))] } },
+  plugins: [
+    {
+      name: "steady-rpc",
+      configureServer(dev) {
+        dev.middlewares.use("/rpc", (request, response) => {
+          void readBody(request)
+            .then((body) => relay(JSON.parse(body) as JsonRpcRequest))
+            .then(
+              (answer) => response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(answer)),
+              (error: unknown) => response.writeHead(502).end(error instanceof Error ? error.message : String(error)),
+            );
+        });
+      },
+    },
+  ],
 });
 await vite.listen();
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
@@ -147,12 +176,12 @@ try {
   const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
     options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   });
-  await page.goto("http://localhost:5179/");
+  await page.goto(`http://localhost:${PAGE_PORT}/`);
   await page.waitForFunction(() => window.passkeyGate !== undefined, undefined, { timeout: 120_000 });
 
   const fundedFeeKey = await fundFeeKey();
   const setup: PasskeySetup = {
-    rpcUrl: STELLAR.rpcUrl,
+    rpcUrl: PAGE_RPC,
     networkPassphrase: STELLAR.passphrase,
     accountWasmHash: ACCOUNT_WASM,
     webauthnVerifier: WEBAUTHN_VERIFIER,
@@ -183,13 +212,13 @@ try {
   const cashBefore = await reread(() => vaultRead<bigint>(owner, vault, "cash"));
   assert(cashBefore === PAYMENT, `the vault holds ${cashBefore} cash, expected ${PAYMENT}`);
 
-  const maxFee = await patiently(() => forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
+  const maxFee = await patiently("Circle forwarding fee", () => forwardFee(STELLAR.domain, BASE_SEPOLIA.domain, STANDARD_FINALITY));
   const heldBefore = await reread(() => baseUsdcBalance(payee));
   const payout = payoutArg({ amount: PAYMENT, maxFee: toStellarUnits(maxFee), domain: BASE_SEPOLIA.domain, recipient: payee, forward: true });
   const pay = await step(cdp, authenticatorId, "pay 1 USDC to Base Sepolia", passkeyCall({ contract: vault, method: "pay_out", args: [payout] }));
   const cashAfter = await reread(() => vaultRead<bigint>(owner, vault, "cash"));
-  await patiently(() => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, isAttested));
-  const delivered = await patiently(() => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, (message) => Boolean(message.forwardTxHash)));
+  await patiently("Circle attestation", () => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, isAttested));
+  const delivered = await patiently("Circle delivery", () => waitForMessage(STELLAR.domain, pay.hash, CIRCLE_TIMEOUT_MS, (message) => Boolean(message.forwardTxHash)));
   const mint = await base.waitForTransactionReceipt({ hash: delivered.forwardTxHash as Hex });
   assert(mint.status === "success", `the mint ${mint.transactionHash} failed`);
   const received = (await reread(() => baseUsdcBalance(payee))) - heldBefore;
@@ -239,6 +268,12 @@ try {
         signer: { kind: "Ed25519, through the kit's Ed25519 verifier", publicKey: recoveryPublicKey },
         added: { ...addSigner, ruleId, rule: "CallContract on the smart account itself", signedBy: "the passkey" },
         used: { ...used, change: "renamed its own rule to \"Recovery, used once\"", signedBy: "the recovery key alone" },
+      },
+      network: {
+        primary: STELLAR.rpcUrl,
+        fallback: FALLBACK_RPC,
+        note: "Every retry and fallback the run needed. Only network failures were retried; a contract error would have stopped the run.",
+        events: network,
       },
       unit: "XLM and USDC in Stellar's seven decimals, except payment amounts in CCTP's six",
     },
