@@ -1,0 +1,59 @@
+{
+  "gate": "polygon-amoy-payout-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T18:10:43.567Z",
+  "commit": "be6529f7d22547d44881e7c99713bb20ace6b196",
+  "uncommittedChanges": false,
+  "chain": {
+    "name": "Polygon PoS Amoy",
+    "domain": 7,
+    "chainId": 80002,
+    "usdc": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "vaultWasm": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "setup": {},
+  "payout": {
+    "plan": "sell",
+    "transaction": {
+      "hash": "2fe3ec8b9ee88423992f175e7ee5fb53c70f23845fc1fef4f5669023c0fcba19",
+      "status": "SUCCESS",
+      "ledger": 6491554,
+      "feeStroops": "37372",
+      "instructions": 15483328,
+      "confirmMs": 2499
+    },
+    "sale": {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "amount": "81794637",
+      "minimum": "30515390",
+      "received": "30820544",
+      "quotedOut": "30820544"
+    },
+    "borrowed": "0",
+    "burn": "30515390",
+    "maxFee": "515390",
+    "cashBefore": "349610354",
+    "debtBefore": "269861744",
+    "debtAfter": "269861747",
+    "attestation": {
+      "nonce": "0xc47834eec533bbe6ea2d744adb157e162101f9173a5147b55adb888d30c98ff7",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "0xcda630231e5e84cbf24069aca3a1843bed0ee89b885810c3bd0adc141645874c",
+      "block": "56658579",
+      "url": "https://amoy.polygonscan.com/tx/0xcda630231e5e84cbf24069aca3a1843bed0ee89b885810c3bd0adc141645874c"
+    },
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "sent": "3051539",
+    "arrived": "3000000",
+    "circleFee": "51539",
+    "heldBefore": "21000000",
+    "burnToAttestationMs": 5487,
+    "attestationToMintMs": 4192
+  }
+}

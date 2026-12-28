@@ -1,0 +1,86 @@
+{
+  "gate": "polygon-amoy-income-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T18:11:06.718Z",
+  "commit": "be6529f7d22547d44881e7c99713bb20ace6b196",
+  "uncommittedChanges": false,
+  "chain": {
+    "name": "Polygon PoS Amoy",
+    "domain": 7,
+    "chainId": 80002,
+    "usdc": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+    "messenger": "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    "transmitter": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275"
+  },
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "vaultWasm": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+  "unit": "Stellar units have seven decimals, EVM USDC six",
+  "income": {
+    "invoice": "ec3e80b55ece4dbd7d90245633f1819a16b87c8a88fe9de1eb70637a45d9f4d2",
+    "collection": "CCF654W76FYFOMQ6V56YWQ5MRAEHPFSA25MUI5S6Z6H7M3CEEV7PNWXR",
+    "opened": {
+      "hash": "2a2beba840f77f361eed808474b1329ae91628a333e8db8e07eaff8ec1b750fd",
+      "status": "SUCCESS",
+      "ledger": 6491559,
+      "feeStroops": "386773",
+      "instructions": 1332983,
+      "confirmMs": 4505
+    },
+    "burn": {
+      "hash": "0x978ce2fe69b20c70438a232f797d3d163602a2c00ddb68971bcb6f415c9efa53",
+      "amount": "1000000",
+      "url": "https://amoy.polygonscan.com/tx/0x978ce2fe69b20c70438a232f797d3d163602a2c00ddb68971bcb6f415c9efa53",
+      "finalityThreshold": 1000
+    },
+    "payer": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "gas": {
+      "paidIn": "POL",
+      "approve": {
+        "hash": "0xa12ae3dd780fa525c51ded4dcd343dd94700364ad76715f617018836ca616143",
+        "gasUsed": "66357",
+        "gasPaid": "4660083287506665"
+      },
+      "burn": {
+        "hash": "0x978ce2fe69b20c70438a232f797d3d163602a2c00ddb68971bcb6f415c9efa53",
+        "gasUsed": "175100",
+        "gasPaid": "12296827518459500"
+      },
+      "totalWei": "16956910805966165"
+    },
+    "attestation": {
+      "nonce": "0xe8fcaa64801686ba6939743677b336bb328914aa901ac465656e6a968a2774b4",
+      "status": "complete"
+    },
+    "mint": {
+      "hash": "7bf49f2437f03c3bd64f8088ac35345948c5abe79da8035c9a149d599ec66b8b",
+      "status": "SUCCESS",
+      "ledger": 6491560,
+      "feeStroops": "209901",
+      "instructions": 12303898,
+      "confirmMs": 3022
+    },
+    "receivedStellarUnits": "10000000",
+    "circleFee": "0",
+    "allocation": {
+      "transaction": {
+        "hash": "fe9c87597b8905d85e53c4a2795659570941a02932e4c6403920ba008d3b11b2",
+        "status": "SUCCESS",
+        "ledger": 6491561,
+        "feeStroops": "334713",
+        "instructions": 5440886,
+        "confirmMs": 3039
+      },
+      "split": {
+        "released": "3000000",
+        "repaid": "5000000",
+        "reserved": "2000000"
+      },
+      "poolRepayment": {
+        "amount": "5000000",
+        "sharesBurned": "4999996"
+      }
+    },
+    "burnToAttestationMs": 6722,
+    "attestationToMintMs": 3647
+  }
+}
