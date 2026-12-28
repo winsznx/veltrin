@@ -1,26 +1,26 @@
 {
   "gate": "G0.6",
   "network": "testnet",
-  "recordedAt": "2026-12-28T17:07:30.283Z",
-  "commit": "34a43b2d840b6191c62274309d857f10ebd71c70",
+  "recordedAt": "2026-12-28T22:56:06.214Z",
+  "commit": "37ecc57bd7e70c4882b4fff93e6b71daf5ea172b",
   "uncommittedChanges": false,
-  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "vault": "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X",
   "amountUsdc": "20000000",
   "failed": {
-    "hash": "0a996a6b9fc7d7b59a2486c95bd00f0378177eb2d7ae2a4b634a92435ea01c8e",
+    "hash": "3bd0ef21abe5f005cfb5aee9cf7c292bf90daf58d0d9de0670fd6a3f2dd18ba1",
     "status": "FAILED",
-    "ledger": 6490794,
-    "feeStroops": "19741",
-    "instructions": 12165872,
-    "confirmMs": 5705
+    "ledger": 6494978,
+    "feeStroops": "19744",
+    "instructions": 12174049,
+    "confirmMs": 3924
   },
   "succeeded": {
-    "hash": "bd7f6577ce279570b3754c085d25455f8fce138a133fe2940c30147ccd03f69c",
+    "hash": "552703da1709a428f0c4b4214b3181deb82a39ff339135370e4e2f1cb955e0c9",
     "status": "SUCCESS",
-    "ledger": 6490796,
-    "feeStroops": "27116",
-    "instructions": 12165872,
-    "confirmMs": 6295
+    "ledger": 6494980,
+    "feeStroops": "27110",
+    "instructions": 12174049,
+    "confirmMs": 3508
   },
   "states": {
     "before": {
@@ -32,7 +32,7 @@
       "vaultUsdc": "60000000"
     },
     "afterSuccess": {
-      "debtShares": "80000001",
+      "debtShares": "79999996",
       "vaultUsdc": "60000000"
     }
   }
