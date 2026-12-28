@@ -1,0 +1,44 @@
+{
+  "gate": "G0.8",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:06:57.673Z",
+  "commit": "34a43b2d840b6191c62274309d857f10ebd71c70",
+  "uncommittedChanges": false,
+  "asset": "XLM",
+  "blendPool": {
+    "address": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+    "version": "v2.1",
+    "oracle": "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB"
+  },
+  "secondOpinions": [
+    "RedStone"
+  ],
+  "meaning": "Reflector and RedStone against the price the pool reads. The pool's oracle reads Reflector, so RedStone is what credit compares with.",
+  "pool": {
+    "contract": "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB",
+    "price": "1092584",
+    "decimals": 7,
+    "timestamp": 1798477500,
+    "usd": 0.1092584,
+    "ageSeconds": 117,
+    "gapFromPoolBps": 0
+  },
+  "reflector": {
+    "contract": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+    "price": "10925849672928",
+    "decimals": 14,
+    "timestamp": 1798477500,
+    "usd": 0.10925849672928,
+    "ageSeconds": 117,
+    "gapFromPoolBps": 0
+  },
+  "redstone": {
+    "contract": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+    "price": "10902744",
+    "decimals": 8,
+    "timestamp": 1798473660,
+    "usd": 0.10902744,
+    "ageSeconds": 3957,
+    "gapFromPoolBps": -21
+  }
+}
