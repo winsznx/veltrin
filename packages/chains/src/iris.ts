@@ -70,7 +70,7 @@ export async function reattest(nonce: string): Promise<void> {
   assert(response.ok, `Circle answered ${response.status} to a re-attestation request`);
 }
 
-/** Polls until `ready` accepts the message for this burn. */
+/** Polls until `ready` accepts the message for this burn. A poll Circle doesn't answer in time is a missed poll. */
 export async function waitForMessage(
   domain: number,
   hash: string,
@@ -84,8 +84,9 @@ export async function waitForMessage(
       if (message && ready(message)) return message;
       await sleep(POLL_MS);
     } catch (error) {
-      if (!(error instanceof RateLimited)) throw error;
-      await sleep(error.retryAfterMs);
+      if (error instanceof RateLimited) await sleep(error.retryAfterMs);
+      else if (error instanceof DOMException && error.name === "TimeoutError") await sleep(POLL_MS);
+      else throw error;
     }
   }
   throw new Error(`no matching CCTP message for ${hash} within ${timeoutMs} ms`);
