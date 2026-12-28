@@ -1,0 +1,151 @@
+/**
+ * What Veltrin's own deployment of Blend v2.1 is to be, worked out without the network, so
+ * `scripts/blend-pool.ts` and its tests agree on every figure.
+ *
+ * Every contract runs Blend's code, at hashes checked against Blend's own v2.1 deployment. The pool's
+ * settings are copied from Blend's own Testnet v2.1 pool, CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q,
+ * read with `get_config` and `get_reserve` on 28 Dec 2026, except where a comment says why not.
+ */
+import { createHash } from "node:crypto";
+import { Asset, StrKey, xdr } from "@stellar/stellar-sdk";
+import { keccak256 } from "viem";
+import { contractAddress } from "@veltrin/chains/addresses";
+import { STELLAR } from "@veltrin/chains/network";
+import { arg } from "@veltrin/chains/stellar";
+
+/** Blend's own Testnet v2.1 pool, whose settings are copied. */
+export const REFERENCE_POOL = "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q";
+/** Blend's oracle-aggregator over Reflector's external USD feed, recorded in evidence/blend/. */
+export const ORACLE = "CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB";
+
+/**
+ * Veltrin's own test tokens, in the two places Blend's backstop holds BLND and USDC. They're worth
+ * nothing, lend nothing and are named so they can't pass for either: the pool lends Circle's USDC and XLM.
+ */
+export const TEST_TOKENS = {
+  stake: { code: "VLTSTAKE", role: "BLND's place: the backstop's emission token and the 80% side of its comet" },
+  pair: { code: "VLTPAIR", role: "USDC's place: the 20% side of the backstop's comet" },
+} as const;
+
+export const testAsset = (code: string, issuer: string): Asset => new Asset(code, issuer);
+export const testTokenAddress = (code: string, issuer: string): string => testAsset(code, issuer).contractId(STELLAR.passphrase);
+
+/** The comet's weights, seven decimals: 80/20, as Blend's backstop token is. */
+export const COMET_WEIGHTS = { stake: 8_000_000n, pair: 2_000_000n } as const;
+
+const SCALAR = 10_000_000n;
+/** The backstop threshold, in whole tokens: BLND to the fourth times USDC, from pool/src/pool/status.rs. */
+export const THRESHOLD = 10n ** 25n;
+
+/** What the pool's share of the backstop's comet holds, in Stellar units. */
+export interface BackstopHolding {
+  stake: bigint;
+  pair: bigint;
+}
+
+/** Whether a holding meets Blend's threshold, flooring each balance to whole tokens as status.rs does. */
+export function meetsThreshold({ stake, pair }: BackstopHolding): boolean {
+  return (stake / SCALAR) ** 4n * (pair / SCALAR) >= THRESHOLD;
+}
+
+/**
+ * The comet's starting balances: four stake tokens to each pair token, so at 80/20 weights both are
+ * priced alike, and the fewest whole tokens for which stake⁴ × pair ≥ 10²⁵ × (1 + margin).
+ *
+ * With stake = 4 × pair that's 256 × pair⁵ ≥ 10²⁵ × (1 + margin). The comet keeps stake^0.8 × pair^0.2
+ * from falling on every swap, and stake⁴ × pair is that to the fifth power, so a swap can't take the
+ * pool under the threshold. Only LP leaving the backstop can.
+ */
+export function startingBalances(marginBps: bigint): BackstopHolding {
+  if (marginBps < 0n) throw new Error("the margin can't be negative");
+  const needed = (THRESHOLD * (10_000n + marginBps) + 9_999n) / 10_000n;
+  const enough = (pair: bigint): boolean => 256n * pair ** 5n >= needed;
+  let short = 0n;
+  let pair = 100_000n;
+  while (!enough(pair)) pair *= 2n;
+  while (pair - short > 1n) {
+    const middle = (short + pair) / 2n;
+    if (enough(middle)) pair = middle;
+    else short = middle;
+  }
+  return { stake: 4n * pair * SCALAR, pair: pair * SCALAR };
+}
+
+/** 5% over the threshold, so a pool share that is all of the comet's LP is never floored under it. */
+export const STAKE_MARGIN_BPS = 500n;
+export const COMET_START: BackstopHolding = startingBalances(STAKE_MARGIN_BPS);
+
+export const POOL_SETTINGS = {
+  name: "Veltrin",
+  /** 10% of interest to the backstop, as Blend's own v2.1 pool takes. CAPBMXIQ takes 50%. */
+  backstopTakeRate: 1_000_000,
+  maxPositions: 8,
+  minCollateral: 0n,
+} as const;
+
+/** A reserve as Blend's pool stores it, seven decimals for every factor and rate. */
+export interface ReserveConfig {
+  index: number;
+  decimals: number;
+  c_factor: number;
+  l_factor: number;
+  util: number;
+  max_util: number;
+  r_base: number;
+  r_one: number;
+  r_two: number;
+  r_three: number;
+  reactivity: number;
+  supply_cap: bigint;
+  enabled: boolean;
+}
+
+const UNCAPPED = 2n ** 127n - 1n;
+
+/**
+ * Circle USDC first and XLM second, the indexes the vaults' current pool CAPBMXIQ uses, where Blend's
+ * own v2.1 pool lists XLM at 0 and its test USDC at 3. A reserve's index only orders the pool's list.
+ */
+export const RESERVES: readonly { asset: string; symbol: string; config: ReserveConfig }[] = [
+  {
+    asset: STELLAR.usdc,
+    symbol: "USDC",
+    // Blend's v2.1 pool lends its own test USDC with these settings. This pool lends Circle's with the same.
+    config: { index: 0, decimals: 7, c_factor: 9_500_000, l_factor: 9_500_000, util: 7_000_000, max_util: 9_500_000, r_base: 5_000, r_one: 300_000, r_two: 1_000_000, r_three: 10_000_000, reactivity: 20, supply_cap: UNCAPPED, enabled: true },
+  },
+  {
+    asset: STELLAR.xlm,
+    symbol: "XLM",
+    config: { index: 1, decimals: 7, c_factor: 9_000_000, l_factor: 9_000_000, util: 5_000_000, max_util: 9_500_000, r_base: 5_000, r_one: 300_000, r_two: 2_000_000, r_three: 10_000_000, reactivity: 50, supply_cap: UNCAPPED, enabled: true },
+  },
+];
+
+export const reserveArg = (config: ReserveConfig): xdr.ScVal =>
+  arg.struct({
+    index: arg.u32(config.index),
+    decimals: arg.u32(config.decimals),
+    c_factor: arg.u32(config.c_factor),
+    l_factor: arg.u32(config.l_factor),
+    util: arg.u32(config.util),
+    max_util: arg.u32(config.max_util),
+    r_base: arg.u32(config.r_base),
+    r_one: arg.u32(config.r_one),
+    r_two: arg.u32(config.r_two),
+    r_three: arg.u32(config.r_three),
+    reactivity: arg.u32(config.reactivity),
+    supply_cap: arg.i128(config.supply_cap),
+    enabled: arg.bool(config.enabled),
+  });
+
+/** The salt Veltrin passes the factory. The factory mixes in the admin, so only this admin lands on this address. */
+export const POOL_SALT: Uint8Array = createHash("sha256").update("veltrin blend v2.1 pool 1").digest();
+
+/**
+ * The address `factory` deploys `admin`'s pool at: keccak256 of the salt then the admin's 56-character
+ * address, as pool-factory/src/pool_factory.rs builds it, used as the factory's own deploy salt.
+ */
+export function poolAddress(factory: string, admin: string, salt: Uint8Array = POOL_SALT): string {
+  if (!StrKey.isValidEd25519PublicKey(admin) && !StrKey.isValidContract(admin)) throw new Error(`${admin} isn't a Stellar address`);
+  const mixed = keccak256(Buffer.concat([Buffer.from(salt), Buffer.from(admin, "ascii")]), "bytes");
+  return contractAddress(factory, mixed);
+}
