@@ -29,6 +29,10 @@ export async function whilePreflightBusy<T>(attempt: () => Promise<T>, waits: nu
   return attempt();
 }
 
+/** The SDK's HTTP client gives up on a request after its timeout with this code. The request may still have been read. */
+export const isRequestTimeout = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && "code" in error && error.code === "ECONNABORTED";
+
 /** The SDK turns every failed account lookup, a dropped connection or a lagging RPC node included, into this error. */
 export const isAccountMissing = (error: unknown): boolean => error instanceof Error && error.message.startsWith("Account not found:");
 

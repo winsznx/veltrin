@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { whileAccountMissing, whilePreflightBusy } from "./util.ts";
+import { isRequestTimeout, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 
 const busy = { code: -32004, message: "preflight queue full; retry later" };
 const noPause = async () => {};
@@ -61,4 +61,22 @@ test("an account that stays missing fails after the last wait", async () => {
   // #then
   await assert.rejects(result, (error) => error === missing);
   assert.equal(calls, 3);
+});
+
+test("a request the HTTP client gave up on reads as a timeout", () => {
+  // #given
+  const timedOut = Object.assign(new Error("timeout of 15000 ms exceeded"), { code: "ECONNABORTED" });
+  // #when
+  const read = isRequestTimeout(timedOut);
+  // #then
+  assert.equal(read, true);
+});
+
+test("an RPC error isn't mistaken for a timeout", () => {
+  // #given
+  const refused = busy;
+  // #when
+  const read = isRequestTimeout(refused);
+  // #then
+  assert.equal(read, false);
 });

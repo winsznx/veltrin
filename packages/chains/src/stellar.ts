@@ -13,7 +13,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { createHash } from "node:crypto";
-import { sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
+import { isRequestTimeout, sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
 class Server extends rpc.Server {
@@ -392,8 +392,11 @@ export async function submit(transaction: Submittable): Promise<Receipt> {
 
   const deadline = startedAt + VALID_FOR_SECONDS * 1000;
   while (performance.now() < deadline) {
-    const found = await server.getTransaction(sent.hash);
-    if (found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+    const found = await server.getTransaction(sent.hash).catch((error: unknown) => {
+      if (isRequestTimeout(error)) return null;
+      throw error;
+    });
+    if (found === null || found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
       await sleep(POLL_MS);
       continue;
     }
