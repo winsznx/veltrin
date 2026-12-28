@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
+import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { buildConsent, transactionValidUntil, verifySigned } from "./stellar.ts";
+import { buildConsent, contractErrorCodes, transactionValidUntil, verifySigned } from "./stellar.ts";
 
 const owner = Keypair.random();
 const stranger = Keypair.random();
@@ -93,4 +93,31 @@ test("a consent's time bound reads back as the moment it was built to end", () =
 
 test("text that is not a transaction has no time bound", () => {
   assert.equal(transactionValidUntil("not xdr"), null);
+});
+
+const diagnostic = (topics: xdr.ScVal[], data: xdr.ScVal): xdr.DiagnosticEvent =>
+  new xdr.DiagnosticEvent({
+    inSuccessfulContractCall: false,
+    event: new xdr.ContractEvent({
+      ext: xdr.ExtensionPoint.v0(),
+      contractId: null,
+      type: xdr.ContractEventType.diagnostic,
+      body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics, data })),
+    }),
+  });
+const contractError = (code: number): xdr.ScVal => xdr.ScVal.scvError(xdr.ScError.sceContract(code));
+
+test("a policy's error inside a smart account's refusal is read from the simulation's diagnostics", () => {
+  // #given the diagnostics of a refused call: the policy's error, raised again in a nested value, then the host's auth error
+  const events = [
+    diagnostic([xdr.ScVal.scvSymbol("error"), contractError(4118)], xdr.ScVal.scvString("escalating error")),
+    diagnostic([xdr.ScVal.scvSymbol("error")], xdr.ScVal.scvVec([contractError(4118), xdr.ScVal.scvSymbol("enforce")])),
+    diagnostic([xdr.ScVal.scvSymbol("error"), xdr.ScVal.scvError(xdr.ScError.sceAuth(xdr.ScErrorCode.scecInvalidAction))], xdr.ScVal.scvVoid()),
+  ];
+
+  // #when its contract errors are read
+  const codes = contractErrorCodes(events);
+
+  // #then the policy's code is found once, and the host's auth error isn't a contract error
+  assert.deepEqual(codes, [4118]);
 });

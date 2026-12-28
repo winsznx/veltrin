@@ -107,6 +107,25 @@ export async function buildUnsignedOperation(source: string, operation: xdr.Oper
 }
 
 /**
+ * Every contract error code in a simulation's diagnostic events, first raised first. A refusal inside
+ * a smart account's `__check_auth` reaches the caller only as an auth error, so its policy's own code
+ * is found here.
+ */
+export function contractErrorCodes(events: readonly xdr.DiagnosticEvent[]): number[] {
+  const codes: number[] = [];
+  const walk = (value: xdr.ScVal): void => {
+    if (value.type === "scvError" && value.error.type === "sceContract") codes.push(value.error.contractCode);
+    else if (value.type === "scvVec") (value.vec ?? []).forEach(walk);
+    else if (value.type === "scvMap") (value.map ?? []).forEach(({ key, val }) => [key, val].forEach(walk));
+  };
+  for (const { event } of events) {
+    event.body.v0.topics.forEach(walk);
+    walk(event.body.v0.data);
+  }
+  return [...new Set(codes)];
+}
+
+/**
  * `source`'s transaction for one host function and the auth entries its signers already signed,
  * simulated with exactly that auth enforced, so nothing is added on `source`'s authority. Returns
  * the simulation's error instead when the network would refuse it.
@@ -115,14 +134,14 @@ export async function buildWithAuth(
   source: string,
   func: xdr.HostFunction,
   auth: xdr.SorobanAuthorizationEntry[],
-): Promise<{ transaction: string; hash: string; fee: bigint; validUntil: Date } | { refused: string }> {
+): Promise<{ transaction: string; hash: string; fee: bigint; validUntil: Date } | { refused: string; codes: number[] }> {
   const account = await server.getAccount(source);
   const unsimulated = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth }))
     .setTimeout(VALID_FOR_SECONDS)
     .build();
   const simulation = await whilePreflightBusy(() => server.simulateTransaction(unsimulated, undefined, "enforce"));
-  if (rpc.Api.isSimulationError(simulation)) return { refused: simulation.error };
+  if (rpc.Api.isSimulationError(simulation)) return { refused: simulation.error, codes: contractErrorCodes(simulation.events ?? []) };
   const assembled = rpc.assembleTransaction(unsimulated, simulation).build();
   const validUntil = new Date(Number(assembled.timeBounds?.maxTime ?? 0) * 1000);
   return { transaction: assembled.toXDR(), hash: Buffer.from(assembled.hash()).toString("hex"), fee: BigInt(assembled.fee), validUntil };
