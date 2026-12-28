@@ -84,7 +84,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://amoy.polygonscan.com",
-    proof: { payout: null, income: null },
+    proof: { payout: "evidence/chains/polygon-amoy-payout-c8738cdd856c.json", income: "evidence/chains/polygon-amoy-income-c8738cdd856c.json" },
     preVerificationGasBps: 10_000,
   },
 };
