@@ -45,7 +45,7 @@ The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 7.4 seconds after the burn, it was minted on Stellar 4.9 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
+| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 5.9 seconds after the burn, it was minted on Stellar 1.9 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
 | An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
 | 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 987.17 to 977.17 and health from 5.10 to 5.05 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
@@ -68,7 +68,7 @@ Only chains with a committed proof are offered. [`packages/chains/src/registry.t
 | Base Sepolia | [proof](evidence/gate-zero/G0.3.json) | [proof](evidence/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](evidence/chains/arbitrum-sepolia-payout.json) | [proof](evidence/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | [proof](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | [proof](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | [proof](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](evidence/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
 
 ## Run it
 

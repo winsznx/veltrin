@@ -28,7 +28,7 @@ A chain is offered only once a payout or a payment from it is in the evidence. T
 | Base Sepolia | [proof](/records/gate-zero/G0.3.json) | [proof](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](/records/chains/arbitrum-sepolia-payout.json) | [proof](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | [proof](/records/chains/ethereum-sepolia-payout.json) | [proof](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | [proof](/records/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | [proof](/records/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
 
 A chain is offered for a direction only once a real transfer on it is on record, and each of these is. [Chains and testnet](/docs/chains-and-testnet) covers each chain.
 

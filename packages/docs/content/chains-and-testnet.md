@@ -23,7 +23,7 @@ Veltrin offers a direction on a chain only once a real transfer on it is on reco
 | Base Sepolia | Yes | Yes | [payout](/records/gate-zero/G0.3.json), [income](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | Yes | Yes | [payout](/records/chains/arbitrum-sepolia-payout.json), [income](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | Yes | Yes | [payout](/records/chains/ethereum-sepolia-payout.json), [income](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | Yes | Yes | [payout](/records/chains/polygon-amoy-payout-c8738cdd856c.json), [income](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | Yes | Yes | [payout](/records/chains/polygon-amoy-payout-c8738cdd856c.json), [income](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
 
 The vault holds one collateral asset, XLM, pledged in one Blend pool and sold on Soroswap. Credit is in USDC.
 
@@ -101,9 +101,9 @@ Someone on Stellar can send USDC directly to an invoice's address, which checkou
 | Base Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 5.6 seconds after the burn, minted on Stellar 5.5 seconds later | [20 Dec 2026](/records/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | 1.000000 | 0.999870 | 0.000130 | Attested 3.4 seconds after the burn, minted on Stellar 4.3 seconds later | [24 Dec 2026](/records/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | 1.000000 | 0.999900 | 0.000100 | Attested 20.8 seconds after the burn in [`0x815a1ec9`](https://sepolia.etherscan.io/tx/0x815a1ec96ecb0e7152b7fa500623259ef200aa45d904ec1dec6ef7318191c26b), minted on Stellar 5.6 seconds later | [26 Dec 2026](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Polygon PoS Amoy | 1.000000 | 1.000000 | 0.000000 | Attested 7.4 seconds after the burn in [`0x78be88e3`](https://amoy.polygonscan.com/tx/0x78be88e3c1bc537e0c3fc5a1511f71525127f3c64c788aa68854f6ea6f1e6e8a), minted on Stellar 4.9 seconds later | [28 Dec 2026](/records/chains/polygon-amoy-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | 1.000000 | 1.000000 | 0.000000 | Attested 5.9 seconds after the burn in [`0xe3f1cc9d`](https://amoy.polygonscan.com/tx/0xe3f1cc9d5ca7984d896e97c3bbc421d75b50a88920c8bb3a0af632e6e7ab9661), minted on Stellar 1.9 seconds later | [28 Dec 2026](/records/chains/polygon-amoy-income-c8738cdd856c-rerun.json) |
 
-The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8). The Polygon PoS Amoy payment arrived in full, with no fee taken by Circle, and split 0.5000000 to the debt, 0.2000000 to the reserve and 0.3000000 to the owner, in [`4e19653f`](https://stellar.expert/explorer/testnet/tx/4e19653f49c61f9f0d0285e86339f05239e92a33b02f38940b1632dc4231096e).
+The Arbitrum payment split 0.499935 to the debt, 0.199974 to the reserve and 0.299961 to the owner, in [`1b8bbbd9`](https://stellar.expert/explorer/testnet/tx/1b8bbbd9e59af3668a9228fce952d84cd9c34b555dd2afd9354d9ad26dee1b7b). The Ethereum payment was sent the way a browser wallet sends it, an approve and then the burn, with the payer paying 0.000000061 ETH of gas for both. It split 0.49995 to the debt, 0.19998 to the reserve and 0.29997 to the owner, in [`e7f571c4`](https://stellar.expert/explorer/testnet/tx/e7f571c476561f39e753f99fae7b670ac1e14338f8dbc7673ed90e81bcf28df8). The Polygon PoS Amoy payment arrived in full, with no fee taken by Circle, and split 0.5000000 to the debt, 0.2000000 to the reserve and 0.3000000 to the owner, in [`97b99df0`](https://stellar.expert/explorer/testnet/tx/97b99df00c1154d5c05dc0d9f5a98cdb8e8da41b7ecbe1984a5ec14bf9889934).
 
 ## Check the chains yourself
 
