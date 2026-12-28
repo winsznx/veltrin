@@ -5,8 +5,8 @@ import { HeadSync } from "./lib/head.tsx";
 import { useSession } from "./lib/session.tsx";
 import { Landing } from "./routes/landing/landing.tsx";
 import type { RouteHandle } from "./shell/app-gate.tsx";
-import { AppShell } from "./shell/app-shell.tsx";
-import { FocusShell } from "./shell/focus-shell.tsx";
+import { AppBooting, AppShell } from "./shell/app-shell.tsx";
+import { FocusBooting, FocusShell } from "./shell/focus-shell.tsx";
 import { PublicShell } from "./shell/public-shell.tsx";
 import { EmptyState, ErrorState } from "./ui/states.tsx";
 
@@ -102,7 +102,7 @@ const pages: RouteObject[] = [
   {
     element: <FocusShell />,
     errorElement: <RouteError />,
-    hydrateFallbackElement: <Booting />,
+    hydrateFallbackElement: <FocusBooting />,
     children: [
       { path: "/start", lazy: page(() => import("./routes/public/start.tsx"), "Start") },
       { path: "/connect", lazy: page(() => import("./routes/public/connect.tsx"), "Connect") },
@@ -113,14 +113,14 @@ const pages: RouteObject[] = [
     element: <FocusShell gated />,
     handle: WITHOUT_VAULT,
     errorElement: <RouteError />,
-    hydrateFallbackElement: <Booting />,
+    hydrateFallbackElement: <FocusBooting />,
     children: [{ index: true, lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") }],
   },
   {
     path: "/app",
     element: <AppShell />,
     errorElement: <RouteError />,
-    hydrateFallbackElement: <Booting />,
+    hydrateFallbackElement: <AppBooting />,
     children: [
       { index: true, lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
       { path: "fund", lazy: page(() => import("./routes/app/fund.tsx"), "Fund") },

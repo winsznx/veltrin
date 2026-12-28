@@ -2,14 +2,10 @@ import type { ReactNode } from "react";
 import { Link, Outlet } from "react-router";
 import { localZone, TimeZoneProvider } from "../lib/time-zone.tsx";
 import { Wordmark } from "../ui/brand.tsx";
-import { AppGate } from "./app-gate.tsx";
+import { AppGate, PageSkeleton } from "./app-gate.tsx";
 import { NetworkChip, ThemeToggle } from "./top-bar.tsx";
 
-/**
- * A frame for getting started and creating a vault: the workspace panel with no rail, no search and no bottom bar,
- * only the mark, the network and a way back to the site. Vault creation sits behind the app's gate; the rest are open.
- */
-export function FocusShell({ gated = false }: { gated?: boolean }): ReactNode {
+function FocusFrame({ children }: { children: ReactNode }): ReactNode {
   return (
     <TimeZoneProvider zone={localZone()}>
       <div className="shell shell-focused">
@@ -30,16 +26,37 @@ export function FocusShell({ gated = false }: { gated?: boolean }): ReactNode {
             </div>
           </header>
           <main id="main" className="page focus-page" tabIndex={-1}>
-            {gated ? (
-              <AppGate>
-                <Outlet />
-              </AppGate>
-            ) : (
-              <Outlet />
-            )}
+            {children}
           </main>
         </div>
       </div>
     </TimeZoneProvider>
+  );
+}
+
+/**
+ * A frame for getting started and creating a vault: the workspace panel with no rail, no search and no bottom bar,
+ * only the mark, the network and a way back to the site. Vault creation sits behind the app's gate; the rest are open.
+ */
+export function FocusShell({ gated = false }: { gated?: boolean }): ReactNode {
+  return (
+    <FocusFrame>
+      {gated ? (
+        <AppGate>
+          <Outlet />
+        </AppGate>
+      ) : (
+        <Outlet />
+      )}
+    </FocusFrame>
+  );
+}
+
+/** The focused frame while its page's code loads. */
+export function FocusBooting(): ReactNode {
+  return (
+    <FocusFrame>
+      <PageSkeleton label="Opening Veltrin" />
+    </FocusFrame>
   );
 }

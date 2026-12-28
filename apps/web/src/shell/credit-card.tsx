@@ -9,11 +9,11 @@ import { creditLine } from "./credit-line.ts";
 function CardSkeleton(): ReactNode {
   return (
     <div className="credit-card" aria-hidden="true">
-      <Skeleton width={84} height={13} />
-      <Skeleton width={120} height={26} />
+      <Skeleton width={84} height={18} />
+      <Skeleton width={120} height={30} />
       <Skeleton width="100%" height={6} radius={3} />
-      <Skeleton width="90%" height={12} />
-      <Skeleton width="60%" height={12} />
+      <Skeleton width="90%" height={14} />
+      <Skeleton width="60%" height={14} />
     </div>
   );
 }

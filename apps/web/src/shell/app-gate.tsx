@@ -38,6 +38,19 @@ function ConnectFirst(): ReactNode {
   );
 }
 
+/** Holds a page's room: a headline, its line and a first card. */
+export function PageSkeleton({ label }: { label: string }): ReactNode {
+  return (
+    <Loading label={label}>
+      <div className="gate-skeleton">
+        <Skeleton width="62%" height={44} />
+        <Skeleton width="40%" height={18} />
+        <Skeleton width="100%" height={120} radius={16} />
+      </div>
+    </Loading>
+  );
+}
+
 /** Decides what an app route can show before it renders: connect, look up the vault, or create it. */
 export function AppGate({ children }: { children: ReactNode }): ReactNode {
   const { viewer, lookup } = useSession();
@@ -47,16 +60,7 @@ export function AppGate({ children }: { children: ReactNode }): ReactNode {
   if (viewer.kind === "none") return withoutVault ? children : <ConnectFirst />;
   if (viewer.kind === "demo") return children;
   if (lookup.error) return <ErrorState title="Your vault couldn't be looked up" error={lookup.error} retry={lookup.retry} />;
-  if (lookup.pending)
-    return (
-      <Loading label="Looking up your vault">
-        <div className="gate-skeleton">
-          <Skeleton width="62%" height={44} />
-          <Skeleton width="40%" height={18} />
-          <Skeleton width="100%" height={120} radius={16} />
-        </div>
-      </Loading>
-    );
+  if (lookup.pending) return <PageSkeleton label="Looking up your vault" />;
   if (!viewer.deployed && !withoutVault) return <Navigate to="/app/vault/new" replace />;
   return children;
 }
