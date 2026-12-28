@@ -1,0 +1,50 @@
+{
+  "gate": "G0.4-fast",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:13:57.411Z",
+  "commit": "4e661719cef608c029ae6601e6f27615040ffe34",
+  "uncommittedChanges": false,
+  "payer": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+  "collection": "CA7TMNTHN5GWYG6HJO3H6REIA2R6L64OSF6XXIS7MADF6QVRRIJJODL3",
+  "burn": {
+    "hash": "0xa6919e467e9f045bbc00a5aae01a67de3589ce10ffbfae4b34313ff14dddd35d",
+    "amount": "1000000",
+    "finalityThreshold": 1000,
+    "gasPaidInUsdc": "6158"
+  },
+  "hook": {
+    "sent": "0x0000000000000000000000000000000000000000000000000000000000000038434137544d4e54484e354757594736484a4f334836524549413252364c36344f53463658584953374d4144463651565252494a4a4f444c33",
+    "inAttestedMessage": "0x0000000000000000000000000000000000000000000000000000000000000038434137544d4e54484e354757594736484a4f334836524549413252364c36344f53463658584953374d4144463651565252494a4a4f444c33"
+  },
+  "mint": {
+    "hash": "b6b118ac0d1f756f217ccddb19f64a0d202d4d4acfb7da9c1cd0a36495f538c3",
+    "status": "SUCCESS",
+    "ledger": 6490874,
+    "feeStroops": "212923",
+    "instructions": 13272549,
+    "confirmMs": 2232
+  },
+  "receivedStellarUnits": "9998700",
+  "circleFee": "130",
+  "burnToAttestationMs": 5723,
+  "attestationToMintMs": 3720,
+  "allocation": {
+    "transaction": {
+      "hash": "28e910dd602c9196dff867bc8aa8b303e2d2ca53ea094a3511e6e24f4de9cccd",
+      "status": "SUCCESS",
+      "ledger": 6490875,
+      "feeStroops": "333804",
+      "instructions": 5412935,
+      "confirmMs": 4067
+    },
+    "split": {
+      "released": "2999610",
+      "repaid": "4999350",
+      "reserved": "1999740"
+    },
+    "poolRepayment": {
+      "amount": "4999350",
+      "sharesBurned": "4999349"
+    }
+  }
+}
