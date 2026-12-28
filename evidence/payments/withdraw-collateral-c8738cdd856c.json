@@ -1,0 +1,87 @@
+{
+  "gate": "withdraw-collateral-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T17:56:00.026Z",
+  "commit": "5071a3412146c035a55bf2270c4fe8e4e95f9859",
+  "uncommittedChanges": false,
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "api": "https://api.veltrin.xyz",
+  "meaning": "The Credit screen's Withdraw collateral, made through the deployed API: the same request body, the API's own simulation and build, then its relay. The owner's key signed in place of a wallet. `wallet` is the owner's XLM before and after, which also paid the network fee.",
+  "request": {
+    "action": "withdraw",
+    "asset": "XLM",
+    "amount": "10"
+  },
+  "prepared": {
+    "label": "Withdraw collateral",
+    "signer": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "hash": "4c2fe48168604cb584048b93d3b183db7cb7471558185d88becb1b962730821d",
+    "validUntil": "2026-12-28T18:00:51.511Z"
+  },
+  "relayed": {
+    "label": "Withdraw collateral",
+    "hash": "4c2fe48168604cb584048b93d3b183db7cb7471558185d88becb1b962730821d",
+    "ledger": 6491379,
+    "result": null,
+    "confirmed": true
+  },
+  "url": "https://stellar.expert/explorer/testnet/tx/4c2fe48168604cb584048b93d3b183db7cb7471558185d88becb1b962730821d",
+  "events": [
+    {
+      "contract": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+      "topics": [
+        "withdraw_collateral",
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX"
+      ],
+      "data": [
+        "100000000",
+        "100000000"
+      ]
+    },
+    {
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "topics": [
+        "transfer",
+        "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+        "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+        "native"
+      ],
+      "data": "100000000"
+    },
+    {
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "topics": [
+        "transfer",
+        "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+        "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+        "native"
+      ],
+      "data": "100000000"
+    },
+    {
+      "contract": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+      "topics": [
+        "withdrawn",
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      ],
+      "data": {
+        "amount": "100000000"
+      }
+    }
+  ],
+  "vaultBefore": {
+    "collateralXlm": "2000.0000000",
+    "debt": "4.0001321",
+    "health": "46.8442661"
+  },
+  "vaultAfter": {
+    "collateralXlm": "1990.0000000",
+    "debt": "4.0001321",
+    "health": "46.6100448"
+  },
+  "wallet": {
+    "before": "914.7436162",
+    "after": "924.7419027"
+  }
+}
