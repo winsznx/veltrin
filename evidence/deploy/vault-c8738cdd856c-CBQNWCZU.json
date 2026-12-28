@@ -1,0 +1,56 @@
+{
+  "gate": "vault-c8738cdd856c-CBQNWCZU",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T16:58:06.932Z",
+  "commit": "e3a1da698b48a8e1a089f6f4b089367d89335e85",
+  "uncommittedChanges": false,
+  "builtFrom": {
+    "commit": "e3a1da698b48a8e1a089f6f4b089367d89335e85",
+    "stellarCli": "30.0.1",
+    "command": "pnpm build:contracts"
+  },
+  "code": [
+    {
+      "name": "vault",
+      "hash": "c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724",
+      "upload": "already on chain"
+    },
+    {
+      "name": "collection",
+      "hash": "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6",
+      "upload": "already on chain"
+    }
+  ],
+  "vault": {
+    "address": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+    "owner": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "deploy": {
+      "hash": "88c086f971cdd8db5a273c7a3f34a4b1f49f76ea8d52cd80ae7c69ba36de637b",
+      "status": "SUCCESS",
+      "ledger": 6490684,
+      "feeStroops": "88875",
+      "instructions": 1185919,
+      "confirmMs": 3161
+    }
+  },
+  "config": {
+    "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "messenger": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "collectionWasm": "dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6"
+  },
+  "collection": {
+    "address": "CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36",
+    "invoice": "2b85c41199d5b97ddfda31698eb6cdd4760dbaa37cb84069f6db3da3a7da7cfc",
+    "open": {
+      "hash": "ce883c8a466fba830b5d55ebebdecabc9655792e45590e7edf51391bb373b958",
+      "status": "SUCCESS",
+      "ledger": 6490685,
+      "feeStroops": "1360268",
+      "instructions": 1317484,
+      "confirmMs": 4227
+    }
+  },
+  "check": "stellar contract fetch --id <vault> --network testnet | shasum -a 256"
+}
