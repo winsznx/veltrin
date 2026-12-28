@@ -20,7 +20,7 @@ The **Health** card shows your health against your floor of 1.25, with **Well ab
 
 The card explains it as "Pays the pool from the vault's cash. Health goes up and interest stops on what you repay." It repays from cash only, never from the reserve. If you owe nothing, the card says "Nothing to repay." If there's no cash, it says "There's no cash in the vault to repay with. Add USDC or wait for income." To repay from the reserve, [move it to cash](#move-the-reserve-to-cash) first.
 
-The vault never repays more than it owes at the moment the transaction runs, even if a transaction asks for more. In the demo vault's first gate run, a repayment of 4 USDC in [`0990fbee`](https://stellar.expert/explorer/testnet/tx/0990fbee2b1112da28ffa8f551ad73fcb66c16e18645667cab8705e3bb788ceb) cut the vault's debt shares in the pool from 100,000,000 to 60,000,001 ([record](/records/gate-zero/G0.2.json)).
+The vault never repays more than it owes at the moment the transaction runs, even if a transaction asks for more. In the demo vault's first gate run, a repayment of 4 USDC in [`08c6a2a0`](https://stellar.expert/explorer/testnet/tx/08c6a2a0ed00b782c9f77e4c54e8b6d8dea962b66b040830378cafabad6c1829) cut the vault's debt shares in the pool from 100,000,000 to 60,000,001 ([record](/records/gate-zero/G0.2.json)).
 
 Income repays the same way without you signing anything. After two invoices paid into the demo vault on 28 Dec 2026, its debt had gone from 31.1974847 to 25.4467366 USDC ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 

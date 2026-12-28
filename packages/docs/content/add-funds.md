@@ -21,7 +21,7 @@ Right before a 2 USDC payment on 28 Dec 2026, the demo vault held 1,990.0000000 
 4. Approve it in your wallet. The button shows "Sending to Stellar".
 5. When a ledger includes it, the card says "Add collateral: done." with a link to the transaction. If Stellar accepted it and no ledger has included it yet, it says "Add collateral: sent, waiting for the ledger."
 
-The transaction calls the vault's `deposit`. In that one call, the XLM moves from your account to the vault and on into the pool as the vault's collateral. The demo vault's first XLM deposit, 2,000 XLM on the current code, is [`293854e4`](https://stellar.expert/explorer/testnet/tx/293854e44e4d18333d19f1b861c0366f3a6b712d40ddc6e1f84e85e651c40422) ([record](/records/gate-zero/G0.2.json)).
+The transaction calls the vault's `deposit`. In that one call, the XLM moves from your account to the vault and on into the pool as the vault's collateral. The demo vault's first XLM deposit, 2,000 XLM on the current code, is [`a51eea69`](https://stellar.expert/explorer/testnet/tx/a51eea69bff819c097006fb0582d93a3ffea68b484dc187f71615a4c36f7557b) ([record](/records/gate-zero/G0.2.json)).
 
 Keep some XLM in your account as well. Every transaction you sign pays its network fee from your account, not from the vault.
 

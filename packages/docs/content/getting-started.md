@@ -4,16 +4,16 @@ Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, 
 
 ## Watch the demo vault
 
-The demo vault is a vault funded on testnet with XLM, real debt from a payment to Base, and income that repaid part of it. Anyone can watch it. Only its owner can sign for it.
+The demo vault is a vault funded on testnet with XLM, with real debt from a borrow and a payment to Base, and USDC cash to pay from. Anyone can watch it. Only its owner can sign for it.
 
 1. Open [/demo](/demo). You can also tap **Open the demo** on [/start](/start), **Watch the demo vault instead** in the wallet sheet, or **Watch the demo vault** on any app screen that asks you to connect.
-2. The app opens **Overview** for vault `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`, and the top bar shows "Demo vault, watch-only".
+2. The app opens **Overview** for vault `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`, and the top bar shows "Demo vault, watch-only".
 3. Look around. **Overview** shows **Available cash**, **Available credit**, **Total debt** and **In transit**, the loop under **How your money moves**, and the latest payments under **Activity**. **Get paid**, **Credit**, **Your rule**, **Scheduled** and **Activity** all read the same vault.
 4. Open any payment in **Activity** to see its receipt, with the Stellar hash and the hash on the other chain.
 
 Controls that need a signature are turned off in the demo. Forms say "The demo vault is watch-only. Connect your own wallet to sign." and **Get paid** says "Watch-only demo vault. Opening an invoice's address takes the owner's signature. Connect your own wallet to try it on your vault."
 
-The demo vault's own history is on record: its deploy on Blend v2.1 ([record](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json)), the 25 USDC payout to Base from credit and the two invoices that repaid part of it ([record](/records/demo/fund-vault-c8738cdd856c.json)), and payouts to Arbitrum and Polygon PoS Amoy [made outside the app](/docs/glossary#made-outside-the-app) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)).
+The demo vault's own history is on record: its deploy on the pool from Blend's official v2.1 factory ([record](/records/deploy/vault-c8738cdd856c-CAIETK7V.json)), the Blend position it holds in its own name ([record](/records/gate-zero/G0.2.json)), and a 2 USDC borrow paid out to Base in the same transaction ([record](/records/gate-zero/G0.6.json)). The earlier demo vault, `CBQNWCZU…`, ran on the self-deployed v2.1 pool, now retired. Its records stay: the 25 USDC payout to Base from credit and the two invoices that repaid part of it ([record](/records/demo/fund-vault-c8738cdd856c.json)), and payouts to Arbitrum and Polygon PoS Amoy [made outside the app](/docs/glossary#made-outside-the-app) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)).
 
 To leave the demo, tap **Connect wallet** in the top bar.
 

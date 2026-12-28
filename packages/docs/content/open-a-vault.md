@@ -42,7 +42,7 @@ Your vault is at the address the **Vault address** row showed before you created
 
 Veltrin has released new vault code more than once, and each version uses a different fixed value, so each gives your account a different address. When you connect, the app checks every address your account could have and opens the newest vault it finds. If your account already has one, **Create your vault** says "Your vault is ready" and "Vault" with its short address, "already belongs to" your account, then "Each account has exactly one." Tap **Open your vault**.
 
-Your XLM and any debt sit in the Blend v2.1 pool `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV`, in the vault's name and not yours. On testnet that pool is part of Veltrin's own deployment of Blend v2.1's contracts, with hashes matching Blend's. A gate run checked that the vault owns its Blend collateral and debt ([record](/records/gate-zero/G0.2.json)). [Contracts](/docs/contracts) lists the vault code and the pool, and [Official sources](/docs/official-sources) shows where each third-party address came from.
+Your XLM and any debt sit in the Blend v2.1 pool `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`, in the vault's name and not yours. Blend's official v2.1 factory deployed that pool, and Blend's official testnet backstop backs it. A gate run checked that the vault owns its Blend collateral and debt ([record](/records/gate-zero/G0.2.json)). [Contracts](/docs/contracts) lists the vault code and the pool, and [Official sources](/docs/official-sources) shows where each third-party address came from.
 
 ## Only your account can move money out
 

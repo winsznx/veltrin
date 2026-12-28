@@ -25,7 +25,7 @@ The recorded payouts against the demo vault paid:
 - 0.0036815 XLM for a payout that sold XLM, in [`fd0806f8`](https://stellar.expert/explorer/testnet/tx/fd0806f82edc93a8e44b6002fc75003eafb2b16de34c517847ad2acb4ae75d3d) ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json))
 - 0.0045336 XLM for a payout that sold half and borrowed half, in [`dd49f3a8`](https://stellar.expert/explorer/testnet/tx/dd49f3a8a87fa037dfa008cdd529ebdd5154b1da9836e69e62dc0f64e5f9d954) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json))
 
-A call that creates new ledger entries costs more. The demo vault's first deposit into the pool paid 0.1088467 XLM in [`293854e4`](https://stellar.expert/explorer/testnet/tx/293854e44e4d18333d19f1b861c0366f3a6b712d40ddc6e1f84e85e651c40422) ([record](/records/gate-zero/G0.2.json)).
+A call that creates new ledger entries costs more. The demo vault's first deposit into the pool paid 0.1011588 XLM in [`a51eea69`](https://stellar.expert/explorer/testnet/tx/a51eea69bff819c097006fb0582d93a3ffea68b484dc187f71615a4c36f7557b) ([record](/records/gate-zero/G0.2.json)).
 
 A transaction that fails on chain still pays its network fee. The failed burn in [`0a996a6b`](https://stellar.expert/explorer/testnet/tx/0a996a6b9fc7d7b59a2486c95bd00f0378177eb2d7ae2a4b634a92435ea01c8e) paid 0.0019741 XLM and changed nothing else ([record](/records/gate-zero/G0.6.json)).
 

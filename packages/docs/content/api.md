@@ -23,7 +23,7 @@ These read the demo vault, which anyone can look at. See [Getting started](/docs
 
 ```sh
 API=https://api.veltrin.xyz
-VAULT=CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX
+VAULT=CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X
 
 curl -s $API/status
 curl -s $API/chains
@@ -36,7 +36,7 @@ A quote is safe to ask for too. It reads the vault and prices the payment, and i
 
 ```sh
 curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
-  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "vault": "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X",
   "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
   "amount": "2",
   "destination": "arbitrum-sepolia",

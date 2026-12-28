@@ -12,14 +12,14 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 
 | Vault code | Vault |
 |---|---|
-| `c8738cdd856c` | Today's vault code: the demo vault, `CBQNWCZU...`, on Blend v2.1, and before 28 Dec 2026 the earlier demo vault, `CDAXBRMA...`, on Blend v2 |
+| `c8738cdd856c` | Today's vault code: the demo vault, `CAIETK7V...`, on the official Blend v2.1 pool, the earlier demo vault, `CBQNWCZU...`, on the self-deployed v2.1 pool, and before 28 Dec 2026 the one before that, `CDAXBRMA...`, on Blend v2 |
 | `15cc1aa8b5f4` | The selling vault, `CBE4MCWS...` |
 | `784bc0baf173` | The first demo vault, `CA3WDTUV...` |
 | `d5286a90cc60` | The retired vault that can't sell, `CB37XSPU...` |
 
 [Contracts](/docs/contracts#deployed-contracts) lists each vault's full address and what its code does differently. "Not named" below means the run didn't record which vault it used.
 
-Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired. When a flow that touches Blend was rerun on Veltrin's own Blend v2.1 pool, its v2 record moved under `v2/` with the same path, such as [v2/gate-zero/G0.2.json](/records/v2/gate-zero/G0.2.json), and the new run took the old path. The index names the pool each file's vaults used.
+Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired. When a flow that touches Blend was rerun on Veltrin's own Blend v2.1 pool, its v2 record moved under `v2/` with the same path, such as [v2/gate-zero/G0.2.json](/records/v2/gate-zero/G0.2.json), and the new run took the old path. When the same flows were rerun on the pool from Blend's official v2.1 factory, the self-deployed pool's record was copied under `v2.1-self-deployed/` with the same path, such as [v2.1-self-deployed/gate-zero/G0.2.json](/records/v2.1-self-deployed/gate-zero/G0.2.json), and the new run took the old path again. The index names the pool each file's vaults used.
 
 ## What each folder holds
 

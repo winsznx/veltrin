@@ -18,7 +18,7 @@ One hundredth of a percent. 10000 basis points is 100%. Your [income rule](/docs
 
 ### Blend
 
-The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2.1 pool in your vault's name, and the vault borrows USDC from the same pool. On testnet the pool, `CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV`, is part of Veltrin's own deployment of Blend v2.1's contracts, with hashes matching Blend's, because Blend's public testnet backstop can't be funded to the threshold. It isn't part of Blend's official testnet deployment. Vaults made before 28 Dec 2026 use a retired Blend v2 pool, `CAPBMXIQ…`, where they can still repay and withdraw. See [Contracts](/docs/contracts#blend-v2-1-on-testnet) and [Prices and health](/docs/prices-and-health).
+The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2.1 pool in your vault's name, and the vault borrows USDC from the same pool. On testnet the pool, `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`, was deployed by Blend's official v2.1 factory and is backed by Blend's official testnet backstop. Vaults made earlier on 28 Dec 2026 used Veltrin's own deployment of Blend v2.1's contracts, `CDTNXULE…`, and vaults made before that a Blend v2 pool, `CAPBMXIQ…`. Both are retired, and their vaults can still repay and withdraw there. See [Contracts](/docs/contracts#blend-v2-1-on-testnet) and [Prices and health](/docs/prices-and-health).
 
 ### Burn
 
@@ -62,7 +62,7 @@ A testnet Base key held by Veltrin's API that pays checkout invoices, so you can
 
 ### Demo vault
 
-A vault funded on testnet that anyone can watch at [/demo](/demo), with no wallet. Its address is `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`, and it was created on 28 Dec 2026 on Blend v2.1 ([record](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json)). The earlier demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, ran on the retired Blend v2 pool and has been emptied. It's watch-only. Only its owner can sign for it. See [Getting started](/docs/getting-started#watch-the-demo-vault).
+A vault funded on testnet that anyone can watch at [/demo](/demo), with no wallet. Its address is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`, and it was created on 28 Dec 2026 on the pool from Blend's official v2.1 factory ([record](/records/deploy/vault-c8738cdd856c-CAIETK7V.json)). The earlier demo vaults, `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX` on the self-deployed v2.1 pool and `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` on the Blend v2 pool, both retired, have been emptied. It's watch-only. Only its owner can sign for it. See [Getting started](/docs/getting-started#watch-the-demo-vault).
 
 ## F
 
