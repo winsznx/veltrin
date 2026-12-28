@@ -30,15 +30,26 @@ export function entryAddress(entry: xdr.SorobanAuthorizationEntry): string | nul
 }
 
 /**
+ * The rule id for each auth context an entry carries. The account checks every invocation in the
+ * entry's tree as its own context, such as a vault's `deposit` and the transfer out of the account
+ * inside it, and wants one rule id for each, in the tree's order.
+ */
+export function ruleIdsFor(invocation: xdr.SorobanAuthorizedInvocation, ruleId: number): number[] {
+  return [ruleId, ...invocation.subInvocations.flatMap((inner) => ruleIdsFor(inner, ruleId))];
+}
+
+/**
  * The smart account's auth entry from a simulation, signed by `signer` alone under the account's rule
- * `ruleId` and valid until ledger `expiration`. stellar-accounts v0.8.0 checks the `preimage-v1` digest,
- * which smart-account-kit computes, and reads the signature as the account's `AuthPayload`.
+ * `ruleId` for every context it carries, and valid until ledger `expiration`. stellar-accounts v0.8.0
+ * checks the `preimage-v1` digest, which smart-account-kit computes, and reads the signature as the
+ * account's `AuthPayload`.
  */
 export function signAccountEntry(entry: xdr.SorobanAuthorizationEntry, signer: Ed25519Signer, ruleId: number, expiration: number): xdr.SorobanAuthorizationEntry {
   const { address, nonce } = addressCredentials(entry);
-  const { authDigest } = computeEntryAuthDigest(STELLAR.passphrase, entry.toXdr("base64"), expiration, [ruleId], "preimage-v1");
+  const ruleIds = ruleIdsFor(entry.rootInvocation, ruleId);
+  const { authDigest } = computeEntryAuthDigest(STELLAR.passphrase, entry.toXdr("base64"), expiration, ruleIds, "preimage-v1");
   const payload = xdr.ScVal.scvMap([
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_rule_ids"), val: xdr.ScVal.scvVec([xdr.ScVal.scvU32(ruleId)]) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_rule_ids"), val: xdr.ScVal.scvVec(ruleIds.map((id) => xdr.ScVal.scvU32(id))) }),
     new xdr.ScMapEntry({
       key: xdr.ScVal.scvSymbol("signers"),
       val: xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: signerArg(signer), val: xdr.ScVal.scvBytes(signer.key.sign(Buffer.from(authDigest))) })]),
