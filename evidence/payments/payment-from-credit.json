@@ -1,26 +1,28 @@
 {
   "gate": "payment-from-credit",
   "network": "testnet",
-  "recordedAt": "2026-12-28T17:58:33.467Z",
-  "commit": "750069df38d0b628233355735316831e39fb0a64",
+  "recordedAt": "2026-12-28T17:59:56.821Z",
+  "commit": "a7491a5def2a61cea749435e35f0864b72cb2a82",
   "uncommittedChanges": false,
-  "quote": "30a6e62c-3b04-4d6c-9339-4e9f432d161f",
-  "transfer": "bf878663-ce34-425b-9e8f-281f4a08ef6c",
-  "burn": "138e0f2f294d09aed53564f0915f003e505c5bac893ec5fe2d3db72bdf9eec46",
-  "mint": "0x30033512ea421fb79df3eeeb497223355b26e0d25cfaf6f73d656197b2fa1971",
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
+  "pool": "CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV",
+  "quote": "71badf67-9162-4eb9-8c8c-5cd96fad34cd",
+  "transfer": "d2a9536a-2d76-4585-a702-a48adec0b81e",
+  "burn": "23fecea3c80848328109e12282a7babcc0e085c2c012bcb98ea0698c2ad0c8e5",
+  "mint": "0x53ec694d97e42ad56114f9befca80803c59ef2ff0c6d4aa2147bab714f8278db",
   "refused": {
     "strangersSignature": "the vault's owner did not sign it",
     "secondPayment": "this quote has already been paid or has expired"
   },
   "review": {
     "recipientGetsAtLeast": "0.500000",
-    "burn": "0.5526230",
-    "maxFee": "0.0526230",
-    "borrowed": "0.5526230",
-    "debtBefore": "5.0396152",
-    "debtAfter": "5.5922382",
-    "healthBefore": "36.9443476",
-    "healthAfter": "33.2935206",
+    "burn": "0.5526220",
+    "maxFee": "0.0526220",
+    "borrowed": "0.5526220",
+    "debtBefore": "5.5922383",
+    "debtAfter": "6.1448603",
+    "healthBefore": "33.2935201",
+    "healthAfter": "30.2993546",
     "prices": {
       "ok": true,
       "assets": [
@@ -31,12 +33,12 @@
               "fresh": true,
               "gapBps": -2,
               "source": "RedStone",
-              "ageSeconds": 9446
+              "ageSeconds": 9541
             }
           ],
           "symbol": "USDC",
           "blockers": [],
-          "poolAgeSeconds": 176
+          "poolAgeSeconds": 271
         },
         {
           "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
@@ -45,26 +47,26 @@
               "fresh": true,
               "gapBps": 1,
               "source": "RedStone",
-              "ageSeconds": 1696
+              "ageSeconds": 1791
             }
           ],
           "symbol": "XLM",
           "blockers": [],
-          "poolAgeSeconds": 176
+          "poolAgeSeconds": 271
         }
       ],
       "blockers": [],
-      "checkedAt": 1798480676
+      "checkedAt": 1798480771
     }
   },
   "outcome": {
     "recipientGot": "0.500000",
     "cashBefore": "6.0103949",
     "cashAfter": "6.0103949",
-    "debtBefore": "5.0396152",
-    "debtAfter": "5.5922382",
-    "healthBefore": "36.9443476",
-    "healthAfter": "33.2935206"
+    "debtBefore": "5.5922383",
+    "debtAfter": "6.1448603",
+    "healthBefore": "33.2935201",
+    "healthAfter": "30.2993546"
   },
   "timeline": [
     {
@@ -73,19 +75,19 @@
     },
     {
       "state": "ATTESTATION_PENDING",
-      "atMs": 5345
+      "atMs": 3593
     },
     {
       "state": "ATTESTED",
-      "atMs": 11312
+      "atMs": 6585
     },
     {
       "state": "DELIVERY_CONFIRMED",
-      "atMs": 16276
+      "atMs": 10435
     },
     {
       "state": "RECONCILED",
-      "atMs": 16280
+      "atMs": 10442
     }
   ],
   "state": "RECONCILED"
