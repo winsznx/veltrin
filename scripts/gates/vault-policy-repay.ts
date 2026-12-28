@@ -28,6 +28,7 @@ import { arg, contractWasm, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { balanceOf, poolPosition, vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
+import { keepRunKeys } from "./lib/run-keys.ts";
 import { callOf, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
 import { authSigners, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
 
@@ -54,6 +55,7 @@ const fees = feePayer(owner);
 const { key: feeKey, signedBy } = fees;
 const accountOwner: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
 const scheduler: Ed25519Signer = { verifier: ED25519_VERIFIER, key: Keypair.random() };
+const runKeys = keepRunKeys("scripts/gates/vault-policy-repay.ts", owner.publicKey(), feeKey, { accountOwner: accountOwner.key, scheduler: scheduler.key });
 
 const asOwner = (wallet: string, func: xdr.HostFunction): Promise<Signed> => signedBy(wallet, accountOwner, OWNER_RULE, func);
 
@@ -97,6 +99,7 @@ let funds: { wallet: string; vault: string; pool: string } | undefined;
 try {
   const { wallet, created } = await fees.deploySmartAccount(accountOwner);
   const vault = vaultOf(wallet);
+  runKeys.holds({ wallet, vault, signer: "accountOwner", rule: OWNER_RULE });
   const deploy = sent(await asOwner(wallet, hostFunction(deployVaultOperation(wallet))), "the owner key deploys the vault");
   assert((await contractWasm(vault)) === VAULT_WASM, `${vault} doesn't run this tree's vault code`);
   const config = await vaultRead<{ owner: string }>(owner, vault, "config");
@@ -205,18 +208,21 @@ try {
     },
     "policy",
   );
+  runKeys.release();
 } catch (error) {
   console.error(`the run failed, so what it holds goes back to ${owner.publicKey()}`);
   const left = funds;
-  if (left) {
-    await retried("unwinding", () => unwind(left.wallet, left.vault, left.pool)).then(
-      (done) => console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`),
-      (failed: unknown) => console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`),
-    );
-  }
-  await retried("merging the fee key back", () => fees.merge()).then(
-    (hash) => console.error(`fee key merged back in ${hash}`),
-    (failed: unknown) => console.error(`merging the fee key back failed: ${failed instanceof Error ? failed.message : String(failed)}`),
+  const unwound = left
+    ? await retried("unwinding", () => unwind(left.wallet, left.vault, left.pool)).then(
+        (done) => (console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`), true),
+        (failed: unknown) => (console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`), false),
+      )
+    : true;
+  const merged = await retried("merging the fee key back", () => fees.merge()).then(
+    (hash) => (console.error(`fee key merged back in ${hash}`), true),
+    (failed: unknown) => (console.error(`merging the fee key back failed: ${failed instanceof Error ? failed.message : String(failed)}`), false),
   );
+  if (unwound && merged) runKeys.release();
+  else console.error(`the run's keys stay in ${runKeys.path} until \`pnpm gate scripts/sweep-gate-keys.ts\` returns what they hold`);
   throw error;
 }
