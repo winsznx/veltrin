@@ -660,4 +660,6 @@ fn pay_out(env: &Env, config: &Config, payout: &Payout, borrowed: i128, sold: i1
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_blend_v21;
+#[cfg(test)]
 mod test_testnet_code;

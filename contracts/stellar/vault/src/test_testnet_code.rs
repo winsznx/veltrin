@@ -17,19 +17,19 @@ use soroban_sdk::{
 };
 use std::{boxed::Box, format};
 
-const USDC: i128 = 10_000_000;
-const XLM: i128 = 10_000_000;
+pub(super) const USDC: i128 = 10_000_000;
+pub(super) const XLM: i128 = 10_000_000;
 const BASE_DOMAIN: u32 = 6;
 const STELLAR_DOMAIN: u32 = 27;
-const SUPPLY: u32 = 0;
+pub(super) const SUPPLY: u32 = 0;
 /// Blend queues a new reserve for a week before it can be set.
 const RESERVE_QUEUE_SECONDS: u64 = 8 * 24 * 60 * 60;
 
-const BLEND_POOL: (&str, &str) = (
+pub(super) const BLEND_POOL: (&str, &str) = (
     "blend-pool.wasm",
     "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
 );
-const BLEND_ORACLE: (&str, &str) = (
+pub(super) const BLEND_ORACLE: (&str, &str) = (
     "blend-oracle.wasm",
     "66c0b87b5eb481be594175d59e66ec9a9ac8945be0fec4e09f6c28bf7a1708be",
 );
@@ -43,7 +43,7 @@ const CCTP_TRANSMITTER: (&str, &str) = (
 );
 
 /// The pinned code, read from where the fetch script put it, after checking its hash.
-fn testnet_code(env: &Env, (file, hash): (&str, &str)) -> &'static [u8] {
+pub(super) fn testnet_code(env: &Env, (file, hash): (&str, &str)) -> &'static [u8] {
     let path = format!(
         "{}/../../../target/testnet-wasm/{file}",
         env!("CARGO_MANIFEST_DIR")
@@ -62,13 +62,13 @@ fn testnet_code(env: &Env, (file, hash): (&str, &str)) -> &'static [u8] {
 
 #[contracttype]
 #[derive(Clone)]
-struct PoolBackstopData {
-    blnd: i128,
-    q4w_pct: i128,
-    shares: i128,
-    token_spot_price: i128,
-    tokens: i128,
-    usdc: i128,
+pub(super) struct PoolBackstopData {
+    pub(super) blnd: i128,
+    pub(super) q4w_pct: i128,
+    pub(super) shares: i128,
+    pub(super) token_spot_price: i128,
+    pub(super) tokens: i128,
+    pub(super) usdc: i128,
 }
 
 /// Reports a well-staked backstop with nothing queued to leave, so the pool may open.
@@ -91,17 +91,17 @@ impl StakedBackstop {
 
 #[contracttype]
 #[derive(Clone)]
-enum OracleAsset {
+pub(super) enum OracleAsset {
     Stellar(Address),
     Other(Symbol),
 }
 
 #[contracttype]
 #[derive(Clone)]
-struct PoolRequest {
-    request_type: u32,
-    address: Address,
-    amount: i128,
+pub(super) struct PoolRequest {
+    pub(super) request_type: u32,
+    pub(super) address: Address,
+    pub(super) amount: i128,
 }
 
 #[allow(dead_code)]
