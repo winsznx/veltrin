@@ -587,3 +587,9 @@ come from each project's brand kit. Ethereum is from ethereum.org's brand assets
 media kit, Soroswap and Reflector from their own sites, and RedStone from its brand page, which
 asks that the logo not be changed or used to imply endorsement. Arbitrum's kit needs written
 permission, so Arbitrum appears by name only. Polygon also appears by name only.
+
+## Credits
+
+The Blend team funded the testnet backstop behind Veltrin's pool. They sent the BLND:USDC LP tokens
+that took the pool past Blend's backstop threshold, so it could go active on Blend's official v2.1
+deployment.
