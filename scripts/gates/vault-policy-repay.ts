@@ -120,7 +120,7 @@ try {
       wallet,
       callOf(wallet, "add_context_rule", [
         xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("CallContract"), arg.address(vault)]),
-        xdr.ScVal.scvString("Repay from collected USDC"),
+        xdr.ScVal.scvString("Repay from cash"),
         xdr.ScVal.scvVoid(),
         xdr.ScVal.scvVec([signerArg(scheduler)]),
         xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: arg.address(VAULT_POLICY), val: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Repay"), limits]) })]),
