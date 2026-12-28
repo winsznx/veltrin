@@ -1,3 +1,4 @@
+import { evmChainByDomain } from "../../../../packages/chains/src/registry.ts";
 import fundVault from "../../../../evidence/demo/fund-vault-c8738cdd856c.json" with { type: "json" };
 import paymentFromCredit from "../../../../evidence/payments/payment-from-credit.json" with { type: "json" };
 import creditLimit from "../../../../evidence/payments/credit-limit.json" with { type: "json" };
@@ -310,7 +311,7 @@ export interface ChainPayout {
 interface PayoutFile {
   gate: string;
   recordedAt: string;
-  chain: { name: string };
+  chain: { name: string; domain: number };
   payout: {
     transaction: { hash: string };
     sale: { amount: string; received: string };
@@ -325,7 +326,12 @@ interface PayoutFile {
   };
 }
 
-const chainKey = (name: string): string => name.toLowerCase().replace(/ /g, "-");
+/** The registry's entry for a recorded run's chain, found by its CCTP domain. */
+function registeredChain(domain: number): { key: string; name: string } {
+  const chain = evmChainByDomain(domain);
+  if (!chain) throw new Error(`a record names CCTP domain ${domain}, which the chain registry doesn't list`);
+  return { key: chain.key, name: chain.name };
+}
 
 /**
  * A payout from the selling vault, recorded by a gate and absent from the API, shaped as a receipt.
@@ -339,7 +345,7 @@ function chainPayout(file: PayoutFile): ChainPayout {
       direction: "out",
       madeOutsideApp: false,
       followedAt: null,
-      chain: { key: chainKey(file.chain.name), name: file.chain.name },
+      chain: registeredChain(file.chain.domain),
       speed: "standard",
       state: "RECONCILED",
       funds: "delivered",
@@ -406,7 +412,7 @@ export const arbitrumIncome = (() => {
     direction: "in",
     madeOutsideApp: false,
     followedAt: null,
-    chain: { key: chainKey(arbitrumIncomeFile.chain.name), name: arbitrumIncomeFile.chain.name },
+    chain: registeredChain(arbitrumIncomeFile.chain.domain),
     speed: "fast",
     state: "RECONCILED",
     funds: "delivered",
