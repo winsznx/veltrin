@@ -1,0 +1,104 @@
+{
+  "gate": "passkey-owner-c8738cdd856c",
+  "network": {
+    "primary": "https://soroban-testnet.stellar.org",
+    "fallback": "https://rpc.ankr.com/stellar_testnet_soroban",
+    "note": "Every retry and fallback the run needed. Only network failures were retried; a contract error would have stopped the run.",
+    "events": []
+  },
+  "recordedAt": "2026-12-28T11:37:53.457Z",
+  "commit": "cb36a7a5ee6227d6d963616e2235e181e9bba3b6",
+  "uncommittedChanges": false,
+  "meaning": "A passkey smart account, made with Stellar's smart-account-kit in Chrome, deployed and owns a Veltrin vault and signed its deposit, its cash and a payment to Base with the passkey. A second rule's Ed25519 recovery key then changed the account without the passkey. The passkey was held by Chrome's WebAuthn authenticator in a headless browser, driven by the gate, not by a person's device.",
+  "kit": {
+    "package": "smart-account-kit",
+    "version": "0.11.1",
+    "accountWasm": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "webauthnVerifier": "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
+    "ed25519Verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4"
+  },
+  "browser": "Google Chrome, headless, with a CTAP2 platform authenticator added through Chrome's WebAuthn DevTools domain",
+  "fees": {
+    "payer": "GBLHPK34GTZYHAATWZQR4JQ5TKWGFRGJVJJEX7JG7JHT6PIJRZOSHYRI",
+    "funded": "45aedff7a935884a7c79b1f8689c1dcc1f13d50156450f5a0b9f5ff3805fe053",
+    "note": "A throwaway key made for this run paid every fee. No relayer was used."
+  },
+  "smartAccount": {
+    "address": "CAE2MV4VPVCE4PNBMHWF3SJI6EZ3UNOG7EXK4XJ63GSXPXZOZQ6MUCKN",
+    "deployed": "84aef33d66128e570321f48cee2a68246b064d59ed9af3d104443f827a1049b1",
+    "credentialId": "3W6K_NWSFLAymJRdWQU4e3UCTrzNcK9lahgZ_0Pj2wU",
+    "passkeySignaturesToCreate": 1
+  },
+  "funding": {
+    "from": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+    "xlm": "9c56f1e10cb5364a5425a9bfe82013bcfc9ec5e85651d8aa373e0002ec3e4b31",
+    "usdc": "67a11ab3295807245ed7ab083db2fc915164943699c76961c3ad0e20a074982e"
+  },
+  "vault": {
+    "address": "CDRUUWHOUOXEGQP32HU3ZCCFVDHQ7WWYIGBMPD5U3NS5FSDWYS3LD2YY",
+    "owner": "CAE2MV4VPVCE4PNBMHWF3SJI6EZ3UNOG7EXK4XJ63GSXPXZOZQ6MUCKN",
+    "deploy": {
+      "hash": "f7c251ee5ce47aee3b200c67098fe1293344ee8da8d19763fbcd95ac412546a0",
+      "passkeySignatures": 1
+    }
+  },
+  "deposit": {
+    "hash": "33bc8d51b3b6929b4bd0088bff488766ff9bfdf343eaf4bc3881f3f43f4a7cbb",
+    "passkeySignatures": 1,
+    "asset": "XLM",
+    "amount": "200000000",
+    "collateralAfter": {
+      "collateralShares": "199915605",
+      "debtShares": "0"
+    }
+  },
+  "addCash": {
+    "hash": "42fbe919025c7d3dea4325000c4ecab9d4be8336e735f97585f2aa0c2ba5b8b8",
+    "passkeySignatures": 1,
+    "amount": "10000000",
+    "cashAfter": "10000000"
+  },
+  "payment": {
+    "hash": "5deff15598aa259708061bc046d51577b1999ce0bcceaeea4cb474fd4e224fc7",
+    "passkeySignatures": 1,
+    "destination": "Base Sepolia",
+    "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
+    "sent": "1000000",
+    "maxFee": "52613",
+    "cashAfter": "0",
+    "attested": true,
+    "mint": {
+      "hash": "0x6b0421900360a31a29ec460f3992b1a6dd36dc39d9722c4404100cb76c156a53",
+      "block": "77679893",
+      "by": "Circle's forwarder"
+    },
+    "received": "947387"
+  },
+  "recovery": {
+    "signer": {
+      "kind": "Ed25519, through the kit's Ed25519 verifier",
+      "publicKey": "bd5d6c89d750ccf2d5e104a8e690dfe4d9044bf399c6ef609acf3f8f1737f69b"
+    },
+    "added": {
+      "hash": "28bc1107f06f5e57ee894ab2136e31f6cb2b3eae8cbcfbc18a6b62ef9aaf9278",
+      "passkeySignatures": 1,
+      "ruleId": 1,
+      "rule": "CallContract on the smart account itself",
+      "signedBy": "the passkey"
+    },
+    "used": {
+      "hash": "edae5b38c120dd656fc011d0fe769bcbd6356de80f543d7016cb706f9618a503",
+      "passkeySignatures": 0,
+      "change": "renamed its own rule to \"Recovery, used once\"",
+      "signedBy": "the recovery key alone",
+      "signers": [
+        {
+          "kind": "External",
+          "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+          "key": "bd5d6c89d750ccf2d5e104a8e690dfe4d9044bf399c6ef609acf3f8f1737f69b"
+        }
+      ]
+    }
+  },
+  "unit": "XLM and USDC in Stellar's seven decimals, except payment amounts in CCTP's six"
+}
