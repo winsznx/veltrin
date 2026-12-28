@@ -114,6 +114,7 @@ export function GetPaid(): ReactNode {
                 <ChainTag chain="base-sepolia" label="Base Sepolia" />
                 <ChainTag chain="arbitrum-sepolia" label="Arbitrum Sepolia" />
                 <ChainTag chain="ethereum-sepolia" label="Ethereum Sepolia" />
+                <ChainTag chain="polygon-amoy" label="Polygon PoS Amoy" />
               </dd>
             </div>
             <div>

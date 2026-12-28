@@ -23,7 +23,7 @@ export const SPLIT_TITLE = "How each payment you get splits";
 export const hero = {
   label: "Live on Stellar testnet",
   headline: { first: "Pay with credit.", second: "Your income repays it." },
-  sub: "Send USDC to Base, Arbitrum or Ethereum on credit against the XLM you keep on Stellar.",
+  sub: "Send USDC to Base, Arbitrum, Ethereum or Polygon on credit against the XLM you keep on Stellar.",
   primary: { label: "Open the demo", to: "/demo" },
   secondary: { label: "Connect wallet", to: "/connect" },
   loop: {
@@ -47,7 +47,7 @@ export const hero = {
 export interface BuiltOnMark {
   name: string;
   role: string;
-  /** Soroswap ships as a full wordmark, Arbitrum by name only. */
+  /** Soroswap ships as a full wordmark, Arbitrum and Polygon by name only. */
   logo: LogoName | "soroswap" | null;
 }
 
@@ -64,6 +64,7 @@ export const builtOn: { title: string; marks: BuiltOnMark[] } = {
     { name: "Base", role: "Payouts and income", logo: "base" },
     { name: "Ethereum", role: "Payouts", logo: "ethereum" },
     { name: "Arbitrum", role: "Payouts and income", logo: null },
+    { name: "Polygon", role: "Payouts and income", logo: null },
   ],
 };
 
@@ -73,9 +74,9 @@ export const whatItDoes = {
   title: "One vault runs the whole loop.",
   sub: "Your vault is a Stellar contract you own. It holds your XLM, your cash and your debt.",
   cards: {
-    pay: { title: "Pay out", body: "Send USDC to Base, Arbitrum or Ethereum from your vault.", to: "#receipts" },
+    pay: { title: "Pay out", body: "Send USDC to Base, Arbitrum, Ethereum or Polygon from your vault.", to: "#receipts" },
     fund: { title: "Fund it your way", body: "Use cash, borrow against your XLM, sell some, or mix the two.", to: "#fund" },
-    getPaid: { title: "Get paid", body: "Each invoice gets its own address. Clients pay from Base, Arbitrum or Ethereum.", to: "#get-paid" },
+    getPaid: { title: "Get paid", body: "Each invoice gets its own address. Clients pay from Base, Arbitrum, Ethereum or Polygon.", to: "#get-paid" },
     repay: { title: "Repay from income", body: "Income repays debt, fills a reserve and pays you, by the shares you set.", to: "#repay" },
     check: { title: "Check every step", body: "Every payment ends in a receipt with both chains' hashes.", to: "#check" },
   },
@@ -96,13 +97,13 @@ export const parties = {
   },
   payee: {
     title: "Who you pay",
-    body: "They get USDC at their own address on Base, Arbitrum or Ethereum. No sign-up, no app.",
+    body: "They get USDC at their own address on Base, Arbitrum, Ethereum or Polygon. No sign-up, no app.",
     link: { label: "See their receipt", to: RECEIPT_OUT },
     got: `Got ${money(roundTrip.out.delivered ?? "0", 6)} USDC`,
   },
   payer: {
     title: "Who pays you",
-    body: "They open your invoice link and pay from their own wallet on Base, Arbitrum or Ethereum.",
+    body: "They open your invoice link and pay from their own wallet on Base, Arbitrum, Ethereum or Polygon.",
     link: { label: "See the checkout", to: CHECKOUT },
     head: `Pay ${money(invoice.amount)} USDC for ${invoice.title}.`,
     fee: `${owed(checkout.maxFee, 4)} USDC`,
@@ -134,7 +135,7 @@ export const getPaid = {
   step: 2,
   label: "Get paid",
   title: "Every invoice gets its own address.",
-  body: "Each invoice opens its own collection address on Stellar. Your client pays from their wallet on Base, Arbitrum or Ethereum, Circle carries it across, and it lands tied to that invoice. Export one as PDF or all of them as CSV.",
+  body: "Each invoice opens its own collection address on Stellar. Your client pays from their wallet on Base, Arbitrum, Ethereum or Polygon, Circle carries it across, and it lands tied to that invoice. Export one as PDF or all of them as CSV.",
   link: { label: "Download the invoice PDF", path: `/invoices/${invoice.id}.pdf` },
   invoiceMade: `Made ${day(invoice.createdAt)}`,
   landedHead: `Another invoice, paid from ${arbIncome.chain?.name ?? "Arbitrum Sepolia"} on ${day(arbitrumIncome.recordedAt)}`,
@@ -319,9 +320,9 @@ export const footer = {
     },
   ],
   legal: [
-    "Veltrin runs on Stellar testnet with Base, Arbitrum and Ethereum Sepolia. No real money moves. The demo vault is funded with test assets claimed from public faucets.",
+    "Veltrin runs on Stellar testnet with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves. The demo vault is funded with test assets claimed from public faucets.",
     "All of Veltrin's code was written from 20 Dec 2026 on.",
-    "Logos name the project they stand for and are used unaltered. Arbitrum appears by name only. Icons by Lucide (ISC). Type is Switzer from Indian Type Foundry.",
+    "Logos name the project they stand for and are used unaltered. Arbitrum and Polygon appear by name only. Icons by Lucide (ISC). Type is Switzer from Indian Type Foundry.",
   ],
 };
 

@@ -203,7 +203,7 @@ export function InvoiceDetail(): ReactNode {
                 <PaymentRows invoice={data} href={(transfer) => `/app/activity/${transfer}`} />
               ) : (
                 <EmptyState icon={Receipt} title="No payments yet">
-                  When a payer sends from Base, Arbitrum or Ethereum, it shows up here within seconds and lands in your vault in about half a minute.
+                  When a payer sends from Base, Arbitrum, Ethereum or Polygon, it shows up here within seconds and lands in your vault in about half a minute.
                 </EmptyState>
               )}
             </div>

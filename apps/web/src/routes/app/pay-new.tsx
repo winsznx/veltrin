@@ -97,7 +97,7 @@ function useNow(): number {
 }
 
 /** Quote request: who, how much, and how the vault may fund it. */
-/** "Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia", from the chains a payout has been proven on. */
+/** "Base, Ethereum, Arbitrum or Polygon PoS Amoy", from the chains a payout has been proven on. */
 export function chainList(chains: Chain[]): string {
   const names = chains.map(({ name }) => name.replace(/ Sepolia$/, ""));
   return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;

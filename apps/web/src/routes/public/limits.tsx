@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { InfoChapter, InfoPage } from "./info.tsx";
 
 const LIMITS: { name: string; value: string; detail: string }[] = [
-  { name: "Networks", value: "Testnet only", detail: "Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves." },
+  { name: "Networks", value: "Testnet only", detail: "Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves." },
   { name: "Collateral", value: "XLM", detail: "One collateral asset, held in a Blend pool. Credit is in USDC." },
-  { name: "Chains", value: "Three EVM testnets", detail: "Payments go to Base, Arbitrum or Ethereum Sepolia. Income comes from the same three, or as a direct USDC transfer on Stellar." },
+  { name: "Chains", value: "Four EVM testnets", detail: "Payments go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. Income comes from the same four, or as a direct USDC transfer on Stellar." },
   { name: "Quotes", value: "2 minutes", detail: "Sign within two minutes or ask for a new quote. A quote can be paid once." },
   { name: "Demo payer", value: "5 USDC a payment", detail: "It pays demo invoices of up to 5 USDC, at most 5 USDC a day to any one vault, and 30 USDC a day in total." },
   { name: "Direct payouts", value: "From 1 USDC", detail: "For a payout signed outside the app, the worker pays to relay it only from 1 USDC, and at most 5 times a vault in any 24 hours. Anyone with Circle's attestation can finish the rest." },

@@ -19,7 +19,7 @@ const ORGANIZATION = { "@type": "Organization", "@id": `${SITE_URL}/#organizatio
 const LANDING: PageMeta = {
   path: "/",
   title: "Veltrin: pay anyone in USDC from cash, a sale or credit on Stellar",
-  description: "Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold on Stellar. Your next payment in repays it by your rule.",
+  description: "Pay anyone in USDC on Base, Arbitrum, Ethereum or Polygon from cash, a sale, or credit against what you hold on Stellar. Your next payment in repays it by your rule.",
   image: DEFAULT_IMAGE,
   type: "website",
   indexed: true,

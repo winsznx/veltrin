@@ -8,8 +8,8 @@ import "../../styles/entry.css";
 
 const STEPS = [
   { icon: Vault, title: "Create your vault and add XLM", body: "One transaction makes a vault only your account controls. XLM you add is pledged in a Blend pool and opens credit." },
-  { icon: Send, title: "Pay anyone from cash, a sale or credit", body: "Pick a plan for each payment: spend cash, sell XLM for USDC, or borrow against it. Circle mints the USDC on Base, Arbitrum or Ethereum." },
-  { icon: ArrowDownLeft, title: "Get paid and let the rule repay", body: "Income from Base, Arbitrum or Ethereum lands in your vault and splits by your rule: part repays the debt, part goes to reserve, the rest to you." },
+  { icon: Send, title: "Pay anyone from cash, a sale or credit", body: "Pick a plan for each payment: spend cash, sell XLM for USDC, or borrow against it. Circle mints the USDC on Base, Arbitrum, Ethereum or Polygon." },
+  { icon: ArrowDownLeft, title: "Get paid and let the rule repay", body: "Income from Base, Arbitrum, Ethereum or Polygon lands in your vault and splits by your rule: part repays the debt, part goes to reserve, the rest to you." },
 ] as const;
 
 export function Start(): ReactNode {
@@ -19,7 +19,7 @@ export function Start(): ReactNode {
       <section className="public-head">
         <p className="label">Get started</p>
         <h1>Pay across chains. Keep control of your assets.</h1>
-        <p>Veltrin runs on Stellar testnet and pays out on Base, Arbitrum and Ethereum Sepolia. There is no account to make and no email to give. Your wallet is the only sign-in.</p>
+        <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. There is no account to make and no email to give. Your wallet is the only sign-in.</p>
       </section>
       <div className="entry-choices">
         <section className="entry-choice entry-choice-main">

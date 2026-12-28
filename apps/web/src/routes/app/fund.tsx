@@ -249,7 +249,7 @@ export function Fund(): ReactNode {
             </span>
             <span>
               <b>Get paid in USDC</b>
-              <small>Send an invoice that anyone can pay from Base, Arbitrum or Ethereum. It lands here and splits by your rule.</small>
+              <small>Send an invoice that anyone can pay from Base, Arbitrum, Ethereum or Polygon. It lands here and splits by your rule.</small>
             </span>
             <ChevronRight className="i" aria-hidden="true" />
           </Link>

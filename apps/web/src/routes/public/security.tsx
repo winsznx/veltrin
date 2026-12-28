@@ -57,7 +57,7 @@ export function Security(): ReactNode {
       </InfoChapter>
 
       <InfoChapter id="testnet" title="Testnet only">
-        <p>Veltrin runs on Stellar testnet and pays out on Base, Arbitrum and Ethereum Sepolia. Nothing in it holds real money.</p>
+        <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money.</p>
         <p>The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. See the <Link to="/limits">limits</Link> for the rest.</p>
       </InfoChapter>
 
