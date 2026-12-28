@@ -6,7 +6,7 @@ This page covers where each comes from, how your borrowing health is worked out,
 
 | Price | Read from | Used for |
 | --- | --- | --- |
-| The pool's oracle | The oracle the Blend pool names in its config, via its `lastprice`. On the v2.1 pool that's Blend's oracle-aggregator `CC3HDO7L…`, which reads Reflector | Your health, your credit, and the value a sale is compared with |
+| The pool's oracle | The oracle the Blend pool names in its config, via its `lastprice`. On the v2.1 pool that's Veltrin's deployment of Blend's oracle-aggregator, `CC3HDO7L…`, which reads Reflector | Your health, your credit, and the value a sale is compared with |
 | RedStone | RedStone's testnet adapter `CBIHT4HV…` | Checking the pool's price before credit |
 | Reflector | Reflector's testnet contract `CCYOZJCO…` | The v2.1 pool's own price, through the aggregator. It checked the retired v2 pool's price |
 | Soroswap | The XLM and USDC pair's `get_reserves` | What a sale returns |

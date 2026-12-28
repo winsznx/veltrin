@@ -19,13 +19,13 @@ Open [veltrin.xyz/demo](https://veltrin.xyz/demo) for the funded demo vault, rea
 API=https://api.veltrin.xyz
 curl -s $API/health/ready
 curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
-  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
   "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
   "amount": "2",
   "destination": "arbitrum-sepolia",
   "allowBorrow": true
 }'
-curl -s $API/receipts/3eb461d4-7746-4651-9088-f04d54e69d0d
+curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
 ```
 
 The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is an earlier payment of 0.5 USDC to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
@@ -34,24 +34,31 @@ Quotes never move money. Paying needs the vault owner's signature in their own w
 
 ### The demo vault's history
 
-The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It runs vault code `c8738cdd`, which is what this tree builds, and every run below used it, from 25 to 28 Dec 2026. Each evidence file is named after that code.
+The demo vault is `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`. It runs vault code `c8738cdd`, which is what this tree builds, on Veltrin's own Blend v2.1 pool, and every run in this table used it on 28 Dec 2026. Each evidence file is named after that code.
 
 | Run | Result | Evidence |
 |---|---|---|
-| Payout to Arbitrum Sepolia, half sold and half borrowed | Sold 3.4799848 XLM and borrowed 1.5400745 USDC in one transaction. 3.000000 arrived, attested 8.0 seconds after the burn and minted 3.6 seconds later | [run](evidence/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| Payout to Arbitrum Sepolia, half sold and half borrowed | Sold 4.1263255 XLM and borrowed 1.5394305 USDC in one transaction. 3.000000 arrived, attested 5.5 seconds after the burn and minted 3.5 seconds later | [run](evidence/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| Payout to Polygon PoS Amoy, paid by selling XLM | Sold 8.1794637 XLM for 3.0820544 USDC. 3.000000 arrived, attested 5.5 seconds after the burn and minted 4.2 seconds later | [run](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) |
+| 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 6.1449 to 31.1975 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 25.4467 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
+| One 2 USDC payment to Arbitrum, every plan quoted | Pay 2.0789660 from cash, sell 5.5722887 XLM, borrow 2.0789660 USDC, or sell 2.7861409 XLM and borrow 1.0394830. The planner recommended cash, the owner paid the mix, and 2.000000 arrived, reconciled in 13.2 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
+| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 6.7 seconds after the burn, it was minted on Stellar 3.6 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
+| 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 2,000.00 to 1,990.00 and health from 46.84 to 46.61 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
+| The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
+
+The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, so the demo lists them in its activity. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so the demo lists them too, each marked as made outside the app.
+
+These runs used the earlier demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, with the same code on the retired Blend v2 pool, from 25 to 27 Dec 2026. That vault has been emptied, and its runs stay on record as they were.
+
+| Run | Result | Evidence |
+|---|---|---|
 | Payout to Ethereum Sepolia, paid by selling XLM | Sold 6.9974992 XLM for 3.1277085 USDC. 3.000000 arrived, attested 7.9 seconds after the burn and minted 11.2 seconds later | [run](evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
-| Payout to Polygon PoS Amoy, paid by selling XLM | Sold 8.1786280 XLM for 3.0822271 USDC. 3.000000 arrived, attested 5.2 seconds after the burn and minted 6.5 seconds later | [run](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) |
-| 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 1.5401 to 26.5959 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 20.8452 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
-| One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 6.7 seconds after the burn, it was minted on Stellar 3.6 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
 | An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
-| 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 987.17 to 977.17 and health from 5.10 to 5.05 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
-| The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
 | A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 11.4 seconds after the refusal landed, and the worker followed the payout to its mint: 1.000000 arrived, with a 0.052733 fee, 17.3 seconds after | [run](evidence/activity/outside-app-c8738cdd856c.json) |
 
-The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The payouts to Arbitrum, Ethereum and Polygon PoS Amoy and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence. The worker reads them from the chain, so the demo lists them too, each marked as made outside the app. The first try of the schedule run hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, so the demo lists one schedule, and its activity still shows both 1 USDC runs to Base.
+The schedule went through the deployed API. Its first try hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, and the earlier vault's activity still shows both 1 USDC runs to Base.
 
 ## What it does
 
@@ -150,12 +157,12 @@ Every row links to the recorded hashes, amounts and timings.
 |---|---|---|
 | The vault owns its Blend collateral and debt | Passed | [G0.2](evidence/gate-zero/G0.2.json) |
 | Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint. 1.000000 USDC sent, 0.947365 arrived, after Circle's forwarding fee of 0.052635 | [G0.3](evidence/gate-zero/G0.3.json) |
-| Base Sepolia to an invoice address | 11 seconds from burn to receipt with fast finality | [G0.4](evidence/gate-zero/G0.4-fast.json) |
-| The same route at standard finality | 15 minutes 27 seconds, with no Circle fee | [G0.4](evidence/gate-zero/G0.4-standard.json) |
+| Base Sepolia to an invoice address | 9 seconds from burn to receipt with fast finality | [G0.4](evidence/gate-zero/G0.4-fast.json) |
+| The same route at standard finality | 17 minutes 49 seconds, with no Circle fee | [G0.4](evidence/gate-zero/G0.4-standard.json) |
 | A W address payment carries its ID in the event | Passed | [G0.5](evidence/gate-zero/G0.5.json) |
 | A failed burn rolls back the borrow | Passed, with the failed transaction on the ledger | [G0.6](evidence/gate-zero/G0.6.json) |
 | Any account can apply the owner's rule, and nothing else | Passed | [G0.7](evidence/gate-zero/G0.7.json) |
-| Pool price against two independent feeds | Within 72 basis points | [G0.8](evidence/gate-zero/G0.8.json) |
+| Pool price against RedStone | Within 21 basis points | [G0.8](evidence/gate-zero/G0.8.json) |
 | Vault to Ethereum Sepolia, paid by selling XLM | Sold 7.4743836 XLM for 3.3411174 USDC in [`2c22c07d`](https://stellar.expert/explorer/testnet/tx/2c22c07dafbcddee639ca0fdb1fd83b6f2e85fb59dfaa4470279810f2076bd59). 3.000000 arrived in [`0x661c1a76`](https://sepolia.etherscan.io/tx/0x661c1a76b25bf68bc666ae2de28c4e448a255e10de0c86f632400d56d0d10916) | [run](evidence/chains/ethereum-sepolia-payout.json) |
 | Vault to Arbitrum Sepolia, half sold and half borrowed | Sold 3.4792389 XLM and borrowed 1.539844 USDC in one transaction. 3.000000 arrived, attested in 5.6 seconds and minted 1.1 seconds later | [run](evidence/chains/arbitrum-sepolia-payout.json) |
 | Arbitrum Sepolia to an invoice address | 1.000000 sent, 0.999870 arrived. Split 0.499935 repaid, 0.199974 reserved, 0.299961 to the owner | [run](evidence/chains/arbitrum-sepolia-income.json) |
@@ -167,8 +174,8 @@ get. It reads the vault's cash, its Blend position and the pool's prices, then p
 cash, a sale, cash plus credit, credit, and a sale plus credit. Each shows what it sells and
 borrows, the debt and health before and after, the borrow rate, what the sale costs against the
 pool's price, and why it can't be used if it can't. Borrowing is off unless the request sets
-`allowBorrow`. Health is computed with the pool's own rounding. The v2.1 pool's oracle is Blend's
-oracle-aggregator over Reflector, so Reflector is the pool's own price and RedStone is the
+`allowBorrow`. Health is computed with the pool's own rounding. The v2.1 pool's oracle is Veltrin's deployment of
+Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price and RedStone is the
 independent check. New credit is refused when RedStone's price is stale or more than 200 basis
 points from the pool's, and when RedStone has no fresh price at all. RedStone counts as fresh for
 two hours for XLM and a day for USDC. The retired v2 pool, priced by its operator's mock oracle,
@@ -188,7 +195,7 @@ checks. The contract itself enforces only the pool's health limit.
 | Check | Result | Evidence |
 |---|---|---|
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6995894 XLM, or borrow 2.079917 USDC, or sell 2.3497919 XLM and borrow 1.0399585. The owner paid the mix: debt 1.0399 to 2.0799, XLM 989.05 to 986.70. 2.000000 arrived, reconciled in 13.9 seconds | [run](evidence/payments/three-plans.json) |
-| Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 0.2502633 to 0.8028534 and health from 884.55 to 275.73, as reviewed. Reconciled in 18.7 seconds | [run](evidence/payments/payment-from-credit.json) |
+| Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 5.5922383 to 6.1448603 and health from 33.29 to 30.30, as reviewed. Reconciled in 10.4 seconds | [run](evidence/payments/payment-from-credit.json) |
 | The same quote, signed by another account | Refused, nothing sent | [run](evidence/payments/payment-from-credit.json) |
 | The same signed transaction sent twice | Refused the second time | [run](evidence/payments/payment-from-credit.json) |
 | The planner's borrow limit | The pool accepted 0.01 USDC under it and refused 0.01 over it with `InvalidHf` | [run](evidence/payments/credit-limit.json) |
@@ -272,7 +279,7 @@ every invoice address once a minute and allocates any USDC that no transfer is f
 These runs used the real worker as its own process and real testnet transfers. A crash means the
 process was killed with SIGKILL. Times start when the transfer is recorded. They were recorded on
 25 Dec 2026 against vault `CD557YTMPUSJ4JYIHJ6Q3S4FHVWMBCL6QB46CTO64P2DIDU67XQ35OTN`, on the current
-vault code `c8738cdd`, under a disposable owner key made for them
+vault code `c8738cdd` and the retired Blend v2 pool, under a disposable owner key made for them
 ([deploy record](evidence/deploy/vault-c8738cdd856c-CD557YTM.json)). The production worker doesn't
 follow that vault, so the runs' own workers were the only ones racing for each payment, and a run
 that kills its worker can't be finished early by the deployed one.

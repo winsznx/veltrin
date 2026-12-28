@@ -12,7 +12,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 
 | Vault code | Vault |
 |---|---|
-| `c8738cdd856c` | The demo vault, `CDAXBRMA...`, on today's code |
+| `c8738cdd856c` | Today's vault code: the demo vault, `CBQNWCZU...`, on Blend v2.1, and before 28 Dec 2026 the earlier demo vault, `CDAXBRMA...`, on Blend v2 |
 | `15cc1aa8b5f4` | The selling vault, `CBE4MCWS...` |
 | `784bc0baf173` | The first demo vault, `CA3WDTUV...` |
 | `d5286a90cc60` | The retired vault that can't sell, `CB37XSPU...` |

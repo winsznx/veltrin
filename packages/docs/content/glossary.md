@@ -62,7 +62,7 @@ A testnet Base key held by Veltrin's API that pays checkout invoices, so you can
 
 ### Demo vault
 
-A vault funded on testnet that anyone can watch at [/demo](/demo), with no wallet. Its address is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, and it was created on 25 Dec 2026 ([record](/records/deploy/vault-c8738cdd856c.json)). It's watch-only. Only its owner can sign for it. See [Getting started](/docs/getting-started#watch-the-demo-vault).
+A vault funded on testnet that anyone can watch at [/demo](/demo), with no wallet. Its address is `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`, and it was created on 28 Dec 2026 on Blend v2.1 ([record](/records/deploy/vault-c8738cdd856c-CBQNWCZU.json)). The earlier demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, ran on the retired Blend v2 pool and has been emptied. It's watch-only. Only its owner can sign for it. See [Getting started](/docs/getting-started#watch-the-demo-vault).
 
 ## F
 
@@ -124,7 +124,7 @@ An independent price feed on Stellar. The Blend v2.1 pool's oracle reads [Reflec
 
 ### Reflector
 
-A price feed on Stellar. Blend's oracle-aggregator, which prices the Blend v2.1 pool, reads Reflector's USD feed, so on that pool Reflector is the pool's own price and [RedStone](/docs/glossary#redstone) is the second opinion. On 28 Dec 2026 the pool's XLM price matched Reflector's to the basis point, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). The API checked the retired v2 pool, whose operator ran its own oracle, against both Reflector and RedStone.
+A price feed on Stellar. Veltrin's deployment of Blend's oracle-aggregator, which prices the Blend v2.1 pool, reads Reflector's USD feed, so on that pool Reflector is the pool's own price and [RedStone](/docs/glossary#redstone) is the second opinion. On 28 Dec 2026 the pool's XLM price matched Reflector's to the basis point, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). The API checked the retired v2 pool, whose operator ran its own oracle, against both Reflector and RedStone.
 
 ### Refusal
 

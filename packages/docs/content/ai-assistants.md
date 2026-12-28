@@ -90,8 +90,8 @@ Each client gets a burst of 30 requests, then 60 a minute, separate from the API
 
 - What is Veltrin, and what happens when I pay someone on Base from my vault?
 - Is the Veltrin API ready right now, and how much can the demo payer still send today?
-- Show me the demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. How much can it pay, and what's its health?
-- Read receipt `3eb461d4-7746-4651-9088-f04d54e69d0d`. What was sent, what arrived, and where can I check both transactions?
+- Show me the demo vault, `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`. How much can it pay, and what's its health?
+- Read receipt `1525c070-bd4a-4320-b233-6c47cbcc9180`. What was sent, what arrived, and where can I check both transactions?
 - Which contracts does Veltrin deploy and call, and what code hash should the vault have?
 - How does the API stop someone relaying a transaction it didn't prepare?
 - What are the API's rate limits, and what should my code do on a 429?

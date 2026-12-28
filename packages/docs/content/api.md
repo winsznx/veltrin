@@ -23,20 +23,20 @@ These read the demo vault, which anyone can look at. See [Getting started](/docs
 
 ```sh
 API=https://api.veltrin.xyz
-VAULT=CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6
+VAULT=CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX
 
 curl -s $API/status
 curl -s $API/chains
 curl -s $API/vaults/$VAULT
 curl -s $API/vaults/$VAULT/activity
-curl -s $API/receipts/3eb461d4-7746-4651-9088-f04d54e69d0d
+curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
 ```
 
 A quote is safe to ask for too. It reads the vault and prices the payment, and it never moves money:
 
 ```sh
 curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
-  "vault": "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6",
+  "vault": "CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX",
   "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
   "amount": "2",
   "destination": "arbitrum-sepolia",
@@ -44,7 +44,7 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
 }'
 ```
 
-The receipt above is a 0.5 USDC payment to Base Sepolia paid from credit, recorded in [payments/payment-from-credit.json](/records/payments/payment-from-credit.json).
+The receipt above is the demo vault's 25 USDC payment to Base Sepolia paid from credit, recorded in [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json).
 
 ## Build, sign, relay
 
