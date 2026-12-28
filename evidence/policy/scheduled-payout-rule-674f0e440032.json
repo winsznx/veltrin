@@ -1,0 +1,204 @@
+{
+  "gate": "scheduled-payout-rule-674f0e440032",
+  "network": "testnet",
+  "recordedAt": "2026-12-28T22:54:52.242Z",
+  "commit": "92f0a0a6ffe75437cc38e295e4bdbf51a1d98edd",
+  "uncommittedChanges": false,
+  "meaning": "Veltrin's deployed worker paid a weekly schedule's first run from a smart account's vault on its own, signed by the worker's scheduler key alone under a rule the account's owner installed through the deployed API, and Circle's forwarder delivered it on Base Sepolia. The API refused the same schedule when it could borrow, since the rule lets the scheduler key call pay_out and nothing else. The API's fee relay paid every fee of the rule and the payout, so the scheduler key holds no XLM. The owner then cancelled the schedule in one step and the API dropped it. The owner key is an Ed25519 key standing in for a passkey. The policy is new Veltrin code and has not been audited.",
+  "api": "https://api.veltrin.xyz",
+  "policy": {
+    "address": "CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36",
+    "wasm": "674f0e4400327d736f78fd64b628abc56a433f80bfa4f175b6d411e97aad781c",
+    "audit": "New Veltrin code. It has not been audited."
+  },
+  "fees": {
+    "relay": {
+      "payer": "GDWBXQ7DVCSRNUTFG647JPTO4UI3U6GQR3KP4G4ZQES2J6SJZH2OZDYU",
+      "note": "The API's fee relay paid for the owner's add_context_rule and remove_context_rule and the worker's payout."
+    },
+    "runKey": {
+      "payer": "GD5TYS663ESPRSIBDKGLAN2HDWJBEKLKKTGDPOF3ZB2Z6K2RNUZZP24U",
+      "funded": "dfe1d7e5913e5814e8fbc31ed929b07452810ee15a2e25066e3d70b7da62a3b0",
+      "mergedBack": "ba1b615dbb6457f2dbe3fd702bc3d061472587ef11daa69203ebb3b67b162820",
+      "note": "A throwaway key made for this run deployed the account and the vault, funded the vault, and unwound it, then merged back into the project's owner account."
+    }
+  },
+  "smartAccount": {
+    "address": "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743",
+    "wasm": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "deployed": {
+      "hash": "de9dd283c519086553f81dcc0be812fcf08ebf14d7b1effd8e971e696c312e82",
+      "status": "SUCCESS",
+      "ledger": 6494946,
+      "feeStroops": "156265",
+      "instructions": 2044522,
+      "confirmMs": 4564
+    },
+    "ownerKey": {
+      "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
+      "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+      "publicKey": "2b4783b7fffccb5b8429c3555fba9a254686c2c5410ff7820b03fd04257e6610"
+    }
+  },
+  "vault": {
+    "address": "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A",
+    "owner": "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743",
+    "pool": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
+    "deploy": {
+      "hash": "14be772d2be5b49b93dae86a9267d33f75204bf544dfd12b8a80b918257b17f7",
+      "status": "SUCCESS",
+      "ledger": 6494948,
+      "feeStroops": "369161",
+      "instructions": 3565519,
+      "confirmMs": 6587
+    },
+    "cash": {
+      "from": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+      "amount": "15000000",
+      "transfer": "55c11747979212487486d55b8e63d93e8018f27b51bad5f3b4671d1be0d96829"
+    }
+  },
+  "refused": {
+    "scheduleThatCouldBorrow": {
+      "status": 422,
+      "error": "a passkey account's schedule pays from the vault's cash only: its rule lets Veltrin's scheduler key call pay_out and nothing else"
+    }
+  },
+  "schedule": {
+    "apiId": "522ad41b-c1fd-4712-b040-c52a4c7558dc",
+    "terms": {
+      "vault": "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A",
+      "destination": "base-sepolia",
+      "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
+      "amount": "1",
+      "everyDays": 7,
+      "startsOn": "2026-12-28",
+      "maxTotal": "2",
+      "memo": "Studio rent share, paid weekly",
+      "allowCredit": false
+    },
+    "funding": "cash only",
+    "signedBy": "veltrin_scheduler",
+    "rule": {
+      "ruleId": 1,
+      "asked": {
+        "ruleId": null,
+        "maxBurn": "1.1579620",
+        "maxFee": "0.1579620",
+        "periodSeconds": 601200
+      },
+      "added": {
+        "hash": "964e0c3f6458922d77ce6c8ced628ca3953933694f84e74af5ec739dc1d1879a",
+        "ledger": 6494951,
+        "signedBy": "the owner key",
+        "sentBy": "the API's fee relay"
+      },
+      "onChain": {
+        "kind": "pay_out",
+        "vault": "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A",
+        "maxAmount": "11579620",
+        "periodSeconds": 601200,
+        "notBefore": 1798416000,
+        "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
+        "domain": 6,
+        "maxFee": "1579620"
+      },
+      "scheduler": {
+        "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
+        "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+        "publicKey": "ffa0c35c758d4f39cd63bd821d1aab960bb7feac88699b23c0620dd10e889ac0",
+        "address": "GD72BQ24OWGU6OONMO6YEHI2VOLAXN76VSEGTGZDYBRA3UIORCNMB7AR"
+      },
+      "confirmedBy": "the API, once the chain showed the recipient, chain, amount, fee, period, vault and scheduler key it asked for"
+    }
+  },
+  "run": {
+    "dueOn": "2026-12-28",
+    "quote": "52ee164a-c7ae-4815-9a13-7d957f4516ee",
+    "transfer": "4f52bb56-c0e7-4537-9e89-d0eed192d42c",
+    "status": "paid",
+    "review": {
+      "plan": "cash",
+      "recipientGetsAtLeast": "1.000000",
+      "burn": "1.0526520",
+      "maxFee": "0.0526520"
+    },
+    "burn": {
+      "chain": "Stellar testnet",
+      "hash": "1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43",
+      "url": "https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43",
+      "paidAt": 1798498436,
+      "signedBy": "the scheduler key alone",
+      "sentBy": "Veltrin's worker",
+      "paidBy": "GDWBXQ7DVCSRNUTFG647JPTO4UI3U6GQR3KP4G4ZQES2J6SJZH2OZDYU"
+    },
+    "mint": {
+      "chain": "Base Sepolia",
+      "hash": "0x22dc936d74b59a47a13d994e16eec952abb7f9090ceb9d0493430947c4a4c231",
+      "url": "https://sepolia.basescan.org/tx/0x22dc936d74b59a47a13d994e16eec952abb7f9090ceb9d0493430947c4a4c231"
+    },
+    "receipt": {
+      "path": "/receipts/4f52bb56-c0e7-4537-9e89-d0eed192d42c",
+      "chain": {
+        "key": "base-sepolia",
+        "name": "Base Sepolia"
+      },
+      "delivered": "1.000000",
+      "scheduled": {
+        "schedule": "522ad41b-c1fd-4712-b040-c52a4c7558dc",
+        "dueOn": "2026-12-28",
+        "memo": "Studio rent share, paid weekly",
+        "everyDays": 7
+      }
+    },
+    "receivedOnBase": "1000000",
+    "cashBefore": "15000000",
+    "cashAfter": "4473480"
+  },
+  "cancel": {
+    "removed": {
+      "hash": "48f4b3ce3bcb46577114d16f6dba18164cfaa52fe780eec12f26ebc78adc2421",
+      "ledger": 6494960,
+      "signedBy": "the owner key",
+      "sentBy": "the API's fee relay"
+    },
+    "call": "remove_context_rule, which removes the rule and the policy's schedule with it. Veltrin never revokes a schedule with remove_policy, which would leave the scheduler a signer of a rule with no limits.",
+    "scheduleAfter": null,
+    "apiAfter": {
+      "cancelled": true,
+      "upcoming": []
+    }
+  },
+  "unwound": {
+    "returned": {
+      "xlm": "0",
+      "usdc": "4473480",
+      "to": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT"
+    },
+    "steps": {
+      "cash": {
+        "hash": "bb630d28c9c397f343c9b0ba3d38f8fd3dba7f88db8bebbc0d73572e8d88fb1a",
+        "status": "SUCCESS",
+        "ledger": 6494963,
+        "feeStroops": "163922",
+        "instructions": 3321104,
+        "confirmMs": 3095
+      },
+      "usdcReturned": {
+        "hash": "6deb8484c5ca64248161c11b1b64d7c5e70d22fc8c1d33acf05d4d17ba0c9f60",
+        "status": "SUCCESS",
+        "ledger": 6494965,
+        "feeStroops": "11341",
+        "instructions": 2556393,
+        "confirmMs": 3167
+      }
+    },
+    "vaultAfter": {
+      "debt": "0",
+      "cash": "0",
+      "collateralShares": "0",
+      "debtShares": "0"
+    }
+  },
+  "unit": "Stellar's seven decimals for the vault's cash and the rule's amounts, CCTP's six for what arrived on Base, and USDC for the API's amounts"
+}
