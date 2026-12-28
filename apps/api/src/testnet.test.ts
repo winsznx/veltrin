@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { BLEND_POOLS, BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_WASM, type BlendPool } from "@veltrin/chains/network";
-import type { PriceCheck } from "@veltrin/domain/prices";
+import { BLEND_POOL, BLEND_POOLS, blendPool, BROKEN_SALE_VAULT_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, VAULT_WASM, type BlendPool } from "@veltrin/chains/network";
+import { checkPrices, type AssetPrices, type PriceCheck } from "@veltrin/domain/prices";
 import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
@@ -160,4 +160,27 @@ test("a retired pool keeps the price check's own blockers after its own", () => 
   // #when credit on a retired pool is checked
   // #then both reasons are reported, the retirement first
   assert.deepEqual(poolPriceCheck(pool(true), failing).blockers, [RETIRED_POOL, "XLM: the pool's price is out of date"]);
+});
+
+test("credit on the pool new vaults use stops when RedStone's price is over 2% from the pool's", () => {
+  // #given the v2.1 pool as the API lists it, and XLM priced by the pool at its recorded 0.1092584 USD
+  const listed = blendPool(BLEND_POOL);
+  assert.ok(listed);
+  const now = 1_798_478_000;
+  const xlm = (redstone: bigint): AssetPrices[] => [
+    {
+      asset: "XLM",
+      symbol: "XLM",
+      needed: listed.collateralNeeds,
+      pool: { price: 1_092_584n, decimals: 7, timestamp: now },
+      independent: listed.secondOpinions.map((source) => ({ source, quote: { price: redstone, decimals: 8, timestamp: now }, maxAgeSeconds: 7_200 })),
+    },
+  ];
+
+  // #when credit is checked with RedStone 3% above the pool, and with RedStone at its recorded 21 basis points below
+  const apart = poolPriceCheck(listed, checkPrices(xlm(11_253_615n), now));
+  const close = poolPriceCheck(listed, checkPrices(xlm(10_902_744n), now));
+
+  // #then only the gap from RedStone stops credit
+  assert.deepEqual([apart.ok, apart.blockers, close.ok], [false, ["XLM: the pool's price is 300 basis points from RedStone"], true]);
 });
