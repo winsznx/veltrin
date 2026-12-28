@@ -48,6 +48,7 @@ const SOURCES: [RegExp, string][] = [
   [/^chains\//, "scripts/gates/new-chain.ts"],
   [/^demo\/fund-vault(-[0-9a-f]{12})?\.json$/, "scripts/demo/fund-vault.ts"],
   [/^demo\/leave-retired-pool-[A-Z2-7]{8}\.json$/, "scripts/demo/leave-retired-pool.ts"],
+  [/^deploy\/vault-policy-[0-9a-f]{12}\.json$/, "scripts/deploy-policy.ts"],
   [/^deploy\//, "scripts/deploy.ts"],
   [/^rent\//, "scripts/extend-ttl.ts"],
 ];
