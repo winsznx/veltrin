@@ -33,7 +33,7 @@ import { arg, contractWasm, server, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { evmRecipient, payoutArg, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
-import { callOf, feePayer, hostFunction, refusedWith, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
+import { callOf, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
 import { authSigners, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
 import { isTransient, retrying, routeThrough, steadyRelay, type NetworkEvent } from "./lib/steady.ts";
 
@@ -244,7 +244,7 @@ try {
   );
 } catch (error) {
   console.error(`the run failed, so the vault's cash goes back to ${owner.publicKey()}`);
-  await returnCash(wallet, vault).then(
+  await retried("returning the cash", () => returnCash(wallet, vault)).then(
     (returned) => console.error(`returned: ${JSON.stringify(returned, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`),
     (failed: unknown) => console.error(`returning the cash failed too: ${failed instanceof Error ? failed.message : String(failed)}`),
   );

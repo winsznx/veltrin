@@ -48,6 +48,23 @@ export async function send(owner: Keypair, asset: string, to: string, amount: bi
   return receipt.hash;
 }
 
+/**
+ * Runs `step` until it succeeds, at most `attempts` times, a few seconds apart. A run's keys are thrown
+ * away with it, so a cleanup that gives up on one dropped RPC call strands what it was returning. Only
+ * for steps that read the chain before they act, so running one again after a partial success is safe.
+ */
+export async function retried<T>(label: string, step: () => Promise<T>, attempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await step();
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      console.error(`${label} failed on attempt ${attempt}, trying again: ${error instanceof Error ? error.message : String(error)}`);
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+    }
+  }
+}
+
 export interface ScheduleState {
   last_paid: bigint | null;
 }

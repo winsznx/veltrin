@@ -28,7 +28,7 @@ import { arg, contractWasm, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { balanceOf, poolPosition, vaultPool, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
-import { callOf, feePayer, hostFunction, refusedWith, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
+import { callOf, feePayer, hostFunction, refusedWith, retried, scheduleOf, send, sent, u64, type Signed } from "./lib/policy-run.ts";
 import { authSigners, signerArg, type Ed25519Signer } from "./lib/smart-account.ts";
 
 const FEE_KEY_XLM = "20";
@@ -204,11 +204,11 @@ try {
   );
 } catch (error) {
   console.error(`the run failed, so the vault and the account go back to ${owner.publicKey()}`);
-  await unwind(wallet, vault, pool).then(
+  await retried("unwinding", () => unwind(wallet, vault, pool)).then(
     (done) => console.error(`unwound: ${JSON.stringify(done, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))}`),
     (failed: unknown) => console.error(`unwinding failed too: ${failed instanceof Error ? failed.message : String(failed)}`),
   );
-  await fees.merge().then(
+  await retried("merging the fee key back", () => fees.merge()).then(
     (hash) => console.error(`fee key merged back in ${hash}`),
     (failed: unknown) => console.error(`merging the fee key back failed: ${failed instanceof Error ? failed.message : String(failed)}`),
   );
