@@ -7,6 +7,7 @@ import { keccak256, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
 import { assert, requireEnv } from "@veltrin/chains/util";
+import { vaultPool } from "@veltrin/chains/vault";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import { connect } from "@veltrin/store/database";
 import { LOCAL_DATABASE_URL } from "@veltrin/store/database";
@@ -71,6 +72,8 @@ try {
   await record(
     "payment-from-credit",
     {
+      vault,
+      pool: await vaultPool(owner, vault),
       quote: quote.body.id,
       transfer: settled.id,
       burn: settled.sourceTx,
