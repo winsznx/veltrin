@@ -35,6 +35,7 @@ const SOURCES: [RegExp, string][] = [
   [/^payments\/withdraw-collateral-[0-9a-f]{12}\.json$/, "scripts/gates/withdraw-collateral.ts"],
   [/^payments\/stellar-transfer-[0-9a-f]{12}\.json$/, "scripts/gates/stellar-transfer.ts"],
   [/^passkeys\/passkey-owner-[0-9a-f]{12}\.json$/, "scripts/gates/passkey-owner.ts"],
+  [/^blend\/oracle-aggregator-[0-9a-f]{12}\.json$/, "scripts/gates/blend-oracle.ts"],
   [/^payments\/schedule-wallet-consent-[0-9a-f]{12}\.json$/, "by hand, in a browser wallet on the deployed app, read back from the API. No script writes it"],
   [/^chains\/ethereum-sepolia-income-gasless-refused-[0-9a-f]{12}\.json$/, "by hand, from the bundler errors that runs of scripts/gates/new-chain.ts printed. No script writes it"],
   [/^chains\/[a-z-]+-fallback-mint-[0-9a-f]{12}\.json$/, "scripts/gates/fallback-mint.ts"],
