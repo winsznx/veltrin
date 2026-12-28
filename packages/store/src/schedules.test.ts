@@ -2,7 +2,20 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
 import { linkTransfer, saveQuote } from "./quotes.ts";
-import { claimRun, claimedRuns, confirmSchedule, createSchedule, findSchedule, listSchedules, releaseRun, runOfTransfer, type NewSchedule } from "./schedules.ts";
+import {
+  cancelSchedule,
+  claimRun,
+  claimedRuns,
+  confirmRuleSchedule,
+  confirmSchedule,
+  createSchedule,
+  findSchedule,
+  listSchedules,
+  liveRuleSchedules,
+  releaseRun,
+  runOfTransfer,
+  type NewSchedule,
+} from "./schedules.ts";
 import { register } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
@@ -104,4 +117,51 @@ test("a schedule the owner hasn't signed for isn't listed, and is confirmed once
   assert.equal(await confirmSchedule(sql, schedule.id), true);
   assert.equal(await confirmSchedule(sql, schedule.id), false);
   assert.equal((await listSchedules(sql, VAULT, 10)).some(({ id }) => id === schedule.id), true);
+});
+
+const underRule = (): NewSchedule => ({
+  ...weekly(),
+  consentHash: "",
+  rule: { wallet: "CBAQ5G6QIRPGTVZZRWFKBCUBRWLM6Z6CSTJPWCLRV3RMOALEUFTJMZ4X", maxAmount: 250_786_000n, maxFee: 786_000n, periodSeconds: 601_200, notBefore: new Date("2026-12-24T00:00:00Z"), ruleId: null },
+});
+
+test("a schedule under a rule keeps its limits, and confirming it sets the rule id", async () => {
+  // #given a schedule a smart account's rule will carry
+  const asked = await createSchedule(sql, underRule());
+
+  // #when the chain shows the rule
+  const confirmed = await confirmRuleSchedule(sql, asked.id, 2);
+
+  // #then it's confirmed with the account's rule id and the limits as asked
+  const found = await findSchedule(sql, asked.id);
+  assert.deepEqual([confirmed, found?.rule?.ruleId, found?.rule?.maxAmount, found?.rule?.periodSeconds, found?.confirmedAt !== null], [true, 2, 250_786_000n, 601_200, true]);
+});
+
+test("a schedule signed by its owner can't be confirmed as one under a rule", async () => {
+  // #given a schedule with no rule
+  const signed = await createSchedule(sql, weekly());
+
+  // #when it's confirmed as if a rule carried it
+  const confirmed = await confirmRuleSchedule(sql, signed.id, 1);
+
+  // #then nothing changes
+  assert.equal(confirmed, false);
+});
+
+test("the worker sees only confirmed, uncancelled schedules under a rule", async () => {
+  // #given one asked, one live and one cancelled schedule under rules, and a signed one
+  const asked = await createSchedule(sql, underRule());
+  const live = await createSchedule(sql, underRule());
+  const cancelled = await createSchedule(sql, underRule());
+  const signed = await createSchedule(sql, weekly());
+  await confirmRuleSchedule(sql, live.id, 3);
+  await confirmRuleSchedule(sql, cancelled.id, 4);
+  await cancelSchedule(sql, cancelled.id);
+  await confirmSchedule(sql, signed.id);
+
+  // #when the worker lists them
+  const ids = (await liveRuleSchedules(sql)).map(({ id }) => id);
+
+  // #then only the live one is there
+  assert.deepEqual([ids.includes(live.id), ids.includes(asked.id), ids.includes(cancelled.id), ids.includes(signed.id)], [true, false, false, false]);
 });

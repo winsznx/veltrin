@@ -15,12 +15,26 @@ export interface NewSchedule {
   maxTotal: bigint;
   allowCredit: boolean;
   memo: string;
-  /** The hash of the transaction the owner signs to confirm the schedule. It's never sent. */
+  /** The hash of the transaction the owner signs to confirm the schedule. It's never sent. Empty for a schedule that runs under a rule. */
   consentHash: string;
+  /** For a vault a smart account owns: the rule on that account the scheduler key signs runs under. */
+  rule?: ScheduleRule | null;
+}
+
+/** The vault policy's `PayOut` limits a schedule's rule carries. Amounts in Stellar units. */
+export interface ScheduleRule {
+  wallet: string;
+  maxAmount: bigint;
+  maxFee: bigint;
+  periodSeconds: number;
+  notBefore: Date;
+  /** The account's id for the rule, set when the schedule is confirmed. */
+  ruleId: number | null;
 }
 
 export interface Schedule extends NewSchedule {
   id: string;
+  rule: ScheduleRule | null;
   createdAt: Date;
   /** When the owner's signature was checked. Until then the schedule isn't listed or quoted. */
   confirmedAt: Date | null;
@@ -56,6 +70,17 @@ function toSchedule(row: Row): Schedule {
     allowCredit: row.allow_credit as boolean,
     memo: row.memo as string,
     consentHash: (row.consent_hash as string | null) ?? "",
+    rule:
+      row.wallet === null || row.wallet === undefined
+        ? null
+        : {
+            wallet: row.wallet as string,
+            maxAmount: BigInt(row.rule_max_amount as string),
+            maxFee: BigInt(row.rule_max_fee as string),
+            periodSeconds: row.rule_period_seconds as number,
+            notBefore: row.rule_not_before as Date,
+            ruleId: (row.rule_id as number | null) ?? null,
+          },
     createdAt: row.created_at as Date,
     confirmedAt: (row.confirmed_at as Date | null) ?? null,
     cancelledAt: (row.cancelled_at as Date | null) ?? null,
@@ -76,6 +101,11 @@ export async function createSchedule(sql: Database, input: NewSchedule): Promise
       allow_credit: input.allowCredit,
       memo: input.memo,
       consent_hash: input.consentHash,
+      wallet: input.rule?.wallet ?? null,
+      rule_max_amount: input.rule?.maxAmount.toString() ?? null,
+      rule_max_fee: input.rule?.maxFee.toString() ?? null,
+      rule_period_seconds: input.rule?.periodSeconds ?? null,
+      rule_not_before: input.rule?.notBefore ?? null,
     })}
     RETURNING *`;
   return toSchedule(row!);
@@ -85,6 +115,24 @@ export async function createSchedule(sql: Database, input: NewSchedule): Promise
 export async function confirmSchedule(sql: Database, id: string): Promise<boolean> {
   const rows = await sql`UPDATE schedules SET confirmed_at = now() WHERE id = ${id} AND confirmed_at IS NULL RETURNING id`;
   return rows.length === 1;
+}
+
+/** Confirms a schedule that runs under a rule, once the chain shows the rule `ruleId` with its limits. Returns false if it already was. */
+export async function confirmRuleSchedule(sql: Database, id: string, ruleId: number): Promise<boolean> {
+  const rows = await sql`
+    UPDATE schedules SET confirmed_at = now(), rule_id = ${ruleId}
+    WHERE id = ${id} AND wallet IS NOT NULL AND confirmed_at IS NULL AND cancelled_at IS NULL
+    RETURNING id`;
+  return rows.length === 1;
+}
+
+/** Every confirmed, uncancelled schedule that runs under a rule, for the worker to pay. */
+export async function liveRuleSchedules(sql: Database): Promise<Schedule[]> {
+  const rows = await sql<Row[]>`
+    SELECT * FROM schedules
+    WHERE wallet IS NOT NULL AND confirmed_at IS NOT NULL AND cancelled_at IS NULL
+    ORDER BY created_at`;
+  return rows.map(toSchedule);
 }
 
 /** Marks the owner's cancellation as checked. Returns false if it already was. */
