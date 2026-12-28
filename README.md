@@ -7,7 +7,7 @@ Pay with cash or credit. Every payment back splits three ways.
 
 I'm paid in stablecoins on one chain and asked to pay on another, and the only fast way to cover a bill has been selling something I wanted to keep. Veltrin lets me pay from credit against what I hold, and lets my next payment clear the debt.
 
-Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold, and your next payment in repays it by your rule.
+Pay anyone in USDC on Base, Arbitrum, Ethereum or Polygon from cash, a sale, or credit against what you hold, and your next payment in repays it by your rule.
 
 Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 5 crash and race runs paid nothing twice.
 
@@ -34,29 +34,31 @@ Quotes never move money. Paying needs the vault owner's signature in their own w
 
 ### The demo vault's history
 
-The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It runs vault code `c8738cdd`, which is what this tree builds, and every run below used it on 25 Dec 2026. Each evidence file is named after that code.
+The demo vault is `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`. It runs vault code `c8738cdd`, which is what this tree builds, and every run below used it, from 25 to 28 Dec 2026. Each evidence file is named after that code.
 
 | Run | Result | Evidence |
 |---|---|---|
 | Payout to Arbitrum Sepolia, half sold and half borrowed | Sold 3.4799848 XLM and borrowed 1.5400745 USDC in one transaction. 3.000000 arrived, attested 8.0 seconds after the burn and minted 3.6 seconds later | [run](evidence/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | Payout to Ethereum Sepolia, paid by selling XLM | Sold 6.9974992 XLM for 3.1277085 USDC. 3.000000 arrived, attested 7.9 seconds after the burn and minted 11.2 seconds later | [run](evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+| Payout to Polygon PoS Amoy, paid by selling XLM | Sold 8.1786280 XLM for 3.0822271 USDC. 3.000000 arrived, attested 5.2 seconds after the burn and minted 6.5 seconds later | [run](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) |
 | 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 1.5401 to 26.5959 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 20.8452 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
 | One 2 USDC payment to Arbitrum, quoted three ways | Sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived, reconciled in 11.6 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
+| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 7.4 seconds after the burn, it was minted on Stellar 4.9 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
 | An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
 | 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 987.17 to 977.17 and health from 5.10 to 5.05 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
 | A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 11.4 seconds after the refusal landed, and the worker followed the payout to its mint: 1.000000 arrived, with a 0.052733 fee, 17.3 seconds after | [run](evidence/activity/outside-app-c8738cdd856c.json) |
 
-The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The two payouts and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence. The worker reads them from the chain, so the demo lists them too, each marked as made outside the app. The first try of the schedule run hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, so the demo lists one schedule, and its activity still shows both 1 USDC runs to Base.
+The invoices, the mix and the schedule went through `api.veltrin.xyz`, so the demo lists them in its activity. The payouts to Arbitrum, Ethereum and Polygon PoS Amoy and the refusals call the vault directly, since the API offers a chain only once a payout to it is in evidence. The worker reads them from the chain, so the demo lists them too, each marked as made outside the app. The first try of the schedule run hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, so the demo lists one schedule, and its activity still shows both 1 USDC runs to Base.
 
 ## What it does
 
 The owner deploys a vault on Stellar, a Soroban contract that holds its own Blend position.
 
-- Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base, Arbitrum or Ethereum Sepolia.
-- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base, Arbitrum or Ethereum Sepolia, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
+- Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
+- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
 - Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
 
 Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
@@ -66,6 +68,7 @@ Only chains with a committed proof are offered. [`packages/chains/src/registry.t
 | Base Sepolia | [proof](evidence/gate-zero/G0.3.json) | [proof](evidence/gate-zero/G0.4-fast.json) |
 | Arbitrum Sepolia | [proof](evidence/chains/arbitrum-sepolia-payout.json) | [proof](evidence/chains/arbitrum-sepolia-income.json) |
 | Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | [proof](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
+| Polygon PoS Amoy | [proof](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
 
 ## Run it
 
@@ -413,8 +416,8 @@ the transaction that created the contract.
 
 This build has fixed limits, and the web app's `/limits` page lists the same ones.
 
-- Stellar testnet, with Base, Arbitrum and Ethereum Sepolia. No real money moves.
-- Payouts go to Base, Arbitrum or Ethereum Sepolia, and income comes from the same three.
+- Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves.
+- Payouts go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, and income comes from the same four.
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
 - A quote must be signed within two minutes and can be paid once.
 - The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
@@ -454,4 +457,4 @@ Logos name the chain, asset or project they stand for, unaltered. Stellar, Base,
 come from each project's brand kit. Ethereum is from ethereum.org's brand assets, Blend from its
 media kit, Soroswap and Reflector from their own sites, and RedStone from its brand page, which
 asks that the logo not be changed or used to imply endorsement. Arbitrum's kit needs written
-permission, so Arbitrum appears by name only.
+permission, so Arbitrum appears by name only. Polygon also appears by name only.
