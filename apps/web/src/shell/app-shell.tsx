@@ -1,24 +1,6 @@
-import {
-  ArrowDownLeft,
-  CalendarClock,
-  ChevronDown,
-  CirclePlus,
-  Ellipsis,
-  Eye,
-  Gauge,
-  LayoutDashboard,
-  LogOut,
-  Moon,
-  Receipt,
-  Send,
-  Settings,
-  Split,
-  Sun,
-  Wallet as WalletIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, Ellipsis, Eye, LogOut, Moon, Settings, Sun, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router";
+import { Link, Outlet, useMatches } from "react-router";
 import { ago, short } from "../lib/format.ts";
 import { usePosition } from "../lib/queries.ts";
 import { useSession } from "../lib/session.tsx";
@@ -30,46 +12,13 @@ import { Sheet } from "../ui/sheet.tsx";
 import { Pill } from "../ui/status.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
 import { AppGate } from "./app-gate.tsx";
+import { PlaceLinks } from "./place-links.tsx";
+import { PLACES, PRIMARY_PLACES, SECONDARY_PLACES } from "./places.ts";
 
 export interface RouteHandle {
   title?: string;
   /** Routes that work before the owner has a vault, like creating one. */
   withoutVault?: boolean;
-}
-
-interface NavItem {
-  to: string;
-  icon: LucideIcon;
-  label: string;
-  end?: boolean;
-}
-
-const NAV: NavItem[] = [
-  { to: "/app", icon: LayoutDashboard, label: "Overview", end: true },
-  { to: "/app/pay/new", icon: Send, label: "Pay" },
-  { to: "/app/pay/scheduled", icon: CalendarClock, label: "Scheduled" },
-  { to: "/app/receive", icon: ArrowDownLeft, label: "Get paid" },
-  { to: "/app/fund", icon: CirclePlus, label: "Add funds" },
-  { to: "/app/credit", icon: Gauge, label: "Credit" },
-  { to: "/app/rules", icon: Split, label: "Your rule" },
-  { to: "/app/activity", icon: Receipt, label: "Activity" },
-  { to: "/app/settings", icon: Settings, label: "Settings" },
-];
-const TABS = NAV.filter(({ label }) => ["Overview", "Pay", "Get paid", "Activity"].includes(label));
-const MORE = NAV.filter((item) => !TABS.includes(item));
-
-function NavLinks({ items, onPick }: { items: NavItem[]; onPick?: () => void }): ReactNode {
-  const location = useLocation();
-  return items.map(({ to, icon: Icon, label, end }) => {
-    const section = to === "/app/pay/new" ? "/app/pay" : to === "/app/receive" ? "/app/invoices" : null;
-    const inSection = section !== null && location.pathname.startsWith(section) && !location.pathname.startsWith("/app/pay/scheduled");
-    return (
-      <NavLink key={to} to={to} end={end} onClick={onPick} className={({ isActive }) => (isActive || inSection ? "active" : undefined)} aria-current={inSection ? "page" : undefined}>
-        <Icon className="i" aria-hidden="true" />
-        <span>{label}</span>
-      </NavLink>
-    );
-  });
 }
 
 export function ThemeToggle(): ReactNode {
@@ -198,7 +147,7 @@ export function AppShell(): ReactNode {
             <Wordmark size={26} />
           </Link>
           <nav className="nav" aria-label="App">
-            <NavLinks items={NAV} />
+            <PlaceLinks places={PLACES} />
           </nav>
           <div className="side-foot">
             <VaultCard />
@@ -232,7 +181,7 @@ export function AppShell(): ReactNode {
           </main>
         </div>
         <nav className="tabs" aria-label="App">
-          <NavLinks items={TABS} />
+          <PlaceLinks places={PRIMARY_PLACES} />
           <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog">
             <Ellipsis className="i" aria-hidden="true" />
             <span>More</span>
@@ -240,7 +189,7 @@ export function AppShell(): ReactNode {
         </nav>
         <Sheet open={more} onClose={() => setMore(false)} title="More">
           <nav className="more-nav" aria-label="More">
-            <NavLinks items={MORE} onPick={() => setMore(false)} />
+            <PlaceLinks places={SECONDARY_PLACES} onPick={() => setMore(false)} />
           </nav>
         </Sheet>
       </div>

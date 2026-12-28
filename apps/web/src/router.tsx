@@ -109,7 +109,7 @@ const pages: RouteObject[] = [
     errorElement: <RouteError />,
     hydrateFallbackElement: <Booting />,
     children: [
-      { index: true, handle: titled("Overview"), lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
+      { index: true, handle: titled("Home"), lazy: page(() => import("./routes/app/overview.tsx"), "Overview") },
       { path: "vault/new", handle: titled("Create your vault", { withoutVault: true }), lazy: page(() => import("./routes/app/vault-new.tsx"), "VaultNew") },
       { path: "fund", handle: titled("Add funds"), lazy: page(() => import("./routes/app/fund.tsx"), "Fund") },
       {
@@ -133,7 +133,7 @@ const pages: RouteObject[] = [
         ],
       },
       { path: "credit", handle: titled("Credit"), lazy: page(() => import("./routes/app/credit.tsx"), "Credit") },
-      { path: "rules", handle: titled("Your rule"), lazy: page(() => import("./routes/app/rules.tsx"), "Rules") },
+      { path: "rules", handle: titled("Rules"), lazy: page(() => import("./routes/app/rules.tsx"), "Rules") },
       {
         path: "activity",
         handle: titled("Activity"),

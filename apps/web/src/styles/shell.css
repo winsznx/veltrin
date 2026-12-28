@@ -9,8 +9,8 @@
 .nav a, .more-nav a { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-weight: 500; transition: background-color 120ms ease, color 120ms ease; }
 .nav a .i, .more-nav a .i { color: var(--ink-3); }
 .nav a:hover { background: var(--sunk); color: var(--ink); }
-.nav a.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-chip); }
-.nav a.active .i { color: var(--signal-ink); }
+.nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-chip); }
+.nav a[aria-current="page"] .i { color: var(--signal-ink); }
 .side-foot { margin-top: auto; display: grid; gap: 10px; }
 .vault-card { background: var(--surface); border-radius: 12px; padding: 14px; box-shadow: inset 0 0 0 1px var(--rule); display: grid; gap: 10px; }
 .vault-card .row { display: flex; align-items: center; gap: 10px; }
@@ -40,7 +40,7 @@
 .m-top, .tabs { display: none; }
 .more-nav { display: grid; gap: 2px; }
 .more-nav a:hover { background: var(--sunk); color: var(--ink); }
-.more-nav a.active { color: var(--ink); font-weight: 600; }
+.more-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
 
 /* A page's own header: a sentence headline, a quieter line, and its actions. */
 .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; padding: 18px 0 28px; }
@@ -88,8 +88,8 @@
   .page-head .actions .btn { flex: 1; }
   .tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--rule); z-index: 20; }
   .tabs a, .tabs button { display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
-  .tabs a.active { color: var(--ink); font-weight: 600; }
-  .tabs a.active .i { color: var(--signal-ink); }
+  .tabs a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  .tabs a[aria-current="page"] .i { color: var(--signal-ink); }
   .aside-card { padding: 18px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--rule); }
 }
 
