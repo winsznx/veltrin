@@ -66,6 +66,10 @@ services:
       # Accounts whose refused vault calls show in the activity besides each vault's owner, comma separated.
       # The default is the stranger account, the public Stellar account the refusal gates sign with.
       FOLLOW_ACCOUNTS: ${FOLLOW_ACCOUNTS:-GBVANORRH4XX5RSMA4MWWU2MXHGJFTCSBZZQRQSDF4HVBT4D6EKMM2MF}
+      # Signs automatic repayments under smart accounts' rules, and nothing else. Unset, nothing repays automatically.
+      SCHEDULER_SECRET: ${SCHEDULER_SECRET:-}
+      # The API's fee relay, which pays those repayments' fees, so the scheduler key holds no XLM.
+      RELAY_URL: ${RELAY_URL:-http://api:4000/relay}
     mem_limit: 256m
 
   # Tests get their own throwaway Postgres on another port, so they never touch the stack's database.
