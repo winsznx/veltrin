@@ -3,6 +3,7 @@ import { ArrowUpRight, Ban, CircleCheck, Wallet as WalletIcon } from "lucide-rea
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { listWallets } from "../../lib/wallet.ts";
+import { evidenceUrl } from "../../lib/repo.ts";
 import { listedWalletName } from "../../lib/wallet-name.ts";
 import { ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
@@ -16,6 +17,29 @@ const USES = [
   { used: false, title: "Signing messages", body: "Not used. Connecting isn't a login and keeps no session on a server." },
   { used: false, title: "Your seed phrase or keys", body: "Never asked for, never stored." },
 ] as const;
+
+/** Wallets Veltrin has signed with on the deployed app, keyed by the kit's id, with the record of each run. */
+const TESTED: Partial<Record<string, string>> = { varial: "payments/schedule-wallet-consent-c8738cdd856c.json" };
+
+function Checked({ walletId }: { walletId: string }): ReactNode {
+  const record = TESTED[walletId];
+  if (!record)
+    return (
+      <Pill tone="split" icon={Ban}>
+        Not tested here
+      </Pill>
+    );
+  return (
+    <span className="actions">
+      <Pill tone="done" icon={CircleCheck}>
+        Tested
+      </Pill>
+      <a className="link" href={evidenceUrl(record)}>
+        Record
+      </a>
+    </span>
+  );
+}
 
 function Matrix(): ReactNode {
   const wallets = useQuery({ queryKey: ["wallets"], queryFn: listWallets, staleTime: 60_000 });
@@ -63,9 +87,7 @@ function Matrix(): ReactNode {
               </td>
               <td data-label="Signs transactions">Through Stellar Wallets Kit</td>
               <td data-label="Checked by Veltrin">
-                <Pill tone="split" icon={Ban}>
-                  Not tested here
-                </Pill>
+                <Checked walletId={wallet.id} />
               </td>
             </tr>
           ))}
