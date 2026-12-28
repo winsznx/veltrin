@@ -1,4 +1,4 @@
-A schedule pays the same recipient the same amount of USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy every 1, 7, 14 or 30 days, up to a total you set. It never pays on its own. Each run opens on its due date, you review its quote and sign it like any other payment, and a run you don't sign in time is skipped, never paid late or twice.
+A schedule pays the same recipient the same amount of USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy every 1, 7, 14 or 30 days, up to a total you set. On a vault your Stellar account owns, it never pays on its own. Each run opens on its due date, you review its quote and sign it like any other payment, and a run you don't sign in time is skipped, never paid late or twice.
 
 Schedules live on **Scheduled**, at [/app/pay/scheduled](/app/pay/scheduled), under the heading "Pay on a schedule."
 
@@ -49,7 +49,8 @@ Then the API checks the terms and your signature. The app shows its message with
 | "Amount must be above zero and at most 1,000,000 USDC" | Each run is over the cap. | Lower it. |
 | "StartsOn can't be in the past" | The first run is before today in UTC. | Pick today or later. |
 | "Payouts to X aren't offered: none has been proven yet" | That chain has no proven payout. | Pick another chain. |
-| "This vault's owner is a contract, and only an account can sign its runs" | The vault is owned by a contract account. | Use a vault owned by a regular Stellar account. |
+| "A passkey account's schedule pays from the vault's cash only: its rule lets Veltrin's scheduler key call pay_out and nothing else" | The vault is owned by a passkey account, and **Let a run borrow or sell when cash is short** is on. | Turn it off. See [On a vault a passkey account owns](#on-a-vault-a-passkey-account-owns). |
+| "This vault's owner is a contract Veltrin can't schedule payments for" | The vault is owned by a contract that isn't the smart account Veltrin knows. | Use a vault owned by a regular Stellar account or a passkey account. |
 | "You closed the wallet without signing. Nothing was sent." | You dismissed the wallet. | Tap **Sign and save** again. |
 | "The vault's owner did not sign it" | Another account signed. | Connect the owner's wallet. |
 | "The time to confirm this schedule has passed. Set it up again and sign within 10 minutes" | More than ten minutes passed before signing. | Tap **Sign and save** again and sign sooner. |
@@ -130,6 +131,14 @@ Like the confirmation, the cancellation is a sequence-0 transaction that can nev
 | "The transaction differs from the one that was reviewed" | The signed transaction's time bound is further out than Veltrin allows. | Tap **Sign to cancel** again and sign without changes. |
 | "This schedule is already cancelled" | It was cancelled already. | Reload the page. |
 | "This schedule was never confirmed, so there's nothing to cancel" | The schedule was never signed for, so it never ran. | Nothing. |
+
+## On a vault a passkey account owns
+
+A vault that a smart account owns, such as one you sign for with a passkey, can have a schedule that pays without you signing each run. You sign once, to add a rule to your account that lets Veltrin's scheduler key make that one payment and nothing else: to the same recipient on the same chain, for at most each run's amount plus a fee allowance of three times Circle's current fee, at most once each interval, from the first run's date. The API lists the schedule only once the chain shows that rule.
+
+On each due date, Veltrin's worker pays the run from the vault's cash with the scheduler key alone, and the API's fee relay pays the network fee. Such a schedule pays from cash only, so it never borrows or sells. To cancel it, you sign the removal of the whole rule, and nothing can pay under it after that. The schedule's total limit and last run are kept by the API, not by the rule, so removing the rule is what stops it for good.
+
+The app's screens for this aren't built yet. It runs through the API today: a recorded run set up a weekly 1 USDC schedule to Base Sepolia, the worker paid its first run on its own, 1.000000 arrived, and the owner cancelled it ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)). [Contracts](/docs/contracts#the-vault-policy) explains the rule's limits.
 
 ## Related pages
 
