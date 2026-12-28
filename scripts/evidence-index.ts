@@ -14,6 +14,8 @@ const BY_HAND = "by hand, with the Stellar CLI and HTTP checks. No script writes
 /** The first demo vault, deployed by the gate-zero runs before scripts/deploy.ts recorded deploys. */
 const FIRST_VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 const WASM_SUFFIX = /-([0-9a-f]{12})\.json$/;
+/** A vault deploy record: the code it ran, and the vault it made when there is more than one for that code. */
+const VAULT_DEPLOY = /^vault-([0-9a-f]{12})(?:-[A-Z2-7]{8})?\.json$/;
 /**
  * Where a run keeps its record once the same flow is rerun on a newer pool, with the pool it ran on:
  * the retired Blend v2 pool's runs, then the retired self-deployed v2.1 pool's.
@@ -82,7 +84,7 @@ function field(json: unknown, key: string): string | null {
 const VAULT_CODE = new Map<string, string>([
   [FIRST_VAULT, FIRST_VAULT_WASM.slice(0, 12)],
   ...files(`${ROOT}evidence/deploy`).flatMap((name): [string, string][] => {
-    const code = WASM_SUFFIX.exec(name)?.[1];
+    const code = VAULT_DEPLOY.exec(name)?.[1];
     const vault = field(Reflect.get(JSON.parse(readFileSync(`${ROOT}evidence/deploy/${name}`, "utf8")), "vault"), "address");
     return code && vault ? [[vault, code]] : [];
   }),
