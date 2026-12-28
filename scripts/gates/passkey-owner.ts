@@ -15,7 +15,7 @@
  */
 import type { IncomingMessage } from "node:http";
 import { fileURLToPath } from "node:url";
-import { Address, Contract, Keypair, Operation, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Contract, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { chromium, type CDPSession } from "playwright-core";
 import { createServer } from "vite";
 import { keccak256, type Hex } from "viem";
@@ -30,6 +30,7 @@ import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { payoutArg, poolPosition, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import type { PasskeySetup, Submitted } from "./passkey/gate-api.ts";
 import { record } from "./lib/evidence.ts";
+import { authSigners } from "./lib/smart-account.ts";
 import { isTransient, retrying, routeThrough, steadyRelay, type JsonRpcRequest, type NetworkEvent } from "./lib/steady.ts";
 import { RUN } from "./lib/vault.ts";
 
@@ -89,40 +90,6 @@ async function passkeySignatures(cdp: CDPSession, authenticatorId: string): Prom
   const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
   assert(credentials.length === 1, `the authenticator holds ${credentials.length} passkeys, expected 1`);
   return credentials[0]!.signCount;
-}
-
-interface AuthSigner {
-  kind: string;
-  verifier: string;
-  key: string;
-}
-
-/**
- * Each signer in the smart account's auth payload of a confirmed transaction: the kind, the verifier
- * contract and the key in hex. The payload's signer map is keyed by a vector, which `scValToNative`
- * would turn into a mangled string, so the map is walked entry by entry.
- */
-async function authSigners(hash: string, account: string): Promise<AuthSigner[]> {
-  const found = await server._getTransaction(hash);
-  assert(found.status === "SUCCESS" && found.envelopeXdr !== undefined, `${hash} isn't a successful transaction`);
-  const transaction = TransactionBuilder.fromXDR(found.envelopeXdr, STELLAR.passphrase);
-  assert("operations" in transaction, `${hash} is a fee bump`);
-  const operation = transaction.operations[0];
-  assert(operation?.type === "invokeHostFunction", `${hash} isn't a contract call`);
-  const signers: AuthSigner[] = [];
-  for (const { credentials } of operation.auth ?? []) {
-    const address =
-      credentials.type === "sorobanCredentialsAddress" ? credentials.address : credentials.type === "sorobanCredentialsAddressV2" ? credentials.addressV2 : undefined;
-    if (!address || Address.fromScAddress(address.address).toString() !== account) continue;
-    assert(address.signature.type === "scvMap", `the account's credential in ${hash} isn't an auth payload`);
-    const entry = (address.signature.map ?? []).find(({ key }) => scValToNative(key) === "signers");
-    assert(entry?.val.type === "scvMap", `the account's auth payload in ${hash} names no signers`);
-    for (const { key } of entry.val.map ?? []) {
-      const [kind, verifier, bytes] = scValToNative(key) as [string, string, Uint8Array];
-      signers.push({ kind, verifier, key: Buffer.from(bytes).toString("hex") });
-    }
-  }
-  return signers;
 }
 
 /** Circle's timeouts, dropped connections, rate limits and 5xx answers. A quote Circle doesn't give isn't retried. */
