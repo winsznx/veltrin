@@ -36,7 +36,7 @@ Circle's Cross-Chain Transfer Protocol, version 2. It moves USDC between chains 
 
 ### Circle's fee
 
-What Circle takes for a fast CCTP transfer. You see the most it can be as **Circle fee, at most** before you sign or pay. A 3.000000 USDC payout to Arbitrum on 25 Dec 2026 left the vault as 3.080149, so Circle's fee was 0.080149 ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). See [Fees](/docs/fees).
+What Circle takes for a fast CCTP transfer. You see the most it can be as **Circle fee, at most** before you sign or pay. A 3.000000 USDC payout to Arbitrum on 28 Dec 2026 left the vault as 3.078861, so Circle's fee was 0.078861 ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). See [Fees](/docs/fees).
 
 ### Collateral
 

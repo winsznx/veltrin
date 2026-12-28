@@ -74,7 +74,7 @@ The person paying needs an EVM wallet in their browser, such as MetaMask or Coin
 
 The payer signs two transactions: one lets Circle move exactly the invoice's amount plus its fee, and the next sends it. When it's done, checkout says "Sent from Base Sepolia. Circle is delivering it.", naming the chain they paid from, with **Follow the receipt**.
 
-Checkout uses Circle's fast transfer, which carries a small fee and lands in seconds. Circle's standard transfer has no fee but waits for the source chain to finalize, which took 15 minutes 27 seconds from burn to receipt in a recorded run from Base ([fast](/records/gate-zero/G0.4-fast.json), [standard](/records/gate-zero/G0.4-standard.json)).
+Checkout uses Circle's fast transfer, which carries a small fee and lands in seconds. Circle's standard transfer has no fee but waits for the source chain to finalize, which took 17 minutes 49 seconds from burn to receipt in a recorded run from Base ([fast](/records/gate-zero/G0.4-fast.json), [standard](/records/gate-zero/G0.4-standard.json)).
 
 | What the screen says | What it means | What to do |
 | --- | --- | --- |

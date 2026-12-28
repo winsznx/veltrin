@@ -11,7 +11,7 @@ This page lists each one, who takes it, what the recorded testnet runs paid, and
 | Circle's fast transfer fee | An invoice paid at fast finality, which checkout uses | Circle | 0.000130 USDC on 1 USDC from Base, none on 1 USDC from Polygon | **Circle fee, at most** at checkout |
 | Payer's gas | An invoice paid from checkout | The payer's EVM chain, paid in ETH, or POL on Polygon PoS Amoy | Set by the chain | The payer's own wallet |
 | Soroswap's swap fee | A plan that sells XLM | The Soroswap pair | 0.3% of what's sold | The plan's line on the review, with the sale's cost |
-| Blend interest | While you owe | The Blend pool | 0.0008723 a year on the demo pool | **Interest** and **Debt after** on the review |
+| Blend interest | While you owe | The Blend pool | 0.0033445 a year on the v2.1 pool in the recorded quote | **Interest** and **Debt after** on the review |
 
 The worker's own gas, for relaying a mint or calling `allocate`, comes from the worker's keys and isn't charged to you.
 
@@ -40,9 +40,9 @@ On the review, **Circle fee, at most** is that fee and **Leaves the vault** is t
 | Payout | Sent | Arrived | Circle kept | Record |
 | --- | --- | --- | --- | --- |
 | To Base Sepolia | 1.052733 | 1.000000 | 0.052733 | [run](/records/activity/outside-app-c8738cdd856c.json) |
-| To Arbitrum Sepolia | 3.080149 | 3.000000 | 0.080149 | [run](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| To Arbitrum Sepolia | 3.078861 | 3.000000 | 0.078861 | [run](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | To Ethereum Sepolia | 3.096741 | 3.000000 | 0.096741 | [run](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
-| To Polygon PoS Amoy | 3.051710 | 3.000000 | 0.051710 | [run](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
+| To Polygon PoS Amoy | 3.051539 | 3.000000 | 0.051539 | [run](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
 The mints are [`0x4431da93`](https://sepolia.basescan.org/tx/0x4431da93118a2235614b37d2e78ba74ac7395a3a5c68f60e9c37cb523b8531d6) on Base, [`0xb808bd7d`](https://sepolia.arbiscan.io/tx/0xb808bd7d6b4a4a1e9f3386de5f5e269bcedf19e379f5e840d0700d914ea13ba2) on Arbitrum, [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) on Ethereum and [`0xcda63023`](https://amoy.polygonscan.com/tx/0xcda630231e5e84cbf24069aca3a1843bed0ee89b885810c3bd0adc141645874c) on Polygon.
 
@@ -53,7 +53,7 @@ Circle's fee changes with the route and over time, so the quote is the only figu
 An invoice payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
 
 - Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)). 1.000000 USDC from Polygon PoS Amoy arrived as 1.0000000, so Circle kept nothing ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)).
-- Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 15 minutes 20 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).
+- Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 17 minutes 42 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).
 
 Checkout adds Circle's fee on top, so the invoice arrives whole. It allows up to twice the quoted fee, in case it moves before the burn, and shows that as **Circle fee, at most**. Whatever Circle doesn't take lands in the vault with the payment and is divided by your rule. A 10 USDC demo invoice from Base arrived as 10.0013020 and was split from that ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
@@ -65,7 +65,7 @@ A plan that sells XLM swaps it for USDC through Soroswap's router, on its XLM an
 
 The planner reads the pair's reserves and sizes the sale to return 1% more than the payment needs. The vault refuses the swap if it returns less than the payment needs, so a price that moves more than that before your transaction runs fails the whole payment and nothing is sold. Anything over what's needed stays in the vault as cash. A sale of 6.9974992 XLM had a minimum of 3.0967410 USDC and returned 3.1277085, so 0.0309675 stayed as cash ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)).
 
-The plan's line on the review shows what the sale gives up against the Blend pool's oracle price, for example "costs 0.05 in fees and price impact". When the pair pays more than the oracle's price, it says "better than the oracle price" instead. On testnet the two prices can be far apart. In one recorded quote, selling 4.6997997 XLM was expected to return 2.1006859 USDC, 1.5369050 more than the oracle valued it at ([record](/records/payments/three-plans-c8738cdd856c.json)).
+The plan's line on the review shows what the sale gives up against the Blend pool's oracle price, for example "costs 0.05 in fees and price impact". When the pair pays more than the oracle's price, it says "better than the oracle price" instead. On testnet the two prices can be far apart. In one recorded quote, selling 5.5722887 XLM was expected to return 2.0997557 USDC, 1.4891396 more than the oracle valued it at ([record](/records/payments/three-plans-c8738cdd856c.json)).
 
 No sale is refused for its cost alone. You see it and can pick another plan.
 
@@ -73,7 +73,7 @@ No sale is refused for its cost alone. You see it and can pick another plan.
 
 Borrowing takes USDC from the Blend pool, and the debt grows at the pool's variable rate until it's repaid. The rate moves with how much of the pool is lent out, so it isn't fixed.
 
-Each plan shows the rate after its borrow and an estimate of the new borrowing's cost per day if nothing changes, under **Interest** on the review, with **Debt after** below it. In the recorded three-plans quote, the pool's rate was 0.0008723 a year, and borrowing 2.0798870 USDC was estimated at 0.0000050 USDC a day ([record](/records/payments/three-plans-c8738cdd856c.json)). The **Credit** screen shows what you owe and the current yearly rate.
+Each plan shows the rate after its borrow and an estimate of the new borrowing's cost per day if nothing changes, under **Interest** on the review, with **Debt after** below it. In the recorded three-plans quote, borrowing 2.0789660 USDC put the pool's rate at 0.0048238 a year, and that borrowing was estimated at 0.0000275 USDC a day ([record](/records/payments/three-plans-c8738cdd856c.json)). The **Credit** screen shows what you owe and the current yearly rate.
 
 Your income rule repays debt from each payment you get, and you can repay from cash at any time. See [Repay and withdraw](/docs/repay-and-withdraw).
 

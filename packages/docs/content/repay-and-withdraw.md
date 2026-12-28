@@ -22,7 +22,7 @@ The card explains it as "Pays the pool from the vault's cash. Health goes up and
 
 The vault never repays more than it owes at the moment the transaction runs, even if a transaction asks for more. In the demo vault's first gate run, a repayment of 4 USDC in [`0990fbee`](https://stellar.expert/explorer/testnet/tx/0990fbee2b1112da28ffa8f551ad73fcb66c16e18645667cab8705e3bb788ceb) cut the vault's debt shares in the pool from 100,000,000 to 60,000,001 ([record](/records/gate-zero/G0.2.json)).
 
-Income repays the same way without you signing anything. After two invoices paid into the demo vault on 25 Dec 2026, its debt had gone from 26.5959177 to 20.8451683 USDC ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+Income repays the same way without you signing anything. After two invoices paid into the demo vault on 28 Dec 2026, its debt had gone from 31.1974847 to 25.4467366 USDC ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
 ## Move the reserve to cash
 
@@ -102,4 +102,4 @@ The vault contract refuses these calls on its own too, so even a transaction bui
 | `InsufficientReserve` (7) | Moving more than the reserve to cash. | [`6b3027b7`](https://stellar.expert/explorer/testnet/tx/6b3027b709a3f40b878e3d526c9cffb5e5f717d327ddc04d8266cd3b1448df5c), releasing one unit more than the reserve |
 | Not the owner | Anyone but the owner calling any of these. | [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82), a stranger withdrawing cash |
 
-A stranger's attempts to withdraw collateral, withdraw cash and borrow from the first demo vault failed on testnet the same way ([record](/records/gate-zero/G0.7.json)). [Contracts](/docs/contracts) lists every error the vault can raise.
+A stranger's attempts to withdraw collateral, withdraw cash and borrow from the demo vault failed on testnet the same way ([record](/records/gate-zero/G0.7.json)). [Contracts](/docs/contracts) lists every error the vault can raise.

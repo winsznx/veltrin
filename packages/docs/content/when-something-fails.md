@@ -56,8 +56,8 @@ A payment someone reports for an invoice is handled before it's tracked. If its 
 
 After a burn, Circle's attestation service has to sign the message before anyone can mint. How long that takes depends on the finality the burn asked for.
 
-- Fast finality, which checkout uses, attested 1 USDC from Base in 5.6 seconds ([record](/records/gate-zero/G0.4-fast.json)).
-- Standard finality took 15 minutes 20 seconds to attest the same amount from Base ([record](/records/gate-zero/G0.4-standard.json)).
+- Fast finality, which checkout uses, attested 1 USDC from Base in 5.7 seconds ([record](/records/gate-zero/G0.4-fast.json)).
+- Standard finality took 17 minutes 42 seconds to attest the same amount from Base ([record](/records/gate-zero/G0.4-standard.json)).
 
 While it waits, the transfer stays in `ATTESTATION_PENDING` and the receipt says **On its way**. If Circle has no message for a confirmed burn after 6 hours, the worker moves it to `ACTION_REQUIRED`.
 

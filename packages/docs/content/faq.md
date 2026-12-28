@@ -26,7 +26,7 @@ No. Every change to your vault needs your signature in your own wallet. The API 
 
 ## What can anyone else do to my vault?
 
-Any account can apply your income rule to an invoice's address, so income gets split even if Veltrin's worker is down. That call can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)). A [stranger account](/docs/glossary#stranger-account) that tried to withdraw the demo vault's cash had its call refused on chain, in [`2f7993f5`](https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07) ([record](/records/activity/outside-app-c8738cdd856c.json)). See [Security](/docs/security).
+Any account can apply your income rule to an invoice's address, so income gets split even if Veltrin's worker is down. That call can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)). A [stranger account](/docs/glossary#stranger-account) that tried to withdraw the demo vault's cash had its call refused on chain, in [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82) ([record](/records/refusals/vault-c8738cdd856c.json)). See [Security](/docs/security).
 
 ## What happens if I lose my wallet?
 
@@ -46,11 +46,11 @@ Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2
 
 ## Should I sell XLM or borrow against it?
 
-The quote shows you every plan side by side, with what each sells and borrows, what it costs, and your debt and health after it. Selling leaves you with less XLM and no new debt. Borrowing keeps your XLM and adds debt that your income rule repays. One 2 USDC payment to Arbitrum was quoted as selling 4.6997997 XLM, borrowing 2.079887 USDC, or selling 2.3498971 XLM and borrowing 1.0399435 ([record](/records/payments/three-plans-c8738cdd856c.json)). See [Fund a payment](/docs/fund-a-payment).
+The quote shows you every plan side by side, with what each sells and borrows, what it costs, and your debt and health after it. Selling leaves you with less XLM and no new debt. Borrowing keeps your XLM and adds debt that your income rule repays. One 2 USDC payment to Arbitrum was quoted as paying 2.0789660 from cash, selling 5.5722887 XLM, borrowing 2.0789660 USDC, or selling 2.7861409 XLM and borrowing 1.0394830 ([record](/records/payments/three-plans-c8738cdd856c.json)). See [Fund a payment](/docs/fund-a-payment).
 
 ## How long does a payment take?
 
-Payouts recorded on 25 Dec 2026 were attested by Circle about 8 seconds after the burn on Stellar and minted 3.6 to 11.2 seconds after that ([Arbitrum](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [Ethereum](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). A payout to Polygon PoS Amoy on 28 Dec 2026 was attested 5.2 seconds after the burn and minted 6.5 seconds later ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 17.1 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
+A payout to Arbitrum on 28 Dec 2026 was attested by Circle 5.5 seconds after the burn on Stellar and minted 3.5 seconds after that ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)), and one to Ethereum on 25 Dec 2026 was attested after 7.9 seconds and minted 11.2 seconds later ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). A payout to Polygon PoS Amoy on 28 Dec 2026 was attested 5.5 seconds after the burn and minted 4.2 seconds later ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 17.1 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
 
 ## Why did my quote expire?
 
@@ -78,7 +78,7 @@ When your health would fall below your floor, or when Veltrin can't trust the po
 
 ## What fees will I pay?
 
-Circle takes a fee on each CCTP transfer, and you see the most it can be before you sign. Each Stellar transaction also costs a small network fee in XLM. A 3.000000 USDC payout to Arbitrum left the vault as 3.080149, and Circle's fee was the difference ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). See [Fees](/docs/fees).
+Circle takes a fee on each CCTP transfer, and you see the most it can be before you sign. Each Stellar transaction also costs a small network fee in XLM. A 3.000000 USDC payout to Arbitrum left the vault as 3.078861, and Circle's fee was the difference ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). See [Fees](/docs/fees).
 
 ## Who can see my receipts?
 

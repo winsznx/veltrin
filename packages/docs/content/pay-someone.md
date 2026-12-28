@@ -72,11 +72,11 @@ In the recorded runs, Circle kept the full maximum and the recipient got exactly
 | Chain | Recipient got | Circle fee, at most | Circle kept | Record |
 | --- | --- | --- | --- | --- |
 | Base Sepolia | 1.000000 | 0.0527330 | 0.052733 | [record](/records/activity/outside-app-c8738cdd856c.json) |
-| Arbitrum Sepolia | 3.000000 | 0.0801490 | 0.080149 | [record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| Arbitrum Sepolia | 3.000000 | 0.0788610 | 0.078861 | [record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
 | Ethereum Sepolia | 3.000000 | 0.0967410 | 0.096741 | [record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
-| Polygon PoS Amoy | 3.000000 | 0.0517100 | 0.051710 | [record](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
+| Polygon PoS Amoy | 3.000000 | 0.0515390 | 0.051539 | [record](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
-Two more costs can come with a payment. A plan that borrows shows its interest a day, and a plan that sells shows what the sale costs against the oracle price. Your account also pays the Stellar network fee for the transaction in XLM. In the recorded runs above, it ran from 16,511 stroops for a payout from cash ([record](/records/activity/outside-app-c8738cdd856c.json)) to 185,101 stroops for one that sold and borrowed ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). [Fees](/docs/fees) lists every fee in one place.
+Two more costs can come with a payment. A plan that borrows shows its interest a day, and a plan that sells shows what the sale costs against the oracle price. Your account also pays the Stellar network fee for the transaction in XLM. In the recorded runs above, it ran from 16,511 stroops for a payout from cash ([record](/records/activity/outside-app-c8738cdd856c.json)) to 45,336 stroops for one that sold and borrowed ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). [Fees](/docs/fees) lists every fee in one place.
 
 After delivery, the receipt's **Circle fee** row shows what Circle kept, worked out as what left the vault less what arrived.
 
@@ -90,7 +90,7 @@ Circle's CCTP moves USDC by burning it on Stellar and minting it on the other ch
 - CCTP accepts each message once. If the forwarder and the worker both try, the second one fails harmlessly, and the worker records whoever delivered first. A payment is never minted twice.
 - Whoever delivers it, the worker reads the mint from the destination chain and checks that it went to your recipient for the amount Circle signed, less its fee, before it marks the payment delivered.
 
-The receipt's timeline tells you which one it was. A step reading "Delivering on the destination chain" means the worker submitted the mint itself. A timeline that goes straight from "Signed by Circle" to "Delivered" means someone else delivered it first. In the 2 USDC payment to Arbitrum on 25 Dec 2026, Circle signed the burn 8.9 seconds after it was recorded and the mint was confirmed at 11.6 seconds, well inside the worker's two minutes ([record](/records/payments/three-plans-c8738cdd856c.json)). In a run where the worker delivered a payout itself and was killed mid-delivery, the next attempt sent the same message, and the payout landed once and settled 51.7 seconds after it was recorded ([record](/records/settlement/out-own-relay-crash.json)).
+The receipt's timeline tells you which one it was. A step reading "Delivering on the destination chain" means the worker submitted the mint itself. A timeline that goes straight from "Signed by Circle" to "Delivered" means someone else delivered it first. In the 2 USDC payment to Arbitrum on 28 Dec 2026, Circle signed the burn 9.3 seconds after it was recorded and the mint was confirmed at 13.2 seconds, well inside the worker's two minutes ([record](/records/payments/three-plans-c8738cdd856c.json)). In a run where the worker delivered a payout itself and was killed mid-delivery, the next attempt sent the same message, and the payout landed once and settled 51.7 seconds after it was recorded ([record](/records/settlement/out-own-relay-crash.json)).
 
 A payout you sign straight to the vault, outside the app, is followed the same way, with two limits on the worker's own deliveries. It only delivers one of 1 USDC or more, and at most 5 a vault in any 24 hours. A payment made in the app has no such limit.
 

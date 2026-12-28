@@ -45,9 +45,9 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 
 | Run | What it proves | Vault code |
 |---|---|---|
-| [chains/arbitrum-sepolia-payout-c8738cdd856c.json](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) | A payout to Arbitrum Sepolia, half sold and half borrowed in one transaction: 3.4799848 XLM sold, 1.5400745 USDC borrowed, 3.000000 arrived | `c8738cdd856c` |
+| [chains/arbitrum-sepolia-payout-c8738cdd856c.json](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) | A payout to Arbitrum Sepolia, half sold and half borrowed in one transaction: 4.1263255 XLM sold, 1.5394305 USDC borrowed, 3.000000 arrived | `c8738cdd856c` |
 | [chains/ethereum-sepolia-payout-c8738cdd856c.json](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) | A payout to Ethereum Sepolia paid by selling XLM: 6.9974992 XLM sold for 3.1277085 USDC, 3.000000 arrived | `c8738cdd856c` |
-| [chains/polygon-amoy-payout-c8738cdd856c.json](/records/chains/polygon-amoy-payout-c8738cdd856c.json) | A payout to Polygon PoS Amoy paid by selling XLM: 8.1786280 XLM sold for 3.0822271 USDC, 3.000000 arrived | `c8738cdd856c` |
+| [chains/polygon-amoy-payout-c8738cdd856c.json](/records/chains/polygon-amoy-payout-c8738cdd856c.json) | A payout to Polygon PoS Amoy paid by selling XLM: 8.1794637 XLM sold for 3.0820544 USDC, 3.000000 arrived | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-payout.json](/records/chains/arbitrum-sepolia-payout.json) | The first payout to Arbitrum Sepolia, sold and borrowed in one transaction, 3.000000 arrived | `15cc1aa8b5f4` |
 | [chains/ethereum-sepolia-payout.json](/records/chains/ethereum-sepolia-payout.json) | The first payout to Ethereum Sepolia, paid by selling XLM, 3.000000 arrived | `15cc1aa8b5f4` |
 | [chains/ethereum-sepolia-income-c8738cdd856c.json](/records/chains/ethereum-sepolia-income-c8738cdd856c.json) | Income from Ethereum Sepolia to an invoice address, paid with an approve and a burn as plain transactions, gas in ETH: 1.000000 sent, 0.999900 arrived, split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | `c8738cdd856c` |
@@ -59,7 +59,7 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 
 | Run | What it proves | Vault code |
 |---|---|---|
-| [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json) | 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum, each split by the rule, all through `api.veltrin.xyz`. Debt went from 1.5401 to 26.5959 after the payout and ended at 20.8452 | `c8738cdd856c` |
+| [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json) | 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum, each split by the rule, all through `api.veltrin.xyz`. Debt went from 6.1449 to 31.1975 after the payout and ended at 25.4467 | `c8738cdd856c` |
 | [demo/fund-vault.json](/records/demo/fund-vault.json) | An earlier funding run: a deposit, a 25 USDC payment from credit, and a 10 USDC income split by the rule | Not named |
 
 ### Deploy
@@ -77,28 +77,28 @@ Vault code is the first 12 characters of the vault wasm's hash, and many file na
 |---|---|---|
 | [gate-zero/G0.1.json](/records/gate-zero/G0.1.json) | The tool versions, and a first template contract deployed and read on testnet. Recorded by hand | Not named |
 | [gate-zero/funding.json](/records/gate-zero/funding.json) | Two test accounts each bought 100 USDC on the Stellar testnet exchange | Not named |
-| [gate-zero/G0.2.json](/records/gate-zero/G0.2.json) | The vault itself owns its Blend collateral and debt: a deposit, a borrow and a repayment, each its own transaction | `784bc0baf173` |
+| [gate-zero/G0.2.json](/records/gate-zero/G0.2.json) | The vault itself owns its Blend collateral and debt: a deposit, a borrow and a repayment, each its own transaction | `c8738cdd856c` |
 | [gate-zero/G0.3.json](/records/gate-zero/G0.3.json) | Three payouts from the vault to Base Sepolia. 1.000000 USDC sent, 0.947365 arrived, after Circle's forwarding fee of 0.052635 | `784bc0baf173` |
 | [gate-zero/G0.4-fast.json](/records/gate-zero/G0.4-fast.json) | Income from Base Sepolia to an invoice address at fast finality | Not named |
 | [gate-zero/G0.4-standard.json](/records/gate-zero/G0.4-standard.json) | The same route at standard finality, with no Circle fee | Not named |
 | [gate-zero/G0.5.json](/records/gate-zero/G0.5.json) | A direct USDC transfer to the vault's W address carries its invoice ID, `20261220001`, in the transfer event | `784bc0baf173` |
-| [gate-zero/G0.6.json](/records/gate-zero/G0.6.json) | A borrow and burn that failed on chain left the debt exactly as it was, and the retry went through | `784bc0baf173` |
-| [gate-zero/G0.7.json](/records/gate-zero/G0.7.json) | Another account applied the owner's rule and couldn't do anything else: its borrow and withdrawals failed, and allocating again was refused | `784bc0baf173` |
-| [gate-zero/G0.8.json](/records/gate-zero/G0.8.json) | The pool's XLM price against Reflector and RedStone, within 72 basis points | Not named |
+| [gate-zero/G0.6.json](/records/gate-zero/G0.6.json) | A borrow and burn that failed on chain left the debt exactly as it was, and the retry went through | `c8738cdd856c` |
+| [gate-zero/G0.7.json](/records/gate-zero/G0.7.json) | Another account applied the owner's rule and couldn't do anything else: its borrow and withdrawals failed, and allocating again was refused | `c8738cdd856c` |
+| [gate-zero/G0.8.json](/records/gate-zero/G0.8.json) | The v2.1 pool's XLM price against RedStone, 21 basis points apart, and Reflector, which the pool reads, at the same price | Not named |
 | [gate-zero/G0.9.json](/records/gate-zero/G0.9.json) | How the accounts were funded, and the API's first health checks answering over public HTTPS. Recorded by hand | Not named |
 
 ### Payments
 
 | Run | What it proves | Vault code |
 |---|---|---|
-| [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json) | One 2 USDC payment to Arbitrum quoted every way: sell 4.6997997 XLM, or borrow 2.079887 USDC, or sell 2.3498971 XLM and borrow 1.0399435. The owner paid the mix and 2.000000 arrived | `c8738cdd856c` |
+| [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json) | One 2 USDC payment to Arbitrum quoted every way: pay 2.0789660 from cash, sell 5.5722887 XLM, borrow 2.0789660 USDC, or sell 2.7861409 XLM and borrow 1.0394830. The owner paid the mix and 2.000000 arrived | `c8738cdd856c` |
 | [payments/three-plans.json](/records/payments/three-plans.json) | The same three-way quote and paid mix on the selling vault | `15cc1aa8b5f4` |
 | [payments/scheduled-run-c8738cdd856c.json](/records/payments/scheduled-run-c8738cdd856c.json) | A weekly 1 USDC schedule, cash only. The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | `c8738cdd856c` |
 | [payments/scheduled-run.json](/records/payments/scheduled-run.json) | An earlier run of the same schedule test | Not named |
 | [payments/stellar-transfer-c8738cdd856c.json](/records/payments/stellar-transfer-c8738cdd856c.json) | A 1 USDC invoice paid by a straight USDC transfer on Stellar, with nothing reported to Veltrin. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | `c8738cdd856c` |
-| [payments/withdraw-collateral-c8738cdd856c.json](/records/payments/withdraw-collateral-c8738cdd856c.json) | 10 XLM withdrawn through the deployed API with the Credit screen's request. Pledged XLM went from 987.1730064 to 977.1730064 and health from 5.10 to 5.05 | `c8738cdd856c` |
+| [payments/withdraw-collateral-c8738cdd856c.json](/records/payments/withdraw-collateral-c8738cdd856c.json) | 10 XLM withdrawn through the deployed API with the Credit screen's request. Pledged XLM went from 2000.0000000 to 1990.0000000 and health from 46.84 to 46.61 | `c8738cdd856c` |
 | [payments/payment-from-credit.json](/records/payments/payment-from-credit.json) | A 0.5 USDC payment to Base from credit. A stranger's signature and a second submission of the same quote were refused | Not named |
-| [payments/credit-limit.json](/records/payments/credit-limit.json) | The modelled credit limit was 220.5656299 USDC. The pool accepted a borrow 0.01 under it and refused one 0.01 over it with `Error(Contract, #1205)`, because health would fall below 1 | Not named |
+| [payments/credit-limit.json](/records/payments/credit-limit.json) | On a passkey-owned vault, the modelled credit limit was 1.8782722 USDC. The pool accepted a borrow 0.01 under it and refused one 0.01 over it with `Error(Contract, #1205)`, because health would fall below 1 | Not named |
 
 ### Refusals
 

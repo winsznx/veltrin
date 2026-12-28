@@ -312,22 +312,22 @@ This is one plan from a real quote for a 2 USDC payment from the demo vault to A
   "sold": {
     "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
     "symbol": "XLM",
-    "amount": "2.3498971",
-    "expected": "1.0503430",
-    "minimum": "1.0399435"
+    "amount": "2.7861409",
+    "expected": "1.0498779",
+    "minimum": "1.0394830"
   },
-  "borrowed": "1.0399435",
+  "borrowed": "1.0394830",
   "cashUsed": "0.0000000",
-  "cashAfter": "34.9545555",
-  "debtBefore": "20.8451683",
-  "debtAfter": "21.8851119",
-  "healthBefore": "5.4689437",
-  "healthAfter": "5.1966983",
-  "borrowRateYearly": "0.0008723",
-  "estimatedDailyInterest": "0.0000025",
-  "saleCost": "-0.7684529",
-  "collateralBefore": "989.5225169",
-  "collateralAfter": "987.1726197",
+  "cashAfter": "6.0103949",
+  "debtBefore": "4.0001321",
+  "debtAfter": "5.0396152",
+  "healthBefore": "46.6100448",
+  "healthAfter": "36.9443476",
+  "borrowRateYearly": "0.0040841",
+  "estimatedDailyInterest": "0.0000117",
+  "saleCost": "-0.7445703",
+  "collateralBefore": "1990.0000000",
+  "collateralAfter": "1987.2138591",
   "signatures": 1
 }
 ```

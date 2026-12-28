@@ -18,17 +18,17 @@ Every plan covers the same total, which is what the recipient gets plus Circle's
 
 ## A real quote, five ways
 
-On 25 Dec 2026, the demo vault was asked for one payment of 2 USDC to Arbitrum Sepolia. With Circle's fee at most of 0.0798870, every plan had to cover 2.0798870 USDC. The vault held 34.9441560 USDC of cash, 989.5225169 XLM and 20.8451683 USDC of debt, at a health of 5.4689437 ([record](/records/payments/three-plans-c8738cdd856c.json)).
+On 28 Dec 2026, the demo vault was asked for one payment of 2 USDC to Arbitrum Sepolia. With Circle's fee at most of 0.0789660, every plan had to cover 2.0789660 USDC. The vault held 6.0000000 USDC of cash, 1,990.0000000 XLM and 4.0001321 USDC of debt, at a health of 46.6100448 ([record](/records/payments/three-plans-c8738cdd856c.json)).
 
 | Plan | Could it be used | What it would do | Health after |
 | --- | --- | --- | --- |
-| **All from cash** | Yes, and recommended | Spend 2.0798870 of cash | 5.4689437 |
-| **Cash first, then credit** | No, "Cash covers it alone" | Nothing to borrow, so the same as all from cash | 5.4689437 |
-| **Borrow against what you hold** | Yes | Borrow 2.0798870, at an estimated 0.0000050 a day | 4.9727710 |
-| **Sell some of what you hold** | Yes | Sell 4.6997997 XLM for about 2.1006859 | 5.4429686 |
-| **Sell half, borrow half** | Yes | Sell 2.3498971 XLM and borrow 1.0399435 | 5.1966983 |
+| **All from cash** | Yes, and recommended | Spend 2.0789660 of cash | 46.6100448 |
+| **Cash first, then credit** | No, "Cash covers it alone" | Nothing to borrow, so the same as all from cash | 46.6100448 |
+| **Borrow against what you hold** | Yes | Borrow 2.0789660, at an estimated 0.0000275 a day | 30.6700656 |
+| **Sell some of what you hold** | Yes | Sell 5.5722887 XLM for about 2.0997557 | 46.4795299 |
+| **Sell half, borrow half** | Yes | Sell 2.7861409 XLM and borrow 1.0394830 | 36.9443476 |
 
-The owner picked the mix. The recipient got 2.000000 USDC, debt went from 20.8451683 to 21.8851119, and the payment settled 11.6 seconds after it was recorded. Cash went up, from 34.9441560 to 34.9545555, because the sale brought in 0.0103995 more than the payment needed and that stayed in the vault. [How a sale is sized](#how-a-sale-is-sized) explains why.
+The owner picked the mix. The recipient got 2.000000 USDC, debt went from 4.0001321 to 5.0396152, and the payment settled 13.2 seconds after it was recorded. Cash went up, from 6.0000000 to 6.0103949, because the sale brought in 0.0103949 more than the payment needed and that stayed in the vault. [How a sale is sized](#how-a-sale-is-sized) explains why.
 
 ## How the recommendation is picked
 
@@ -84,7 +84,7 @@ These are the reasons a plan shows, as the line under it reads. The banner over 
 | "Debt would pass your limit" | The quote set a most-debt limit, which only the API takes, and this plan goes over it. | Raise the limit or borrow less. |
 | A reason that starts with "XLM:" or "USDC:" | A price check failed, so new credit is paused. | See [Price checks before credit](#price-checks-before-credit). |
 
-The pool checks a borrow against its own limit as well. When the planner's borrowing limit for one vault was 220.5656299 USDC, the pool accepted a borrow 0.01 under it and refused one 0.01 over it with `InvalidHf` ([record](/records/payments/credit-limit.json)).
+The pool checks a borrow against its own limit as well. When the planner's borrowing limit for one passkey-owned vault was 1.8782722 USDC, the pool accepted a borrow 0.01 under it and refused one 0.01 over it with `InvalidHf` ([record](/records/payments/credit-limit.json)).
 
 ## How a sale is sized
 
@@ -94,9 +94,9 @@ A sale goes through the Soroswap router to its XLM and Circle USDC pair, and the
 - The vault refuses the sale if it would bring in less than the plan needs. Then the whole transaction fails, and nothing is sold, borrowed or sent.
 - Whatever the sale brings in above what the plan needs stays in the vault as cash.
 
-You can see that last part on chain. A payment to Arbitrum on 25 Dec 2026 sold 3.4799848 XLM. The plan needed 1.5400745 USDC from the sale and got 1.5554753 ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). The next payment's record starts with the vault holding 0.0154008 USDC of cash, which is the difference ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)).
+You can see that last part on chain. A payment to Arbitrum on 28 Dec 2026 sold 4.1263255 XLM. The plan needed 1.5394305 USDC from the sale and got 1.5548249 ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). The next payment, to Polygon PoS Amoy, started with the vault's cash 0.0153944 higher, which is the difference ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)).
 
-The line under a sale says what it gives up against the pool's oracle price, the pair's fee and the price impact together, as "costs" an amount "in fees and price impact". When the pair pays more than the oracle price, it says the amount is "better than the oracle price" instead. In the quote above, the sale of 4.6997997 XLM came out 1.5369050 USDC better than the oracle price ([record](/records/payments/three-plans-c8738cdd856c.json)). A sale counts toward your health floor too, because it takes collateral out.
+The line under a sale says what it gives up against the pool's oracle price, the pair's fee and the price impact together, as "costs" an amount "in fees and price impact". When the pair pays more than the oracle price, it says the amount is "better than the oracle price" instead. In the quote above, the sale of 5.5722887 XLM came out 1.4891396 USDC better than the oracle price ([record](/records/payments/three-plans-c8738cdd856c.json)). A sale counts toward your health floor too, because it takes collateral out.
 
 ## Price checks before credit
 
@@ -110,7 +110,7 @@ Reflector counts as fresh for three of its publishing rounds. RedStone counts as
 
 On the review screen, the price check reads "Prices agree within" the largest gap, or "Prices need a look". A failed check shows on every plan that borrows, in words like "XLM: the pool's price is out of date", "XLM: only 1 independent price is recent enough, and credit against it needs 2", or "XLM: the pool's price is" a number "basis points from Reflector". Plans that don't borrow aren't affected.
 
-The check runs twice. Once for the quote, and again right before Veltrin sends a payment that borrows, since the vault contract doesn't check prices itself. If it fails the second time, the payment is refused with "Prices changed since the quote, so this credit can't go ahead:" and the reasons, and nothing is sent. For a 0.5 USDC payment from credit, the quote showed XLM's price 68 basis points from Reflector and 26 from RedStone, with the pool's price 3,038 seconds old, and credit went ahead ([record](/records/payments/payment-from-credit.json)). [Prices and health](/docs/prices-and-health) covers health and the pool's oracle in full.
+The check runs twice. Once for the quote, and again right before Veltrin sends a payment that borrows, since the vault contract doesn't check prices itself. If it fails the second time, the payment is refused with "Prices changed since the quote, so this credit can't go ahead:" and the reasons, and nothing is sent. For a 0.5 USDC payment from credit, the quote showed XLM's price 1 basis point from RedStone, with the pool's price 271 seconds old, and credit went ahead ([record](/records/payments/payment-from-credit.json)). [Prices and health](/docs/prices-and-health) covers health and the pool's oracle in full.
 
 A payout you sign straight to the vault contract, outside the app, skips these checks. The pool still refuses a borrow that would take health under its own limit. See [Security](/docs/security).
 
@@ -140,6 +140,6 @@ After you sign, the API checks that what comes back is exactly the transaction i
 
 ## Interest on what you borrow
 
-USDC you borrow accrues interest at the Blend pool's variable rate, which moves with how much of the pool is lent out. The quote shows the rate after your borrow and what the new debt would cost a day if nothing changed. In the quote above, borrowing 2.0798870 USDC at a yearly rate of 0.0008723, about 0.09%, came to an estimated 0.0000050 USDC a day ([record](/records/payments/three-plans-c8738cdd856c.json)).
+USDC you borrow accrues interest at the Blend pool's variable rate, which moves with how much of the pool is lent out. The quote shows the rate after your borrow and what the new debt would cost a day if nothing changed. In the quote above, borrowing 2.0789660 USDC at a yearly rate of 0.0048238, about 0.48%, came to an estimated 0.0000275 USDC a day ([record](/records/payments/three-plans-c8738cdd856c.json)).
 
 Your income rule repays debt from each payment you get, and you can repay from cash at any time. See [Your income rule](/docs/your-income-rule) and [Repay and withdraw](/docs/repay-and-withdraw).

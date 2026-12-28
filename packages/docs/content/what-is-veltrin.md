@@ -12,7 +12,7 @@ Only you need a vault. The person you pay gets USDC at their own address on Base
 
 ### Your vault
 
-Your vault is a Soroban contract on Stellar that your account creates in one transaction. Its address follows from your account, so each account has one vault on the current code, and only that account can move money out of it. The vault holds its own position in a Blend pool, which is where your XLM is pledged and where it borrows USDC. The first gate run checked that the vault owns its Blend collateral and debt ([record](/records/gate-zero/G0.2.json)).
+Your vault is a Soroban contract on Stellar that your account creates in one transaction. Its address follows from your account, so each account has one vault on the current code, and only that account can move money out of it. The vault holds its own position in a Blend pool, which is where your XLM is pledged and where it borrows USDC. A gate run checked that the vault owns its Blend collateral and debt ([record](/records/gate-zero/G0.2.json)).
 
 The demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, was created in transaction [`9dffd124`](https://stellar.expert/explorer/testnet/tx/9dffd1240e1194bf9573b10f115d2726af5bd8d360ae3f6884d149c03daee045) on 25 Dec 2026 ([record](/records/deploy/vault-c8738cdd856c.json)). You can watch it at [/demo](/demo) without a wallet.
 

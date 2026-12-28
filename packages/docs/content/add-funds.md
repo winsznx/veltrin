@@ -11,7 +11,7 @@ Both come from your own Stellar wallet, through **Add funds**, in one transactio
 
 XLM is the only collateral this build takes. [Limits](/docs/limits) lists what else is held back.
 
-Right before a 2 USDC payment on 25 Dec 2026, the demo vault held 989.5225169 XLM in the pool ([record](/records/payments/three-plans-c8738cdd856c.json)). With 34.9441560 USDC of cash and 20.8451683 USDC of debt, it still had 70.3556732 USDC of credit left at a health of 5.4689437 ([record](/records/demo/fund-vault-c8738cdd856c.json)). [Fund a payment](/docs/fund-a-payment) explains how a payment draws on each.
+Right before a 2 USDC payment on 28 Dec 2026, the demo vault held 1,990.0000000 XLM in the pool ([record](/records/payments/three-plans-c8738cdd856c.json)). After its funding run the same day, with 34.9456410 USDC of cash and 25.4467369 USDC of debt, it still had 31.5532656 USDC of credit left at a health of 7.3273192 ([record](/records/demo/fund-vault-c8738cdd856c.json)). [Fund a payment](/docs/fund-a-payment) explains how a payment draws on each.
 
 ## Add XLM as collateral
 
