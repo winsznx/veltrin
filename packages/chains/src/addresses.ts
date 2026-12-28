@@ -40,6 +40,12 @@ export const vaultOf = (owner: string): string => contractAddress(owner, VAULT_S
 /** Every address an owner's vault can have, the current salt's first. */
 export const vaultsOf = (owner: string): string[] => [VAULT_SALT, ...OLDER_VAULT_SALTS].map((salt) => contractAddress(owner, salt));
 
+/**
+ * The salt the project's owner account deployed the vault policy under. One policy contract serves
+ * every smart account: each keeps its own schedules in it, keyed by the account and its rule.
+ */
+export const VAULT_POLICY_SALT: Uint8Array = createHash("sha256").update("veltrin vault policy 1").digest();
+
 /** The 32 bytes a vault deploys an invoice's collection under. */
 export const invoiceKey = (invoiceId: string): Uint8Array => createHash("sha256").update(`veltrin invoice ${invoiceId}`).digest();
 

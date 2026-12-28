@@ -108,6 +108,14 @@ export const FIRST_COLLECTION_WASM = "cc935379abd51cfb9cbd29419527d5833242b7b96a
 export const BROKEN_SALE_VAULT_WASM = "d5286a90cc605fb082c4143f29660c2c6743d66f1c55bccf2f6a4db015bc6821";
 
 /**
+ * The policy a smart account adds to a rule so a scheduler signer may call one function of its vault
+ * within limits, as `pnpm build:contracts` builds `contracts/stellar/vault-policy`. New Veltrin code,
+ * not audited. `scripts/deploy-policy.ts` deployed it as VAULT_POLICY.
+ */
+export const VAULT_POLICY_WASM = "674f0e4400327d736f78fd64b628abc56a433f80bfa4f175b6d411e97aad781c";
+export const VAULT_POLICY = "CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36";
+
+/**
  * The smart account code smart-account-kit 0.11.1 deploys: OpenZeppelin's stellar-accounts v0.8.0,
  * the account `scripts/gates/passkey-owner.ts` proved owning a vault with a passkey.
  */

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { collectionOf, invoiceKey, vaultOf, vaultsOf } from "./addresses.ts";
+import { collectionOf, contractAddress, invoiceKey, VAULT_POLICY_SALT, vaultOf, vaultsOf } from "./addresses.ts";
+import { VAULT_POLICY } from "./network.ts";
 
 const DEMO_VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
 
@@ -29,4 +30,15 @@ test("an owner's vault addresses at every salt match the vaults deployed under t
     "CB37XSPUBCSSC7YP7QE3FANYIYOHUC3PMWIQ66BY6VX2DAKAXWOVL23A",
     "CC64HL5QUJ2Z5UGHN6FZWAS6OTGPYB5HI2LFCY6FM3YJSTS7ZU5MREDS",
   ]);
+});
+
+test("the vault policy's address is the one the owner account deploys under its salt", () => {
+  // #given the owner account that deployed the policy
+  const owner = "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT";
+
+  // #when the address is derived from its salt
+  const derived = contractAddress(owner, VAULT_POLICY_SALT);
+
+  // #then it is the address the app names
+  assert.equal(derived, VAULT_POLICY);
 });
