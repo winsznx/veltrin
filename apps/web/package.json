@@ -13,12 +13,14 @@
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@stellar/stellar-sdk": "17.5.0",
     "@tanstack/react-query": "5.108.9",
     "lucide-react": "1.96.0",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "8.5.5",
+    "smart-account-kit": "0.11.1",
     "viem": "2.58.14"
   },
   "devDependencies": {
