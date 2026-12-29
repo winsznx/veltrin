@@ -1,10 +1,12 @@
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 /** The recorded runs, served at /records/ so the docs can link each one while the repository is private. */
 const evidence = fileURLToPath(new URL("../../../evidence/", import.meta.url));
 const output = fileURLToPath(new URL("../../../.vercel/output/", import.meta.url));
+/** Written by scripts/prerender.ts from the router: every path the app answers with a page. */
+const clientPaths = `${dist}client-paths.json`;
 
 const security = {
   "X-Content-Type-Options": "nosniff",
@@ -26,6 +28,12 @@ function overrides(): Record<string, { path?: string; contentType: string }> {
   );
 }
 
+const isPatterns = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === "string");
+const patterns: unknown = JSON.parse(readFileSync(clientPaths, "utf8"));
+if (!isPatterns(patterns)) throw new Error(`${clientPaths} holds no page paths. Run the web build first`);
+/** Every docs page is prerendered, so a /docs path the files don't hold has no page. */
+const appPaths = patterns.filter((source) => !source.startsWith("^/docs/"));
+
 const config = {
   version: 3,
   routes: [
@@ -38,14 +46,16 @@ const config = {
     { handle: "filesystem" },
     // A hashed file from an earlier deploy is gone. Say so, rather than cache the app's HTML under its name for a year.
     { src: "/assets/.*", status: 404, headers: { "Cache-Control": "no-store" } },
-    { src: "/(.*)", dest: "/app.html", headers: hidden },
+    ...appPaths.map((src) => ({ src, dest: "/app.html", headers: hidden })),
+    // Anything else gets the same screen, "There's no page here", with the status that says so.
+    { src: "/(.*)", dest: "/app.html", status: 404, headers: hidden },
   ],
   overrides: overrides(),
 };
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
-cpSync(dist, `${output}static`, { recursive: true });
+cpSync(dist, `${output}static`, { recursive: true, filter: (source) => source !== clientPaths });
 cpSync(evidence, `${output}static/records`, { recursive: true });
 writeFileSync(`${output}config.json`, `${JSON.stringify(config, null, 2)}\n`);
 console.log(`Wrote ${output} with ${Object.keys(config.overrides).length} overrides`);

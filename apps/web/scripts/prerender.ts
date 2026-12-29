@@ -12,22 +12,25 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const server = fileURLToPath(new URL("../dist-ssr/", import.meta.url));
 const SLOT = '<div id="root"></div>';
 const HEAD = "<!--head-->";
+/** The router's page paths, for scripts/vercel-output.ts. It isn't served. */
+const CLIENT_PATHS_FILE = "client-paths.json";
 
 interface Entry {
   renderPage: (path: string) => Promise<string>;
   headTags: (meta: PageMeta) => string;
   metaFor: (path: string) => PageMeta;
   PUBLIC_PAGES: readonly PageMeta[];
+  CLIENT_PATHS: readonly string[];
 }
 
 const isEntry = (value: unknown): value is Entry =>
-  typeof value === "object" && value !== null && "renderPage" in value && typeof value.renderPage === "function" && "headTags" in value && "PUBLIC_PAGES" in value && Array.isArray(value.PUBLIC_PAGES);
+  typeof value === "object" && value !== null && "renderPage" in value && typeof value.renderPage === "function" && "headTags" in value && "PUBLIC_PAGES" in value && Array.isArray(value.PUBLIC_PAGES) && "CLIENT_PATHS" in value && Array.isArray(value.CLIENT_PATHS);
 
 const shell = readFileSync(`${dist}index.html`, "utf8");
 for (const marker of [SLOT, HEAD]) if (shell.split(marker).length !== 2) throw new Error(`expected one ${marker} in dist/index.html`);
 
 const entry: unknown = await import(pathToFileURL(`${server}prerender.js`).href);
-if (!isEntry(entry)) throw new Error("dist-ssr/prerender.js doesn't export renderPage, headTags, metaFor and PUBLIC_PAGES");
+if (!isEntry(entry)) throw new Error("dist-ssr/prerender.js doesn't export renderPage, headTags, metaFor, PUBLIC_PAGES and CLIENT_PATHS");
 
 /** Where a page's HTML goes, so the host serves `/docs/fees` from `docs/fees.html`. */
 const fileFor = (path: string): string => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
@@ -56,6 +59,7 @@ for (const meta of entry.PUBLIC_PAGES) {
   pages.push({ path: meta.path, file, kb: Math.round(html.length / 1024) });
 }
 write("app.html", shell.replace(HEAD, entry.headTags(entry.metaFor("/app"))));
+write(CLIENT_PATHS_FILE, `${JSON.stringify(entry.CLIENT_PATHS, null, 2)}\n`);
 
 const docs = readDocs();
 for (const doc of docs) write(`docs/${doc.slug}.md`, docAsMarkdown(doc));
