@@ -275,6 +275,22 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
   const fundLink = linkedHash(await page.getByRole("link", { name: /See the transfer/ }).getAttribute("href"));
   assert(fundLink === starter.sent.tx, `/app/fund links ${fundLink}, not the starter send ${starter.sent.tx}`);
 
+  const relayedBeforeSignIn = relayed.length;
+  const signaturesBeforeSignIn = await passkeySignatures(cdp, authenticatorId);
+  await page.evaluate(() => localStorage.removeItem("veltrin.session"));
+  await page.goto(`${APP}/recover`);
+  await enabledButton(page, "Sign in with passkey").click({ timeout: MINUTE });
+  await page.waitForURL(/\/app$/, { timeout: MINUTE });
+  const session = await page.evaluate(() => localStorage.getItem("veltrin.session"));
+  assert(session?.includes(wallet) === true, `signing in with the passkey opened ${session}, not ${wallet}`);
+  const signedIn = {
+    page: "/recover",
+    account: wallet,
+    passkeySignatures: (await passkeySignatures(cdp, authenticatorId)) - signaturesBeforeSignIn,
+    relayed: relayed.length - relayedBeforeSignIn,
+  };
+  assert(signedIn.passkeySignatures === 1 && signedIn.relayed === 0, `signing in took ${signedIn.passkeySignatures} passkey signatures and relayed ${signedIn.relayed} transactions`);
+
   const actionCard = (title: string): Locator => page.locator("section.action-card", { has: page.getByRole("heading", { name: title }) });
   const fundAction = async (title: string, amount: string, submit: string): Promise<void> => {
     const card = actionCard(title);
@@ -412,12 +428,13 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
   const usdc = (units: bigint): string => formatUnits(units, 7);
   return {
     meaning:
-      "A passkey account made on the deployed veltrin.xyz/start ran the whole demo with nothing else: no wallet, no faucet and nothing from the project's owner account. Veltrin's fee account sent it 20 testnet XLM once, it pledged that XLM in its own vault, paid 1 USDC to Base Sepolia from credit, took in an invoice Veltrin's demo payer paid from Base, added that income as cash, and turned on automatic repayment with a daily cap. Veltrin's worker repaid the cap, signed by the scheduler key alone, and the passkey turned it off again. Every call went through Veltrin's fee relay. The passkey was held by Chrome's WebAuthn authenticator in a headless browser, driven by the gate, not by a person's device.",
+      "A passkey account made on the deployed veltrin.xyz/start ran the whole demo with nothing else: no wallet, no faucet and nothing from the project's owner account. Veltrin's fee account sent it 20 testnet XLM once. With its session cleared, the passkey signed in again on /recover, which checks the passkey's signature against the account's signer and the account's deployment against how /start makes one. It pledged that XLM in its own vault, paid 1 USDC to Base Sepolia from credit, took in an invoice Veltrin's demo payer paid from Base, added that income as cash, and turned on automatic repayment with a daily cap. Veltrin's worker repaid the cap, signed by the scheduler key alone, and the passkey turned it off again. Every call went through Veltrin's fee relay. The passkey was held by Chrome's WebAuthn authenticator in a headless browser, driven by the gate, not by a person's device.",
     app: APP,
     api: LIVE_API,
     browser: "Google Chrome, headless, with a CTAP2 platform authenticator added through Chrome's WebAuthn DevTools domain",
     feeAccount: { address: feeAccount, note: "Veltrin's fee account paid the fee of every transaction the account made, and sent the starter XLM." },
     smartAccount: { address: wallet, wasm: SMART_ACCOUNT_WASM, deployed: created.hash, passkeySignaturesToCreate: created.passkeySignatures },
+    signIn: { ...signedIn, note: "One passkey signature and nothing sent: the page checked the assertion against the account's passkey signer, then the account's deployment through GET /accounts/:account/birth." },
     starter: { amount: starter.amount, unit: "XLM", tx: starter.sent.tx, ledger: starter.sent.ledger, from: starterPayer, accountHeldAfter: accountXlm, shownOnFundPage: fundTitle, limits: starterLimits },
     vault: { address: vault, owner: config.owner, pool, deploy: vaultMade },
     recovery: { publicKey: recovery.publicKey(), rule: recoveryRule.id, added: { hash: recoveryAdded.hash, passkeySignatures: recoveryAdded.passkeySignatures } },
