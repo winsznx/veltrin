@@ -175,7 +175,7 @@ function AccountRecovery({ owner }: { owner: PasskeyOwner }): ReactNode {
       <Row title={recovery ? "Recovery key" : "No recovery key yet"}>
         {recovery?.kind === "ed25519" ? (
           <p>
-            Key {short(recovery.publicKey)} can add a passkey to this account if you lose your devices. Only the text you saved has its secret.
+            Key {short(recovery.publicKey)} can change who signs for this account, which is how it adds a passkey on a new device. Only the text you saved has its secret.
           </p>
         ) : (
           <>
