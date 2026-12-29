@@ -13,6 +13,7 @@ import { formatUnits } from "@veltrin/domain/units";
 import { sign, type BuiltBody, type PaymentBody, type QuoteBody } from "../gates/lib/api.ts";
 import { backend } from "../gates/lib/backend.ts";
 import { record } from "../gates/lib/evidence.ts";
+import { retried } from "../gates/lib/policy-run.ts";
 import { position } from "../gates/lib/position.ts";
 import { deployedVault, RUN } from "../gates/lib/vault.ts";
 
@@ -36,7 +37,7 @@ const server = await backend(owner.publicKey());
 
 const stellar = (units: bigint) => formatUnits(units, 7);
 const snapshot = async () => {
-  const { cash, reserve, debt, health, credit } = await position(owner, vault);
+  const { cash, reserve, debt, health, credit } = await retried("reading the vault", () => position(owner, vault));
   return { cash: stellar(cash), reserve: stellar(reserve), debt: stellar(debt), credit: stellar(credit), health: health === null ? null : stellar(health) };
 };
 
