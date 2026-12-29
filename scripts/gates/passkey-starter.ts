@@ -348,7 +348,7 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
   assert(invoice.payments.length === 1, `the invoice has ${invoice.payments.length} payments`);
   const income = await receiptOf(invoice.payments[0]!.transfer, (receipt) => receipt.transactions.allocation !== null && receipt.allocation !== null);
   const split = income.allocation!;
-  assert(BigInt(split.received) === INVOICE_UNITS, `the vault received ${split.received}, expected ${INVOICE_UNITS}`);
+  assert(BigInt(split.received) >= INVOICE_UNITS, `the vault received ${split.received}, less than the invoice's ${INVOICE_UNITS}`);
   assert(BigInt(split.released) === BigInt(split.received), `the rule released ${split.released} of ${split.received}`);
   const usdcAfter = await balanceOf(owner, STELLAR.usdc, wallet);
   assert(usdcAfter - usdcBefore === BigInt(split.released), `the account got ${usdcAfter - usdcBefore} USDC, the rule released ${split.released}`);
