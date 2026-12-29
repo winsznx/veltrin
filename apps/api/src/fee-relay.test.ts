@@ -5,7 +5,8 @@ import { Address, Keypair, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
 import { SMART_ACCOUNT_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import type { Database } from "@veltrin/store/database";
-import { sponsoredToday } from "@veltrin/store/sponsored";
+import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
+import { contractAddress } from "@veltrin/chains/addresses";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { FeeRelay, Refused, RELAY_CAPS, type Assembled, type FeeRelayChain, type RelayCaps } from "./fee-relay.ts";
 import { RequestError } from "./payments.ts";
@@ -31,8 +32,8 @@ function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
   if (body.type !== "invokeHostFunction") throw new Error(`${body.type} is not a host function`);
   return body.invokeHostFunctionOp.hostFunction;
 }
-const deployAccount = (wasm = SMART_ACCOUNT_WASM) =>
-  hostFunction(Operation.createCustomContract({ address: new Address(OWNER), wasmHash: Buffer.from(wasm, "hex"), salt: randomBytes(32) }));
+const deployAccount = (wasm = SMART_ACCOUNT_WASM, salt: Buffer = randomBytes(32)) =>
+  hostFunction(Operation.createCustomContract({ address: new Address(OWNER), wasmHash: Buffer.from(wasm, "hex"), salt }));
 
 const signedBy = (signer: string, target = VAULT) =>
   new xdr.SorobanAuthorizationEntry({
@@ -383,4 +384,33 @@ test("requests that arrive together are sent one at a time, so the fee account's
 
   // #then all three went out, never two at the same time
   assert.deepEqual([fake.sent.length, fake.busiest()], [3, 1]);
+});
+
+test("a smart account the relay deploys is recorded at the address the deployment creates", async () => {
+  // #given a smart account deployment by OWNER with a salt of its own
+  const salt = randomBytes(32);
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  await relay.relay(request(deployAccount(SMART_ACCOUNT_WASM, salt)));
+
+  // #then the relay knows it deployed the contract at that deployer and salt's address
+  assert.equal(await deployedBySponsor(sql, contractAddress(OWNER, salt)), true);
+});
+
+test("other work on the fee account never runs while a relayed transaction is being sent", async () => {
+  // #given a relay whose sends take a moment, and a log of when each piece of work starts and ends
+  const events: string[] = [];
+  const slow = async (label: string) => {
+    events.push(`${label} starts`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    events.push(`${label} ends`);
+  };
+  const relay = new FeeRelay(sql, fakeChain({ send: async () => (await slow("send"), { status: "SUCCESS", charged: 1n }) }).chain);
+
+  // #when a relayed call and other fee account work start together
+  await Promise.all([relay.relay(request(call(VAULT, "deposit"))), relay.serially(() => slow("other"))]);
+
+  // #then each one ended before the other started
+  assert.ok(["send starts,send ends,other starts,other ends", "other starts,other ends,send starts,send ends"].includes(events.join(",")), events.join(", "));
 });

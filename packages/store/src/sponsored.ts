@@ -13,12 +13,13 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
 /**
- * Books a transaction at its most it may cost, unless that would take the last day's fees past the
- * cap, or the last hour's count past the cap for all contracts or for this one. Returns what's full.
+ * Books a transaction at its most it may cost, with the contract it creates if it's a deployment,
+ * unless that would take the last day's fees past the cap, or the last hour's count past the cap for
+ * all contracts or for this one. Returns what's full.
  */
 export async function reserveSponsorship(
   sql: Database,
-  entry: { hash: string; contract: string; maxFee: bigint },
+  entry: { hash: string; contract: string; maxFee: bigint; deployed?: string },
   caps: SponsorCaps,
   now: Date,
 ): Promise<SponsorRefusal | null> {
@@ -34,8 +35,8 @@ export async function reserveSponsorship(
     if (Number(row?.hour ?? 0) >= caps.perHour) return "hour";
     if (Number(row?.contract ?? 0) >= caps.perContractPerHour) return "contract";
     await tx`
-      INSERT INTO sponsored (hash, contract, max_fee, sent_at)
-      VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now})`;
+      INSERT INTO sponsored (hash, contract, max_fee, sent_at, deployed)
+      VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now}, ${entry.deployed ?? null})`;
     return null;
   });
 }
@@ -56,4 +57,10 @@ export async function sponsoredToday(sql: Database, now: Date): Promise<{ stroop
     SELECT sum(coalesce(charged, max_fee)) AS spent, count(*) AS count
     FROM sponsored WHERE sent_at > ${new Date(now.getTime() - DAY_MS)}`;
   return { stroops: BigInt(row?.spent ?? "0"), count: Number(row?.count ?? 0) };
+}
+
+/** Whether Veltrin's fee relay booked the deployment that creates `contract`. A booking the network never accepted is deleted. */
+export async function deployedBySponsor(sql: Database, contract: string): Promise<boolean> {
+  const [row] = await sql<{ found: boolean }[]>`SELECT EXISTS (SELECT 1 FROM sponsored WHERE deployed = ${contract}) AS found`;
+  return row?.found ?? false;
 }

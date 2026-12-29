@@ -1,4 +1,5 @@
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+import { contractAddress } from "@veltrin/chains/addresses";
 import { SMART_ACCOUNT_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import type { Database } from "@veltrin/store/database";
@@ -62,7 +63,7 @@ export interface FeeRelayChain {
 
 export type BeforeSend = (sending: { hash: string; validUntil: Date }) => Promise<void>;
 
-type Target = { kind: "call"; contract: string; method: string } | { kind: "deploy"; deployer: string; wasm: string };
+type Target = { kind: "call"; contract: string; method: string } | { kind: "deploy"; deployer: string; wasm: string; creates: string };
 
 const refuse = (status: number, message: string): never => {
   throw new RequestError(status, message);
@@ -113,7 +114,8 @@ export function targetOf(func: xdr.HostFunction): Target {
       const { contractIdPreimage: preimage, executable } = func.createContractV2;
       if (preimage.type !== "contractIdPreimageFromAddress" || executable.type !== "contractExecutableWasm")
         return refuse(403, "only a contract deployed from uploaded code, by an address, is sponsored");
-      return { kind: "deploy", deployer: Address.fromScAddress(preimage.fromAddress.address).toString(), wasm: executable.wasmHash.toString() };
+      const deployer = Address.fromScAddress(preimage.fromAddress.address).toString();
+      return { kind: "deploy", deployer, wasm: executable.wasmHash.toString(), creates: contractAddress(deployer, preimage.fromAddress.salt.toBytes()) };
     }
     default:
       return refuse(403, "only a contract call or a contract deployment is sponsored");
@@ -172,16 +174,26 @@ export class FeeRelay {
     checkCredentials(auth, this.#chain.payer);
     const target = targetOf(func);
     await checkTarget(this.#chain, func, target);
-    const next = this.#queue.then(() => this.#send(func, auth, target.kind === "call" ? target.contract : target.deployer, now, beforeSend));
+    const booking = target.kind === "call" ? { contract: target.contract } : { contract: target.deployer, deployed: target.creates };
+    return this.serially(() => this.#send(func, auth, booking, now, beforeSend));
+  }
+
+  /**
+   * Runs `work` once every transaction the fee account sent before it has been answered, and holds
+   * the next until it ends. Anything else that sends from the fee account goes through here too, so
+   * no two of its transactions are ever built on one sequence number.
+   */
+  serially<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.#queue.then(work);
     this.#queue = next.catch(() => undefined);
     return next;
   }
 
-  async #send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], contract: string, now: () => Date, beforeSend?: BeforeSend) {
+  async #send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], booking: { contract: string; deployed?: string }, now: () => Date, beforeSend?: BeforeSend) {
     const assembled = await this.#assemble(func, auth);
     if (assembled.maxFee > this.#caps.perTransaction)
       refuse(422, `this would cost up to ${xlm(assembled.maxFee)} XLM in fees, past the ${xlm(this.#caps.perTransaction)} XLM Veltrin pays for one transaction`);
-    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, contract, maxFee: assembled.maxFee }, this.#caps, now());
+    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, maxFee: assembled.maxFee, ...booking }, this.#caps, now());
     if (full) refuse(429, FULL[full]);
     if (beforeSend) {
       try {

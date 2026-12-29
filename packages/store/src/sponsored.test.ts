@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
-import { releaseSponsorship, reserveSponsorship, settleSponsorship, sponsoredToday, type SponsorCaps } from "./sponsored.ts";
+import { deployedBySponsor, releaseSponsorship, reserveSponsorship, settleSponsorship, sponsoredToday, type SponsorCaps } from "./sponsored.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
 let sql: Database;
@@ -123,4 +123,16 @@ test("a booking the network never accepted is forgotten, and a settled one is ke
   // #then only the settled one still counts
   assert.deepEqual(await sponsoredToday(fresh.sql, at("2026-12-28T11:00:00Z")), { stroops: 40n, count: 1 });
   await fresh.drop();
+});
+
+test("a booked deployment names the contract it creates", async () => {
+  // #given a deployment booked with the contract it creates
+  const deployment = { ...booking(), deployed: `C${randomUUID()}` };
+  await reserveSponsorship(sql, deployment, caps, at("2026-12-28T10:00:00Z"));
+
+  // #when the relay is asked whether it deployed that contract and another
+  const found = [await deployedBySponsor(sql, deployment.deployed), await deployedBySponsor(sql, `C${randomUUID()}`)];
+
+  // #then only the one it booked is its own
+  assert.deepEqual(found, [true, false]);
 });
