@@ -90,11 +90,11 @@ try {
       vault,
       api: server.api,
       meaning:
-        "The demo vault's loop on the official Blend v2.1 pool, through the deployed API and its worker. The owner set the rule, then paid out from credit, so the debt rose. A 2 USDC invoice paid from Base by Veltrin's demo payer was minted on Stellar and split by the rule, so part of it repaid the debt. The owner signed nothing after the invoice was opened.",
+        "The demo vault's loop on the official Blend v2.1 pool, through the deployed API and its worker. The owner set the rule, then paid out from credit, so the debt rose. A 2 USDC invoice paid from Base by Veltrin's demo payer was minted on Stellar and split by the rule, so part of it repaid the debt. The owner signed nothing after the invoice was opened. The 1 USDC payout went to the demo payer's own Base address, the same address that then paid the invoice, to keep the demo payer funded, so that USDC went round in a circle.",
       unit: "USDC",
       rule: { ...RULE, set: ruleSet, read: read.rule },
       before,
-      credit: { amount: CREDIT_PAYMENT, recipient: PAYEE, ...credit },
+      credit: { amount: CREDIT_PAYMENT, recipient: PAYEE, recipientIs: "Veltrin's demo payer, the same Base address that paid the invoice below. Paying it keeps the demo funded.", ...credit },
       afterCredit,
       incomes: [income],
       afterIncome,

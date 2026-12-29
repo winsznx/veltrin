@@ -6,7 +6,7 @@
   "uncommittedChanges": false,
   "vault": "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X",
   "api": "https://api.veltrin.xyz",
-  "meaning": "The demo vault's loop on the official Blend v2.1 pool, through the deployed API and its worker. The owner set the rule, then paid out from credit, so the debt rose. A 2 USDC invoice paid from Base by Veltrin's demo payer was minted on Stellar and split by the rule, so part of it repaid the debt. The owner signed nothing after the invoice was opened.",
+  "meaning": "The demo vault's loop on the official Blend v2.1 pool, through the deployed API and its worker. The owner set the rule, then paid out from credit, so the debt rose. A 2 USDC invoice paid from Base by Veltrin's demo payer was minted on Stellar and split by the rule, so part of it repaid the debt. The owner signed nothing after the invoice was opened. The 1 USDC payout went to the demo payer's own Base address, the same address that then paid the invoice, to keep the demo payer funded, so that USDC went round in a circle.",
   "unit": "USDC",
   "rule": {
     "repayBps": 5000,
@@ -29,6 +29,7 @@
   "credit": {
     "amount": "1",
     "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "recipientIs": "Veltrin's demo payer, the same Base address that paid the invoice below. Paying it keeps the demo funded.",
     "transfer": "8107f6fe-c8f1-4bcc-a7dd-e2673b9ba1aa",
     "state": "RECONCILED",
     "source": "ab2e9ea21fe0a07f6140b1cb45d3c5027edfa9fdf972d2bdd4e633d39cca65cf",
