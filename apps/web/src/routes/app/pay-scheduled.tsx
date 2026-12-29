@@ -31,6 +31,16 @@ const RUN: Record<RunStatus, { label: string; tone: Tone }> = {
   limit_reached: { label: "Over the limit", tone: "warn" },
 };
 
+/** What the API hands back to sign: a consent transaction for a Stellar account, or the rule change for a passkey account. */
+type Asked = Schedule & ({ transaction: string } | { func: string; auth: string[] });
+
+/** Sends a passkey account's signed rule change and reads the rule id it got, or proves the rule is gone. */
+async function relayRule(func: string, auth: string[]): Promise<{ hash: string; ruleId: () => Promise<number> }> {
+  const { addedRule, relay } = await import("../../lib/passkey.ts");
+  const { hash } = await relay(func, auth);
+  return { hash, ruleId: () => addedRule(hash) };
+}
+
 const cadence = (days: number): string => CADENCE.find((entry) => entry.days === days)?.label.toLowerCase() ?? `every ${days} days`;
 const todayUtc = (): string => new Date().toISOString().slice(0, 10);
 
@@ -56,7 +66,8 @@ function readDraft(draft: Draft): string | null {
 }
 
 function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): ReactNode {
-  const { sign } = useSession();
+  const { sign, signAuth, viewer } = useSession();
+  const passkey = viewer.kind === "owner" && viewer.passkey !== null;
   const payouts = useChains().data?.filter(({ payout }) => payout) ?? [];
   const client = useQueryClient();
   const [draft, setDraft] = useState<Draft>({
@@ -72,16 +83,29 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
   });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  /** A passkey account's rule that landed but wasn't confirmed yet, so a retry confirms it instead of adding another. */
+  const [landed, setLanded] = useState<{ id: string; ruleId: number } | null>(null);
   const change = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+
+  const confirm = async (id: string, ruleId: number) => {
+    setLanded({ id, ruleId });
+    await api.post<Schedule>(`/schedules/${id}/confirm`, { ruleId });
+    setLanded(null);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const problem = readDraft(draft);
+    const problem = landed ? null : readDraft(draft);
     setError(problem);
     if (problem) return;
     setPending(true);
     try {
-      const asked = await api.post<Schedule & { transaction: string }>("/schedules", {
+      if (landed) {
+        await confirm(landed.id, landed.ruleId);
+        await client.invalidateQueries({ queryKey: ["vault", vault, "schedules"] });
+        return onDone();
+      }
+      const asked = await api.post<Asked>("/schedules", {
         vault,
         destination: draft.destination,
         recipient: getAddress(draft.recipient.trim()),
@@ -91,9 +115,14 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
         ...(draft.endsOn ? { endsOn: draft.endsOn } : {}),
         maxTotal: draft.maxTotal.trim(),
         memo: draft.memo.trim(),
-        allowCredit: draft.allowCredit,
+        allowCredit: passkey ? false : draft.allowCredit,
       });
-      await api.post<Schedule>(`/schedules/${asked.id}/confirm`, { transaction: await sign(asked.transaction) });
+      if ("func" in asked) {
+        const sent = await relayRule(asked.func, await signAuth(asked.auth));
+        await confirm(asked.id, await sent.ruleId());
+      } else {
+        await api.post<Schedule>(`/schedules/${asked.id}/confirm`, { transaction: await sign(asked.transaction) });
+      }
       await client.invalidateQueries({ queryKey: ["vault", vault, "schedules"] });
       onDone();
     } catch (caught) {
@@ -164,19 +193,28 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
           <input id="schedule-end" className="input" type="date" min={draft.startsOn} value={draft.endsOn} onChange={(event) => change({ endsOn: event.target.value })} />
         </div>
       </div>
-      <label className="check">
-        <input type="checkbox" checked={draft.allowCredit} onChange={(event) => change({ allowCredit: event.target.checked })} />
-        <span>
-          Let a run borrow or sell when cash is short
-          <small>Off, each run pays from cash only. You still review and sign every run.</small>
-        </span>
-      </label>
-      <p className="hint">Your wallet asks you to sign once to confirm the schedule is yours. Nothing is sent and nothing is paid.</p>
+      {passkey ? (
+        <p className="hint">
+          Your passkey signs once to add this schedule to your account as a rule. Veltrin's scheduler key can then pay each run from the vault's cash, up to that run's amount and the network fee, and
+          call nothing else. Removing the rule stops it. Veltrin pays the network fee.
+        </p>
+      ) : (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={draft.allowCredit} onChange={(event) => change({ allowCredit: event.target.checked })} />
+            <span>
+              Let a run borrow or sell when cash is short
+              <small>Off, each run pays from cash only. You still review and sign every run.</small>
+            </span>
+          </label>
+          <p className="hint">Your wallet asks you to sign once to confirm the schedule is yours. Nothing is sent and nothing is paid.</p>
+        </>
+      )}
       {error && <InlineError>{error}</InlineError>}
       <div className="actions">
         <button type="submit" className="btn btn-signal" disabled={pending}>
           {pending ? <LoaderCircle className="i spin" aria-hidden="true" /> : <CalendarPlus className="i" aria-hidden="true" />}
-          Sign and save
+          {landed ? "Confirm the schedule" : "Sign and save"}
         </button>
         <button type="button" className="btn btn-quiet" onClick={onDone}>
           Cancel
@@ -186,9 +224,13 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
   );
 }
 
-/** Stops a schedule once the owner's wallet signs for it. The signature is a transaction that can never land. */
+/**
+ * Stops a schedule once the owner signs for it. A wallet signs a transaction that can never land. A
+ * passkey account removes the schedule's rule from itself, which takes away all the scheduler key could do.
+ */
 function CancelSchedule({ schedule }: { schedule: Schedule }): ReactNode {
-  const { sign } = useSession();
+  const { sign, signAuth, viewer } = useSession();
+  const passkey = viewer.kind === "owner" && viewer.passkey !== null;
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
@@ -198,8 +240,13 @@ function CancelSchedule({ schedule }: { schedule: Schedule }): ReactNode {
     setPending(true);
     setError(null);
     try {
-      const asked = await api.post<Schedule & { transaction: string }>(`/schedules/${schedule.id}/cancel`, {});
-      await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, { transaction: await sign(asked.transaction) });
+      const asked = await api.post<Asked>(`/schedules/${schedule.id}/cancel`, {});
+      if ("func" in asked) {
+        await relayRule(asked.func, await signAuth(asked.auth));
+        await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, {});
+      } else {
+        await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, { transaction: await sign(asked.transaction) });
+      }
       await client.invalidateQueries({ queryKey: ["vault", schedule.vault, "schedules"] });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -219,7 +266,10 @@ function CancelSchedule({ schedule }: { schedule: Schedule }): ReactNode {
   }
   return (
     <div className="schedule-cancel" role="group" aria-label="Cancel this schedule">
-      <p>No run opens after this, and the schedule leaves this list. Paid runs stay paid. Your wallet signs a message that can never land on chain, so it costs nothing.</p>
+      <p>
+        No run opens after this, and the schedule leaves this list. Paid runs stay paid.{" "}
+        {passkey ? "Your passkey signs once to remove the schedule's rule from your account. Veltrin pays the network fee." : "Your wallet signs a message that can never land on chain, so it costs nothing."}
+      </p>
       {error && <InlineError>{error}</InlineError>}
       <div className="actions">
         <button type="button" className="btn btn-signal btn-sm" onClick={() => void cancel()} disabled={pending}>
