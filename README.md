@@ -263,7 +263,9 @@ listed after the RPC drops it. Anything older than the RPC's window when the wor
 vault is only in the evidence files and this README. When the worker learns of a vault, it also
 reads its owner's and those accounts' whole Horizon history once for refused calls on it. Testnet
 Horizon at `horizon-testnet.stellar.org` keeps every ledger since the last testnet reset, so that
-reaches each account's first transaction.
+reaches each account's first transaction. A smart account has no Horizon history of its own, since
+the fee relay sends its calls, so the worker reads refused calls only for owners that are Stellar
+accounts.
 
 `scripts/gates/outside-app.ts` checks it end to end against a deployed API: the owner pays out
 straight to the demo vault, a stranger sends a call it refuses, and the gate waits until the
