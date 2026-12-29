@@ -86,14 +86,21 @@
 .lp-loop-split .rcpt-block h2 { margin-bottom: 10px; }
 .lp-loop-split .kv { gap: 8px; font-size: 13.5px; }
 
-/* Built on: one strip of marks, each with the job it does. */
-.lp-strip { padding: 40px var(--lp-gutter) 44px; background: var(--band); border-block: 1px solid var(--rule); }
+/* Built on: one row of marks moving slowly, each with the job it does. It fades out at both ends. */
+.lp-strip { padding: 40px 0 44px; background: var(--band); border-block: 1px solid var(--rule); }
 .lp-strip-title { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-2); text-align: center; margin-bottom: 24px; }
-.lp-marks { list-style: none; display: grid; grid-template-columns: repeat(10, auto); justify-content: space-between; gap: 20px 16px; }
-.lp-marks li { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; }
+.lp-marquee { max-width: 1200px; margin: 0 auto; border-radius: 10px; }
+.lp-marquee:focus-visible { outline-offset: -2px; }
+.lp-marquee-view { --lp-fade: 72px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--lp-fade), #000 calc(100% - var(--lp-fade)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--lp-fade), #000 calc(100% - var(--lp-fade)), transparent); }
+.lp-marks { list-style: none; display: flex; }
+.lp-marks li { flex: 0 0 auto; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 4px 28px; text-align: center; }
 .lp-mark-name { display: inline-flex; align-items: center; gap: 8px; height: 26px; font-size: 16px; font-weight: 600; color: var(--ink); }
 .lp-mark-name .logo { border-radius: 4px; }
-.lp-marks small { font-size: 13px; line-height: 18px; color: var(--ink-2); letter-spacing: 0; }
+.lp-marks small { font-size: 13px; line-height: 18px; color: var(--ink-2); letter-spacing: 0; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-marquee-view { -webkit-mask-image: none; mask-image: none; }
+  .lp-marks { flex-wrap: wrap; justify-content: center; row-gap: 20px; padding-inline: var(--lp-gutter); }
+}
 
 /* What it does: two wide cards, then three. */
 .lp-cards { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
@@ -280,7 +287,6 @@
   .lp-hero { grid-template-columns: minmax(0, 1fr); padding: 0; }
   .lp-hero-copy { padding: 56px var(--lp-gutter) 0; }
   .lp-stage { margin: 40px 0 0 var(--lp-gutter); padding: 40px; }
-  .lp-marks { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 28px; }
   .lp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-card, .lp-card.is-wide { grid-column: span 1; padding: 24px; }
   .lp-card:last-child { grid-column: span 2; flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; }
@@ -344,7 +350,8 @@
   .lp-hero-actions .btn { flex: 1 1 140px; padding: 0 14px; }
   .lp-stage { margin: 32px 0 0; padding: 24px 16px 32px; border-radius: 0; }
   .lp-loop { padding: 0 14px 8px; }
-  .lp-marks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 8px; }
+  .lp-marquee-view { --lp-fade: 36px; }
+  .lp-marks li { padding-inline: 18px; }
   .lp-marks small { font-size: 12px; line-height: 16px; }
   .lp-mark-name { font-size: 15px; gap: 6px; }
   .lp-cards, .lp-parties, .lp-reads { grid-template-columns: minmax(0, 1fr); }
@@ -376,6 +383,5 @@
 }
 
 @media (max-width: 400px) {
-  .lp-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-crash td.lp-crash-result { grid-column: 1 / -1; }
 }
