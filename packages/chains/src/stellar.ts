@@ -7,12 +7,12 @@ import {
   Operation,
   StrKey,
   TransactionBuilder,
-  nativeToScVal,
+  hash,
   rpc,
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { createHash } from "node:crypto";
+import { arg, hexOf, type Call } from "./call.ts";
 import { isConnectionLost, isRequestTimeout, sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
@@ -28,12 +28,6 @@ export const server = new Server(STELLAR.rpcUrl, { timeout: 15_000 });
 const POLL_MS = 500;
 const VALID_FOR_SECONDS = 60;
 
-export interface Call {
-  contract: string;
-  method: string;
-  args?: xdr.ScVal[];
-}
-
 export interface Receipt {
   hash: string;
   status: string;
@@ -45,20 +39,7 @@ export interface Receipt {
   events: ContractEvent[];
 }
 
-export const arg = {
-  address: (value: string) => nativeToScVal(value, { type: "address" }),
-  i128: (value: bigint) => nativeToScVal(value, { type: "i128" }),
-  u32: (value: number) => nativeToScVal(value, { type: "u32" }),
-  bytes: (value: Uint8Array) => xdr.ScVal.scvBytes(value),
-  bool: (value: boolean) => xdr.ScVal.scvBool(value),
-  /** Contract structs are maps whose symbol keys are in sorted order. */
-  struct: (fields: Record<string, xdr.ScVal>) =>
-    xdr.ScVal.scvMap(
-      Object.keys(fields)
-        .sort()
-        .map((key) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val: fields[key]! })),
-    ),
-};
+export { arg, type Call };
 
 async function build(source: string, call: Call) {
   const account = await server.getAccount(source);
@@ -259,7 +240,7 @@ export async function contractStorage(contract: string): Promise<Map<unknown, un
 
 /** The sha256 of the wasm a contract instance runs, as the network serves it. */
 export async function contractWasm(contract: string): Promise<string> {
-  return createHash("sha256").update(await server.getContractWasmByContractId(contract)).digest("hex");
+  return hexOf(hash(await server.getContractWasmByContractId(contract)));
 }
 
 /** What an asset's contract runs, as contractCode names it: the network's own asset code, which has no wasm. */

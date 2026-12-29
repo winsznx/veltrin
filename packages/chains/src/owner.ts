@@ -1,7 +1,7 @@
 import { Address, Operation, type xdr } from "@stellar/stellar-sdk";
 import { VAULT_SALT } from "./addresses.ts";
 import { BLEND_POOL, COLLECTION_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "./network.ts";
-import { arg, type Call } from "./stellar.ts";
+import { arg, bytesOfHex, type Call } from "./call.ts";
 
 /** Everything an owner can ask their vault to do. Amounts are in the asset's smallest unit. */
 export type OwnerAction =
@@ -48,7 +48,7 @@ export function vaultConfigArg(owner: string): xdr.ScVal {
     usdc: arg.address(STELLAR.usdc),
     messenger: arg.address(STELLAR.messenger),
     router: arg.address(SOROSWAP.router),
-    collection_wasm: arg.bytes(Buffer.from(COLLECTION_WASM, "hex")),
+    collection_wasm: arg.bytes(bytesOfHex(COLLECTION_WASM)),
   });
 }
 
@@ -56,8 +56,8 @@ export function vaultConfigArg(owner: string): xdr.ScVal {
 export function deployVaultOperation(owner: string): xdr.Operation {
   return Operation.createCustomContract({
     address: new Address(owner),
-    wasmHash: Buffer.from(VAULT_WASM, "hex"),
-    salt: Buffer.from(VAULT_SALT),
+    wasmHash: bytesOfHex(VAULT_WASM),
+    salt: VAULT_SALT,
     constructorArgs: [vaultConfigArg(owner)],
   });
 }

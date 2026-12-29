@@ -55,7 +55,7 @@ test("the recovery rule call scopes the key to the account itself, with no end a
   // #then it adds a CallContract rule on the account with the key as its one signer
   assert.deepEqual(
     { contract, method, args: args?.map((value) => scValToNative(value)) },
-    { contract: WALLET, method: "add_context_rule", args: [["CallContract", WALLET], "Recovery", null, [["External", ED25519_VERIFIER, Buffer.from(RECOVERY.rawPublicKey())]], {}] },
+    { contract: WALLET, method: "add_context_rule", args: [["CallContract", WALLET], "Recovery", null, [["External", ED25519_VERIFIER, Uint8Array.from(RECOVERY.rawPublicKey())]], {}] },
   );
 });
 
@@ -64,7 +64,7 @@ test("a new passkey joins the default rule as its key data, key then credential 
   const { method, args } = addPasskeySigner(WALLET, PUBLIC_KEY, CREDENTIAL);
 
   // #then it's add_signer on rule 0 with the passkey through the WebAuthn verifier
-  assert.deepEqual({ method, args: args?.map((value) => scValToNative(value)) }, { method: "add_signer", args: [0, ["External", WEBAUTHN_VERIFIER, Buffer.concat([PUBLIC_KEY, CREDENTIAL])]] });
+  assert.deepEqual({ method, args: args?.map((value) => scValToNative(value)) }, { method: "add_signer", args: [0, ["External", WEBAUTHN_VERIFIER, Uint8Array.from([...PUBLIC_KEY, ...CREDENTIAL])]] });
 });
 
 test("a public key that isn't an uncompressed P-256 key is refused", () => {

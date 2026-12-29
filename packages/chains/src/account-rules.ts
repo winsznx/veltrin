@@ -6,7 +6,8 @@
  */
 import { StrKey, xdr } from "@stellar/stellar-sdk";
 import { ED25519_VERIFIER, WEBAUTHN_VERIFIER } from "./network.ts";
-import { arg, read, type Call } from "./stellar.ts";
+import { arg, type Call } from "./call.ts";
+import { read } from "./stellar.ts";
 
 /** The rule every new account starts with. Its one signer is the passkey the account was made with. */
 export const DEFAULT_RULE = 0;
@@ -91,7 +92,7 @@ export async function contextRules(reader: string, wallet: string): Promise<Cont
   return rules;
 }
 
-const external = (verifier: string, key: Uint8Array): xdr.ScVal => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), arg.address(verifier), xdr.ScVal.scvBytes(Buffer.from(key))]);
+const external = (verifier: string, key: Uint8Array): xdr.ScVal => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), arg.address(verifier), xdr.ScVal.scvBytes(key)]);
 
 /** The account's call that adds a rule over calls to the account itself, whose one signer is the Ed25519 key `publicKey`, a G address. */
 export function addRecoveryRule(wallet: string, publicKey: string): Call {

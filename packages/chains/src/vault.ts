@@ -1,6 +1,7 @@
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { arg, read, type Call } from "./stellar.ts";
+import { arg, bytesOfHex, type Call } from "./call.ts";
+import { read } from "./stellar.ts";
 
 const STELLAR_UNITS_PER_CCTP_UNIT = 10n;
 
@@ -26,7 +27,7 @@ export interface PoolPosition {
 
 /** Left-pads an EVM address to the 32 bytes CCTP carries. */
 export function evmRecipient(address: `0x${string}`): Uint8Array {
-  return Buffer.from(address.slice(2).padStart(64, "0"), "hex");
+  return bytesOfHex(address.slice(2).padStart(64, "0"));
 }
 
 export function saleArg({ asset, amount, minimum }: SaleTerms): xdr.ScVal {

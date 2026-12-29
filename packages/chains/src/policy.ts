@@ -6,7 +6,8 @@
  */
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { VAULT_POLICY } from "./network.ts";
-import { arg, read, type Call } from "./stellar.ts";
+import { arg, type Call } from "./call.ts";
+import { read } from "./stellar.ts";
 import { evmRecipient } from "./vault.ts";
 
 /** The account refuses a context rule's name over 20 characters. */
@@ -38,7 +39,7 @@ export interface PayOutLimits extends RepayLimits {
 }
 
 export const externalSignerArg = ({ verifier, publicKey }: ExternalSigner): xdr.ScVal =>
-  xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(verifier).toScVal(), xdr.ScVal.scvBytes(Buffer.from(publicKey))]);
+  xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(verifier).toScVal(), xdr.ScVal.scvBytes(publicKey)]);
 
 const u64 = (value: number): xdr.ScVal => nativeToScVal(BigInt(value), { type: "u64" });
 
