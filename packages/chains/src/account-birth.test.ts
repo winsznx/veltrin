@@ -104,3 +104,19 @@ test("a transaction that created some other contract isn't taken as the account'
   // #then reading it for the passkey's account finds no creation
   assert.equal(birthProblem(envelopeCreating(elsewhere), createdBy(creation())!), "that transaction didn't create this account");
 });
+
+test("an account whose signer at birth is the passkey that made it checks out against that passkey's key", () => {
+  // #given the kit's deployment and the public key of the passkey it was made for
+  const create = creation();
+
+  // #then reading it with that key finds nothing wrong
+  assert.equal(birthProblem(envelopeCreating(create), createdBy(create)!, passkeyKey.subarray(0, 65)), null);
+});
+
+test("an account born with someone else's key beside this passkey's credential id is refused against the real key", () => {
+  // #given a deployment at this credential id's address whose signer is another P-256 key
+  const create = creation({ signers: [external(WEBAUTHN_VERIFIER, Buffer.concat([Buffer.from([0x04]), randomBytes(64), credentialId]))] });
+
+  // #then reading it with this passkey's key names the signer
+  assert.equal(birthProblem(envelopeCreating(create), createdBy(create)!, passkeyKey.subarray(0, 65)), "its signer at birth isn't the passkey that made it");
+});

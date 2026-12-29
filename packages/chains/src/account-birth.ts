@@ -11,14 +11,16 @@ import { contractAddress } from "./addresses.ts";
 import { SMART_ACCOUNT_WASM, WEBAUTHN_VERIFIER } from "./network.ts";
 
 /** The deployer smart-account-kit uses by default, derived from the kit's published seed. */
-export const KIT_DEPLOYER = Keypair.fromRawEd25519Seed(hash(Buffer.from("openzeppelin-smart-account-kit"))).publicKey();
+export const KIT_DEPLOYER = Keypair.fromRawEd25519Seed(hash(new TextEncoder().encode("openzeppelin-smart-account-kit"))).publicKey();
 
 /** A WebAuthn signer's key data starts with the uncompressed P-256 public key, then the credential id. */
 const P256_PUBLIC_KEY_BYTES = 65;
 const UNCOMPRESSED = 0x04;
 
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, index) => byte === b[index]);
+
 /** The passkey signer a /start constructor holds: `Signer::External(WebAuthn verifier, key data)`, or a problem. */
-function birthSigner(signers: xdr.ScVal): { keyData: Buffer } | string {
+function birthSigner(signers: xdr.ScVal): Uint8Array | string {
   if (signers.type !== "scvVec") return "its constructor holds no signer list";
   const list = signers.vec ?? [];
   if (list.length !== 1) return `its constructor holds ${list.length} signers, not the one passkey /start puts there`;
@@ -26,9 +28,25 @@ function birthSigner(signers: xdr.ScVal): { keyData: Buffer } | string {
   const [tag, verifier, key, ...rest] = signer.type === "scvVec" ? (signer.vec ?? []) : [];
   if (rest.length > 0 || tag?.type !== "scvSymbol" || tag.sym.toString() !== "External") return "its signer isn't an external signer";
   if (verifier?.type !== "scvAddress" || Address.fromScAddress(verifier.address).toString() !== WEBAUTHN_VERIFIER) return "its signer isn't checked by the WebAuthn verifier";
-  const keyData = key?.type === "scvBytes" ? Buffer.from(key.bytes.toBytes()) : null;
+  const keyData = key?.type === "scvBytes" ? key.bytes.toBytes() : null;
   if (!keyData || keyData.length <= P256_PUBLIC_KEY_BYTES || keyData[0] !== UNCOMPRESSED) return "its signer isn't a passkey's public key and credential id";
-  return { keyData };
+  return keyData;
+}
+
+/** The key data of the one passkey a deployment made the way /start makes it puts on the account, or why it isn't one. */
+function birthKeyData(create: xdr.CreateContractArgsV2): Uint8Array | string {
+  const { contractIdPreimage: preimage, executable, constructorArgs } = create;
+  if (preimage.type !== "contractIdPreimageFromAddress") return "it isn't deployed by an address";
+  const { address, salt } = preimage.fromAddress;
+  if (Address.fromScAddress(address).toString() !== KIT_DEPLOYER) return "it isn't deployed by smart-account-kit's deployer";
+  if (executable.type !== "contractExecutableWasm" || executable.wasmHash.toString() !== SMART_ACCOUNT_WASM) return "it doesn't run the smart account code Veltrin supports";
+  const [signers, policies, ...rest] = constructorArgs;
+  if (!signers || !policies || rest.length > 0) return "its constructor isn't one signer list and one policy map";
+  const keyData = birthSigner(signers);
+  if (typeof keyData === "string") return keyData;
+  if (policies.type !== "scvMap" || (policies.map ?? []).length !== 0) return "its constructor installs a policy, which /start never does";
+  if (!sameBytes(salt.toBytes(), hash(keyData.subarray(P256_PUBLIC_KEY_BYTES)))) return "its address isn't the one its passkey's credential id derives";
+  return keyData;
 }
 
 /**
@@ -37,19 +55,8 @@ function birthSigner(signers: xdr.ScVal): { keyData: Buffer } | string {
  * credential id, so the address belongs to that passkey and nothing else is on the account at birth.
  */
 export function accountBirthProblem(create: xdr.CreateContractArgsV2): string | null {
-  const { contractIdPreimage: preimage, executable, constructorArgs } = create;
-  if (preimage.type !== "contractIdPreimageFromAddress") return "it isn't deployed by an address";
-  const { address, salt } = preimage.fromAddress;
-  if (Address.fromScAddress(address).toString() !== KIT_DEPLOYER) return "it isn't deployed by smart-account-kit's deployer";
-  if (executable.type !== "contractExecutableWasm" || Buffer.from(executable.wasmHash.toBytes()).toString("hex") !== SMART_ACCOUNT_WASM)
-    return "it doesn't run the smart account code Veltrin supports";
-  const [signers, policies, ...rest] = constructorArgs;
-  if (!signers || !policies || rest.length > 0) return "its constructor isn't one signer list and one policy map";
-  const signer = birthSigner(signers);
-  if (typeof signer === "string") return signer;
-  if (policies.type !== "scvMap" || (policies.map ?? []).length !== 0) return "its constructor installs a policy, which /start never does";
-  if (!Buffer.from(salt.toBytes()).equals(hash(signer.keyData.subarray(P256_PUBLIC_KEY_BYTES)))) return "its address isn't the one its passkey's credential id derives";
-  return null;
+  const keyData = birthKeyData(create);
+  return typeof keyData === "string" ? keyData : null;
 }
 
 /** The address a deployment creates, or null if it isn't deployed by an address. */
@@ -67,9 +74,11 @@ function transactionOf(envelope: xdr.TransactionEnvelope): xdr.Transaction | nul
 
 /**
  * Why `account` wasn't born the way /start makes accounts, read from the envelope of the transaction said
- * to create it, or null if it was. The caller reads the envelope from the network, so a wrong claim fails here.
+ * to create it, or null if it was. The caller reads the envelope from the network, so a wrong claim fails
+ * here. Given `passkeyKey`, the 65-byte public key of the passkey that made the account, the account's one
+ * signer at birth must be that key too.
  */
-export function birthProblem(envelopeXdr: string, account: string): string | null {
+export function birthProblem(envelopeXdr: string, account: string, passkeyKey?: Uint8Array): string | null {
   let transaction: xdr.Transaction | null;
   try {
     transaction = transactionOf(xdr.TransactionEnvelope.fromXdr(envelopeXdr, "base64"));
@@ -83,5 +92,8 @@ export function birthProblem(envelopeXdr: string, account: string): string | nul
     return func.type === "hostFunctionTypeCreateContractV2" && createdBy(func.createContractV2) === account ? [func.createContractV2] : [];
   });
   if (creations.length !== 1) return "that transaction didn't create this account";
-  return accountBirthProblem(creations[0]!);
+  const keyData = birthKeyData(creations[0]!);
+  if (typeof keyData === "string") return keyData;
+  if (passkeyKey && !sameBytes(keyData.subarray(0, P256_PUBLIC_KEY_BYTES), passkeyKey)) return "its signer at birth isn't the passkey that made it";
+  return null;
 }
