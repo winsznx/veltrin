@@ -1,3 +1,4 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { STELLAR } from "@veltrin/chains/network";
 import { evmChainByDomain } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
@@ -123,6 +124,12 @@ async function followCalls(sql: Database, history: ChainHistory, account: string
 const BACKFILLED = "done";
 
 /**
+ * Horizon keeps a transaction history only for Stellar accounts. A smart account's calls are sent by
+ * whoever pays their fee, Veltrin's fee relay for its own, so it has no failed transactions to read.
+ */
+const hasHorizonHistory = (account: string): boolean => StrKey.isValidEd25519PublicKey(account);
+
+/**
  * Reads one signer's whole history on Horizon for one vault's refused calls, once, from the first
  * transaction Horizon holds. The shared cursor in `followCalls` only reads forward from wherever it
  * stood when the app learned of the vault, so without this a vault's earlier refusals would be missed.
@@ -146,7 +153,7 @@ async function backfillCalls(sql: Database, history: ChainHistory, vault: string
 
 /**
  * Reads every vault the app knows about: the events each published since the last pass, then the
- * failed calls of each owner and of the extra accounts. A source that fails is logged and tried
+ * failed calls of each owner that is a Stellar account and of the extra accounts. A source that fails is logged and tried
  * again next pass, so one bad read doesn't hold up the rest. `owners` carries over between passes,
  * since a vault's owner never changes. A vault the app learns of gets its events from the RPC's whole
  * window, and its signers' refused calls from the start of their history on Horizon.
@@ -169,11 +176,12 @@ export async function followOnce(sql: Database, { history, accounts }: Following
         return 0;
       });
   }
-  const signers = [...new Set([...owners.values(), ...accounts])];
+  const signers = [...new Set([...owners.values(), ...accounts])].filter(hasHorizonHistory);
   for (const vault of vaults) {
     const owner = owners.get(vault);
     if (owner === undefined) continue;
-    for (const account of new Set([owner, ...accounts])) await attempt(`backfill:${vault}:${account}`, () => backfillCalls(sql, history, vault, account, owner));
+    for (const account of new Set([owner, ...accounts]))
+      if (hasHorizonHistory(account)) await attempt(`backfill:${vault}:${account}`, () => backfillCalls(sql, history, vault, account, owner));
   }
   for (const account of signers) await attempt(`calls:${account}`, () => followCalls(sql, history, account, owners));
 }

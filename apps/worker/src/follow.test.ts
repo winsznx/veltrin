@@ -190,6 +190,30 @@ test("a payout to a chain the registry doesn't know stays an event", () => {
   assert.equal(payoutOf({ ...paidOut("9".repeat(64), 6_426_837), topics: ["paid_out", 99, "00".repeat(32)] }), undefined);
 });
 
+test("a vault owned by a smart account reads no refused calls from Horizon, which keeps no history for contracts", async () => {
+  // #given a vault whose owner is a smart account, and a Horizon that answers 400 for a contract's transactions
+  const SMART_ACCOUNT = "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743";
+  const asked: string[] = [];
+  const failures: string[] = [];
+  const { history } = fakeHistory([], {});
+  const horizon: ChainHistory = {
+    ...history,
+    async failedCalls(account) {
+      asked.push(account);
+      if (!account.startsWith("G")) throw new Error(`Horizon answered 400 for ${account}'s transactions`);
+      return { items: [], cursor: "27603604487614464", full: false };
+    },
+  };
+
+  // #when the worker follows
+  await followOnce(sql, { history: horizon, accounts: [PAYER] }, new Map([[VAULT, SMART_ACCOUNT]]), (event, detail) => {
+    if (event === "follow failed") failures.push(String(detail.source));
+  });
+
+  // #then only the Stellar account's history was asked for, and nothing failed
+  assert.deepEqual({ asked: [...new Set(asked)], failures }, { asked: [PAYER], failures: [] });
+});
+
 test("a vault the app learns of late gets its owner's earlier refusals, read from the start of Horizon once", async () => {
   // #given the owner's history was already followed past a refusal on a vault the app didn't know yet
   const late = await temporaryDatabase();
