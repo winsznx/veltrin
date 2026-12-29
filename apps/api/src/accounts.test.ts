@@ -2,24 +2,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { ContextRule } from "@veltrin/chains/account-rules";
-import { SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
+import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
 import { accountRules, prepareNewPasskey, prepareRecoveryRule, type AccountChain } from "./accounts.ts";
 import { RequestError } from "./payments.ts";
 
 const ACCOUNT = "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743";
 const RECOVERY = Keypair.random().publicKey();
+const VAULT = "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X";
 const PUBLIC_KEY = Buffer.from(Uint8Array.from({ length: 65 }, (_, index) => (index === 0 ? 4 : index))).toString("base64url");
 const CREDENTIAL = Buffer.from([1, 2, 3, 4]).toString("base64url");
 
 const defaultRule: ContextRule = { id: 0, name: "Veltrin", context: { kind: "default" }, validUntil: null, signers: [{ kind: "passkey", credentialId: "AAAA", publicKey: PUBLIC_KEY }], policies: [] };
 const recoveryRule: ContextRule = { id: 1, name: "Recovery", context: { kind: "call", contract: ACCOUNT }, validUntil: null, signers: [{ kind: "ed25519", publicKey: RECOVERY }], policies: [] };
 
-function fakeAccount(rules: ContextRule[], wasm: string | null = SMART_ACCOUNT_WASM) {
+function fakeAccount(rules: ContextRule[], wasm: string | null = SMART_ACCOUNT_WASM, limits: Record<number, PolicySchedule> = {}) {
   const built: Call[] = [];
   const chain: AccountChain = {
     wasmOf: async () => wasm,
     rulesOf: async () => rules,
+    limitsOf: async (_, ruleId) => limits[ruleId] ?? null,
     buildForSigners: async (call) => {
       built.push(call);
       return { func: `func:${call.method}`, auth: [`auth:${call.method}`] };
@@ -34,8 +37,47 @@ test("an account's rules are read from the chain as they stand", async () => {
   // #given a passkey account with its default and recovery rules
   const { chain } = fakeAccount([defaultRule, recoveryRule]);
 
-  // #then both come back for the account
-  assert.deepEqual(await accountRules(chain, ACCOUNT), { account: ACCOUNT, rules: [defaultRule, recoveryRule] });
+  // #then both come back for the account, with no policy limits
+  assert.deepEqual(await accountRules(chain, ACCOUNT), { account: ACCOUNT, rules: [defaultRule, recoveryRule].map((rule) => ({ ...rule, limits: null })) });
+});
+
+test("a rule Veltrin's vault policy guards comes back with the cap and period the policy holds for it", async () => {
+  // #given an automatic repayment rule whose policy holds a 25 USDC daily cap for Veltrin's scheduler key
+  const scheduler = Keypair.random();
+  const repayRule: ContextRule = {
+    id: 2,
+    name: "Automatic repayment",
+    context: { kind: "call", contract: VAULT },
+    validUntil: null,
+    signers: [{ kind: "ed25519", publicKey: scheduler.publicKey() }],
+    policies: [VAULT_POLICY],
+  };
+  const held: PolicySchedule = {
+    kind: "repay",
+    vault: VAULT,
+    maxAmount: 250_000_000n,
+    periodSeconds: 86_400,
+    notBefore: 1_767_000_000,
+    scheduler: { verifier: ED25519_VERIFIER, publicKey: Buffer.from(scheduler.rawPublicKey()).toString("hex") },
+    payout: null,
+    lastPaid: 1_767_003_600,
+  };
+  const { chain } = fakeAccount([defaultRule, repayRule], SMART_ACCOUNT_WASM, { 2: held });
+
+  // #when the account's rules are read
+  const { rules } = await accountRules(chain, ACCOUNT);
+
+  // #then the repay rule carries the policy's limits, in USDC, with the scheduler as its public address
+  assert.deepEqual(rules[1]?.limits, {
+    kind: "repay",
+    vault: VAULT,
+    cap: "25.0000000",
+    periodSeconds: 86_400,
+    notBefore: "2025-12-29T09:20:00.000Z",
+    scheduler: { verifier: ED25519_VERIFIER, publicKey: scheduler.publicKey() },
+    payout: null,
+    lastPaid: "2025-12-29T10:20:00.000Z",
+  });
 });
 
 test("a contract that isn't Veltrin's smart account code has no rules to show", async () => {

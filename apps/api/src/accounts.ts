@@ -7,8 +7,10 @@
  */
 import { StrKey } from "@stellar/stellar-sdk";
 import { addPasskeySigner, addRecoveryRule, DEFAULT_RULE, type ContextRule } from "@veltrin/chains/account-rules";
-import { SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import { SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
+import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
+import { formatUnits } from "@veltrin/domain/units";
 import { record, refuse, text } from "./payments.ts";
 import type { ForSigners } from "./vaults.ts";
 
@@ -16,6 +18,8 @@ export interface AccountChain {
   /** The sha256 of the code `contract` runs, or null if there's no contract. */
   wasmOf(contract: string): Promise<string | null>;
   rulesOf(account: string): Promise<ContextRule[]>;
+  /** What Veltrin's vault policy holds for the account's rule `ruleId`, or null if it holds nothing. */
+  limitsOf(account: string, ruleId: number): Promise<PolicySchedule | null>;
   /** `call` as a host function with the auth entries the account must sign. Throws if it would fail. */
   buildForSigners(call: Call): Promise<ForSigners>;
 }
@@ -54,8 +58,33 @@ function base64UrlBytes(body: Record<string, unknown>, field: string): Uint8Arra
   return Uint8Array.from(Buffer.from(value, "base64url"));
 }
 
+const STELLAR_DECIMALS = 7;
+const isoOf = (seconds: number): string => new Date(seconds * 1000).toISOString();
+
+/** The vault policy's limits for one rule, as the policy contract stores them, in USDC and ISO times. */
+function limitsView({ kind, vault, maxAmount, periodSeconds, notBefore, scheduler, payout, lastPaid }: PolicySchedule) {
+  return {
+    kind,
+    vault,
+    cap: formatUnits(maxAmount, STELLAR_DECIMALS),
+    periodSeconds,
+    notBefore: isoOf(notBefore),
+    scheduler: { verifier: scheduler.verifier, publicKey: StrKey.encodeEd25519PublicKey(Buffer.from(scheduler.publicKey, "hex")) },
+    payout: payout && { recipient: payout.recipient, domain: payout.domain, maxFee: formatUnits(payout.maxFee, STELLAR_DECIMALS) },
+    lastPaid: lastPaid === null ? null : isoOf(lastPaid),
+  };
+}
+
+/** Every rule on the account, and for each rule Veltrin's vault policy guards, the limits the policy holds for it. */
 export async function accountRules(chain: AccountChain, account: string) {
-  return { account, rules: await chain.rulesOf(await smartAccount(chain, account)) };
+  const rules = await chain.rulesOf(await smartAccount(chain, account));
+  const limited = await Promise.all(
+    rules.map(async (rule) => {
+      const limits = rule.policies.includes(VAULT_POLICY) ? await chain.limitsOf(account, rule.id) : null;
+      return { ...rule, limits: limits && limitsView(limits) };
+    }),
+  );
+  return { account, rules: limited };
 }
 
 /** The account's call that adds its recovery rule, for its passkey to sign. An account keeps one recovery key. */

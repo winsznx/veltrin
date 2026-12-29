@@ -194,6 +194,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     wasmOf,
     schedule: (wallet, ruleId) => policySchedule(reader, wallet, ruleId),
     rulesOf: (account) => contextRules(reader, account),
+    limitsOf: (account, ruleId) => policySchedule(reader, account, ruleId),
     buildForSigners: (call) => buildForSigners(reader, call),
     paymentCalls: (source, amount, collection, speed) => invoicePayment(amount, collection, speed, source),
     readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),

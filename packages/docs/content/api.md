@@ -182,7 +182,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /vaults/:vault/invoices.csv` | The same invoices as a CSV download |
 | `GET /vaults/:vault/schedules` | Up to 50 of the vault's schedules, each with its runs |
 | `GET /accounts/:account/vault` | The vault address of a Stellar account or a smart account, and whether it's deployed. It finds a vault on older code too |
-| `GET /accounts/:account/rules` | A passkey smart account's context rules as the chain holds them now: each rule's id, name, what it covers, when it ends, its signers and its policies. A passkey signer shows its credential id and public key, an Ed25519 key its G address |
+| `GET /accounts/:account/rules` | A passkey smart account's context rules as the chain holds them now: each rule's id, name, what it covers, when it ends, its signers and its policies. A passkey signer shows its credential id and public key, an Ed25519 key its G address. A rule Veltrin's vault policy guards also has `limits`, read from the policy contract: its kind (`repay` or `pay_out`), vault, `cap` in USDC per period, `periodSeconds`, `notBefore`, the scheduler key allowed to call, and `lastPaid`. Other rules have `limits: null` |
 | `GET /quotes/:id` | A quote and its plans |
 | `GET /receipts/:id` | A transfer's receipt with both chains' hashes, and `scheduled` if it paid a schedule's run |
 | `GET /invoices/:id` | An invoice: amount, address, status and payments |
