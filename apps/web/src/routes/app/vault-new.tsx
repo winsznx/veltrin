@@ -1,14 +1,15 @@
-import { ChevronRight, CircleCheck, ExternalLink, Eye, LoaderCircle, Vault, Wallet as WalletIcon } from "lucide-react";
+import { ChevronRight, CircleCheck, ExternalLink, Eye, KeyRound, LoaderCircle, Vault, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
-import { api, type Prepared } from "../../lib/api.ts";
+import { api, type ForSigners, type Prepared } from "../../lib/api.ts";
 import { short } from "../../lib/format.ts";
 import { DEMO_VAULT, useSession } from "../../lib/session.tsx";
 import { Logo } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
+import { WalletMark } from "../../ui/wallet-mark.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
 import "../../styles/manage.css";
 
@@ -28,6 +29,10 @@ function ConnectToCreate(): ReactNode {
               <WalletIcon className="i" aria-hidden="true" />
               Connect wallet
             </button>
+            <Link className="btn btn-quiet" to="/start">
+              <KeyRound className="i" aria-hidden="true" />
+              Start with a passkey
+            </Link>
             <button type="button" className="btn btn-quiet" onClick={watchDemo}>
               <Eye className="i" aria-hidden="true" />
               Watch the demo vault
@@ -35,19 +40,19 @@ function ConnectToCreate(): ReactNode {
           </>
         }
       >
-        Your vault belongs to your Stellar account. Only that account can move money out of it.
+        Your vault belongs to your Stellar account or passkey account. Only that account can move money out of it.
       </EmptyState>
       <WalletPicker open={picker} onClose={() => setPicker(false)} next="/app/vault/new" />
     </>
   );
 }
 
-function Steps(): ReactNode {
+function Steps({ passkey }: { passkey: boolean }): ReactNode {
   return (
     <ol className="vault-steps">
       <li>
         <span>
-          <b>Create the vault.</b> One transaction from your wallet. Your account pays the network fee in XLM.
+          <b>Create the vault.</b> {passkey ? "Your passkey signs once, and Veltrin's fee relay pays the network fee." : "One transaction from your wallet. Your account pays the network fee in XLM."}
         </span>
       </li>
       <li>
@@ -116,7 +121,7 @@ export function VaultNew(): ReactNode {
 
   const busy = signed.step === "preparing" || signed.step === "signing" || signed.step === "sending";
   const create = () => {
-    void signed.run(() => api.post<Prepared>(`/accounts/${viewer.account}/vault`)).then((relayed) => {
+    void signed.run(() => api.post<Prepared | ForSigners>(`/accounts/${viewer.account}/vault`)).then((relayed) => {
       if (relayed?.confirmed) navigate("/app/fund");
     });
   };
@@ -126,7 +131,9 @@ export function VaultNew(): ReactNode {
       <section className="page-head">
         <div>
           <h1>Create your vault.</h1>
-          <p>One transaction creates a vault that only your account controls. Its address follows from your account, so it is always the same vault.</p>
+          <p>
+            {viewer.passkey ? "One signature from your passkey" : "One transaction"} creates a vault that only your account controls. Its address follows from your account, so it is always the same vault.
+          </p>
         </div>
       </section>
       <div className="two-col">
@@ -135,7 +142,7 @@ export function VaultNew(): ReactNode {
             <div>
               <dt>Owner</dt>
               <dd className="vault-owner">
-                <img src={viewer.wallet.icon} alt="" width={20} height={20} />
+                <WalletMark wallet={viewer.wallet} size={20} />
                 {short(viewer.account)}
               </dd>
             </div>
@@ -195,7 +202,7 @@ export function VaultNew(): ReactNode {
         </section>
         <aside className="aside-card">
           <h2 className="aside-title">What happens next</h2>
-          <Steps />
+          <Steps passkey={viewer.passkey !== null} />
         </aside>
       </div>
     </div>
