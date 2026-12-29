@@ -4,6 +4,7 @@ import { STEP_LABEL, useSignedAction, type SignedAction } from "../../lib/action
 import { api, type Position, type Prepared, type Rule } from "../../lib/api.ts";
 import { fromUnits, money, owed, short } from "../../lib/format.ts";
 import { usePosition } from "../../lib/queries.ts";
+import { splitOf } from "../../lib/split.ts";
 import { useSession } from "../../lib/session.tsx";
 import { stellarExpert } from "../../ui/copy.tsx";
 import { Pill } from "../../ui/status.tsx";
@@ -80,26 +81,6 @@ function toUnits(value: string): bigint {
   const [whole = "0", fraction = ""] = value.replace(/^-/, "").split(".");
   const units = BigInt(whole || "0") * SCALE + BigInt(fraction.padEnd(DECIMALS, "0").slice(0, DECIMALS) || "0");
   return value.startsWith("-") ? -units : units;
-}
-
-function minimum(...values: bigint[]): bigint {
-  return values.reduce((low, value) => (value < low ? value : low));
-}
-
-interface Split {
-  received: bigint;
-  share: bigint;
-  repaid: bigint;
-  reserved: bigint;
-  released: bigint;
-}
-
-/** The contract's own arithmetic: each share is cut down to whole units, and repayment stops at the cap and the debt. */
-function splitOf(received: bigint, rule: Rule, debt: bigint): Split {
-  const share = (received * BigInt(rule.repayBps)) / BigInt(BASIS_POINTS);
-  const repaid = minimum(share, toUnits(rule.maxRepay), debt > 0n ? debt : 0n);
-  const reserved = (received * BigInt(rule.reserveBps)) / BigInt(BASIS_POINTS);
-  return { received, share, repaid, reserved, released: received - repaid - reserved };
 }
 
 function usdc(units: bigint): string {
