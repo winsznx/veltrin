@@ -199,7 +199,6 @@ test("the landing names the split with the product's own title", () => {
 
 const BANNED = ["orbit", "any chain", "seamless", "unlock", "empower", "revolutionary", "leverage", "robust"];
 const GATED = [
-  "passkey",
   "zipper",
   "webhook",
   "batch payment",
@@ -218,6 +217,17 @@ const GATED = [
   "hardware wallet",
   "walletconnect",
 ];
+
+test("the hero leads with the passkey start, then the demo, a wallet and a way back in", () => {
+  // #given the hero's ways in
+  const { primary, secondary, wallet, signIn } = hero;
+
+  // #when their destinations are read in order
+  const destinations = [primary.to, secondary.to, wallet.to, signIn.to];
+
+  // #then the passkey start comes first and an existing passkey signs in on /recover
+  assert.deepEqual(destinations, ["/start", "/demo", "/connect", "/recover"]);
+});
 
 test("no copy carries an em dash, a banned word or a feature this build holds back", () => {
   // #given every sentence and label on the landing

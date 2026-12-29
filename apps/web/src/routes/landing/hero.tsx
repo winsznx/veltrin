@@ -125,10 +125,17 @@ export function Hero(): ReactNode {
           <Link className="btn btn-signal btn-lg" to={hero.primary.to}>
             {hero.primary.label}
           </Link>
+          <p className="lp-hero-note">{hero.primary.note}</p>
           <Link className="btn btn-quiet btn-lg" to={hero.secondary.to}>
             {hero.secondary.label}
           </Link>
         </div>
+        <p className="lp-hero-more">
+          <Link to={hero.wallet.to}>{hero.wallet.label}</Link>
+          <span>
+            {hero.signIn.lead} <Link to={hero.signIn.to}>{hero.signIn.label}</Link>
+          </span>
+        </p>
       </div>
       <div className="lp-stage">
         <LoopCard />

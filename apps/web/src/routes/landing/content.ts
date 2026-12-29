@@ -1,6 +1,7 @@
 import { arbitrumIncome, baselines, chainPayouts, crashes, demo, gates, quotedPayment, recordedInvoice, roundTrip, scheduledPayment } from "../../lib/evidence.ts";
 import type { PlanKind, Receipt } from "../../lib/api.ts";
 import { day, money, owed } from "../../lib/format.ts";
+import { WAYS_IN } from "../../lib/ways-in.ts";
 import type { LogoName } from "../../ui/brand.tsx";
 
 /**
@@ -24,8 +25,10 @@ export const hero = {
   label: "Live on Stellar testnet",
   headline: { first: "Pay with credit.", second: "Your income repays it." },
   sub: "Send USDC to Base, Arbitrum, Ethereum or Polygon on credit against the XLM you keep on Stellar.",
-  primary: { label: "Open the demo", to: "/demo" },
-  secondary: { label: "Connect wallet", to: "/connect" },
+  primary: { ...WAYS_IN.start, note: "No wallet needed. Face ID or your fingerprint signs." },
+  secondary: WAYS_IN.demo,
+  wallet: WAYS_IN.wallet,
+  signIn: { ...WAYS_IN.signIn, lead: "Already started?" },
   loop: {
     title: "Demo vault",
     when: day(roundTrip.out.timeline[0]?.at ?? demo.recordedAt),
