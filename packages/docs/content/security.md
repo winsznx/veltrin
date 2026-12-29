@@ -36,7 +36,7 @@ Each invoice address is its own small contract. Its one function, `sweep`, can o
 
 ## What the API can and can't do
 
-The API holds no Stellar key, and never yours. It reads the chain, quotes, builds the exact transaction for what you chose, checks your signature on it and relays it. It isn't an open relay. It only sends transactions it prepared itself, for the account that has to sign, before they expire.
+The API holds one Stellar key, Veltrin's fee account, and never yours. It reads the chain, quotes, builds the exact transaction for what you chose, checks your signature on it and relays it. It isn't an open relay. It only sends transactions it prepared itself, for the account that has to sign, before they expire.
 
 For a payment, the API accepts the signed transaction only when all of these hold:
 
@@ -61,9 +61,15 @@ Some routes need no signature, so each is limited in what it can do.
 
 Every route is rate limited per client. See [Limits](/docs/limits).
 
+### The fee account's key
+
+The fee account pays the network fee for calls that a passkey account signs, and for the scheduler key's repayments and scheduled runs, so neither needs XLM. Its relay, `POST /relay`, takes a host function and the auth entries the account signed, and sends them in a transaction only the fee account signs. It sponsors the deploy of a vault with the config Veltrin deploys it with, the deploy of the smart account code Veltrin supports, any call to a vault running Veltrin's vault code, and a smart account's changes to its own rules, signers and policies. It refuses `execute`, `upgrade` and `remove_policy`, any auth entry that would run on the fee account's own authority, and a call that could cost more than 1 XLM in fees. It pays at most 100 XLM a day and sends at most 300 transactions an hour, and 30 an hour for any one contract.
+
+Whoever took over the API could spend that key's test XLM on fees. They couldn't sign for an account or move a vault's money, since every call the relay sends still carries the account's own signature, and the network checks it.
+
 ### The demo payer's key
 
-The API's one key is the optional demo payer, a testnet Base key that pays checkout invoices so you can watch income arrive without Base funds of your own. It sends at most 5 USDC a payment, 5 USDC a day to any one vault, and 30 USDC a day in total. Whoever took over the API could spend that key's test USDC. They still couldn't move a vault's money.
+The API's other key is the optional demo payer, a testnet Base key that pays checkout invoices so you can watch income arrive without Base funds of your own. It sends at most 5 USDC a payment, 5 USDC a day to any one vault, and 30 USDC a day in total. Whoever took over the API could spend that key's test USDC. They still couldn't move a vault's money.
 
 ## What the worker can and can't do
 

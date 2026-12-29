@@ -25,7 +25,19 @@ repay. Nothing else.
 
 ## The API
 
-The API holds no Stellar key and never the owner's. Its only key is the optional demo payer, a
+The API never holds the owner's key. It holds two keys of its own. The fee account, a Stellar
+key, pays network fees through the fee relay for calls that a smart account signs and for the
+scheduler key's calls, so neither needs XLM. The relay sends only a host function with the auth
+entries the account signed: a vault deployed with Veltrin's config, the smart account code Veltrin
+supports, any call to a vault running Veltrin's code, and a smart account's changes to its own
+rules, signers and policies. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
+would run on the fee account's own authority, a call that could cost more than 1 XLM in fees, and
+more than 100 XLM a day or 300 transactions an hour, 30 for any one contract. Whoever takes over
+the API process can spend the fee account's test XLM on fees, and send or hold back a call an
+account signed while its signature lasts. They can't sign for an account, since the network
+checks each entry's own signature.
+
+The other is the optional demo payer, a
 testnet Base key that pays checkout invoices up to 5 USDC a payment and 30 USDC a day. In
 `compose.yaml` it is the worker's Base key, so whoever takes over the API process can spend that
 key's test USDC and stall the mints the worker relays itself. They still can't move a vault's
