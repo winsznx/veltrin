@@ -8,6 +8,12 @@ import type { Log } from "./worker.ts";
 /** How often the worker looks at invoice addresses no transfer is paying. */
 export const SWEEP_MS = 60_000;
 const SWEEP_LIMIT = 200;
+/**
+ * The least USDC, in Stellar units, an untracked invoice address must hold before the keeper pays a
+ * fee to sweep it: 0.10 USDC. Less waits there until more arrives, and anyone can call `allocate` on it,
+ * so a stroop sent to every address can't make the keeper pay a fee each.
+ */
+export const SWEEP_MINIMUM = 1_000_000n;
 /** A sweep the node no longer knows about is forgotten this long after it could have landed. */
 const FORGET_UNKNOWN_MS = 24 * 3_600_000;
 
@@ -40,7 +46,7 @@ export async function sweepOnce(
   for (const { id, vault, invoice, collection } of page) {
     if (waiting.has(id)) continue;
     try {
-      if (!(await allocator.hasFunds(collection))) continue;
+      if (!(await allocator.hasFunds(collection, SWEEP_MINIMUM))) continue;
       const allocation = await allocator.prepare(vault, invoice);
       if (allocation.hash) await saveSweep(sql, { tx: allocation.hash, invoiceId: id, validUntil: new Date(now + SUBMISSION_VALID_MS) });
       await allocation.send();

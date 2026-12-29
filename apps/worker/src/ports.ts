@@ -36,7 +36,8 @@ export interface Allocation {
 
 /** Applies the owner's rule to a collection. */
 export interface Allocator {
-  hasFunds(collection: string): Promise<boolean>;
+  /** Whether the collection holds at least `atLeast` USDC units, one by default. */
+  hasFunds(collection: string, atLeast?: bigint): Promise<boolean>;
   prepare(vault: string, invoice: Uint8Array): Promise<Submission>;
   lookUp(tx: string, sentAfter: Date, validUntil: Date): Promise<Finding>;
   read(tx: string, invoice: Uint8Array): Promise<Allocation | undefined>;

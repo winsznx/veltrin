@@ -57,7 +57,7 @@ type AllocatedData = Omit<Allocation, "tx">;
 
 export function vaultAllocator(keeper: Keypair): Allocator {
   return {
-    hasFunds: async (collection) => (await balanceOf(keeper, STELLAR.usdc, collection)) > 0n,
+    hasFunds: async (collection, atLeast = 1n) => (await balanceOf(keeper, STELLAR.usdc, collection)) >= atLeast,
 
     prepare: (vault, invoice) => prepare(keeper, { contract: vault, method: "allocate", args: [arg.bytes(invoice)] }),
 

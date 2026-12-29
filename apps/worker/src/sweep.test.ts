@@ -8,7 +8,7 @@ import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import type { Finding } from "@veltrin/chains/stellar";
 import type { Allocator } from "./ports.ts";
-import { sweepOnce } from "./sweep.ts";
+import { SWEEP_MINIMUM, sweepOnce } from "./sweep.ts";
 
 let sql: Database;
 let drop: () => Promise<void>;
@@ -70,6 +70,24 @@ test("an address holding money nobody followed in gets the owner's rule, and an 
   // #then it allocates the paid one only
   assert.equal(sweep.sent, 1);
   assert.deepEqual(sent, [keyOf(paid)]);
+});
+
+test("an address holding less than the sweep's minimum is left until more arrives, so dust costs the keeper no fee", async () => {
+  // #given one address holding a stroop of USDC and another holding the minimum
+  const dust = await invoiceFor();
+  const enough = await invoiceFor();
+  const balances = new Map([
+    [dust.collection, 1n],
+    [enough.collection, SWEEP_MINIMUM],
+  ]);
+  const { allocator, sent } = allocatorFor(() => true);
+  allocator.hasFunds = async (collection, atLeast = 1n) => (balances.get(collection) ?? 0n) >= atLeast;
+
+  // #when the worker sweeps
+  await sweepOnce(sql, allocator, () => {});
+
+  // #then only the address holding the minimum is allocated
+  assert.deepEqual(sent, [keyOf(enough)]);
 });
 
 test("an address a transfer is still paying is left to that transfer", async () => {
