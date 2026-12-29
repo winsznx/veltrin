@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, ExternalLink, KeyRound, LoaderCircle, PowerOff, RotateCcw, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, type AccountRule, type AccountRules, type RepayRule, type RuleLimits } from "../../lib/api.ts";
+import { repayRuleAsk, ruleRemovalAsk } from "../../lib/asks.ts";
 import { ago, day, money, short } from "../../lib/format.ts";
 import { useRepayRule } from "../../lib/queries.ts";
 import { capProblem, per } from "../../lib/repay-cap.ts";
@@ -218,7 +219,7 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
     if (!sent && capProblem(cap)) return;
     void run(async () => {
       const asked = await api.post<Asked>(`/vaults/${vault}/repay-rule`, { cap: cap.trim() });
-      const hash = await relayed(asked.func, await signAuth(asked.auth, `Let Veltrin repay up to ${money(asked.cap)} USDC a day`));
+      const hash = await relayed(asked.func, await signAuth(asked.auth, `Let Veltrin repay up to ${money(asked.cap)} USDC a day`, [repayRuleAsk(vault, cap)]));
       return { kind: "set", id: asked.id, hash };
     });
   };
@@ -226,7 +227,7 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
   const turnOff = (rule: RepayRule): void => {
     void run(async () => {
       const asked = await api.post<{ func: string; auth: string[] }>(`/vaults/${vault}/repay-rule/remove`);
-      await relayed(asked.func, await signAuth(asked.auth, "Turn off automatic repayment"));
+      await relayed(asked.func, await signAuth(asked.auth, "Turn off automatic repayment", [ruleRemovalAsk(rule.ruleId)]));
       return { kind: "remove", id: rule.id };
     });
   };

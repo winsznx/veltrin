@@ -128,7 +128,7 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
     try {
       const built = await api.post<ForSigners & { vault: string }>(`/accounts/${who.account}/vault`);
       setVault(built.vault);
-      setCall(await passkeys.prepareCall(who, built));
+      setCall(await passkeys.prepareCall(who, built, [{ kind: "deploy_vault" }]));
     } catch (caught) {
       // A 409 can mean the last try landed after all: the chain then shows the vault.
       const found = caught instanceof ApiError && caught.status === 409 ? await api.get<{ vault: string; deployed: boolean }>(`/accounts/${who.account}/vault`).catch(() => null) : null;

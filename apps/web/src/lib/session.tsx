@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from "react";
+import type { Ask } from "../../../../packages/chains/src/asked.ts";
 import { DEMO_VAULT as DEFAULT_DEMO_VAULT } from "../../../../packages/chains/src/network.ts";
 import { PasskeySheet, type PasskeyRequest } from "../ui/passkey-sheet.tsx";
 import { api } from "./api.ts";
@@ -35,8 +36,11 @@ interface Session {
   connectPasskey(owner: PasskeyOwner): void;
   disconnect(): Promise<void>;
   sign(transaction: string): Promise<string>;
-  /** A passkey account's auth entries for the change `label`, each signed by its passkey once the owner taps to sign. */
-  signAuth(auth: readonly string[], label?: string): Promise<string[]>;
+  /**
+   * A passkey account's auth entries for the change `label`, each signed by its passkey once the owner
+   * taps to sign, and only once each is one of the calls in `asks`.
+   */
+  signAuth(auth: readonly string[], label: string, asks: readonly Ask[]): Promise<string[]>;
 }
 
 const KEY = "veltrin.session";
@@ -115,10 +119,10 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
         if (viewer.passkey) throw new Error("A passkey account signs calls, not transactions. Reload the page and try again.");
         return signTransaction(viewer.wallet.id, transaction, viewer.account);
       },
-      signAuth: async (auth, label = "This change") => {
+      signAuth: async (auth, label, asks) => {
         if (viewer.kind !== "owner" || !viewer.passkey) throw new Error("Only a passkey account signs auth entries. Sign in with your passkey first.");
         const { prepareSigning } = await import("./passkey.ts");
-        const signing = await prepareSigning({ account: viewer.account, passkey: viewer.passkey }, auth);
+        const signing = await prepareSigning({ account: viewer.account, passkey: viewer.passkey }, auth, asks);
         return new Promise<string[]>((resolve, reject) => setRequest({ label, signing, resolve, reject }));
       },
     }),

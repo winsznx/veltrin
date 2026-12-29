@@ -173,6 +173,8 @@ export interface Schedule {
   everyDays: number;
   startsOn: string;
   endsOn: string | null;
+  /** For a passkey account's schedule: the account rule Veltrin's scheduler key pays under. */
+  rule?: { ruleId: number | null; maxBurn: string; maxFee: string; periodSeconds: number } | null;
   maxTotal: string;
   claimedTotal: string;
   funding: string;

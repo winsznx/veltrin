@@ -8,10 +8,11 @@
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { addRepayRule, addPayOutRule, DAY_SECONDS, removeRule, type ExternalSigner, type RepayLimits } from "./policy.ts";
 import { DEFAULT_RULE } from "./account-rules.ts";
-import { vaultsOf } from "./addresses.ts";
+import { invoiceKey, vaultsOf } from "./addresses.ts";
 import { hexOf, type Call } from "./call.ts";
 import { ED25519_VERIFIER } from "./network.ts";
-import { ownerCall, type OwnerAction } from "./owner.ts";
+import { deployVaultOperation, ownerCall, type OwnerAction } from "./owner.ts";
+import { paymentCall, type VaultCall } from "./vault.ts";
 
 export type Asked =
   /** Exactly this call. */
@@ -201,4 +202,36 @@ export function askedPayOutRule(wallet: string, vault: string, chosen: ChosenPay
       );
     },
   };
+}
+
+/**
+ * A call the person asked for, in the terms they chose it in. The page passes these as plain data,
+ * and `askedOf` builds the exact call each one is for a given account, with the API's own builders.
+ */
+export type Ask =
+  | { kind: "vault"; vault: string; action: OwnerAction }
+  | { kind: "open_invoice"; vault: string; invoice: string }
+  | { kind: "deploy_vault" }
+  | { kind: "payment"; vault: string; call: VaultCall }
+  | { kind: "repay_rule"; vault: string; cap: bigint }
+  | { kind: "payout_rule"; vault: string; chosen: ChosenPayOut }
+  | { kind: "remove_rule"; ruleId: number };
+
+export function askedOf(owner: string, ask: Ask): Asked {
+  switch (ask.kind) {
+    case "vault":
+      return askedVaultCall(owner, ask.vault, ask.action);
+    case "open_invoice":
+      return askedVaultCall(owner, ask.vault, { kind: "open_collection", invoice: invoiceKey(ask.invoice) });
+    case "deploy_vault":
+      return { kind: "deploy", deploy: deploymentOf(deployVaultOperation(owner)) };
+    case "payment":
+      return askedOnVault(owner, paymentCall(ask.vault, ask.call));
+    case "repay_rule":
+      return askedRepayRule(owner, ask.vault, ask.cap);
+    case "payout_rule":
+      return askedPayOutRule(owner, ask.vault, ask.chosen);
+    case "remove_rule":
+      return askedRuleRemoval(owner, ask.ruleId);
+  }
 }

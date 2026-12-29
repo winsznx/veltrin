@@ -8,6 +8,8 @@
 import { Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 import { MemoryStorage, SmartAccountKit } from "smart-account-kit";
 import { birthProblem } from "../../../../packages/chains/src/account-birth.ts";
+import { addPasskeySigner, addRecoveryRule } from "../../../../packages/chains/src/account-rules.ts";
+import { askedOf, askedProblem, type Ask, type Asked } from "../../../../packages/chains/src/asked.ts";
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
 import { entryAddress, signAccountEntry } from "../../../../packages/chains/src/smart-account.ts";
 import { api, ApiError, RELAY_URL, type AccountRules, type ForSigners } from "./api.ts";
@@ -132,8 +134,20 @@ export interface Signing {
   sign(): Promise<string[]>;
 }
 
+/**
+ * Refuses any of the account's entries that isn't one of the calls the person asked for, before any
+ * key signs. The API builds the entries, so this is what stops a wrong one from being signed.
+ */
+function checkAsked(account: string, auth: readonly string[], asked: readonly Asked[]): void {
+  for (const entry of auth) {
+    if (entryAccount(entry) !== account) continue;
+    const problem = askedProblem(xdr.SorobanAuthorizationEntry.fromXdr(entry, "base64"), asked);
+    if (problem) throw new PasskeyError(`This isn't the change you asked for, so nothing was signed: ${problem}.`);
+  }
+}
+
 /** Readies the account's entries for its passkey. Entries for anyone else pass through unsigned. */
-export async function prepareSigning({ account, passkey }: PasskeyOwner, auth: readonly string[]): Promise<Signing> {
+async function readySigning({ account, passkey }: PasskeyOwner, auth: readonly string[]): Promise<Signing> {
   const until = await guarded(expiration);
   const mine = (entry: string): boolean => entryAccount(entry) === account;
   return {
@@ -147,6 +161,12 @@ export async function prepareSigning({ account, passkey }: PasskeyOwner, auth: r
   };
 }
 
+/** Readies the account's entries for its passkey, once each is one of the calls the person asked for in `asks`. */
+export async function prepareSigning(owner: PasskeyOwner, auth: readonly string[], asks: readonly Ask[]): Promise<Signing> {
+  checkAsked(owner.account, auth, asks.map((ask) => askedOf(owner.account, ask)));
+  return readySigning(owner, auth);
+}
+
 /** A call the API built for the account, readied for its passkey. */
 export interface PreparedCall {
   label: string;
@@ -154,8 +174,8 @@ export interface PreparedCall {
   signing: Signing;
 }
 
-export async function prepareCall(owner: PasskeyOwner, { label, func, auth }: ForSigners): Promise<PreparedCall> {
-  return { label, func, signing: await prepareSigning(owner, auth) };
+export async function prepareCall(owner: PasskeyOwner, { label, func, auth }: ForSigners, asks: readonly Ask[]): Promise<PreparedCall> {
+  return { label, func, signing: await prepareSigning(owner, auth, asks) };
 }
 
 /** Signs a readied call with the passkey and sends it through the fee relay. Call it from the tap. */
@@ -302,7 +322,8 @@ export async function signIn(): Promise<PasskeyOwner> {
 export async function prepareRecoveryKey(owner: PasskeyOwner): Promise<PreparedCall & { recovery: RecoveryKey }> {
   const key = Keypair.random();
   const built = await guarded(() => api.post<ForSigners>(`/accounts/${owner.account}/recovery-rule`, { publicKey: key.publicKey() }));
-  return { ...(await prepareCall(owner, built)), recovery: { account: owner.account, secret: key.secret() } };
+  checkAsked(owner.account, built.auth, [{ kind: "call", call: addRecoveryRule(owner.account, key.publicKey()) }]);
+  return { label: built.label, func: built.func, signing: await readySigning(owner, built.auth), recovery: { account: owner.account, secret: key.secret() } };
 }
 
 /** Whether the chain shows this recovery key as a signer on its account. */
@@ -342,6 +363,7 @@ export async function addPasskeyWithRecoveryKey({ account, secret }: RecoveryKey
     return { credentialId: toBase64Url(new Uint8Array(credential.rawId)), publicKey: passkeyPublicKey(new Uint8Array(spki)) };
   });
   const built = await guarded(() => api.post<ForSigners & { recoveryRule: number }>(`/accounts/${account}/passkeys`, passkey));
+  checkAsked(account, built.auth, [{ kind: "call", call: addPasskeySigner(account, fromBase64Url(passkey.publicKey), fromBase64Url(passkey.credentialId)) }]);
   const until = await guarded(expiration);
   const signer = { verifier: ED25519_VERIFIER, key };
   const auth = built.auth.map((entry) => {

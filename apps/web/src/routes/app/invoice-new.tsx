@@ -85,7 +85,7 @@ export function InvoiceNew(): ReactNode {
 
   const reopen = async () => {
     if (!saved) return;
-    if (await signer.run(() => api.post<Prepared>(`/invoices/${saved.id}/open`))) navigate(`/app/invoices/${saved.id}`);
+    if (await signer.run(() => api.post<Prepared>(`/invoices/${saved.id}/open`), [{ kind: "open_invoice", vault: saved.vault, invoice: saved.id }])) navigate(`/app/invoices/${saved.id}`);
   };
 
   const submit = async (event: FormEvent) => {
@@ -95,7 +95,7 @@ export function InvoiceNew(): ReactNode {
     const { invoice, open } = await create.mutateAsync().catch(() => ({ invoice: null, open: null }));
     if (!invoice || !open) return;
     setSaved(invoice);
-    const relayed = await signer.run(() => Promise.resolve(open));
+    const relayed = await signer.run(() => Promise.resolve(open), [{ kind: "open_invoice", vault: invoice.vault, invoice: invoice.id }]);
     if (relayed) navigate(`/app/invoices/${invoice.id}`);
   };
 

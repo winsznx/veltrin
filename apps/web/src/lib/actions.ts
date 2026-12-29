@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import type { Ask } from "../../../../packages/chains/src/asked.ts";
 import { api, isForSigners, type ForSigners, type Prepared, type Relayed } from "./api.ts";
 import { useSession } from "./session.tsx";
 
@@ -9,7 +10,8 @@ export interface SignedAction {
   step: Step;
   error: string | null;
   result: Relayed | null;
-  run(prepare: () => Promise<Prepared | ForSigners>): Promise<Relayed | null>;
+  /** Builds, signs and relays one change. A passkey signs it only if it is one of the calls in `asks`. */
+  run(prepare: () => Promise<Prepared | ForSigners>, asks: readonly Ask[]): Promise<Relayed | null>;
   reset(): void;
 }
 
@@ -27,7 +29,7 @@ export function useSignedAction(): SignedAction {
   const [result, setResult] = useState<Relayed | null>(null);
 
   const run = useCallback(
-    async (prepare: () => Promise<Prepared | ForSigners>) => {
+    async (prepare: () => Promise<Prepared | ForSigners>, asks: readonly Ask[]) => {
       setError(null);
       setResult(null);
       try {
@@ -36,7 +38,7 @@ export function useSignedAction(): SignedAction {
         setStep("signing");
         let relayed: Relayed;
         if (isForSigners(prepared)) {
-          const auth = await signAuth(prepared.auth, prepared.label);
+          const auth = await signAuth(prepared.auth, prepared.label, asks);
           setStep("sending");
           const { relay } = await import("./passkey.ts");
           relayed = { label: prepared.label, ...(await relay(prepared.func, auth)) };

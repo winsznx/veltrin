@@ -38,10 +38,18 @@ bad account. The page checks the same before a recovery key adds a device.
 
 A passkey works only on veltrin.xyz, so a lookalike site can't use it. The page signs auth entries
 in the browser and the fee relay sends them. A passkey prompt names the site, not the call, so the
-only description the owner sees is the app's own label for the change. If the web app were
-compromised, it could ask the passkey to sign a different change, and unlike a wallet's prompt,
-nothing outside the app would show it. Each change is one vault or account call, and the API
-builds it, but a compromised app needn't use the API.
+only description the owner sees is the app's own label for the change. The API builds each change,
+so before the passkey or the recovery key signs, the page builds the call itself from what the
+owner chose, with the builders the API uses, and refuses any of the account's entries whose root
+invocation isn't that contract, method and arguments. Where Veltrin picks part of a call, the page
+holds that part to what the owner saw: a quoted payment must be the quote they reviewed, a
+scheduler rule's limits must be the ones they chose under an Ed25519 scheduler key, and a removal
+can never take out the passkey's own rule. The page can't tell that a scheduler key is Veltrin's,
+but the rule's limits bound what any key under it can do. A vault call must be on one of the
+addresses the account's vault can have. Nested invocations aren't checked, since each is a call
+the root's own code makes. So a compromised API can't get a different change signed. If the web
+app itself were compromised, it could ask the passkey to sign a different change, and unlike a
+wallet's prompt, nothing outside the app would show it.
 
 ## Any account calling `allocate`
 
@@ -76,8 +84,10 @@ calls an hour for every contract it controls. A script spread over many addresse
 day's 100 XLM of fees and 400 XLM of starters, which stops sponsoring for every visitor until those
 24-hour windows move on. It can't take more than that from the fee account. Whoever takes over
 the API process holds the fee account's key, so they can spend or send all its test XLM, and send
-or hold back a call an account signed while its signature lasts. They can't sign for an account,
-since the network checks each entry's own signature.
+or hold back a call an account signed while its signature lasts. They can't forge an account's
+signature, since the network checks each entry's own, and they can't get the page to sign a call the
+owner didn't ask for, since the page holds each entry against the call it built, as above. A
+compromised web app could.
 
 The other is the optional demo payer, a
 testnet Base key that pays checkout invoices up to 5 USDC a payment and 30 USDC a day. In

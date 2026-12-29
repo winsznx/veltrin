@@ -121,7 +121,7 @@ export function VaultNew(): ReactNode {
 
   const busy = signed.step === "preparing" || signed.step === "signing" || signed.step === "sending";
   const create = () => {
-    void signed.run(() => api.post<Prepared | ForSigners>(`/accounts/${viewer.account}/vault`)).then((relayed) => {
+    void signed.run(() => api.post<Prepared | ForSigners>(`/accounts/${viewer.account}/vault`), [{ kind: "deploy_vault" }]).then((relayed) => {
       if (relayed?.confirmed) navigate("/app/fund");
     });
   };

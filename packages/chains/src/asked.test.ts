@@ -3,8 +3,9 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { addRecoveryRule } from "./account-rules.ts";
-import { vaultOf } from "./addresses.ts";
+import { invoiceKey, vaultOf } from "./addresses.ts";
 import {
+  askedOf,
   askedOnVault,
   askedPayOutRule,
   askedProblem,
@@ -160,4 +161,13 @@ test("a recovery rule entry matches the key made in this browser and nothing els
 
   // #then it's refused
   assert.notEqual(problemFor(theirs, { kind: "call", call: addRecoveryRule(OWNER, mine) }), null);
+});
+
+test("an invoice opened from the page is held against the collection call for that invoice's key", () => {
+  // #given an invoice id the person opened, and the API's entry for it
+  const invoice = "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+  const sent = ownerCall(OWNER, VAULT, { kind: "open_collection", invoice: invoiceKey(invoice) });
+
+  // #then it matches
+  assert.equal(problemFor(sent, askedOf(OWNER, { kind: "open_invoice", vault: VAULT, invoice })), null);
 });

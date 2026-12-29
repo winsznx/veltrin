@@ -23,7 +23,8 @@ function OpenIt({ invoice }: { invoice: Invoice }): ReactNode {
   const client = useQueryClient();
   const busy = ["preparing", "signing", "sending"].includes(signer.step);
   const open = async () => {
-    if (await signer.run(() => api.post<Prepared>(`/invoices/${invoice.id}/open`))) await client.invalidateQueries({ queryKey: ["invoice", invoice.id] });
+    if (await signer.run(() => api.post<Prepared>(`/invoices/${invoice.id}/open`), [{ kind: "open_invoice", vault: invoice.vault, invoice: invoice.id }]))
+      await client.invalidateQueries({ queryKey: ["invoice", invoice.id] });
   };
   return (
     <div className="notice notice-warn">

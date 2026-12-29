@@ -22,6 +22,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { getAddress, isAddress } from "viem";
 import { api, ApiError, type Chain, type Plan, type PlanKind, type Position, type PriceCheck, type Quote } from "../../lib/api.ts";
+import { quotedCall } from "../../lib/asks.ts";
 import { compare, money, owed, saleTerms, short } from "../../lib/format.ts";
 import { useChains, usePosition, useQuote } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -553,7 +554,11 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
         setPrepared(built);
       }
       setStep("signing");
-      const body = "auth" in built ? { quote: data.id, auth: await signAuth(built.auth, `Pay ${money(data.recipientGetsAtLeast)} USDC to ${short(data.recipient)}`) } : { quote: data.id, transaction: await sign(built.transaction) };
+      const label = `Pay ${money(data.recipientGetsAtLeast)} USDC to ${short(data.recipient)}`;
+      const body =
+        "auth" in built
+          ? { quote: data.id, auth: await signAuth(built.auth, label, [{ kind: "payment", vault: data.vault, call: quotedCall(data, plan) }]) }
+          : { quote: data.id, transaction: await sign(built.transaction) };
       setStep("sending");
       const sent = await api.post<{ transfer: string }>("/payments", body);
       await client.invalidateQueries({ queryKey: ["vault"] });

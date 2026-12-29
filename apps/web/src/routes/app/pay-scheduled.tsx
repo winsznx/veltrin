@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { getAddress, isAddress } from "viem";
 import { api, type Quote, type RunStatus, type Schedule } from "../../lib/api.ts";
+import { chosenPayOut, ruleRemovalAsk } from "../../lib/asks.ts";
 import { compare, day, money, short } from "../../lib/format.ts";
 import { useChains, useSchedules } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -118,7 +119,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
         allowCredit: passkey ? false : draft.allowCredit,
       });
       if ("func" in asked) {
-        const sent = await relayRule(asked.func, await signAuth(asked.auth, "Add this schedule to your account"));
+        const sent = await relayRule(asked.func, await signAuth(asked.auth, "Add this schedule to your account", [{ kind: "payout_rule", vault, chosen: chosenPayOut(draft) }]));
         await confirm(asked.id, await sent.ruleId());
       } else {
         await api.post<Schedule>(`/schedules/${asked.id}/confirm`, { transaction: await sign(asked.transaction) });
@@ -242,7 +243,7 @@ function CancelSchedule({ schedule }: { schedule: Schedule }): ReactNode {
     try {
       const asked = await api.post<Asked>(`/schedules/${schedule.id}/cancel`, {});
       if ("func" in asked) {
-        await relayRule(asked.func, await signAuth(asked.auth, "Remove this schedule from your account"));
+        await relayRule(asked.func, await signAuth(asked.auth, "Remove this schedule from your account", [ruleRemovalAsk(schedule.rule?.ruleId)]));
         await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, {});
       } else {
         await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, { transaction: await sign(asked.transaction) });

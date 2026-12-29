@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
 import { api, type Prepared, type StarterStatus } from "../../lib/api.ts";
+import { askOf, type VaultRequest } from "../../lib/asks.ts";
 import { compare, isPositive, money, short } from "../../lib/format.ts";
 import { usePosition, useStarter } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -46,7 +47,7 @@ interface ActionFormProps {
   max: string | null;
   showMax?: (value: string) => string;
   submit: string;
-  body: (amount: string) => Record<string, unknown>;
+  body: (amount: string) => VaultRequest;
   /** Why the form can't be used right now, shown instead of the input. */
   unavailable?: string | null;
   warn?: (amount: string) => ReactNode;
@@ -67,7 +68,8 @@ export function ActionForm({ vault, icon: Icon, title, children, unit, max, show
   const send = () => {
     setTouched(true);
     if (!("value" in reading)) return;
-    void signed.run(() => api.post<Prepared>(`/vaults/${vault}/transactions`, body(reading.value))).then((relayed) => {
+    const request = body(reading.value);
+    void signed.run(() => api.post<Prepared>(`/vaults/${vault}/transactions`, request), [askOf(vault, request)]).then((relayed) => {
       if (relayed) {
         setText("");
         setTouched(false);

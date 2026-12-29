@@ -2,6 +2,7 @@ import { CircleCheck, ExternalLink, Eye, LoaderCircle, Pause, Play, RotateCcw } 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { STEP_LABEL, useSignedAction, type SignedAction } from "../../lib/actions.ts";
 import { api, type Position, type Prepared, type Rule } from "../../lib/api.ts";
+import { askOf, type VaultRequest } from "../../lib/asks.ts";
 import { fromUnits, money, owed, short } from "../../lib/format.ts";
 import { usePosition } from "../../lib/queries.ts";
 import { splitOf } from "../../lib/split.ts";
@@ -248,7 +249,8 @@ function PauseCard({ position, canSign }: { position: Position; canSign: boolean
   const busy = action.step === "preparing" || action.step === "signing" || action.step === "sending";
   const paused = position.paused;
   const toggle = (): void => {
-    void action.run(() => api.post<Prepared>(`/vaults/${position.vault}/transactions`, { action: "set_paused", paused: !paused }));
+    const request: VaultRequest = { action: "set_paused", paused: !paused };
+    void action.run(() => api.post<Prepared>(`/vaults/${position.vault}/transactions`, request), [askOf(position.vault, request)]);
   };
   return (
     <section className="card aside-card rule-pause">
@@ -291,9 +293,8 @@ function RuleForm({ position, canSign, children }: { position: Position; canSign
   const save = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     if (!next || !canSign) return;
-    const relayed = await action.run(() =>
-      api.post<Prepared>(`/vaults/${position.vault}/transactions`, { action: "set_rule", repayBps: next.repayBps, reserveBps: next.reserveBps, maxRepay: next.maxRepay }),
-    );
+    const request: VaultRequest = { action: "set_rule", repayBps: next.repayBps, reserveBps: next.reserveBps, maxRepay: next.maxRepay };
+    const relayed = await action.run(() => api.post<Prepared>(`/vaults/${position.vault}/transactions`, request), [askOf(position.vault, request)]);
     if (relayed) setDraft(null);
   };
 
