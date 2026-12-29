@@ -1,4 +1,4 @@
-import type { Keypair } from "@stellar/stellar-sdk";
+import { Address, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
@@ -18,9 +18,11 @@ import {
   sendSigned,
   sendSignedAndWait,
   signAndSubmit,
+  server,
   transactionHash,
   transactionValidUntil,
   verifySigned,
+  xlmBalance,
   type Call,
 } from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
@@ -37,6 +39,7 @@ import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
 import type { RepayRuleChain } from "./repay-rules.ts";
 import type { AccountChain } from "./accounts.ts";
+import type { StarterChain } from "./starter-funds.ts";
 
 /** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
 const SALE_SLIPPAGE_BPS = 100;
@@ -229,6 +232,45 @@ export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
         if ((error as Error).message.includes("unresolved")) throw new Unconfirmed((error as Error).message);
         throw error;
       }
+    },
+  };
+}
+
+/**
+ * The fee account sending starter XLM. Each transfer carries the fee account's authority for that
+ * one call and nothing else, and its key signs it here, never anywhere else.
+ */
+export function starterChain(feePayer: Keypair): StarterChain {
+  const relayed = feeRelayChain(feePayer);
+  const payer = feePayer.publicKey();
+  return {
+    payer,
+    network: async () => (await server.getNetwork()).passphrase,
+    wasmOf,
+    balance: () => xlmBalance(payer),
+    assemble: async (account, amount) => {
+      const transfer = new xdr.InvokeContractArgs({
+        contractAddress: new Address(STELLAR.xlm).toScAddress(),
+        functionName: "transfer",
+        args: [arg.address(payer), arg.address(account), arg.i128(amount)],
+      });
+      const auth = new xdr.SorobanAuthorizationEntry({
+        credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+        rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(transfer), subInvocations: [] }),
+      });
+      const built = await buildWithAuth(payer, xdr.HostFunction.hostFunctionTypeInvokeContract(transfer), [auth]);
+      if ("refused" in built) throw new Refused(built.refused);
+      return { hash: built.hash, maxFee: built.fee, validUntil: built.validUntil, envelope: built.transaction };
+    },
+    send: relayed.send,
+    outcome: async (hash, sentAfter, validUntil) => {
+      const found = await server.getTransaction(hash);
+      if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return { status: "landed", ledger: found.ledger, charged: BigInt(found.resultXdr.feeCharged) };
+      if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: "failed" };
+      const seconds = (moment: Date): number => moment.getTime() / 1000;
+      // Past its time bound by the network's own clock, on a node that remembers back to when it was sent, it never landed.
+      if (Number(found.latestLedgerCloseTime) > seconds(validUntil) && Number(found.oldestLedgerCloseTime) < seconds(sentAfter)) return { status: "expired" };
+      return { status: "pending" };
     },
   };
 }

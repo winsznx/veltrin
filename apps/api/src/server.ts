@@ -11,6 +11,7 @@ import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { xlmBalance } from "@veltrin/chains/stellar";
 import { connect, migrate } from "@veltrin/store/database";
 import { sponsoredToday } from "@veltrin/store/sponsored";
+import { starterSentToday } from "@veltrin/store/starter-funds";
 import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { readDocs } from "@veltrin/docs/files";
@@ -32,7 +33,8 @@ import {
   schedulerSigner,
 } from "./repay-rules.ts";
 import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
-import { feeRelayChain, testnetChain } from "./testnet.ts";
+import { STARTER_LIMITS, StarterFunds, starterOff } from "./starter-funds.ts";
+import { feeRelayChain, starterChain, testnetChain } from "./testnet.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
 const PORT = Number(process.env.PORT ?? 4000);
@@ -64,6 +66,8 @@ const feeKey = process.env.FEE_PAYER_SECRET;
 const feePayer = feeKey ? Keypair.fromSecret(feeKey) : null;
 /** Veltrin paying network fees on testnet. Off when no fee account key is set. */
 const feeRelay = feePayer ? new FeeRelay(sql, feeRelayChain(feePayer)) : null;
+/** Testnet XLM the fee account sends once to each passkey account made on /start. Off with the relay. */
+const starter = feePayer && feeRelay ? new StarterFunds(sql, starterChain(feePayer), (work) => feeRelay.serially(work)) : null;
 const chain = {
   ...testnetChain(requireEnv("READ_ACCOUNT")),
   sponsor: feeRelay ? ((func, auth, beforeSend) => feeRelay.sponsor(func, auth, undefined, beforeSend)) satisfies Sponsor : undefined,
@@ -113,8 +117,18 @@ async function feePayerStatus(): Promise<unknown> {
     console.error(error);
     return null;
   };
-  const [balance, today] = await Promise.all([xlmBalance(feePayer.publicKey()).catch(unread), sponsoredToday(sql, new Date())]);
-  return { account: feePayer.publicKey(), balanceXlm: balance === null ? null : xlm(balance), lastDay: { transactions: today.count, feesXlm: xlm(today.stroops) } };
+  const [balance, today, started] = await Promise.all([xlmBalance(feePayer.publicKey()).catch(unread), sponsoredToday(sql, new Date()), starterSentToday(sql, new Date())]);
+  return {
+    account: feePayer.publicKey(),
+    balanceXlm: balance === null ? null : xlm(balance),
+    lastDay: { transactions: today.count, feesXlm: xlm(today.stroops) },
+    starter: {
+      perAccountXlm: xlm(STARTER_LIMITS.amount),
+      perDayXlm: xlm(STARTER_LIMITS.perDay),
+      floorXlm: xlm(STARTER_LIMITS.floor),
+      lastDay: { accounts: started.accounts, xlm: xlm(started.amount) },
+    },
+  };
 }
 
 async function status(): Promise<unknown> {
@@ -211,6 +225,7 @@ const GET: [RegExp, Handler][] = [
   [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],
   [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/accounts/(${CONTRACT})/rules$`), async ([account]) => ok(await accountRules(chain, account!))],
+  [new RegExp(`^/accounts/(${CONTRACT})/starter$`), async ([account]) => ok(starter ? await starter.status(account!) : starterOff())],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
   [
     new RegExp(`^/invoices/(${UUID})/checkout$`),
@@ -237,6 +252,15 @@ const POST: [RegExp, Handler][] = [
   [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
   [new RegExp(`^/accounts/(${CONTRACT})/recovery-rule$`), async ([account], request) => created(await prepareRecoveryRule(chain, account!, await readJson(request)))],
   [new RegExp(`^/accounts/(${CONTRACT})/passkeys$`), async ([account], request) => created(await prepareNewPasskey(chain, account!, await readJson(request)))],
+  [
+    new RegExp(`^/accounts/(${CONTRACT})/starter$`),
+    async ([account], request) => {
+      if (!starter) throw new RequestError(503, "Veltrin isn't sending starter XLM on this server. Send testnet XLM to your account from any wallet instead");
+      const wait = relays.take(clientOf(request, TRUST_PROXY));
+      if (wait > 0) throw new RequestError(429, `too many requests for Veltrin's fee account. Try again in ${wait} seconds`);
+      return ok(await starter.send(account!));
+    },
+  ],
   [
     /^\/transactions$/,
     async (_, request) => {
