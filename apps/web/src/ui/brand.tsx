@@ -26,7 +26,7 @@ export function Wordmark({ size = 26, className = "" }: { size?: number; classNa
   );
 }
 
-export type LogoName = "usdc" | "base" | "stellar" | "xlm" | "circle" | "ethereum" | "blend" | "reflector" | "redstone";
+export type LogoName = "usdc" | "base" | "stellar" | "xlm" | "circle" | "ethereum" | "polygon" | "blend" | "reflector" | "redstone";
 
 const LOGOS: Record<LogoName, { light: string; dark: string; alt: string }> = {
   usdc: { light: "usdc.svg", dark: "usdc.svg", alt: "USDC" },
@@ -35,6 +35,7 @@ const LOGOS: Record<LogoName, { light: string; dark: string; alt: string }> = {
   xlm: { light: "stellar-black.png", dark: "stellar-white.png", alt: "XLM" },
   circle: { light: "circle.svg", dark: "circle.svg", alt: "Circle" },
   ethereum: { light: "ethereum.svg", dark: "ethereum.svg", alt: "Ethereum" },
+  polygon: { light: "polygon-purple.svg", dark: "polygon-white.svg", alt: "Polygon" },
   blend: { light: "blend.png", dark: "blend.png", alt: "Blend" },
   reflector: { light: "reflector-light.svg", dark: "reflector-dark.svg", alt: "Reflector" },
   redstone: { light: "redstone.svg", dark: "redstone.svg", alt: "RedStone" },
@@ -73,7 +74,7 @@ export function BaseTag({ label = "Base" }: { label?: string }): ReactNode {
 }
 
 /** Chains whose official logo the app ships. Any other chain shows its name alone. */
-const CHAIN_LOGOS: Partial<Record<string, LogoName>> = { "base-sepolia": "base", "ethereum-sepolia": "ethereum" };
+const CHAIN_LOGOS: Partial<Record<string, LogoName>> = { "base-sepolia": "base", "ethereum-sepolia": "ethereum", "polygon-amoy": "polygon" };
 
 export const chainLogo = (chain: string): LogoName | undefined => CHAIN_LOGOS[chain];
 

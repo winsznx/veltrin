@@ -47,7 +47,7 @@ export const hero = {
 export interface BuiltOnMark {
   name: string;
   role: string;
-  /** Soroswap ships as a full wordmark, Arbitrum and Polygon by name only. */
+  /** Soroswap ships as a full wordmark, Arbitrum by name only. */
   logo: LogoName | "soroswap" | null;
 }
 
@@ -64,7 +64,7 @@ export const builtOn: { title: string; marks: BuiltOnMark[] } = {
     { name: "Base", role: "Payouts and income", logo: "base" },
     { name: "Ethereum", role: "Payouts", logo: "ethereum" },
     { name: "Arbitrum", role: "Payouts and income", logo: null },
-    { name: "Polygon", role: "Payouts and income", logo: null },
+    { name: "Polygon", role: "Payouts and income", logo: "polygon" },
   ],
 };
 
@@ -332,7 +332,7 @@ export const footer = {
   legal: [
     "Veltrin runs on Stellar testnet with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves. The demo vault is funded with test assets claimed from public faucets.",
     "All of Veltrin's code was written from 20 Dec 2026 on.",
-    "Logos name the project they stand for and are used unaltered. Arbitrum and Polygon appear by name only. Icons by Lucide (ISC). Type is Switzer from Indian Type Foundry.",
+    "Logos name the project they stand for and are used unaltered. Arbitrum appears by name only. Icons by Lucide (ISC). Type is Switzer from Indian Type Foundry.",
   ],
 };
 

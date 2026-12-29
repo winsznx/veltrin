@@ -615,7 +615,9 @@ Logos name the chain, asset or project they stand for, unaltered. Stellar, Base,
 come from each project's brand kit. Ethereum is from ethereum.org's brand assets, Blend from its
 media kit, Soroswap and Reflector from their own sites, and RedStone from its brand page, which
 asks that the logo not be changed or used to imply endorsement. Arbitrum's kit needs written
-permission, so Arbitrum appears by name only. Polygon also appears by name only.
+permission, so Arbitrum appears by name only. Polygon's mark is from the brand guidelines at
+polygon.technology, in its purple on light and white on dark, which the guidelines allow, with
+nothing else changed.
 
 ## Credits
 
