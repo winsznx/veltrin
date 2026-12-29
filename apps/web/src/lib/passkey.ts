@@ -189,13 +189,14 @@ export async function addedRule(hash: string): Promise<number> {
 
 /**
  * Makes a passkey on this device and the smart account it signs for, sent through Veltrin's fee
- * relay. The passkey is discoverable, so any device it syncs to can sign in with it.
+ * relay. The passkey is discoverable, so any device it syncs to can sign in with it. Call it from the
+ * tap: the passkey prompt opens first.
  */
-export async function createAccount(): Promise<PasskeyOwner> {
+export async function createAccount(): Promise<PasskeyOwner & { hash: string }> {
   const created = await guarded(() => kit().createWallet(APP_NAME, USER_NAME, { autoSubmit: true, authenticatorSelection: { residentKey: "required" } }));
   const result = created.submitResult;
   if (!result?.success) throw new PasskeyError(`Your passkey was made, but the account wasn't: ${result ? result.error.message : "the fee relay sent nothing back"}. Try again.`);
-  return { account: created.contractId, passkey: { credentialId: created.credentialId, publicKey: toBase64Url(created.publicKey) } };
+  return { account: created.contractId, passkey: { credentialId: created.credentialId, publicKey: toBase64Url(created.publicKey) }, hash: result.hash };
 }
 
 /** The account's rules, refusing a passkey that isn't on its first rule. */
@@ -235,12 +236,16 @@ export async function prepareRecoveryKey(owner: PasskeyOwner): Promise<PreparedC
   return { ...(await prepareCall(owner, built)), recovery: { account: owner.account, secret: key.secret() } };
 }
 
-/** Refuses a recovery key that doesn't sign for its account, before any passkey is made for it. */
-export async function checkRecoveryKey({ account, secret }: RecoveryKey): Promise<void> {
+/** Whether the chain shows this recovery key as a signer on its account. */
+export async function holdsRecoveryKey({ account, secret }: RecoveryKey): Promise<boolean> {
   const publicKey = Keypair.fromSecret(secret).publicKey();
   const rules = await guarded(() => api.get<AccountRules>(`/accounts/${account}/rules`));
-  const holds = rules.rules.some((rule) => rule.signers.some((signer) => signer.kind === "ed25519" && signer.publicKey === publicKey));
-  if (!holds) throw new PasskeyError("That recovery key doesn't sign for this account. Check you pasted the text saved for it.");
+  return rules.rules.some((rule) => rule.signers.some((signer) => signer.kind === "ed25519" && signer.publicKey === publicKey));
+}
+
+/** Refuses a recovery key that doesn't sign for its account, before any passkey is made for it. */
+export async function checkRecoveryKey(recovery: RecoveryKey): Promise<void> {
+  if (!(await holdsRecoveryKey(recovery))) throw new PasskeyError("That recovery key doesn't sign for this account. Check you pasted the text saved for it.");
 }
 
 /**
