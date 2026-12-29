@@ -81,6 +81,9 @@ a.credit-card:hover { box-shadow: inset 0 0 0 1px var(--edge-control); }
 .account { display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px 0 7px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge-control); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .account:hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
 .account img { border-radius: 6px; }
+.wallet-mark { display: inline-grid; flex: none; place-items: center; border-radius: 6px; background: var(--signal-wash); color: var(--signal-ink); }
+.wallet-mark .i { width: 58%; height: 58%; }
+.account-menu-who .wallet-mark { border-radius: 10px; }
 .account .i { width: 16px; height: 16px; color: var(--ink-3); }
 .page { flex: 1; outline: none; padding: 12px var(--gutter) 48px; container: app / inline-size; }
 .gate-skeleton { display: grid; gap: 14px; padding-top: 18px; }

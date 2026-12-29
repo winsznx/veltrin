@@ -9,6 +9,7 @@ import { Logo } from "../ui/brand.tsx";
 import { CopyButton } from "../ui/copy.tsx";
 import { Skeleton } from "../ui/states.tsx";
 import { Pill } from "../ui/status.tsx";
+import { WalletMark } from "../ui/wallet-mark.tsx";
 import { currentPlace } from "./places.ts";
 import { useNetwork } from "./rail.tsx";
 import { SearchButton, useShellDialogs } from "./shell-dialogs.tsx";
@@ -91,17 +92,17 @@ function OwnerMenu({ viewer, compact }: { viewer: Extract<Viewer, { kind: "owner
   const hide = (): void => menu.current?.hidePopover();
   return (
     <>
-      <button type="button" className="account" popoverTarget={id} aria-label={`Your wallet, ${short(viewer.account)}`}>
-        <img src={viewer.wallet.icon} alt="" width={22} height={22} />
+      <button type="button" className="account" popoverTarget={id} aria-label={`${viewer.passkey ? "Your account" : "Your wallet"}, ${short(viewer.account)}`}>
+        <WalletMark wallet={viewer.wallet} size={22} />
         <span>{short(viewer.account)}</span>
         {!compact && <ChevronDown className="i" aria-hidden="true" />}
       </button>
-      <div id={id} ref={menu} popover="auto" className="account-menu" role="dialog" aria-label="Your wallet">
+      <div id={id} ref={menu} popover="auto" className="account-menu" role="dialog" aria-label={viewer.passkey ? "Your account" : "Your wallet"}>
         <div className="account-menu-who">
-          <img src={viewer.wallet.icon} alt="" width={36} height={36} />
+          <WalletMark wallet={viewer.wallet} size={36} />
           <div>
-            <b>Your wallet</b>
-            <span>Signed in with {viewer.wallet.name} on this device.</span>
+            <b>{viewer.passkey ? "Your account" : "Your wallet"}</b>
+            <span>{viewer.passkey ? "Signed in with your passkey on this device." : `Signed in with ${viewer.wallet.name} on this device.`}</span>
           </div>
         </div>
         <div className="account-menu-address">

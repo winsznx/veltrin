@@ -2,17 +2,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from "react";
 import { DEMO_VAULT as DEFAULT_DEMO_VAULT } from "../../../../packages/chains/src/network.ts";
 import { api } from "./api.ts";
+import type { PasskeyOwner } from "./passkey.ts";
+import type { Passkey } from "./passkey-sign.ts";
 import { connectWallet, disconnectWallet, signTransaction, type Wallet } from "./wallet.ts";
 
 /** The funded demo vault on Stellar testnet. Anyone can watch it. Only its owner can sign for it. */
 export const DEMO_VAULT = import.meta.env.VITE_DEMO_VAULT ?? DEFAULT_DEMO_VAULT;
 
-type Stored = { kind: "demo" } | { kind: "owner"; account: string; wallet: Pick<Wallet, "id" | "name" | "icon"> };
+type OwnerWallet = Pick<Wallet, "id" | "name" | "icon">;
+
+/** A passkey account has no wallet app: its passkey signs, so it stands in the wallet's place. */
+export const PASSKEY_WALLET: OwnerWallet = { id: "passkey", name: "Passkey", icon: "" };
+
+type Stored = { kind: "demo" } | { kind: "owner"; account: string; wallet: OwnerWallet; passkey?: Passkey };
 
 export type Viewer =
   | { kind: "none" }
   | { kind: "demo"; vault: string }
-  | { kind: "owner"; account: string; wallet: Pick<Wallet, "id" | "name" | "icon">; vault: string | null; deployed: boolean | null };
+  | { kind: "owner"; account: string; wallet: OwnerWallet; passkey: Passkey | null; vault: string | null; deployed: boolean | null };
 
 interface Session {
   viewer: Viewer;
@@ -23,8 +30,12 @@ interface Session {
   lookup: { pending: boolean; error: Error | null; retry(): void };
   watchDemo(): void;
   connect(wallet: Wallet): Promise<string>;
+  /** Signs in as a passkey account, with the passkey on this device that signs for it. */
+  connectPasskey(owner: PasskeyOwner): void;
   disconnect(): Promise<void>;
   sign(transaction: string): Promise<string>;
+  /** A passkey account's auth entries, each signed by its passkey. */
+  signAuth(auth: readonly string[]): Promise<string[]>;
 }
 
 const KEY = "veltrin.session";
@@ -63,7 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
   const viewer: Viewer = useMemo(() => {
     if (!stored) return { kind: "none" };
     if (stored.kind === "demo") return { kind: "demo", vault: DEMO_VAULT };
-    return { kind: "owner", account: stored.account, wallet: stored.wallet, vault: owned.data?.vault ?? null, deployed: owned.data?.deployed ?? null };
+    return { kind: "owner", account: stored.account, wallet: stored.wallet, passkey: stored.passkey ?? null, vault: owned.data?.vault ?? null, deployed: owned.data?.deployed ?? null };
   }, [stored, owned.data]);
 
   const change = useCallback(
@@ -92,13 +103,20 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
       lookup: { pending: account !== null && owned.isPending, error: owned.error, retry: () => void owned.refetch() },
       watchDemo: () => change({ kind: "demo" }),
       connect,
+      connectPasskey: ({ account, passkey }) => change({ kind: "owner", account, wallet: PASSKEY_WALLET, passkey }),
       disconnect: async () => {
         await disconnectWallet();
         change(null);
       },
       sign: async (transaction) => {
         if (viewer.kind !== "owner") throw new Error("Connect your own wallet to sign. The demo vault is watch-only.");
+        if (viewer.passkey) throw new Error("A passkey account signs calls, not transactions. Reload the page and try again.");
         return signTransaction(viewer.wallet.id, transaction, viewer.account);
+      },
+      signAuth: async (auth) => {
+        if (viewer.kind !== "owner" || !viewer.passkey) throw new Error("Only a passkey account signs auth entries. Sign in with your passkey first.");
+        const { signAuth } = await import("./passkey.ts");
+        return signAuth({ account: viewer.account, passkey: viewer.passkey }, auth);
       },
     }),
     [viewer, connect, change, account, owned],

@@ -8,6 +8,7 @@ import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { ThemeChoice } from "../../ui/theme-choice.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
+import { WalletMark } from "../../ui/wallet-mark.tsx";
 import "../../styles/manage.css";
 
 function Row({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }): ReactNode {
@@ -37,7 +38,7 @@ function WalletRows(): ReactNode {
         }
       >
         <p className="set-account">
-          <img src={viewer.wallet.icon} alt="" width={20} height={20} />
+          <WalletMark wallet={viewer.wallet} size={20} />
           <code>{viewer.account}</code>
           <CopyButton value={viewer.account} label="Copy account address" />
         </p>
