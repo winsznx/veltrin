@@ -45,3 +45,11 @@
   .loop-node-l .disc span { display: none; }
   .loop-via { font-size: 11px; }
 }
+
+@container loop (max-width: 360px) {
+  .loop { aspect-ratio: 350 / 260; }
+  .loop .chip-out { top: 21%; }
+  .loop .chip-in { top: 79%; }
+  .loop-node-r { left: auto; right: 8px; }
+  .loop-node-r .disc { transform: translate(-100%, -50%); }
+}
