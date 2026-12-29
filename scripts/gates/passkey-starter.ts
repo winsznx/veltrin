@@ -119,7 +119,7 @@ let held: { wallet: string; vault: string; rule: number; recovery: Keypair } | u
 /** Set while automatic repayment is on, so a failure turns it off before the cleanup empties the vault. */
 let scheduled: { vault: string; id: string; ruleId: number } | undefined;
 
-const hashIn = (href: string | null): string => {
+const linkedHash = (href: string | null): string => {
   const match = /\/tx\/([0-9a-f]{64})/.exec(href ?? "");
   assert(match?.[1] !== undefined, `${href} doesn't link a transaction`);
   return match[1];
@@ -222,7 +222,7 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
     const accountHref = await firstStep.locator("a").first().getAttribute("href");
     const wallet = accountHref?.split("/").pop() ?? "";
     assert(StrKey.isValidContract(wallet), `the first step links ${accountHref}, not an account`);
-    return { wallet, createdIn: hashIn(await firstStep.getByRole("link", { name: /Created in/ }).getAttribute("href")) };
+    return { wallet, createdIn: linkedHash(await firstStep.getByRole("link", { name: /Created in/ }).getAttribute("href")) };
   });
   const { wallet } = created.result;
   const vault = vaultOf(wallet);
@@ -272,7 +272,7 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
   await page.waitForURL(/\/app\/fund$/, { timeout: MINUTE });
   const fundTitle = `Veltrin sent your account ${starter.amount} testnet XLM to start`;
   await page.getByText(fundTitle).waitFor({ timeout: MINUTE });
-  const fundLink = hashIn(await page.getByRole("link", { name: /See the transfer/ }).getAttribute("href"));
+  const fundLink = linkedHash(await page.getByRole("link", { name: /See the transfer/ }).getAttribute("href"));
   assert(fundLink === starter.sent.tx, `/app/fund links ${fundLink}, not the starter send ${starter.sent.tx}`);
 
   const actionCard = (title: string): Locator => page.locator("section.action-card", { has: page.getByRole("heading", { name: title }) });
