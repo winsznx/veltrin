@@ -106,6 +106,7 @@ const pages: RouteObject[] = [
     children: [
       { path: "/start", lazy: page(() => import("./routes/public/start.tsx"), "Start") },
       { path: "/connect", lazy: page(() => import("./routes/public/connect.tsx"), "Connect") },
+      { path: "/recover", lazy: page(() => import("./routes/public/recover.tsx"), "Recover") },
     ],
   },
   {

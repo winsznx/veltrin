@@ -33,3 +33,9 @@
   .setup-mark { width: 28px; height: 28px; font-size: 13px; }
   .setup-body .btn, .setup-save .btn-lg { width: 100%; }
 }
+
+.recover-form { display: grid; gap: 10px; width: 100%; }
+.recovery-input { height: auto; min-height: 108px; padding-block: 10px; resize: vertical; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; line-height: 1.55; }
+.recover-match { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); }
+.recover-match .i { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--done); }
+
