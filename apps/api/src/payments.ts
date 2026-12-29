@@ -4,6 +4,7 @@ import { getAddress, isAddress } from "viem";
 import { STELLAR } from "@veltrin/chains/network";
 import { evmChain, payoutChains, type EvmChain } from "@veltrin/chains/registry";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
+import type { VaultCall } from "@veltrin/chains/vault";
 import { POOL_MIN_HEALTH } from "@veltrin/domain/blend";
 import { planFunding, type Constraints, type FundingPlan, type Objective, type Plan, type PlanKind, type Situation } from "@veltrin/domain/planner";
 import type { PriceCheck } from "@veltrin/domain/prices";
@@ -24,13 +25,7 @@ const MAX_PAYMENT = 1_000_000n * 1_000_000n;
 const OBJECTIVES: Objective[] = ["lowest_cost", "keep_cash", "no_debt", "keep_holdings"];
 const DEFAULT_DESTINATION = "base-sepolia";
 
-/** The vault call a plan becomes. Amounts in Stellar units. */
-export interface VaultCall {
-  method: "pay_out" | "borrow_and_pay_out" | "sell_and_pay_out";
-  borrow: bigint;
-  sale: { asset: string; amount: bigint; minimum: bigint } | null;
-  payout: { amount: bigint; maxFee: bigint; domain: number; recipient: `0x${string}` };
-}
+export type { VaultCall };
 
 export interface VaultReading {
   owner: string;

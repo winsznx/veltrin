@@ -44,6 +44,23 @@ export function payoutArg({ amount, maxFee, domain, recipient, forward }: Payout
   });
 }
 
+/** The vault call a payment plan becomes. Amounts in Stellar units. */
+export interface VaultCall {
+  method: "pay_out" | "borrow_and_pay_out" | "sell_and_pay_out";
+  borrow: bigint;
+  sale: SaleTerms | null;
+  payout: Omit<Payout, "forward">;
+}
+
+/** A payment's call on the vault, with Circle's forwarding on so the recipient needs no gas. */
+export function paymentCall(vault: string, { method, borrow, sale, payout }: VaultCall): Call {
+  const payoutValue = payoutArg({ ...payout, forward: true });
+  if (method === "pay_out") return { contract: vault, method, args: [payoutValue] };
+  if (method === "borrow_and_pay_out") return { contract: vault, method, args: [arg.i128(borrow), payoutValue] };
+  if (!sale) throw new Error("a sell_and_pay_out call needs the sale it makes");
+  return { contract: vault, method, args: [saleArg(sale), arg.i128(borrow), payoutValue] };
+}
+
 export const toCctpUnits = (stellarUnits: bigint) => stellarUnits / STELLAR_UNITS_PER_CCTP_UNIT;
 export const toStellarUnits = (cctpUnits: bigint) => cctpUnits * STELLAR_UNITS_PER_CCTP_UNIT;
 

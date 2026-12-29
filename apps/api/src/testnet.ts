@@ -28,13 +28,13 @@ import {
 } from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
 import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
-import { payoutArg, saleArg } from "@veltrin/chains/vault";
+import { paymentCall } from "@veltrin/chains/vault";
 import { policySchedule } from "@veltrin/chains/policy";
 import { contextRules } from "@veltrin/chains/account-rules";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices, type PriceCheck } from "@veltrin/domain/prices";
-import { RequestError, type PaymentChain, type VaultCall } from "./payments.ts";
+import { RequestError, type PaymentChain } from "./payments.ts";
 import { Unconfirmed, type VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
@@ -157,8 +157,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
       return (await pricesFor(vault, (await knownVault(vault, reads)).pool)).prices.blockers;
     },
 
-    build: (owner, vault, call, validUntil) => buildUnsigned(owner, vaultCall(vault, call), validUntil),
-    buildForContract: (vault, call) => buildForSigners(reader, vaultCall(vault, call)),
+    build: (owner, vault, call, validUntil) => buildUnsigned(owner, paymentCall(vault, call), validUntil),
+    buildForContract: (vault, call) => buildForSigners(reader, paymentCall(vault, call)),
 
     verify: verifySigned,
     validUntil: transactionValidUntil,
@@ -276,17 +276,3 @@ export function starterChain(feePayer: Keypair): StarterChain {
   };
 }
 
-function vaultCall(vault: string, { method, borrow, sale, payout }: VaultCall): Call {
-  const payoutValue = payoutArg({ ...payout, forward: true });
-  const args =
-    method === "pay_out"
-      ? [payoutValue]
-      : method === "borrow_and_pay_out"
-        ? [arg.i128(borrow), payoutValue]
-        : [saleArg(sale ?? refuseSale()), arg.i128(borrow), payoutValue];
-  return { contract: vault, method, args };
-}
-
-function refuseSale(): never {
-  throw new Error("a sell_and_pay_out call needs the sale it makes");
-}
