@@ -18,6 +18,7 @@ Some features are also held back on purpose, so the payment path could be finish
 | Reads | 120 a minute | Requests that read are limited to a burst of 60, then 120 a minute per client. |
 | Signing | Stellar wallet or passkey | Owners sign with a Stellar wallet, or with a passkey for a smart account. There are no API keys or webhooks. |
 | Fee relay | 1 XLM a call | Veltrin's fee account pays a passkey account's fees, at most 1 XLM for one call and 100 XLM a day in all, and at most 30 calls an hour for one contract. Each client may send a burst of 4 calls, then 6 a minute. |
+| Starter XLM | 20 XLM, once | Veltrin's fee account sends 20 testnet XLM once to each passkey account made on /start, at most 400 XLM a day in all, and none while it holds less than 1,000 XLM. On testnet only. Past either, send testnet XLM to the account from any wallet that can pay a contract address. |
 | Commerce | Invoices only | No carts, products or refunds. |
 
 ### Chains

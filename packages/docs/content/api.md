@@ -174,7 +174,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 |---|---|
 | `GET /health/live` | `{ "live": true }` while the process is up |
 | `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age. `503` if not ready. `GET /health` is the same |
-| `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance and the fees it paid over the last day, or `null` with the relay off |
+| `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance, the fees it paid over the last day and `starter`, its starter XLM limits and what it sent over the last day, or `null` with the relay off |
 | `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, whether payouts and income are offered, and the evidence file behind each |
 | `GET /vaults/:vault` | The vault's position: owner, cash, reserve, debt, credit, what it can pay, health, rule, paused, collateral with prices, money in transit, and the price checks |
 | `GET /vaults/:vault/activity` | Up to 50 newest entries: payments through the app as receipts, payouts the owner made outside the app, and calls the vault refused |
@@ -183,6 +183,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /vaults/:vault/schedules` | Up to 50 of the vault's schedules, each with its runs |
 | `GET /accounts/:account/vault` | The vault address of a Stellar account or a smart account, and whether it's deployed. It finds a vault on older code too |
 | `GET /accounts/:account/rules` | A passkey smart account's context rules as the chain holds them now: each rule's id, name, what it covers, when it ends, its signers and its policies. A passkey signer shows its credential id and public key, an Ed25519 key its G address. A rule Veltrin's vault policy guards also has `limits`, read from the policy contract: its kind (`repay` or `pay_out`), vault, `cap` in USDC per period, `periodSeconds`, `notBefore`, the scheduler key allowed to call, and `lastPaid`. Other rules have `limits: null` |
+| `GET /accounts/:account/starter` | The testnet XLM Veltrin's fee account sends once to a passkey account made on /start: `amount`, `sent` with its transaction, when it was booked and whether it landed, or `null`, and `blocked`, why asking now would be refused: `off`, `network`, `account` (not made on /start), `day` (the 400 XLM daily cap) or `floor` (the fee account keeps 1,000 XLM for fees), or `null` |
 | `GET /quotes/:id` | A quote and its plans |
 | `GET /receipts/:id` | A transfer's receipt with both chains' hashes, and `scheduled` if it paid a schedule's run |
 | `GET /invoices/:id` | An invoice: amount, address, status and payments |
@@ -203,6 +204,7 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /accounts/:account/vault` | 201 | Builds the transaction that creates the account's vault, or for a smart account the call and its auth entries. `409` if it already has one on the current code |
 | `POST /accounts/:account/recovery-rule` | 201 | Takes `{ "publicKey": "G..." }` and builds the smart account's call that adds a rule over calls to the account itself, whose one signer is that Ed25519 key, for the passkey to sign. `409` if the account already has a recovery key |
 | `POST /accounts/:account/passkeys` | 201 | Takes a new passkey's `credentialId` and 65-byte `publicKey`, each base64url, and builds the call that adds it to the account's first rule, with `recoveryRule`, the rule the recovery key signs it under. `409` if the account has no recovery key or already has that passkey |
+| `POST /accounts/:account/starter` | 200 | Sends a passkey account made on /start its 20 testnet XLM, once, and answers like the `GET`. Asking again returns the first transfer. `403` for an account Veltrin's relay didn't deploy, `429` past the day's cap, `503` below the floor or off testnet. Limited like `POST /relay` |
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
 | `POST /relay` | 200 | Veltrin paying network fees on testnet. Sends a contract call or deployment, with auth entries its signers already signed, from Veltrin's fee account. See [Fee relay](#fee-relay) |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |
@@ -302,6 +304,10 @@ The relay refuses, with nothing sent:
 Each fee is booked at the most it can cost before the transaction is sent, then settled at what the ledger charged, so the caps hold across requests and restarts. A transaction the network never accepted is unbooked. One that landed and failed keeps what it was charged, and the reply is `422` with its hash. The relay sends one transaction at a time.
 
 The smart account code is OpenZeppelin's stellar-accounts v0.8.0, wasm `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`, as smart-account-kit 0.11.1 deploys it. Neither the kit nor this relay has been audited.
+
+### Starter XLM
+
+`POST /accounts/:account/starter` sends 20 testnet XLM from the fee account to a passkey account, once. It sends only to an account whose deployment the relay booked and whose code is the smart account code above. The send is booked under the account's address before its transaction is built, so a retry or a second tab gets the first transfer back. A transfer the network may have accepted stays booked until the chain shows it landed, failed or can no longer land, and only a failed or expired one lets the account ask again. The bookings cap the day at 400 XLM, and the fee account's balance, less every send not yet landed, must stay at 1,000 XLM or more. It refuses on any network but testnet, and it never calls Friendbot. The transfer goes through the relay's queue, so it never shares a sequence number with a relayed transaction.
 
 ## Response examples
 
