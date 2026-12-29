@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { api, isTransfer, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type RepayRuleReading, type Schedule, type Status } from "./api.ts";
+import { api, isTransfer, type ActivityItem, type Chain, type Invoice, type Position, type Quote, type Receipt, type RepayRuleReading, type Schedule, type StarterStatus, type Status } from "./api.ts";
 
 const SETTLED = new Set(["SOURCE_REJECTED", "RECONCILED", "ACTION_REQUIRED"]);
 const QUIET_MS = 20_000;
@@ -71,6 +71,16 @@ export function useSchedules(vault: string | null): UseQueryResult<Schedule[]> {
     queryFn: () => api.get<Schedule[]>(`/vaults/${vault}/schedules`),
     enabled: vault !== null,
     refetchInterval: QUIET_MS,
+  });
+}
+
+/** Rechecked every few seconds while a transfer is on its way, and left alone once it landed. */
+export function useStarter(account: string | null): UseQueryResult<StarterStatus> {
+  return useQuery({
+    queryKey: ["starter", account],
+    queryFn: () => api.get<StarterStatus>(`/accounts/${account}/starter`),
+    enabled: account !== null,
+    refetchInterval: (query) => (query.state.data?.sent && !query.state.data.sent.landed ? 5_000 : false),
   });
 }
 

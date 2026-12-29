@@ -297,6 +297,18 @@ export interface AccountRules {
   rules: AccountRule[];
 }
 
+/** Why Veltrin won't send starter XLM to an account now: no fee account, not testnet, not made on /start, the day's cap, or the fee account's floor. */
+export type StarterBlock = "off" | "network" | "account" | "day" | "floor";
+
+/** The testnet XLM Veltrin's fee account sends once to each passkey account made on /start. */
+export interface StarterStatus {
+  /** XLM each account is sent, as a decimal. */
+  amount: string;
+  sent: { tx: string | null; bookedAt: string; landed: boolean; ledger: number | null } | null;
+  /** Set when nothing was sent and asking now would be refused. */
+  blocked: StarterBlock | null;
+}
+
 export type PlanKind = "cash" | "cash_and_credit" | "credit" | "sell" | "sell_and_credit";
 
 export interface Plan {
@@ -351,7 +363,12 @@ export interface Status {
   worker: { lastStepAt: string | null };
   demoPayer: { available: boolean; perPayment: string; perVault: string; leftToday: string };
   /** The account Veltrin pays network fees from on testnet, or null when the relay is off. */
-  feePayer: { account: string; balanceXlm: string | null; lastDay: { transactions: number; feesXlm: string } } | null;
+  feePayer: {
+    account: string;
+    balanceXlm: string | null;
+    lastDay: { transactions: number; feesXlm: string };
+    starter: { perAccountXlm: string; perDayXlm: string; floorXlm: string; lastDay: { accounts: number; xlm: string } };
+  } | null;
 }
 
 export interface Checkout {

@@ -1,13 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ChevronRight, CircleCheck, Coins, ExternalLink, Eye, Info, KeyRound, LoaderCircle, Wallet, type LucideIcon } from "lucide-react";
 import QRCode from "qrcode";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
-import { api, type Prepared } from "../../lib/api.ts";
+import { api, type Prepared, type StarterStatus } from "../../lib/api.ts";
 import { compare, isPositive, money, short } from "../../lib/format.ts";
-import { usePosition } from "../../lib/queries.ts";
+import { usePosition, useStarter } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
+import { starterCopy, type StarterCopy } from "../../lib/starter.ts";
 import { useTheme } from "../../lib/theme.ts";
 import { Logo } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
@@ -199,14 +200,57 @@ export function DepositAddress({ vault }: { vault: string }): ReactNode {
 }
 
 /** A passkey account starts empty, and the buttons here move funds from it, so it says where its own address is. */
+const STARTER_ICON: Record<StarterCopy["tone"], ReactNode> = {
+  sent: <CircleCheck className="i" aria-hidden="true" />,
+  sending: <LoaderCircle className="i spin" aria-hidden="true" />,
+  empty: <KeyRound className="i" aria-hidden="true" />,
+};
+
+/** The passkey account's first XLM from Veltrin, if it was sent, and the address anyone can fund it at. */
 function PasskeyAccountFunds({ account }: { account: string }): ReactNode {
+  const starter = useStarter(account);
+  const client = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const copy = starterCopy(starter.data);
+  const tx = starter.data?.sent?.tx ?? null;
+
+  const ask = (): void => {
+    setAsking(true);
+    setError(null);
+    api.post<StarterStatus>(`/accounts/${account}/starter`).then(
+      (answer) => {
+        client.setQueryData(["starter", account], answer);
+        setAsking(false);
+      },
+      (caught: unknown) => {
+        setError(caught instanceof Error ? caught.message : String(caught));
+        setAsking(false);
+        void starter.refetch();
+      },
+    );
+  };
+
   return (
     <section className="card card-pad passkey-funds" aria-labelledby="passkey-funds">
       <h2 id="passkey-funds">
-        <KeyRound className="i" aria-hidden="true" />
-        Your passkey account starts empty
+        {STARTER_ICON[copy.tone]}
+        {copy.title}
       </h2>
-      <p>The buttons below move XLM or USDC from your account into the vault, so the account needs some first. Send testnet XLM or USDC to its address from a wallet or tool that can pay a contract address.</p>
+      <p>{copy.body}</p>
+      {tx && (
+        <a className="link" href={stellarExpert("tx", tx)} target="_blank" rel="noreferrer">
+          See the transfer {short(tx, 6, 4)} on stellar.expert
+          <ExternalLink className="i" aria-hidden="true" />
+        </a>
+      )}
+      {copy.canAsk && (
+        <button type="button" className="btn btn-signal" onClick={ask} disabled={asking}>
+          {asking ? <LoaderCircle className="i spin" aria-hidden="true" /> : <Coins className="i" aria-hidden="true" />}
+          Get {starter.data?.amount} testnet XLM from Veltrin
+        </button>
+      )}
+      {error && <InlineError>{error}</InlineError>}
       <div className="deposit-address">
         <code>{account}</code>
         <CopyButton value={account} label="Copy account address" />
