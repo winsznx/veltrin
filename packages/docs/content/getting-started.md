@@ -1,6 +1,6 @@
-This page takes you from your first look at Veltrin to a funded vault of your own. You can watch the demo vault with no wallet at all, or connect a Stellar wallet, create your vault in one transaction and add XLM or USDC to it.
+This page takes you from your first look at Veltrin to a funded vault of your own. You can watch the demo vault with no wallet at all, start with a passkey on your phone or computer, or connect a Stellar wallet, then create your vault and add XLM or USDC to it.
 
-Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. There's no account to make and no email to give. Your wallet is the only sign-in, and no real money moves.
+Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. There's no email to give. A passkey or your Stellar wallet is the only sign-in, and no real money moves.
 
 ## Watch the demo vault
 
@@ -16,6 +16,47 @@ Controls that need a signature are turned off in the demo. Forms say "The demo v
 The demo vault's own history is on record: its deploy on the pool from Blend's official v2.1 factory ([record](/records/deploy/vault-c8738cdd856c-CAIETK7V.json)), the Blend position it holds in its own name ([record](/records/gate-zero/G0.2.json)), and a 2 USDC borrow paid out to Base in the same transaction ([record](/records/gate-zero/G0.6.json)). The earlier demo vault, `CBQNWCZU…`, ran on the self-deployed v2.1 pool, now retired. Its records stay: the 25 USDC payout to Base from credit and the two invoices that repaid part of it ([record](/records/demo/fund-vault-c8738cdd856c.json)), and payouts to Arbitrum and Polygon PoS Amoy [made outside the app](/docs/glossary#made-outside-the-app) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json), [record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)).
 
 To leave the demo, tap **Connect wallet** in the top bar.
+
+## Start with a passkey
+
+A passkey account needs no wallet app and no seed phrase. Face ID, Touch ID or your device's screen lock signs for it. The account is a smart account on Stellar testnet, a contract whose first rule names your passkey as its signer, and Veltrin's fee relay pays the network fee for every call it makes.
+
+1. Go to [/start](/start) and tap **Create your passkey**. Your device asks to save a passkey for veltrin.xyz. Approve it.
+2. Under **Make your passkey and account**, the page shows your account's address, which starts with C, and a link that starts with "Created in" to the transaction that made it.
+3. Under **Create your vault**, tap **Sign to create your vault** and approve the passkey prompt. The vault's address follows from your account, so it's always the same vault.
+4. Under **Save a recovery key**, tap **Sign to add a recovery key** and approve the prompt. The key is made in your browser, and the page shows it once under **Your recovery key**, as text with your account's address and the key, which starts with S. Tap **Copy** or **Download as a file** and keep it somewhere only you can reach. Veltrin keeps no copy.
+5. Tick "I saved my recovery key somewhere only I can reach." and tap **Open your vault**.
+
+You can tap **Skip for now** instead of adding the recovery key, and add one later under **Account recovery** in **Settings**. Until you do, losing every device that holds your passkey locks the account.
+
+Anyone with the recovery key can change who signs for your account. Its rule covers every call to the account itself, which is how it adds a passkey on a new device. Keep it as safe as the passkey.
+
+A passkey account starts empty. **Add funds** says "Your passkey account starts empty" and shows the account's address. Send it testnet XLM or USDC from a wallet or tool that can pay a contract address, then add it to the vault from there.
+
+### Sign in again, or on another device
+
+Open [/recover](/recover).
+
+- **Sign in with your passkey**: tap **Sign in with passkey** and pick the passkey you made. It works on any device your passkey manager syncs it to, such as iCloud Keychain or Google Password Manager.
+- **Use your recovery key**: paste the text you saved and tap **Check the key**. Veltrin reads your account's rules and checks the key is one of its signers. Then tap **Make a passkey on this device**. Your device makes a new passkey, the recovery key signs the change in your browser, and the account adds the passkey to its first rule. Only the signature leaves your browser.
+
+**Settings** lists how many passkeys sign for your account and its recovery key, read from the chain.
+
+### When the app asks your passkey to sign
+
+Inside the app, a change that needs your signature opens a sheet titled "Sign with your passkey" with what it does, such as "Pay 5.00 USDC to 0x1234…abcd". Tap **Sign with passkey** and approve the prompt. Veltrin builds the change first and opens the prompt from your tap, so Safari shows it. **Cancel** closes the sheet and signs nothing.
+
+### If a passkey step doesn't work
+
+| What the screen says | What it means | What to do |
+| --- | --- | --- |
+| "You closed the passkey prompt, or it timed out. Nothing was signed." | The prompt was closed or waited too long. | Tap the button again and approve the prompt. |
+| "This device already has a passkey for this account. Sign in with it instead." | The passkey you tried to make already exists on this device. | Go to [/recover](/recover) and tap **Sign in with passkey**. |
+| "Passkeys for Veltrin work on veltrin.xyz only. Open the app there and try again." | The page isn't on veltrin.xyz, so the passkey can't be used here. | Open [veltrin.xyz](https://veltrin.xyz) and try again. |
+| "This browser can't make the kind of passkey the account needs. Try Safari or Chrome." | The account needs a P-256 passkey, and this browser didn't offer one. | Use Safari or Chrome. |
+| "This passkey has no Veltrin account on testnet. If you saved a recovery key, use it below." | The passkey you picked isn't the one for a Veltrin account. | Pick another passkey, or use your recovery key. |
+| "This passkey no longer signs for its account. Use your recovery key to add this device again." | The account's first rule doesn't name this passkey anymore. | Use your recovery key on [/recover](/recover). |
+| "That recovery key doesn't sign for this account. Check you pasted the text saved for it." | The chain doesn't list that key on the account the text names. | Paste the whole text you saved for this account. |
 
 ## Before you connect
 

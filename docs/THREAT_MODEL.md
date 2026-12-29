@@ -15,6 +15,24 @@ price freshness and deviation checks, the quote's two-minute expiry and the run 
 schedule. Blend still refuses a borrow that would leave the position unhealthy, and the vault
 still refuses a sale that returns less than its minimum.
 
+## A passkey owner
+
+A vault can be owned by a smart account, a contract whose first rule names a passkey. The account
+authorizes a vault call only when a signer on a matching rule has signed. Losing every device that
+holds the passkey loses the account, unless the owner saved a recovery key.
+
+The recovery key is an Ed25519 key made in the browser and shown once. It's the one signer of a
+rule over calls to the account itself, so whoever holds it can change the account's signers and
+rules, and through them take the vault. Veltrin never sees it and can't revoke it for the owner.
+The owner removes it with a passkey signature, like any rule.
+
+A passkey works only on veltrin.xyz, so a lookalike site can't use it. The page signs auth entries
+in the browser and the fee relay sends them. A passkey prompt names the site, not the call, so the
+only description the owner sees is the app's own label for the change. If the web app were
+compromised, it could ask the passkey to sign a different change, and unlike a wallet's prompt,
+nothing outside the app would show it. Each change is one vault or account call, and the API
+builds it, but a compromised app needn't use the API.
+
 ## Any account calling `allocate`
 
 `allocate` is open to anyone, so income gets divided even when the worker is down. The caller

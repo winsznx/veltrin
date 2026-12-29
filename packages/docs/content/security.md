@@ -1,4 +1,4 @@
-Your vault is a contract on Stellar testnet that answers to one Stellar account, yours. Every function that moves money or changes a setting checks that account's signature first. The API prepares transactions and the worker follows transfers, but neither holds your key or signs for you.
+Your vault is a contract on Stellar testnet that answers to one owner, you: a Stellar account, or a smart account your passkey signs for. Every function that moves money or changes a setting checks the owner's signature first. The API prepares transactions and the worker follows transfers, but neither holds your key or signs for you.
 
 This page lists what only your signature can do, what the API and the worker can and can't do, and the risks Veltrin can't remove. Each claim links to the recorded testnet run behind it. Veltrin runs on testnets only, no real money moves, and nothing here has had a third-party audit.
 
@@ -33,6 +33,19 @@ The calls that borrow or sell do it in the same call as the burn. If the burn fa
 When another account divided an incoming payment first, the worker found that transaction and sent none of its own ([record](/records/settlement/in-settled-by-others.json)). The original run that proved any account can apply the rule, and nothing more, is [G0.7](/records/gate-zero/G0.7.json).
 
 Each invoice address is its own small contract. Its one function, `sweep`, can only be called by the vault that opened it, and it moves everything it holds to that vault.
+
+## A passkey account
+
+When you start with a passkey, your vault's owner is a smart account, a contract whose first rule names your passkey as its signer. A vault function asks the account to authorize the call, and the account grants it only when a signer on a matching rule has signed. A passkey made its own account, created its vault and signed a deposit, cash and a payment to Base on testnet, and a recovery key then changed the account without the passkey ([record](/records/passkeys/passkey-owner-c8738cdd856c.json)).
+
+- The passkey's private key stays on your device, or in the passkey manager that syncs it. Veltrin gets its public key and the signatures you approve, nothing more.
+- A passkey for Veltrin works on veltrin.xyz only. Your device won't offer it to another site, so a lookalike page can't use it.
+- The page signs in your browser. Veltrin builds the change, your passkey signs its auth entries, and the fee relay sends them. The fee account can't sign for your account, and the network checks your signature.
+- The recovery key is an Ed25519 key made in your browser and shown once. The account holds only its public key, on a rule over calls to the account itself. Anyone with the key can change who signs for your account, so keep it as safe as the passkey. Veltrin never sees it.
+
+A passkey prompt shows the site's name, not the call it signs. Before you sign, the app's sheet names the change, such as "Pay 5.00 USDC to 0x1234…abcd", and that label comes from the same app. A wallet shows you the contract, function and arguments itself. So a compromised web app could ask your passkey to sign a change other than the one it names, and your device would not show the difference. This is the main thing a passkey trades for not needing a wallet.
+
+Automatic repayment and payout schedules let Veltrin's scheduler key make one kind of call for your vault, under a rule you add and can remove. [The vault policy is new and not audited](#the-vault-policy-is-new-and-not-audited) explains its limits.
 
 ## What the API can and can't do
 

@@ -7,7 +7,7 @@ import { DOC_PAGES, INTRODUCTION_SLUG, docPath } from "./manifest.ts";
 
 const CONTENT = new URL("../content/", import.meta.url);
 const docs = readDocs();
-const ROUTES = ["/app", "/demo", "/start", "/status", "/limits", "/security", "/sources", "/about", "/connect"];
+const ROUTES = ["/app", "/demo", "/start", "/recover", "/status", "/limits", "/security", "/sources", "/about", "/connect"];
 
 test("every manifest page has its Markdown, and every Markdown file is in the manifest", () => {
   const files = readdirSync(CONTENT).filter((file) => file.endsWith(".md")).map((file) => file.slice(0, -3)).sort();
