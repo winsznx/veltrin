@@ -47,7 +47,7 @@ If an invoice isn't open yet, its page shows "Open the invoice before you share 
 2. Sign in your wallet. The button shows the same steps as when you created it.
 3. If Stellar hasn't confirmed it by the time the app hears back, the notice says "Sent. Stellar hasn't confirmed it yet, so this can take a few more seconds." The invoice changes to **Open** once it does.
 
-Anyone can ask Veltrin's API to make an invoice for any vault, so an invoice stays out of your list until its address is open on chain. Until then it isn't on **Get paid**, isn't in the CSV, and the worker doesn't watch its address. The first time the invoice is read after its address opens, it's listed. An invoice whose address nobody opened within 24 hours is deleted the next time anyone creates an invoice.
+Anyone can ask Veltrin's API to make an invoice for any vault, so an invoice stays out of your list until its address is open on chain. Until then it isn't on **Get paid**, isn't in the CSV, and the worker doesn't watch its address. The first time the invoice is read after its address opens, it's listed. An invoice whose address nobody opened within 24 hours is deleted the next time anyone creates an invoice, but only if nothing has paid it and its address holds no USDC. One whose address is open by then is listed instead, and one that was paid or holds USDC is never deleted.
 
 | What the screen says | What it means | What to do |
 | --- | --- | --- |

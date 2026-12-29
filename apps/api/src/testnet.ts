@@ -194,6 +194,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
       }
     },
     exists: contractExists,
+    usdcHeld: (address) => read<bigint>(reader, { contract: STELLAR.usdc, method: "balance", args: [arg.address(address)] }),
     ownerOf: async (vault) => (await knownVault(vault, reads)).config.owner,
     wasmOf,
     schedule: (wallet, ruleId) => policySchedule(reader, wallet, ruleId),

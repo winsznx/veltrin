@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
+import { findInvoice } from "@veltrin/store/invoices";
 import { saveSweep, settleSweep } from "@veltrin/store/sweeps";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
@@ -296,4 +297,76 @@ test("the demo payer says it is out of funds before trying to send", async () =>
 test("the demo allowance never offers more than the payer holds after gas", async () => {
   const empty: DemoPayer = { balance: async () => 50_000n, pay: () => Promise.reject(new Error("unused")) };
   assert.equal((await demoAllowance(sql, empty)).leftToday, "0.000000");
+});
+
+/** The vault the old invoices below are made on, so no other test's invoices are among them. */
+const OLD_VAULT = StrKey.encodeContract(randomBytes(32));
+
+/** An invoice made two days ago, past the day an unopened one is kept. */
+async function oldInvoice(fake: ReturnType<typeof fakeChain>) {
+  const { invoice } = await invoiceFor(fake, "2", OLD_VAULT);
+  await sql`UPDATE invoices SET created_at = now() - interval '2 days' WHERE id = ${invoice.id}`;
+  return invoice;
+}
+
+test("a paid invoice nobody ever fetched is kept when old unopened ones are forgotten", async () => {
+  // #given an invoice made two days ago, paid by a transfer Veltrin followed, and never fetched
+  const fake = fakeChain();
+  const paid = await oldInvoice(fake);
+  await register(sql, {
+    direction: "in",
+    speed: "fast",
+    sourceDomain: 6,
+    destinationDomain: 27,
+    sourceTx: `0x${randomBytes(32).toString("hex")}`,
+    sourceValidUntil: null,
+    vault: OLD_VAULT,
+    recipient: paid.collection,
+    invoice: (await findInvoice(sql, paid.id))!.invoice,
+    amount: null,
+  });
+
+  // #when someone makes a new invoice, which forgets old unopened ones
+  await invoiceFor(fake);
+
+  // #then the paid one is still there
+  assert.equal((await findInvoice(sql, paid.id))?.id, paid.id);
+});
+
+test("an old invoice whose address holds USDC is kept though nobody opened it", async () => {
+  // #given an invoice made two days ago, unopened, whose address someone sent USDC to
+  const fake = fakeChain();
+  const funded = await oldInvoice(fake);
+  fake.held.set(funded.collection, 1n);
+
+  // #when someone makes a new invoice
+  await invoiceFor(fake);
+
+  // #then it is still there
+  assert.equal((await findInvoice(sql, funded.id))?.id, funded.id);
+});
+
+test("an old invoice whose address was opened but never fetched is listed for its vault", async () => {
+  // #given an invoice made two days ago whose address the owner opened, never fetched since
+  const fake = fakeChain();
+  const opened = await oldInvoice(fake);
+  fake.open.add(opened.collection);
+
+  // #when someone makes a new invoice
+  await invoiceFor(fake);
+
+  // #then the vault lists it
+  assert.ok((await vaultInvoices(sql, fake.chain, OLD_VAULT)).some(({ id }) => id === opened.id));
+});
+
+test("an old invoice nobody opened, paid or sent anything to is forgotten", async () => {
+  // #given an invoice made two days ago, unopened, unpaid and with nothing at its address
+  const fake = fakeChain();
+  const empty = await oldInvoice(fake);
+
+  // #when someone makes a new invoice
+  await invoiceFor(fake);
+
+  // #then it is gone
+  assert.equal(await findInvoice(sql, empty.id), undefined);
 });

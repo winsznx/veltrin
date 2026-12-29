@@ -13,12 +13,13 @@ import {
   confirmDemoPayment,
   createInvoice as saveInvoice,
   demoSpentToday,
-  dropUnlistedInvoices,
   findInvoice,
+  forgetUnpaidInvoice,
   listInvoices,
   markListed,
   releaseDemoPayment,
   reserveDemoPayment,
+  staleUnlistedInvoices,
   type Invoice,
 } from "@veltrin/store/invoices";
 import { sweptInto } from "@veltrin/store/sweeps";
@@ -29,14 +30,18 @@ import { prepareAction, requireVault, type Prepared, type VaultChain } from "./v
 const CCTP_DECIMALS = 6;
 const MAX_INVOICE = 1_000_000n * 1_000_000n;
 const MAX_TITLE = 80;
-/** An invoice whose address nobody opened in this long is forgotten. */
+/** An invoice whose address nobody opened in this long is forgotten, unless its address holds anything. */
 const UNOPENED_KEPT_MS = 24 * 60 * 60 * 1000;
+/** How many old unopened invoices one new invoice looks at, so making one stays quick. */
+const STALE_CHECKED = 20;
 
 /** The demo payer spends the owner's test funds, so each payment, each vault's day and the whole day are capped. */
 export const DEMO_LIMITS = { perPayment: 5_000_000n, perVault: 5_000_000n, perDay: 30_000_000n };
 
 export interface InvoiceChain {
   exists(contract: string): Promise<boolean>;
+  /** The USDC an address holds, in Stellar units. */
+  usdcHeld(address: string): Promise<bigint>;
   paymentCalls(source: EvmChain, amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment>;
   readBurn(source: EvmChain, tx: string, collection: string): Promise<BurnReading>;
 }
@@ -139,9 +144,25 @@ export async function createInvoice(sql: Database, chain: VaultChain & InvoiceCh
   const key = invoiceKey(id);
   // Preparing the transaction reads the vault first, so nothing is saved for an address that isn't a Veltrin vault.
   const open = await prepareAction(chain, prepared, vault, { kind: "open_collection", invoice: key }, now);
-  await dropUnlistedInvoices(sql, UNOPENED_KEPT_MS);
+  await forgetUnopened(sql, chain);
   const invoice = await saveInvoice(sql, { id, vault, invoice: key, collection: collectionOf(vault, key), ...terms });
   return { invoice: await show(sql, chain, invoice), open };
+}
+
+/**
+ * Forgets invoices nobody opened within a day, so requests can't pile up, but never one whose address
+ * has received anything. One a transfer or sweep paid is never looked at. One whose address is open is
+ * listed, as showing it would. One whose address holds USDC is kept, since only its row knows the
+ * invoice key that lets the vault sweep it.
+ */
+async function forgetUnopened(sql: Database, chain: InvoiceChain): Promise<void> {
+  const stale = await staleUnlistedInvoices(sql, UNOPENED_KEPT_MS, STALE_CHECKED);
+  await Promise.all(
+    stale.map(async ({ id, collection }) => {
+      if (await chain.exists(collection)) await markListed(sql, id);
+      else if ((await chain.usdcHeld(collection)) === 0n) await forgetUnpaidInvoice(sql, id);
+    }),
+  );
 }
 
 export type InvoiceView = Awaited<ReturnType<typeof show>>;

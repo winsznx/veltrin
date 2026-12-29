@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import type { Database } from "./database.ts";
-import { confirmDemoPayment, createInvoice, demoSpentToday, dropUnlistedInvoices, findInvoice, findInvoiceByKey, listInvoices, markListed, releaseDemoPayment, reserveDemoPayment, untrackedInvoices, type Invoice, type NewInvoice } from "./invoices.ts";
+import { confirmDemoPayment, createInvoice, demoSpentToday, findInvoice, findInvoiceByKey, forgetUnpaidInvoice, listInvoices, markListed, releaseDemoPayment, reserveDemoPayment, staleUnlistedInvoices, untrackedInvoices, type Invoice, type NewInvoice } from "./invoices.ts";
 import { register } from "./transfers.ts";
 import { temporaryDatabase } from "../test/temporary-database.ts";
 
@@ -87,17 +87,57 @@ test("an invoice nobody opened is neither listed for its vault nor watched", asy
   assert.ok(![...listed, ...watched].some(({ id }) => id === unopened.id));
 });
 
-test("an unopened invoice is forgotten once old, and an opened one of the same age is kept", async () => {
-  // #given two invoices made two days ago, one of them opened
-  const unopened = await createInvoice(sql, newInvoice());
-  const opened = await openedInvoice(newInvoice());
-  await sql`UPDATE invoices SET created_at = now() - interval '2 days' WHERE id IN ${sql([unopened.id, opened.id])}`;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ageTwoDays = (ids: string[]) => sql`UPDATE invoices SET created_at = now() - interval '2 days' WHERE id IN ${sql(ids)}`;
 
-  // #when invoices unopened for a day are dropped
-  await dropUnlistedInvoices(sql, 24 * 60 * 60 * 1000);
+test("an old unlisted invoice nothing paid is stale, and a listed or new one isn't", async () => {
+  // #given an unlisted and a listed invoice made two days ago, and an unlisted one made now
+  const old = await createInvoice(sql, newInvoice(OTHER_VAULT));
+  const listed = await openedInvoice(newInvoice(OTHER_VAULT));
+  const fresh = await createInvoice(sql, newInvoice(OTHER_VAULT));
+  await ageTwoDays([old.id, listed.id]);
 
-  // #then only the unopened one is gone
-  assert.deepEqual([await findInvoice(sql, unopened.id), (await findInvoice(sql, opened.id))?.id], [undefined, opened.id]);
+  // #when the stale invoices are read
+  const stale = (await staleUnlistedInvoices(sql, DAY_MS, 1000)).map(({ id }) => id);
+
+  // #then only the old unlisted one is among them
+  assert.deepEqual([old.id, listed.id, fresh.id].filter((id) => stale.includes(id)), [old.id]);
+});
+
+test("an old unlisted invoice a transfer paid is never stale and is never forgotten", async () => {
+  // #given an unlisted invoice made two days ago that a transfer paid
+  const paid = await createInvoice(sql, newInvoice());
+  await register(sql, {
+    direction: "in",
+    speed: "fast",
+    sourceDomain: 6,
+    destinationDomain: 27,
+    sourceTx: randomUUID(),
+    sourceValidUntil: null,
+    vault: paid.vault,
+    recipient: paid.collection,
+    invoice: paid.invoice,
+    amount: null,
+  });
+  await ageTwoDays([paid.id]);
+
+  // #when the stale invoices are read and it is forgotten anyway
+  const stale = (await staleUnlistedInvoices(sql, DAY_MS, 1000)).map(({ id }) => id);
+  await forgetUnpaidInvoice(sql, paid.id);
+
+  // #then it was never stale and is still there
+  assert.deepEqual([stale.includes(paid.id), (await findInvoice(sql, paid.id))?.id], [false, paid.id]);
+});
+
+test("an unlisted invoice nothing paid is forgotten", async () => {
+  // #given an unlisted invoice nothing paid
+  const unpaid = await createInvoice(sql, newInvoice());
+
+  // #when it is forgotten
+  await forgetUnpaidInvoice(sql, unpaid.id);
+
+  // #then it is gone
+  assert.equal(await findInvoice(sql, unpaid.id), undefined);
 });
 
 test("an invoice can't ask for nothing", async () => {

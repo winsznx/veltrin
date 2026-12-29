@@ -71,9 +71,28 @@ export async function markListed(sql: Database, id: string): Promise<void> {
   await sql`UPDATE invoices SET listed_at = now() WHERE id = ${id} AND listed_at IS NULL`;
 }
 
-/** Forgets invoices nobody opened within `ageMs`, so unopened requests can't pile up. */
-export async function dropUnlistedInvoices(sql: Database, ageMs: number): Promise<void> {
-  await sql`DELETE FROM invoices WHERE listed_at IS NULL AND created_at < now() - ${ageMs / 1000} * interval '1 second'`;
+/**
+ * Up to `limit` unlisted invoices older than `ageMs` that no transfer or sweep has paid, in random order,
+ * so a few that turn out to need keeping can't stand in front of the rest for good.
+ */
+export async function staleUnlistedInvoices(sql: Database, ageMs: number, limit: number): Promise<Invoice[]> {
+  const rows = await sql<Row[]>`
+    SELECT * FROM invoices
+    WHERE listed_at IS NULL AND created_at < now() - ${ageMs / 1000} * interval '1 second'
+      AND NOT EXISTS (SELECT 1 FROM transfers WHERE transfers.recipient = invoices.collection)
+      AND NOT EXISTS (SELECT 1 FROM sweeps WHERE sweeps.invoice_id = invoices.id)
+    ORDER BY random()
+    LIMIT ${limit}`;
+  return rows.map(toInvoice);
+}
+
+/** Forgets one unlisted invoice that no transfer or sweep has paid. One listed or paid since is kept. */
+export async function forgetUnpaidInvoice(sql: Database, id: string): Promise<void> {
+  await sql`
+    DELETE FROM invoices
+    WHERE id = ${id} AND listed_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM transfers WHERE transfers.recipient = invoices.collection)
+      AND NOT EXISTS (SELECT 1 FROM sweeps WHERE sweeps.invoice_id = invoices.id)`;
 }
 
 /** Where a page of invoices ended, so the next page starts after it. */

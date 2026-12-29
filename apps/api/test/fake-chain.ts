@@ -17,6 +17,8 @@ export interface FakeChain {
   built: OwnerAction[];
   sent: string[];
   open: Set<string>;
+  /** USDC each address holds, in Stellar units. Any other holds none. */
+  held: Map<string, bigint>;
   burns: Map<string, BurnReading>;
   state: { unconfirmed: boolean; deployed: boolean };
 }
@@ -27,6 +29,7 @@ export function fakeChain(): FakeChain {
   const burns = new Map<string, BurnReading>();
   const sent: string[] = [];
   const open = new Set<string>();
+  const held = new Map<string, bigint>();
   const state = { unconfirmed: false, deployed: false };
   const chain: VaultChain & InvoiceChain = {
     readVault: async () => ({
@@ -57,6 +60,7 @@ export function fakeChain(): FakeChain {
       return { hash: transaction.split(":")[1]!, status: "SUCCESS", ledger: 7, result: null };
     },
     exists: async (contract) => open.has(contract) || state.deployed,
+    usdcHeld: async (address) => held.get(address) ?? 0n,
     paymentCalls: async (source, amount) => ({
       burn: amount + 2_600n,
       maxFee: 2_600n,
@@ -67,7 +71,7 @@ export function fakeChain(): FakeChain {
     }),
     readBurn: async (_source, tx) => burns.get(tx) ?? { status: "pending" },
   };
-  return { chain, built, sent, open, burns, state };
+  return { chain, built, sent, open, held, burns, state };
 }
 
 /** The status and message of the RequestError a call is expected to throw. */
