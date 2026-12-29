@@ -553,7 +553,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
         setPrepared(built);
       }
       setStep("signing");
-      const body = "auth" in built ? { quote: data.id, auth: await signAuth(built.auth) } : { quote: data.id, transaction: await sign(built.transaction) };
+      const body = "auth" in built ? { quote: data.id, auth: await signAuth(built.auth, `Pay ${money(data.recipientGetsAtLeast)} USDC to ${short(data.recipient)}`) } : { quote: data.id, transaction: await sign(built.transaction) };
       setStep("sending");
       const sent = await api.post<{ transfer: string }>("/payments", body);
       await client.invalidateQueries({ queryKey: ["vault"] });

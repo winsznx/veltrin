@@ -119,14 +119,47 @@ async function expiration(): Promise<number> {
   return sequence + SIGNATURE_LEDGERS;
 }
 
-/** Each of the account's entries signed by its passkey, one prompt per entry. Entries for anyone else pass through. */
-export async function signAuth({ account, passkey }: PasskeyOwner, auth: readonly string[]): Promise<string[]> {
-  return guarded(async () => {
-    const until = await expiration();
-    const signed: string[] = [];
-    for (const entry of auth) signed.push(entryAccount(entry) === account ? await signWithPasskey(entry, passkey, until, asserter(passkey.credentialId)) : entry);
-    return signed;
-  });
+/**
+ * Auth entries ready for the passkey: every network read is done, so `sign` opens the passkey prompt
+ * at once. Safari shows a passkey prompt only inside the tap that asks for it, so call `sign` straight
+ * from a click handler, with nothing awaited before it.
+ */
+export interface Signing {
+  /** How many entries the passkey signs, one prompt each. */
+  count: number;
+  sign(): Promise<string[]>;
+}
+
+/** Readies the account's entries for its passkey. Entries for anyone else pass through unsigned. */
+export async function prepareSigning({ account, passkey }: PasskeyOwner, auth: readonly string[]): Promise<Signing> {
+  const until = await guarded(expiration);
+  const mine = (entry: string): boolean => entryAccount(entry) === account;
+  return {
+    count: auth.filter(mine).length,
+    sign: () =>
+      guarded(async () => {
+        const signed: string[] = [];
+        for (const entry of auth) signed.push(mine(entry) ? await signWithPasskey(entry, passkey, until, asserter(passkey.credentialId)) : entry);
+        return signed;
+      }),
+  };
+}
+
+/** A call the API built for the account, readied for its passkey. */
+export interface PreparedCall {
+  label: string;
+  func: string;
+  signing: Signing;
+}
+
+export async function prepareCall(owner: PasskeyOwner, { label, func, auth }: ForSigners): Promise<PreparedCall> {
+  return { label, func, signing: await prepareSigning(owner, auth) };
+}
+
+/** Signs a readied call with the passkey and sends it through the fee relay. Call it from the tap. */
+export async function sendCall({ func, signing }: PreparedCall): Promise<Sent> {
+  const auth = await signing.sign();
+  return guarded(() => relay(func, auth));
 }
 
 /** Sends a signed call through Veltrin's fee relay, and waits for the ledger if the relay didn't. */
@@ -152,12 +185,6 @@ export async function addedRule(hash: string): Promise<number> {
   const landed = await landedTransaction(hash);
   if (!landed?.returnValue) throw new PasskeyError(`The network hasn't shown transaction ${hash} yet. Refresh in a minute to see the rule.`);
   return addedRuleId(landed.returnValue);
-}
-
-/** Signs `built` with the owner's passkey and sends it through the fee relay. */
-export async function signAndRelay(owner: PasskeyOwner, built: ForSigners): Promise<Sent> {
-  const auth = await signAuth(owner, built.auth);
-  return guarded(() => relay(built.func, auth));
 }
 
 /**
@@ -198,26 +225,31 @@ export async function signIn(): Promise<PasskeyOwner> {
 }
 
 /**
- * Adds a recovery key to the owner's account: a new Ed25519 key on a rule of its own that can change
- * the account's signers. The secret is returned once, for the owner to save, and kept nowhere.
+ * A recovery key for the owner's account, made in this browser: a new Ed25519 key on a rule of its own
+ * that can change the account's signers, with that rule's call readied for the passkey. The secret is
+ * kept nowhere but here, and shown once for the owner to save.
  */
-export async function addRecoveryKey(owner: PasskeyOwner): Promise<RecoveryKey> {
+export async function prepareRecoveryKey(owner: PasskeyOwner): Promise<PreparedCall & { recovery: RecoveryKey }> {
   const key = Keypair.random();
   const built = await guarded(() => api.post<ForSigners>(`/accounts/${owner.account}/recovery-rule`, { publicKey: key.publicKey() }));
-  const sent = await signAndRelay(owner, built);
-  if (!sent.confirmed) throw new PasskeyError(`The network hasn't shown your recovery key yet. Transaction ${sent.hash}`);
-  return { account: owner.account, secret: key.secret() };
+  return { ...(await prepareCall(owner, built)), recovery: { account: owner.account, secret: key.secret() } };
+}
+
+/** Refuses a recovery key that doesn't sign for its account, before any passkey is made for it. */
+export async function checkRecoveryKey({ account, secret }: RecoveryKey): Promise<void> {
+  const publicKey = Keypair.fromSecret(secret).publicKey();
+  const rules = await guarded(() => api.get<AccountRules>(`/accounts/${account}/rules`));
+  const holds = rules.rules.some((rule) => rule.signers.some((signer) => signer.kind === "ed25519" && signer.publicKey === publicKey));
+  if (!holds) throw new PasskeyError("That recovery key doesn't sign for this account. Check you pasted the text saved for it.");
 }
 
 /**
- * Makes a passkey on this device and adds it to the account's first rule, signed by the recovery
- * key alone. The passkey carries the account's address, so signing in with it later needs nothing else.
+ * Makes a passkey on this device and adds it to the account's first rule, signed by the recovery key
+ * alone. Call it from the tap: the passkey prompt opens first. The passkey carries the account's
+ * address, so signing in with it later needs nothing else.
  */
 export async function addPasskeyWithRecoveryKey({ account, secret }: RecoveryKey): Promise<PasskeyOwner> {
   const key = Keypair.fromSecret(secret);
-  const rules = await guarded(() => api.get<AccountRules>(`/accounts/${account}/rules`));
-  const holds = rules.rules.some((rule) => rule.signers.some((signer) => signer.kind === "ed25519" && signer.publicKey === key.publicKey()));
-  if (!holds) throw new PasskeyError("That recovery key doesn't sign for this account. Check you pasted the text saved for it.");
   const passkey = await guarded(async () => {
     const credential = await navigator.credentials.create({
       publicKey: {

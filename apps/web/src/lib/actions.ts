@@ -36,7 +36,7 @@ export function useSignedAction(): SignedAction {
         setStep("signing");
         let relayed: Relayed;
         if (isForSigners(prepared)) {
-          const auth = await signAuth(prepared.auth);
+          const auth = await signAuth(prepared.auth, prepared.label);
           setStep("sending");
           const { relay } = await import("./passkey.ts");
           relayed = { label: prepared.label, ...(await relay(prepared.func, auth)) };

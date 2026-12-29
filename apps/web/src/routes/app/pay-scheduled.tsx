@@ -118,7 +118,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
         allowCredit: passkey ? false : draft.allowCredit,
       });
       if ("func" in asked) {
-        const sent = await relayRule(asked.func, await signAuth(asked.auth));
+        const sent = await relayRule(asked.func, await signAuth(asked.auth, "Add this schedule to your account"));
         await confirm(asked.id, await sent.ruleId());
       } else {
         await api.post<Schedule>(`/schedules/${asked.id}/confirm`, { transaction: await sign(asked.transaction) });
@@ -242,7 +242,7 @@ function CancelSchedule({ schedule }: { schedule: Schedule }): ReactNode {
     try {
       const asked = await api.post<Asked>(`/schedules/${schedule.id}/cancel`, {});
       if ("func" in asked) {
-        await relayRule(asked.func, await signAuth(asked.auth));
+        await relayRule(asked.func, await signAuth(asked.auth, "Remove this schedule from your account"));
         await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, {});
       } else {
         await api.post<Schedule>(`/schedules/${schedule.id}/cancel/confirm`, { transaction: await sign(asked.transaction) });

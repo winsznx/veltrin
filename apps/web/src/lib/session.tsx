@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from "react";
 import { DEMO_VAULT as DEFAULT_DEMO_VAULT } from "../../../../packages/chains/src/network.ts";
+import { PasskeySheet, type PasskeyRequest } from "../ui/passkey-sheet.tsx";
 import { api } from "./api.ts";
 import type { PasskeyOwner } from "./passkey.ts";
 import type { Passkey } from "./passkey-sign.ts";
@@ -34,8 +35,8 @@ interface Session {
   connectPasskey(owner: PasskeyOwner): void;
   disconnect(): Promise<void>;
   sign(transaction: string): Promise<string>;
-  /** A passkey account's auth entries, each signed by its passkey. */
-  signAuth(auth: readonly string[]): Promise<string[]>;
+  /** A passkey account's auth entries for the change `label`, each signed by its passkey once the owner taps to sign. */
+  signAuth(auth: readonly string[], label?: string): Promise<string[]>;
 }
 
 const KEY = "veltrin.session";
@@ -61,6 +62,7 @@ function save(value: Stored | null): void {
 
 export function SessionProvider({ children }: { children: ReactNode }): ReactNode {
   const [stored, setStored] = useState<Stored | null>(load);
+  const [request, setRequest] = useState<PasskeyRequest | null>(null);
   const client = useQueryClient();
   const account = stored?.kind === "owner" ? stored.account : null;
 
@@ -113,16 +115,22 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
         if (viewer.passkey) throw new Error("A passkey account signs calls, not transactions. Reload the page and try again.");
         return signTransaction(viewer.wallet.id, transaction, viewer.account);
       },
-      signAuth: async (auth) => {
+      signAuth: async (auth, label = "This change") => {
         if (viewer.kind !== "owner" || !viewer.passkey) throw new Error("Only a passkey account signs auth entries. Sign in with your passkey first.");
-        const { signAuth } = await import("./passkey.ts");
-        return signAuth({ account: viewer.account, passkey: viewer.passkey }, auth);
+        const { prepareSigning } = await import("./passkey.ts");
+        const signing = await prepareSigning({ account: viewer.account, passkey: viewer.passkey }, auth);
+        return new Promise<string[]>((resolve, reject) => setRequest({ label, signing, resolve, reject }));
       },
     }),
     [viewer, connect, change, account, owned],
   );
 
-  return <SessionContext value={session}>{children}</SessionContext>;
+  return (
+    <SessionContext value={session}>
+      {children}
+      <PasskeySheet request={request} onDone={() => setRequest(null)} />
+    </SessionContext>
+  );
 }
 
 export function useSession(): Session {
