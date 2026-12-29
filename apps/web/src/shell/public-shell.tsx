@@ -6,6 +6,7 @@ import { clock, short } from "../lib/format.ts";
 import { useActivity, useChains, useStatus } from "../lib/queries.ts";
 import { REPO_URL } from "../lib/repo.ts";
 import { DEMO_VAULT } from "../lib/session.tsx";
+import { WAYS_IN } from "../lib/ways-in.ts";
 import { Mark, Wordmark } from "../ui/brand.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
 import { ThemeToggle } from "./top-bar.tsx";
@@ -44,24 +45,35 @@ export function PublicNav({ floating = false }: { floating?: boolean }): ReactNo
             {label}
           </NavLink>
         ))}
-        <button
-          type="button"
-          className="pnav-menu-connect"
-          onClick={() => {
-            setMenu(false);
-            setPicker(true);
-          }}
-        >
-          Connect wallet
-        </button>
+        <div className="pnav-menu-ways">
+          <Link to={WAYS_IN.start.to} onClick={() => setMenu(false)}>
+            {WAYS_IN.start.label}
+          </Link>
+          <Link to={WAYS_IN.signIn.to} onClick={() => setMenu(false)}>
+            {WAYS_IN.signIn.label}
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(false);
+              setPicker(true);
+            }}
+          >
+            {WAYS_IN.wallet.label}
+          </button>
+          <Link to={WAYS_IN.demo.to} onClick={() => setMenu(false)}>
+            {WAYS_IN.demo.label}
+          </Link>
+        </div>
+        <ThemeToggle className="pnav-menu-theme" labelled />
       </nav>
       <div className="pnav-right">
-        <ThemeToggle />
+        <ThemeToggle className="icon-btn pnav-theme" />
         <button type="button" className="btn btn-quiet btn-sm pnav-connect" onClick={() => setPicker(true)}>
-          Connect wallet
+          {WAYS_IN.wallet.label}
         </button>
-        <Link className="btn btn-signal btn-sm" to="/demo">
-          Open the demo
+        <Link className="btn btn-signal btn-sm" to={WAYS_IN.start.to}>
+          {WAYS_IN.start.label}
         </Link>
         <button ref={menuButton} type="button" className="icon-btn pnav-menu" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={menu ? "Close menu" : "Menu"}>
           {menu ? <X className="i" aria-hidden="true" /> : <Menu className="i" aria-hidden="true" />}

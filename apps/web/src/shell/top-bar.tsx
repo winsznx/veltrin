@@ -36,12 +36,15 @@ export function Crumb(): ReactNode {
   );
 }
 
-export function ThemeToggle(): ReactNode {
+/** The switch between light and dark: an icon button, or with `labelled` a row that says what it does. */
+export function ThemeToggle({ className = "icon-btn", labelled = false }: { className?: string; labelled?: boolean }): ReactNode {
   const theme = useTheme();
   const next = theme === "dark" ? "light" : "dark";
+  const action = `Switch to ${next} theme`;
   return (
-    <button type="button" className="icon-btn" onClick={() => setTheme(next)} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
+    <button type="button" className={className} onClick={() => setTheme(next)} aria-label={labelled ? undefined : action} title={labelled ? undefined : action}>
       {theme === "dark" ? <Sun className="i" aria-hidden="true" /> : <Moon className="i" aria-hidden="true" />}
+      {labelled && action}
     </button>
   );
 }

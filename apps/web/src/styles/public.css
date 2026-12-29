@@ -8,7 +8,7 @@
 .pnav-links a:hover, .pnav-links a.active { color: var(--ink); }
 .pnav-right { display: flex; gap: 10px; align-items: center; }
 .pnav-menu { display: none; }
-.pnav-menu-connect { display: none; }
+.pnav-menu-ways, .pnav-menu-theme { display: none; }
 
 .band { background: var(--dark-band); color: var(--dark-band-ink); padding: 112px 56px 64px; }
 .band h2.band-claim { font-size: 56px; line-height: 1.02; letter-spacing: var(--track-display); word-spacing: var(--word); text-align: center; color: var(--dark-band-ink); }
@@ -48,13 +48,18 @@
   .pnav-links.is-open a { padding: 12px; border-radius: 9px; }
   .pnav-links.is-open a:hover { background: var(--sunk); }
   .pnav-menu { display: inline-grid; }
+  .pnav-links.is-open .pnav-menu-ways { display: grid; gap: 2px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--rule); }
+  .pnav-menu-ways a, .pnav-menu-ways button { padding: 12px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pnav-menu-ways a:hover, .pnav-menu-ways button:hover { background: var(--sunk); }
+  .pnav-menu-ways a:first-child { color: var(--signal-ink); font-weight: 600; }
+  .pnav-menu-theme .i { width: 17px; height: 17px; color: var(--ink-2); }
 }
 
 @media (max-width: 720px) {
-  .pnav { padding: 0 20px; height: 64px; }
-  .pnav-connect { display: none; }
-  .pnav-links.is-open .pnav-menu-connect { display: block; padding: 12px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .pnav-links.is-open .pnav-menu-connect:hover { background: var(--sunk); }
+  .pnav { padding: 0 20px; height: 64px; gap: 12px; }
+  .pnav-connect, .pnav-right .pnav-theme { display: none; }
+  .pnav-links.is-open .pnav-menu-theme { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 12px; border: 0; border-top: 1px solid var(--rule); border-radius: 0 0 9px 9px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pnav-links.is-open .pnav-menu-theme:hover { background: var(--sunk); }
   .public-main { padding: 12px 20px 72px; }
   .public-head { padding: 24px 0 24px; }
   .public-head h1 { font-size: 36px; }
