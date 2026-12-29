@@ -49,18 +49,19 @@ Veltrin never asks for a seed phrase or a private key. If anything claiming to b
 ## What you can do today
 
 - Watch the funded demo vault at [/demo](/demo), with no wallet.
-- Connect a Stellar wallet and create your own vault in one transaction.
+- Connect a Stellar wallet and create your own vault in one transaction, or [start with a passkey](/docs/getting-started#start-with-a-passkey) and no wallet at all.
 - Add XLM as collateral and USDC as cash.
 - Pay any EVM address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from cash, a sale, credit or a mix.
 - Make invoices that clients pay from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, and export them as PDF or CSV.
 - Set the rule that splits each payment you get between your debt, a reserve and you.
-- Pay the same person every 1, 7, 14 or 30 days on a schedule, signing each run.
+- Pay the same person every 1, 7, 14 or 30 days on a schedule, signing each run, or, with a passkey account, signing once for a schedule that pays from cash.
+- With a passkey account, let Veltrin repay your debt from the vault's cash once a day, up to a cap you set and can turn off.
 - Open a receipt for every payment and check each hash on a public explorer.
 - Repay debt, move the reserve to cash, withdraw cash and withdraw collateral.
 
 ## What it doesn't do yet
 
-Veltrin pays one recipient per payment, and recipients are EVM addresses you type or paste. There are no passkeys, no contacts, no API keys or webhooks, and no carts, products or refunds. [/limits](/limits) lists the fixed limits of this build, and [Limits](/docs/limits) explains each one.
+Veltrin pays one recipient per payment, and recipients are EVM addresses you type or paste. There are no contacts, no API keys or webhooks, and no carts, products or refunds. [/limits](/limits) lists the fixed limits of this build, and [Limits](/docs/limits) explains each one.
 
 ## Where to go next
 

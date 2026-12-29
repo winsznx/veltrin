@@ -16,7 +16,8 @@ Some features are also held back on purpose, so the payment path could be finish
 | Fallback mint | Base and Arbitrum Sepolia | The worker's own gasless mint, for a payout Circle's forwarder hasn't delivered in two minutes, has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json). Pimlico [refuses it](/records/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json) on Ethereum Sepolia, so payouts there rely on Circle's forwarder. |
 | Writes | 12 a minute | Requests that write are limited to a burst of 6, then 12 a minute per client. |
 | Reads | 120 a minute | Requests that read are limited to a burst of 60, then 120 a minute per client. |
-| Signing | Stellar wallet | Owners sign with a Stellar wallet. There are no API keys or webhooks. |
+| Signing | Stellar wallet or passkey | Owners sign with a Stellar wallet, or with a passkey for a smart account. There are no API keys or webhooks. |
+| Fee relay | 1 XLM a call | Veltrin's fee account pays a passkey account's fees, at most 1 XLM for one call and 100 XLM a day in all, and at most 30 calls an hour for one contract. Each client may send a burst of 4 calls, then 6 a minute. |
 | Commerce | Invoices only | No carts, products or refunds. |
 
 ### Chains
@@ -67,7 +68,8 @@ These come from the API's checks, and each refusal names the field.
 | A schedule memo | 1 to 120 characters |
 | Your health floor | Above the pool's own minimum of 1.0000100, and 1.25 unless you change it |
 | A request body | 64 KB |
-| The vault's owner | A Stellar account, not a contract, so it can sign here |
+| The vault's owner | A Stellar account, or a smart account running the code Veltrin supports |
+| Automatic repayment's cap | Above zero and at most 1,000,000 USDC, repaid at most once a day |
 
 ## Held back
 
@@ -75,7 +77,6 @@ These are planned and left out on purpose.
 
 | Feature | For now |
 | --- | --- |
-| Passkeys | Signing is with a Stellar wallet. |
 | Batch payments | One recipient per payment. |
 | Contacts | Recipients are EVM addresses, typed or pasted. |
 | Commerce | Invoices only, no carts, products or refunds. |
