@@ -50,10 +50,15 @@ entries the account signed: a vault deployed with Veltrin's config, the smart ac
 supports, any call to a vault running Veltrin's code, and a smart account's changes to its own
 rules, signers and policies. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
 would run on the fee account's own authority, a call that could cost more than 1 XLM in fees, and
-more than 100 XLM a day or 300 transactions an hour, 30 for any one contract. Whoever takes over
-the API process can spend the fee account's test XLM on fees, and send or hold back a call an
-account signed while its signature lasts. They can't sign for an account, since the network
-checks each entry's own signature.
+more than 100 XLM a day or 300 transactions an hour, 30 for any one contract. The fee account
+also sends 20 testnet XLM once to each passkey account its relay deployed, so a visitor without a
+wallet can deposit, borrow and pay. It sends to no other address, books each send under the
+account's address before building it so a retry never sends twice, stops at 400 XLM a day and
+while the fee account would hold less than 1,000 XLM, and refuses on any network but testnet.
+Someone who scripts /start can collect 20 XLM an account up to that daily cap. Whoever takes over
+the API process holds the fee account's key, so they can spend or send all its test XLM, and send
+or hold back a call an account signed while its signature lasts. They can't sign for an account,
+since the network checks each entry's own signature.
 
 The other is the optional demo payer, a
 testnet Base key that pays checkout invoices up to 5 USDC a payment and 30 USDC a day. In
