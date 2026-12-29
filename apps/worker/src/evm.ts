@@ -1,4 +1,4 @@
-import { TransactionReceiptNotFoundError, encodeFunctionData, isAddressEqual, parseAbi, parseEventLogs, type Hex } from "viem";
+import { TransactionReceiptNotFoundError, encodeFunctionData, isAddressEqual, parseAbi, parseEventLogs, type Hex, type PublicClient } from "viem";
 import { evmClient } from "@veltrin/chains/evm";
 import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
 import type { EvmChain } from "@veltrin/chains/registry";
@@ -14,9 +14,11 @@ const abi = parseAbi([
   "event MintAndWithdraw(address indexed mintRecipient, uint256 amount, address indexed mintToken, uint256 feeCollected)",
 ]);
 
+const blockNumberAbi = parseAbi(["function getBlockNumber() view returns (uint256)"]);
+
 /** `relayerKey` pays for a mint only when Circle's forwarder has not delivered it. */
-export function evmChainPort(chain: EvmChain, relayerKey: Hex): Chain {
-  const client = evmClient(chain);
+export function evmChainPort(chain: EvmChain, relayerKey: Hex, client: PublicClient = evmClient(chain)): Chain {
+  const multicall = client.chain?.contracts?.multicall3?.address;
   // Two operations at once from one key would sign the same USDC permit nonce, so one would fail.
   const relay = oneAtATime();
   async function receiptOf(tx: string) {
@@ -29,7 +31,15 @@ export function evmChainPort(chain: EvmChain, relayerKey: Hex): Chain {
   }
 
   return {
-    height: () => client.getBlockNumber(),
+    /**
+     * `block.number` as a contract on this chain reads it, which is what the transmitter holds an
+     * attestation's expiration block against. On Arbitrum that is the L1 block, while eth_blockNumber
+     * gives Arbitrum's own, so the worker asks Multicall3 rather than the RPC.
+     */
+    height: () => {
+      if (!multicall) throw new Error(`${chain.name} has no Multicall3 to read block.number from`);
+      return client.readContract({ address: multicall, abi: blockNumberAbi, functionName: "getBlockNumber" });
+    },
 
     async lookUp(tx) {
       const receipt = await receiptOf(tx);
