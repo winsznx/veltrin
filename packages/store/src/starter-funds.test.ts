@@ -131,10 +131,10 @@ test("a booking is given one transaction, never a second", async () => {
 });
 
 test("a booking that never landed is released and can be booked again", async () => {
-  // #given an account whose send was booked and released
+  // #given an account whose send was booked and released before it had a transaction
   const who = account();
   await bookStarterSend(sql, ask(who), caps, at("2026-12-29T10:00:00Z"));
-  await releaseStarterSend(sql, who);
+  await releaseStarterSend(sql, who, null);
 
   // #when it asks again
   const booking = await bookStarterSend(sql, ask(who), caps, at("2026-12-29T10:02:00Z"));
@@ -151,10 +151,23 @@ test("a landed send is never released", async () => {
   await settleStarterSend(sql, who, { ledger: 12, fee: 100_000n }, at("2026-12-29T10:00:05Z"));
 
   // #when it is released
-  await releaseStarterSend(sql, who);
+  await releaseStarterSend(sql, who, (await findStarterSend(sql, who))?.tx ?? null);
 
   // #then it is still there, with its ledger
   assert.equal((await findStarterSend(sql, who))?.ledger, 12);
+});
+
+test("releasing a booking as never built keeps it once it has a transaction", async () => {
+  // #given an account whose booking was given a transaction after a reader saw it without one
+  const who = account();
+  await bookStarterSend(sql, ask(who), caps, at("2026-12-29T10:00:00Z"));
+  await noteStarterTransaction(sql, who, randomUUID(), at("2026-12-29T10:01:00Z"));
+
+  // #when that reader releases it as never built
+  await releaseStarterSend(sql, who, null);
+
+  // #then the booking and its transaction stay
+  assert.notEqual((await findStarterSend(sql, who))?.tx ?? null, null);
 });
 
 test("the day's total counts every account booked in the last day", async () => {

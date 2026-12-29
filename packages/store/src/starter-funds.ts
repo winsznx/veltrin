@@ -98,9 +98,12 @@ export async function settleStarterSend(sql: Database, account: string, landed: 
   return row ? toSend(row) : null;
 }
 
-/** Forgets a booking whose XLM never reached the ledger, so the account can be sent to again. */
-export async function releaseStarterSend(sql: Database, account: string): Promise<void> {
-  await sql`DELETE FROM starter_funds WHERE account = ${account} AND landed_at IS NULL`;
+/**
+ * Forgets a booking whose XLM never reached the ledger, so the account can be sent to again. It names
+ * the transaction it knows of, or null for one never built, so a send that started since is kept.
+ */
+export async function releaseStarterSend(sql: Database, account: string, tx: string | null): Promise<void> {
+  await sql`DELETE FROM starter_funds WHERE account = ${account} AND landed_at IS NULL AND tx IS NOT DISTINCT FROM ${tx}`;
 }
 
 export async function findStarterSend(sql: Database, account: string): Promise<StarterSend | null> {
