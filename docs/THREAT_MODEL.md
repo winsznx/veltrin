@@ -53,12 +53,18 @@ a vault running Veltrin's code except a borrow that no quote checked, a smart ac
 rules, signers and policies, and a smart account's USDC transfer into its own vault, which is how
 a passkey account adds cash. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
 would run on the fee account's own authority, a call that could cost more than 1 XLM in fees, and
-more than 100 XLM a day or 300 transactions an hour, 30 for any one contract. The fee account
+more than 100 XLM a day or 300 transactions an hour, 30 for any one contract, where an account's
+deployment counts against the account it creates and not the kit's shared deployer. It sponsors 3
+new accounts a day for each connection, counted in the API's memory so no address is stored, and
+a deployment that fails doesn't count. The fee account
 also sends 20 testnet XLM once to each passkey account its relay deployed, so a visitor without a
 wallet can deposit, borrow and pay. It sends to no other address, books each send under the
 account's address before building it so a retry never sends twice, stops at 400 XLM a day and
 while the fee account would hold less than 1,000 XLM, and refuses on any network but testnet.
-Someone who scripts /start can collect 20 XLM an account up to that daily cap. Whoever takes over
+One connection can still get 3 accounts a day, each with its 20 XLM starter, and up to 30 sponsored
+calls an hour for every contract it controls. A script spread over many addresses can use up the
+day's 100 XLM of fees and 400 XLM of starters, which stops sponsoring for every visitor until those
+24-hour windows move on. It can't take more than that from the fee account. Whoever takes over
 the API process holds the fee account's key, so they can spend or send all its test XLM, and send
 or hold back a call an account signed while its signature lasts. They can't sign for an account,
 since the network checks each entry's own signature.

@@ -278,7 +278,7 @@ const POST: [RegExp, Handler][] = [
       if (!feeRelay) throw new RequestError(503, "Veltrin isn't paying network fees right now");
       const wait = relays.take(clientOf(request, TRUST_PROXY));
       if (wait > 0) throw new RequestError(429, `too many sponsored transactions. Try again in ${wait} seconds`);
-      return ok(await feeRelay.relay(await readJson(request)));
+      return ok(await feeRelay.relay(await readJson(request), clientOf(request, TRUST_PROXY)));
     },
   ],
   [/^\/invoices$/, async (_, request) => created(await createInvoice(sql, chain, prepared, await readJson(request)))],

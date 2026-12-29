@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { IncomingMessage } from "node:http";
 import { test } from "node:test";
-import { RateLimiter, clientOf } from "./rate-limit.ts";
+import { DailyAllowance, RateLimiter, clientOf } from "./rate-limit.ts";
 
 const limit = { burst: 3, perMinute: 6 };
 
@@ -42,4 +42,17 @@ test("without a trusted proxy, a forwarded header is ignored", () => {
   // #then it is still limited by its socket address
   assert.equal(clientOf(request({ "x-forwarded-for": "203.0.113.9" }, "192.0.2.4"), false), "192.0.2.4");
   assert.equal(clientOf(request({ "x-forwarded-for": "198.51.100.7" }, "192.0.2.4"), false), "192.0.2.4");
+});
+
+test("a daily allowance comes back a day after it was taken", () => {
+  // #given a client that took its one for the day at noon
+  const allowance = new DailyAllowance(1);
+  const noon = Date.UTC(2026, 11, 29, 12);
+  allowance.take("a", noon);
+
+  // #when it asks just before and at the same time the next day
+  const answers = [allowance.take("a", noon + 86_399_999), allowance.take("a", noon + 86_400_000)];
+
+  // #then it waits the whole day
+  assert.deepEqual(answers, [false, true]);
 });

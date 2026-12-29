@@ -7,18 +7,22 @@ import { STELLAR_ASSET } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { releaseSponsorship, reserveSponsorship, settleSponsorship, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
 import { RequestError } from "./payments.ts";
+import { DailyAllowance } from "./rate-limit.ts";
 import { Unconfirmed } from "./vaults.ts";
 
 /** Fees are in stroops: 10,000,000 make one XLM. */
 export interface RelayCaps extends SponsorCaps {
   perTransaction: bigint;
+  /** New smart accounts one client may have sponsored over a rolling day. */
+  accountsPerClientPerDay: number;
 }
 
 /**
- * The most the fee account pays for one transaction, a day, and how many it sends an hour. A
- * passkey deposit, the dearest call the passkey gate made, was charged 0.2344732 XLM.
+ * The most the fee account pays for one transaction, a day, and how many it sends an hour, in all and
+ * for any one contract, and how many new accounts one client gets a day. A passkey deposit, the
+ * dearest call the passkey gate made, was charged 0.2344732 XLM.
  */
-export const RELAY_CAPS: RelayCaps = { perTransaction: 10_000_000n, perDay: 1_000_000_000n, perHour: 300, perContractPerHour: 30 };
+export const RELAY_CAPS: RelayCaps = { perTransaction: 10_000_000n, perDay: 1_000_000_000n, perHour: 300, perContractPerHour: 30, accountsPerClientPerDay: 3 };
 
 /**
  * The smart account calls it sponsors: changes to its rules, signers and policies, never `execute` or
@@ -192,20 +196,34 @@ export class FeeRelay {
   readonly #sql: Database;
   readonly #chain: FeeRelayChain;
   readonly #caps: RelayCaps;
+  readonly #accounts: DailyAllowance;
   #queue: Promise<unknown> = Promise.resolve();
 
   constructor(sql: Database, chain: FeeRelayChain, caps: RelayCaps = RELAY_CAPS) {
     this.#sql = sql;
     this.#chain = chain;
     this.#caps = caps;
+    this.#accounts = new DailyAllowance(caps.accountsPerClientPerDay);
   }
 
-  /** A request from /relay: anything `sponsor` sends, except a borrow that no quote checked. */
-  async relay(input: unknown, now: () => Date = () => new Date()) {
+  /**
+   * A request from /relay by `client`: anything `sponsor` sends, except a borrow that no quote checked,
+   * and a new account only while the client is under its day's allowance.
+   */
+  async relay(input: unknown, client: string, now: () => Date = () => new Date()) {
     const { func, auth } = readRelayRequest(input);
     const target = targetOf(func);
     if (target.kind === "call" && CREDIT_METHODS.has(target.method)) refuse(403, UNQUOTED_CREDIT);
-    return this.sponsor(func, auth, now);
+    if (target.kind !== "deploy" || target.wasm !== SMART_ACCOUNT_WASM) return this.sponsor(func, auth, now);
+    const at = now().getTime();
+    if (!this.#accounts.take(client, at))
+      refuse(429, `Veltrin sponsors ${this.#caps.accountsPerClientPerDay} new accounts a day for each connection, and this one has had them. Try again tomorrow, or sign in with a passkey you already have`);
+    try {
+      return await this.sponsor(func, auth, now);
+    } catch (error) {
+      this.#accounts.giveBack(client, at);
+      throw error;
+    }
   }
 
   /**
@@ -217,7 +235,8 @@ export class FeeRelay {
     checkCredentials(auth, this.#chain.payer);
     const target = targetOf(func);
     await checkTarget(this.#chain, func, target);
-    const booking = target.kind === "deploy" ? { contract: target.deployer, deployed: target.creates } : { contract: target.kind === "cash" ? target.vault : target.contract };
+    // A deployment counts against the contract it creates. Every /start shares the kit's one deployer, so counting it there would let one script stop account creation for everyone.
+    const booking = target.kind === "deploy" ? { contract: target.creates, deployed: target.creates } : { contract: target.kind === "cash" ? target.vault : target.contract };
     return this.serially(() => this.#send(func, auth, booking, now, beforeSend));
   }
 

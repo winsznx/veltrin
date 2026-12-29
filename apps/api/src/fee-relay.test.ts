@@ -20,6 +20,8 @@ before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
 
 const PAYER = Keypair.random().publicKey();
+/** The client address a request came from, as the server reads it. */
+const CLIENT = "203.0.113.7";
 const contract = () => StrKey.encodeContract(randomBytes(32));
 const OWNER = contract();
 const VAULT = contract();
@@ -146,7 +148,7 @@ test("a vault call signed by its owner's address is sent and answered the way th
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when it's relayed
-  const reply = await relay.relay(request(call(VAULT, "deposit")));
+  const reply = await relay.relay(request(call(VAULT, "deposit")), CLIENT);
 
   // #then it went out once, and the reply carries its hash and status as RelayerClient expects
   assert.deepEqual(reply, { success: true, data: { hash: fake.sent[0], status: "SUCCESS", ledger: 7 } });
@@ -157,7 +159,7 @@ test("a signed transaction to fee-bump is refused, since only address credential
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay({ xdr: "AAAA" }));
+  const refused = await refusal(relay.relay({ xdr: "AAAA" }, CLIENT));
 
   // #then it's refused before anything is read
   assert.equal(refused.status, 400);
@@ -168,7 +170,7 @@ test("a request whose host function is not XDR is refused", async () => {
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay({ func: "not xdr", auth: [] }));
+  const refused = await refusal(relay.relay({ func: "not xdr", auth: [] }, CLIENT));
 
   // #then it's refused as unreadable
   assert.deepEqual(refused, { status: 400, message: "func or an auth entry is not valid XDR" });
@@ -179,7 +181,7 @@ test("a request carrying more than eight auth entries is refused", async () => {
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when they're relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), Array.from({ length: 9 }, () => signedBy(OWNER)))));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), Array.from({ length: 9 }, () => signedBy(OWNER))), CLIENT));
 
   // #then it's refused
   assert.equal(refused.status, 400);
@@ -191,7 +193,7 @@ test("an auth entry that would run on the fee account's own authority is refused
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), [sourceAccountEntry()])));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), [sourceAccountEntry()]), CLIENT));
 
   // #then it's refused and nothing is sent
   assert.deepEqual([refused.status, fake.sent.length], [403, 0]);
@@ -202,7 +204,7 @@ test("an auth entry signed by the fee account's address is refused", async () =>
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), [signedBy(PAYER)])));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"), [signedBy(PAYER)]), CLIENT));
 
   // #then it's refused
   assert.deepEqual(refused, { status: 403, message: "no auth entry may be signed by the fee account" });
@@ -213,7 +215,7 @@ test("uploading code is refused, since only calls and deployments are sponsored"
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from("wasm")))));
+  const refused = await refusal(relay.relay(request(xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from("wasm"))), CLIENT));
 
   // #then it's refused
   assert.equal(refused.status, 403);
@@ -224,7 +226,7 @@ test("a call into a contract that runs other code is refused", async () => {
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(call(OTHER, "transfer"))));
+  const refused = await refusal(relay.relay(request(call(OTHER, "transfer")), CLIENT));
 
   // #then it's refused
   assert.deepEqual(refused, { status: 403, message: "only Veltrin's vault and smart account code are sponsored" });
@@ -236,7 +238,7 @@ test("a smart account's USDC transfer into its own vault is sent, since that's h
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when it's relayed
-  await relay.relay(request(usdc("transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)]));
+  await relay.relay(request(usdc("transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)]), CLIENT);
 
   // #then it went out once
   assert.equal(fake.sent.length, 1);
@@ -247,7 +249,7 @@ test("a smart account's USDC transfer to anywhere but its own vault is refused",
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(usdc("transfer", ACCOUNT, VAULT), [signedBy(ACCOUNT, STELLAR.usdc)])));
+  const refused = await refusal(relay.relay(request(usdc("transfer", ACCOUNT, VAULT), [signedBy(ACCOUNT, STELLAR.usdc)]), CLIENT));
 
   // #then it's refused
   assert.deepEqual(refused, { status: 403, message: "the only USDC call sponsored is a smart account's transfer into its own Veltrin vault" });
@@ -258,7 +260,7 @@ test("a USDC transfer from an address that isn't a smart account is refused", as
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(usdc("transfer", OTHER, vaultOf(OTHER)), [signedBy(OTHER, STELLAR.usdc)])));
+  const refused = await refusal(relay.relay(request(usdc("transfer", OTHER, vaultOf(OTHER)), [signedBy(OTHER, STELLAR.usdc)]), CLIENT));
 
   // #then it's refused
   assert.equal(refused.status, 403);
@@ -269,7 +271,7 @@ test("a USDC call other than a transfer is refused", async () => {
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(usdc("approve", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)])));
+  const refused = await refusal(relay.relay(request(usdc("approve", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)]), CLIENT));
 
   // #then it's refused
   assert.equal(refused.status, 403);
@@ -278,10 +280,10 @@ test("a USDC call other than a transfer is refused", async () => {
 test("cash added to a vault counts against that vault's hourly limit", async () => {
   // #given one sponsored transaction an hour per contract, already used by the account's vault
   const { relay, own } = await isolated({ perContractPerHour: 1 });
-  await relay.relay(request(call(ACCOUNT_VAULT, "deposit")));
+  await relay.relay(request(call(ACCOUNT_VAULT, "deposit")), CLIENT);
 
   // #when the account adds cash to it
-  const refused = await refusal(relay.relay(request(usdc("transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)])));
+  const refused = await refusal(relay.relay(request(usdc("transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)]), CLIENT));
 
   // #then it's refused for that vault
   assert.equal(refused.status, 429);
@@ -306,7 +308,7 @@ test("a smart account's XLM deposit into its own vault is sent, with the XLM tra
   });
 
   // #when it's relayed
-  await relay.relay(request(call(ACCOUNT_VAULT, "deposit"), [deposit]));
+  await relay.relay(request(call(ACCOUNT_VAULT, "deposit"), [deposit]), CLIENT);
 
   // #then it went out once
   assert.equal(fake.sent.length, 1);
@@ -317,7 +319,7 @@ test("a call straight to the XLM contract is refused with a 403 saying how XLM g
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(onAsset(STELLAR.xlm, "transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.xlm)])));
+  const refused = await refusal(relay.relay(request(onAsset(STELLAR.xlm, "transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.xlm)]), CLIENT));
 
   // #then it's refused with where XLM does go in
   assert.deepEqual(refused, {
@@ -331,7 +333,7 @@ test("a call on another asset's contract is refused with a 403 naming it, never 
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(onAsset(OTHER_ASSET, "transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, OTHER_ASSET)])));
+  const refused = await refusal(relay.relay(request(onAsset(OTHER_ASSET, "transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, OTHER_ASSET)]), CLIENT));
 
   // #then it's refused, saying what the relay pays for
   assert.deepEqual(refused, {
@@ -345,7 +347,7 @@ test("a call into an address with no contract is refused as not found", async ()
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(call(contract(), "deposit"))));
+  const refused = await refusal(relay.relay(request(call(contract(), "deposit")), CLIENT));
 
   // #then it's refused as missing
   assert.equal(refused.status, 404);
@@ -357,8 +359,8 @@ test("a smart account's execute is refused, and a change to its signers is sent"
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when both are relayed
-  const refused = await refusal(relay.relay(request(call(ACCOUNT, "execute"), [signedBy(ACCOUNT, ACCOUNT)])));
-  await relay.relay(request(call(ACCOUNT, "add_signer"), [signedBy(ACCOUNT, ACCOUNT)]));
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "execute"), [signedBy(ACCOUNT, ACCOUNT)]), CLIENT));
+  await relay.relay(request(call(ACCOUNT, "add_signer"), [signedBy(ACCOUNT, ACCOUNT)]), CLIENT);
 
   // #then execute is refused and only the signer change went out
   assert.deepEqual([refused.status, fake.sent.length], [403, 1]);
@@ -370,8 +372,8 @@ test("taking a policy off a smart account's rule is refused, and removing the wh
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when both are relayed
-  const refused = await refusal(relay.relay(request(call(ACCOUNT, "remove_policy"), [signedBy(ACCOUNT, ACCOUNT)])));
-  await relay.relay(request(call(ACCOUNT, "remove_context_rule"), [signedBy(ACCOUNT, ACCOUNT)]));
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "remove_policy"), [signedBy(ACCOUNT, ACCOUNT)]), CLIENT));
+  await relay.relay(request(call(ACCOUNT, "remove_context_rule"), [signedBy(ACCOUNT, ACCOUNT)]), CLIENT);
 
   // #then the policy's removal is refused and only the rule's removal went out
   assert.deepEqual([refused.status, fake.sent.length], [403, 1]);
@@ -382,7 +384,7 @@ test("a smart account's upgrade is refused", async () => {
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(call(ACCOUNT, "upgrade"), [signedBy(ACCOUNT, ACCOUNT)])));
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "upgrade"), [signedBy(ACCOUNT, ACCOUNT)]), CLIENT));
 
   // #then it's refused
   assert.equal(refused.status, 403);
@@ -394,8 +396,8 @@ test("deploying the supported smart account code is sent, and deploying other co
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when both are relayed
-  await relay.relay(request(deployAccount().deployment));
-  const refused = await refusal(relay.relay(request(deployAccount({ wasm: "cd".repeat(32) }).deployment)));
+  await relay.relay(request(deployAccount().deployment), CLIENT);
+  const refused = await refusal(relay.relay(request(deployAccount({ wasm: "cd".repeat(32) }).deployment), CLIENT));
 
   // #then only the smart account went out
   assert.deepEqual([fake.sent.length, refused.status], [1, 403]);
@@ -408,8 +410,8 @@ test("a vault is deployed only exactly as Veltrin deploys it, at its owner's add
   const elsewhere = hostFunction(Operation.createCustomContract({ address: new Address(OWNER), wasmHash: Buffer.from(VAULT_WASM, "hex"), salt: randomBytes(32) }));
 
   // #when both are relayed
-  await relay.relay(request(hostFunction(deployVaultOperation(OWNER))));
-  const refused = await refusal(relay.relay(request(elsewhere)));
+  await relay.relay(request(hostFunction(deployVaultOperation(OWNER))), CLIENT);
+  const refused = await refusal(relay.relay(request(elsewhere), CLIENT));
 
   // #then only Veltrin's own deployment went out
   assert.deepEqual([fake.sent.length, refused.status], [1, 403]);
@@ -420,7 +422,7 @@ test("a request the network would refuse in simulation is refused with the netwo
   const relay = new FeeRelay(sql, fakeChain({ simulation: "HostError: Error(Contract, #12)" }).chain);
 
   // #when a vault call is relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "withdraw"))));
+  const refused = await refusal(relay.relay(request(call(VAULT, "withdraw")), CLIENT));
 
   // #then the contract error is passed on, not hidden
   assert.deepEqual(refused, { status: 422, message: "the network would refuse this: HostError: Error(Contract, #12)" });
@@ -431,7 +433,7 @@ test("a transaction that would cost more than the cap for one transaction is ref
   const { relay, fake, own } = await isolated({}, fakeChain({ maxFee: 15_000_000n }));
 
   // #when a vault call is relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit")), CLIENT));
 
   // #then it's refused, nothing went out and nothing counts against the day
   assert.deepEqual([refused.status, fake.sent.length, (await sponsoredToday(own.sql, new Date())).count], [422, 0, 0]);
@@ -441,10 +443,10 @@ test("a transaction that would cost more than the cap for one transaction is ref
 test("once the day's fee allowance is spent, the next request is refused", async () => {
   // #given a day's allowance that fits one transaction
   const { relay, own } = await isolated({ perDay: 400_000n });
-  await relay.relay(request(call(VAULT, "deposit")));
+  await relay.relay(request(call(VAULT, "deposit")), CLIENT);
 
   // #when a second is relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit")), CLIENT));
 
   // #then it's refused for the day
   assert.deepEqual(refused, { status: 429, message: "Veltrin's fee account has spent today's allowance. Try again tomorrow" });
@@ -454,10 +456,10 @@ test("once the day's fee allowance is spent, the next request is refused", async
 test("once one contract reaches its hourly count, its next request is refused", async () => {
   // #given one sponsored transaction an hour per contract, already used by the vault
   const { relay, own } = await isolated({ perContractPerHour: 1 });
-  await relay.relay(request(call(VAULT, "deposit")));
+  await relay.relay(request(call(VAULT, "deposit")), CLIENT);
 
   // #when the vault asks again
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit")), CLIENT));
 
   // #then it's refused for that contract
   assert.equal(refused.status, 429);
@@ -467,10 +469,10 @@ test("once one contract reaches its hourly count, its next request is refused", 
 test("once the hourly count for all contracts is reached, any request is refused", async () => {
   // #given one sponsored transaction an hour in all, already used
   const { relay, own } = await isolated({ perHour: 1 });
-  await relay.relay(request(call(VAULT, "deposit")));
+  await relay.relay(request(call(VAULT, "deposit")), CLIENT);
 
   // #when a smart account asks
-  const refused = await refusal(relay.relay(request(call(ACCOUNT, "add_signer"), [signedBy(ACCOUNT, ACCOUNT)])));
+  const refused = await refusal(relay.relay(request(call(ACCOUNT, "add_signer"), [signedBy(ACCOUNT, ACCOUNT)]), CLIENT));
 
   // #then it's refused for the hour
   assert.deepEqual(refused, { status: 429, message: "Veltrin's fee account is at its hourly limit. Try again in a few minutes" });
@@ -490,8 +492,8 @@ test("a transaction the network never accepted costs nothing against the day", a
   const { relay, own } = await isolated({ perDay: 400_000n }, flaky);
 
   // #when a call is relayed twice
-  const refused = await refusal(relay.relay(request(call(VAULT, "deposit"))));
-  const reply = await relay.relay(request(call(VAULT, "deposit")));
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit")), CLIENT));
+  const reply = await relay.relay(request(call(VAULT, "deposit")), CLIENT);
 
   // #then the first is refused as not accepted and the second still fits
   assert.deepEqual([refused.status, reply.success], [502, true]);
@@ -503,7 +505,7 @@ test("a transaction that failed on the ledger is refused, and the fee it was cha
   const { relay, own } = await isolated({}, fakeChain({ send: async () => ({ status: "FAILED", charged: 300_000n }) }));
 
   // #when a call is relayed
-  const refused = await refusal(relay.relay(request(call(VAULT, "repay"))));
+  const refused = await refusal(relay.relay(request(call(VAULT, "repay")), CLIENT));
 
   // #then it's refused with its hash, and the day counts what it cost
   assert.deepEqual([refused.status, (await sponsoredToday(own.sql, new Date())).stroops], [422, 300_000n]);
@@ -515,7 +517,7 @@ test("a transaction accepted but not yet in a ledger is answered as pending and 
   const { relay, own } = await isolated({}, fakeChain({ send: async () => { throw new Unconfirmed("unresolved"); } }));
 
   // #when a call is relayed
-  const reply = await relay.relay(request(call(VAULT, "deposit")));
+  const reply = await relay.relay(request(call(VAULT, "deposit")), CLIENT);
 
   // #then it's pending, and its most possible fee still counts
   assert.deepEqual([reply.data.status, (await sponsoredToday(own.sql, new Date())).stroops], ["PENDING", 300_000n]);
@@ -528,7 +530,7 @@ test("requests that arrive together are sent one at a time, so the fee account's
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when three vault calls arrive at once
-  await Promise.all([1, 2, 3].map(() => relay.relay(request(call(VAULT, "deposit")))));
+  await Promise.all([1, 2, 3].map(() => relay.relay(request(call(VAULT, "deposit")), CLIENT)));
 
   // #then all three went out, never two at the same time
   assert.deepEqual([fake.sent.length, fake.busiest()], [3, 1]);
@@ -540,7 +542,7 @@ test("a smart account the relay deploys is recorded at the address the deploymen
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  await relay.relay(request(deployment));
+  await relay.relay(request(deployment), CLIENT);
 
   // #then the relay knows it deployed the contract at that deployer and salt's address
   assert.equal(await deployedBySponsor(sql, creates), true);
@@ -553,7 +555,7 @@ test("an account deployment with a signer beside the passkey is refused, so no o
   const { deployment } = deployAccount({ signers: [signerOf(WEBAUTHN_VERIFIER, passkeyKeyData()), signerOf(ED25519_VERIFIER, randomBytes(32))] });
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(deployment)));
+  const refused = await refusal(relay.relay(request(deployment), CLIENT));
 
   // #then it's refused naming the extra signer, and nothing went out
   assert.deepEqual(
@@ -568,7 +570,7 @@ test("an account deployment by any deployer but the kit's is refused", async () 
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when it's relayed
-  const refused = await refusal(relay.relay(request(deployAccount({ deployer: Keypair.random().publicKey() }).deployment)));
+  const refused = await refusal(relay.relay(request(deployAccount({ deployer: Keypair.random().publicKey() }).deployment), CLIENT));
 
   // #then it's refused, and nothing went out
   assert.deepEqual([refused.status, fake.sent.length], [403, 0]);
@@ -585,7 +587,7 @@ test("other work on the fee account never runs while a relayed transaction is be
   const relay = new FeeRelay(sql, fakeChain({ send: async () => (await slow("send"), { status: "SUCCESS", charged: 1n }) }).chain);
 
   // #when a relayed call and other fee account work start together
-  await Promise.all([relay.relay(request(call(VAULT, "deposit"))), relay.serially(() => slow("other"))]);
+  await Promise.all([relay.relay(request(call(VAULT, "deposit")), CLIENT), relay.serially(() => slow("other"))]);
 
   // #then each one ended before the other started
   assert.ok(["send starts,send ends,other starts,other ends", "other starts,other ends,send starts,send ends"].includes(events.join(",")), events.join(", "));
@@ -598,7 +600,7 @@ test("a vault's borrow sent straight to /relay is refused, whichever call carrie
   const borrowing = ["borrow", "borrow_and_pay_out", "sell_and_pay_out"];
 
   // #when each is relayed
-  const refused = await Promise.all(borrowing.map((method) => refusal(relay.relay(request(call(VAULT, method))))));
+  const refused = await Promise.all(borrowing.map((method) => refusal(relay.relay(request(call(VAULT, method)), CLIENT))));
 
   // #then each is refused with the reason, and nothing went out
   assert.deepEqual(
@@ -617,4 +619,58 @@ test("a borrow inside a quoted payment is still sent, since the payment path che
 
   // #then it went out
   assert.equal(fake.sent.length, 1);
+});
+
+test("a client that has had its new accounts for the day is refused another, and nothing goes out", async () => {
+  // #given one client that has had its three accounts today
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+  const client = "198.51.100.10";
+  for (let made = 0; made < RELAY_CAPS.accountsPerClientPerDay; made += 1) await relay.relay(request(deployAccount().deployment), client);
+
+  // #when it asks for a fourth
+  const refused = await refusal(relay.relay(request(deployAccount().deployment), client));
+
+  // #then it's told to come back tomorrow, and only the three went out
+  assert.deepEqual([refused.status, fake.sent.length], [429, RELAY_CAPS.accountsPerClientPerDay]);
+});
+
+test("one client using up its new accounts leaves another client's untouched", async () => {
+  // #given a relay where one client has had its one account for the day
+  const relay = new FeeRelay(sql, fakeChain().chain, { ...RELAY_CAPS, accountsPerClientPerDay: 1 });
+  await relay.relay(request(deployAccount().deployment), "198.51.100.11");
+
+  // #when another client asks for one
+  const sent = await relay.relay(request(deployAccount().deployment), "198.51.100.12");
+
+  // #then it gets it
+  assert.equal(sent.success, true);
+});
+
+test("an account deployment that fails doesn't use up the client's allowance", async () => {
+  // #given a relay that allows one account a day, whose first deployment the network rejects
+  let failures = 1;
+  const fake = fakeChain({ send: async () => (failures-- > 0 ? { status: "FAILED", charged: 100n } : { status: "SUCCESS", charged: 200_000n }) });
+  const relay = new FeeRelay(sql, fake.chain, { ...RELAY_CAPS, accountsPerClientPerDay: 1 });
+  const client = "198.51.100.13";
+  await refusal(relay.relay(request(deployAccount().deployment), client));
+
+  // #when the client tries again
+  const sent = await relay.relay(request(deployAccount().deployment), client);
+
+  // #then the second one goes through
+  assert.equal(sent.success, true);
+});
+
+test("accounts made through the kit's shared deployer each count against their own address, so one busy hour doesn't stop the next visitor", async () => {
+  // #given one sponsored transaction an hour per contract, used by one account deployment
+  const { relay, own } = await isolated({ perContractPerHour: 1 });
+  await relay.relay(request(deployAccount().deployment), "198.51.100.14");
+
+  // #when another visitor's account is deployed through the same deployer
+  const sent = await relay.relay(request(deployAccount().deployment), "198.51.100.15");
+
+  // #then it goes through
+  assert.equal(sent.success, true);
+  await own.drop();
 });

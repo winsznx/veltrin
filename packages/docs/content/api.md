@@ -303,7 +303,8 @@ The relay refuses, with nothing sent:
 | A call into an address with no contract | `404` |
 | A transaction the network would refuse in simulation. The error is the network's own | `422` |
 | A fee above 1 XLM for one transaction | `422` |
-| More than 100 XLM in fees over the last 24 hours, more than 300 transactions in the last hour, or more than 30 in the last hour for one contract | `429` |
+| More than 100 XLM in fees over the last 24 hours, more than 300 transactions in the last hour, or more than 30 in the last hour for one contract. A smart account's deployment counts against the account it creates | `429` |
+| A fourth new smart account from one connection in 24 hours. A deployment that fails doesn't count | `429` |
 
 Each fee is booked at the most it can cost before the transaction is sent, then settled at what the ledger charged, so the caps hold across requests and restarts. A transaction the network never accepted is unbooked. One that landed and failed keeps what it was charged, and the reply is `422` with its hash. The relay sends one transaction at a time.
 

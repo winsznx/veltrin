@@ -56,3 +56,40 @@ export function clientOf(request: IncomingMessage, trustProxy: boolean): string 
   const last = header?.split(",").at(-1)?.trim();
   return last || request.socket.remoteAddress || "unknown";
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * A few of something per client over a rolling day, such as new accounts. It lives in memory, like the
+ * rate limits, so it keeps no client addresses anywhere, and a restart starts every client afresh.
+ */
+export class DailyAllowance {
+  readonly #perDay: number;
+  readonly #taken = new Map<string, number[]>();
+
+  constructor(perDay: number) {
+    this.#perDay = perDay;
+  }
+
+  /** Takes one for `client` at `now` and says yes, or says no if it has had its day's worth. */
+  take(client: string, now = Date.now()): boolean {
+    const recent = (this.#taken.get(client) ?? []).filter((at) => now - at < DAY_MS);
+    if (!this.#taken.has(client)) this.#forgetOld(now);
+    this.#taken.set(client, recent);
+    if (recent.length >= this.#perDay) return false;
+    recent.push(now);
+    return true;
+  }
+
+  /** Gives back the one taken at `at`, for something that never happened. */
+  giveBack(client: string, at: number): void {
+    const recent = this.#taken.get(client);
+    const index = recent?.indexOf(at) ?? -1;
+    if (index >= 0) recent?.splice(index, 1);
+  }
+
+  #forgetOld(now: number): void {
+    if (this.#taken.size < MAX_TRACKED) return;
+    for (const [client, times] of this.#taken) if (times.every((at) => now - at >= DAY_MS)) this.#taken.delete(client);
+  }
+}
