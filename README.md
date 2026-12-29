@@ -182,6 +182,16 @@ none was sent and the address to fund the account from any wallet. Every passkey
 for it, since Safari may refuse a WebAuthn request that starts after an awaited fetch. `/app/rules` sets, confirms and
 turns off automatic repayment's daily cap, and shows the account's rules as the chain holds them.
 
+Veltrin runs that relay itself, with its own fee account. Launchtube, which used to pay Soroban fees
+for apps, is archived in favour of OpenZeppelin's Relayer with Channels. What Veltrin's relay will pay
+for depends on Veltrin's own records: whether a borrow came through a quote, whether an account was
+made the way `/start` makes it, booked under its address so the app can check its birth, and how many
+accounts one connection has made today. Those checks run in the API before the fee account signs
+anything, and a stack started from this repository needs only a testnet key it funds itself, with no
+outside account. It sends one transaction at a time from that one account, so its sequence number
+never clashes. That's enough at testnet volume. Channels' parallel accounts would matter once it
+isn't, and the same checks could sit in front of them.
+
 Public pages: `/` (the landing), `/start`, `/recover`, `/connect`, `/checkout/:id` for someone paying an
 invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status`, `/limits` and `/sources`, the official
 sources table below. `/demo` opens
@@ -506,6 +516,10 @@ scripts ran every step they cover: `setupPool`, `setupReserve`, `fund-backstop`,
 `update-status`. The pool became active the way Blend intends, through a backstop deposit and then
 `update_status`, never an admin shortcut: `set_status(3)` once and then `update_status` to active,
 which matches Blend's own test setup.
+
+The pool isn't in the backstop's reward zone, which holds only Blend's own `CB3447A4`, so it earns
+no BLND emissions, and Blend's testnet app, which lists the pools in the reward zone, doesn't show
+it. Veltrin claims no emissions and reads the pool directly, so it needs neither.
 
 Before the official backstop could be funded, vaults used Veltrin's own deployment of Blend v2.1's
 contracts, from Blend's own code, brought up with
