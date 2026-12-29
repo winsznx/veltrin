@@ -7,6 +7,7 @@
  */
 import { Address, hash, StrKey, xdr } from "@stellar/stellar-sdk";
 import { computeEntryAuthDigest } from "smart-account-kit";
+import { contractAddress } from "../../../../packages/chains/src/addresses.ts";
 import { STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
 
 /** A passkey on the account, as its first rule holds it. Both are base64url. */
@@ -132,15 +133,7 @@ export async function signWithPasskey(entry: string, passkey: Passkey, expiratio
  * deployer and the passkey's credential id, so a passkey on a new device finds its account.
  */
 export function accountOfPasskey(credentialId: string, deployer: string): string {
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
-    new xdr.HashIdPreimageContractId({
-      networkId: hash(new TextEncoder().encode(STELLAR.passphrase)),
-      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
-        new xdr.ContractIdPreimageFromAddress({ address: Address.fromString(deployer).toScAddress(), salt: hash(fromBase64Url(credentialId)) }),
-      ),
-    }),
-  );
-  return StrKey.encodeContract(hash(preimage.toXdr()));
+  return contractAddress(deployer, hash(fromBase64Url(credentialId)));
 }
 
 /** A passkey Veltrin adds on a new device carries its account's address as its user handle. Any other handle names none. */
