@@ -30,7 +30,7 @@ curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
 
 The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is the earlier demo vault's 25 USDC payment to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
 
-Quotes never move money. Paying needs the vault owner's signature in their own wallet.
+Quotes never move money. Paying needs the vault owner's signature, in their own wallet or with their passkey.
 
 ### The demo vault's history
 
@@ -78,6 +78,7 @@ The owner deploys a vault on Stellar, a Soroban contract that holds its own Blen
 
 - Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
 - Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
+- Passkeys. An owner can start with a passkey instead of a wallet. `/start` makes a smart account the passkey signs for, its vault and a recovery key, and Veltrin's fee relay pays the network fees. On such a vault the owner can let Veltrin's scheduler key repay the debt from cash once a day, up to a cap they set, and pay a schedule without signing each run.
 - Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
 
 Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
@@ -137,7 +138,16 @@ The app works read-only with no wallet. The owner signs every vault change in Va
 Freighter) or another Stellar wallet: the app builds the transaction through the API, the wallet
 signs it, and the API checks the signer before it sends it.
 
-Public pages: `/` (the landing), `/start`, `/connect`, `/checkout/:id` for someone paying an
+Or the owner signs with a passkey. `/start` makes the passkey and a smart account through
+Stellar's smart-account-kit, creates the vault and adds a recovery key, an Ed25519 key made in the
+browser and shown once. `/recover` signs in with any passkey on the account's first rule, or uses
+the recovery key to add a passkey made on a new device. For each change the API builds the call
+and its auth entries, the passkey signs them in the browser, and the API's fee relay, `POST
+/relay`, sends them and pays the fee. Every passkey prompt opens straight from the tap that asked
+for it, since Safari may refuse a WebAuthn request that starts after an awaited fetch. `/app/rules` sets, confirms and
+turns off automatic repayment's daily cap, and shows the account's rules as the chain holds them.
+
+Public pages: `/` (the landing), `/start`, `/recover`, `/connect`, `/checkout/:id` for someone paying an
 invoice, `/receipt/:id`, `/security`, `/about`, `/docs`, `/status`, `/limits` and `/sources`, the official
 sources table below. `/demo` opens
 the funded demo vault read-only.
@@ -402,8 +412,9 @@ pays each run with the scheduler key alone, from the vault's cash only. Through 
 worker, the first run of a weekly 1 USDC schedule paid in
 [`1904e44a`](https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43),
 1.000000 arrived on Base, and the owner cancelled it in one step
-([run](evidence/policy/scheduled-payout-rule-674f0e440032.json)). The app's screens for both rules on
-`/app/rules` aren't built yet, since they need passkey sign-in in the app. A schedule on a vault an
+([run](evidence/policy/scheduled-payout-rule-674f0e440032.json)). In the app, a passkey owner sets
+and turns off the repayment cap on `/app/rules` and adds or cancels a schedule's rule on the
+Scheduled page. Those screens have no recorded run from a phone yet. A schedule on a vault an
 account owns still needs the owner's signature run by run.
 
 `pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
@@ -560,11 +571,13 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   there rely on Circle's forwarder.
 - Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
   to a burst of 60, then 120 a minute.
-- Owners sign with a Stellar wallet. There are no API keys or webhooks.
+- Owners sign with a Stellar wallet, or with a passkey for a smart account. The fee relay pays a
+  passkey account's fees, at most 1 XLM a call and 100 XLM a day in all. There are no API keys or
+  webhooks.
 - Automatic repayment is only for a vault a smart account owns, at most once a day up to the
   owner's cap. Payout schedules that pay without the owner signing each run are only for such a
-  vault too, and pay from cash only. Both are set through the API for now. The `/app/rules` screen
-  for them isn't built yet.
+  vault too, and pay from cash only. A passkey owner sets the cap on `/app/rules` and a schedule's
+  rule on the Scheduled page.
 - Invoices only: no carts, products or refunds.
 
 ## Outside user
