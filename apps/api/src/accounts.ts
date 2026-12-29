@@ -10,6 +10,8 @@ import { addPasskeySigner, addRecoveryRule, DEFAULT_RULE, type ContextRule } fro
 import { SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
 import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
+import type { Database } from "@veltrin/store/database";
+import { deploymentsOf } from "@veltrin/store/sponsored";
 import { formatUnits } from "@veltrin/domain/units";
 import { record, refuse, text } from "./payments.ts";
 import type { ForSigners } from "./vaults.ts";
@@ -28,6 +30,17 @@ const P256_KEY_BYTES = 65;
 /** WebAuthn allows credential ids up to 1023 bytes. */
 const MAX_CREDENTIAL_BYTES = 1023;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * Where to read how a smart account was born: the transactions Veltrin's fee relay sent to deploy it.
+ * The page reads each one from the network and checks the account's birth there, so this only points.
+ */
+export async function accountBirth(sql: Database, account: string): Promise<{ hashes: string[] }> {
+  if (!StrKey.isValidContract(account)) refuse("account must be a smart account's contract address");
+  const hashes = await deploymentsOf(sql, account);
+  if (hashes.length === 0) refuse("Veltrin's fee relay didn't deploy that account", 404);
+  return { hashes };
+}
 
 async function smartAccount(chain: AccountChain, account: string): Promise<string> {
   if (!StrKey.isValidContract(account)) refuse("account must be a smart account's contract address");

@@ -59,6 +59,15 @@ export async function sponsoredToday(sql: Database, now: Date): Promise<{ stroop
   return { stroops: BigInt(row?.spent ?? "0"), count: Number(row?.count ?? 0) };
 }
 
+/**
+ * The transactions Veltrin's fee relay sent to deploy `contract`, oldest first. At most one of them
+ * created it, and only the network can say which.
+ */
+export async function deploymentsOf(sql: Database, contract: string): Promise<string[]> {
+  const rows = await sql<{ hash: string }[]>`SELECT hash FROM sponsored WHERE deployed = ${contract} ORDER BY sent_at, hash`;
+  return rows.map(({ hash }) => hash);
+}
+
 /** Whether Veltrin's fee relay booked the deployment that creates `contract`. A booking the network never accepted is deleted. */
 export async function deployedBySponsor(sql: Database, contract: string): Promise<boolean> {
   const [row] = await sql<{ found: boolean }[]>`SELECT EXISTS (SELECT 1 FROM sponsored WHERE deployed = ${contract}) AS found`;

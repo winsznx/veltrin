@@ -15,7 +15,7 @@ import { starterSentToday } from "@veltrin/store/starter-funds";
 import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { readDocs } from "@veltrin/docs/files";
-import { accountRules, prepareNewPasskey, prepareRecoveryRule } from "./accounts.ts";
+import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule } from "./accounts.ts";
 import { FeeRelay } from "./fee-relay.ts";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
@@ -228,6 +228,7 @@ const GET: [RegExp, Handler][] = [
   [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],
   [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/accounts/(${CONTRACT})/rules$`), async ([account]) => ok(await accountRules(chain, account!))],
+  [new RegExp(`^/accounts/(${CONTRACT})/birth$`), async ([account]) => ok(await accountBirth(sql, account!))],
   [new RegExp(`^/accounts/(${CONTRACT})/starter$`), async ([account]) => ok(starter ? await starter.status(account!) : starterOff())],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
   [

@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { Keypair } from "@stellar/stellar-sdk";
+import { randomBytes } from "node:crypto";
+import { after, before, test } from "node:test";
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import type { ContextRule } from "@veltrin/chains/account-rules";
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
 import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
-import { accountRules, prepareNewPasskey, prepareRecoveryRule, type AccountChain } from "./accounts.ts";
+import type { Database } from "@veltrin/store/database";
+import { reserveSponsorship } from "@veltrin/store/sponsored";
+import { temporaryDatabase } from "@veltrin/store/testing";
+import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule, type AccountChain } from "./accounts.ts";
 import { RequestError } from "./payments.ts";
 
 const ACCOUNT = "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743";
@@ -148,4 +152,35 @@ test("a public key that isn't a 65-byte uncompressed P-256 key is refused", asyn
 
   // #then it's refused before anything is read
   await assert.rejects(prepareNewPasskey(chain, ACCOUNT, { publicKey: compressed, credentialId: CREDENTIAL }), refusal(400, /uncompressed P-256/));
+});
+
+let sql: Database;
+let drop: () => Promise<void>;
+before(async () => ({ sql, drop } = await temporaryDatabase()));
+after(() => drop());
+
+test("an account the fee relay deployed points to the transactions it sent to deploy it", async () => {
+  // #given two deployments of the same account booked by the relay, the second after the first failed
+  const account = StrKey.encodeContract(randomBytes(32));
+  const hashes = [randomBytes(32).toString("hex"), randomBytes(32).toString("hex")];
+  const caps = { perDay: 1_000_000_000n, perHour: 300, perContractPerHour: 30 };
+  for (const [index, hash] of hashes.entries())
+    await reserveSponsorship(sql, { hash, contract: account, maxFee: 100n, deployed: account }, caps, new Date(Date.UTC(2026, 11, 29, 12, index)));
+
+  // #when its birth is asked for
+  const birth = await accountBirth(sql, account);
+
+  // #then both are named, oldest first, for the page to read from the network
+  assert.deepEqual(birth, { hashes });
+});
+
+test("an account the fee relay never deployed has no birth to point to", async () => {
+  // #given an account with no sponsored deployment
+  const account = StrKey.encodeContract(randomBytes(32));
+
+  // #when its birth is asked for
+  const refused = await accountBirth(sql, account).catch((error: unknown) => error);
+
+  // #then it's a 404
+  assert.equal(refused instanceof RequestError && refused.status, 404);
 });
