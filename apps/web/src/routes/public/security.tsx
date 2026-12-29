@@ -51,6 +51,7 @@ export function Security(): ReactNode {
       <InfoChapter id="passkeys" title="A passkey account">
         <p>
           Start with a passkey and your vault's owner is a smart account whose first rule names your passkey. The passkey's private key stays on your device or in the passkey manager that syncs it, and it works on veltrin.xyz only. The page signs each change in your browser, and Veltrin's fee relay sends it and pays the fee.
+          Veltrin's fee account also sends a new passkey account 20 testnet XLM once, so you can deposit, borrow and pay without a wallet. It sends only to accounts its own relay deployed, at most 400 XLM a day, and stops while it holds less than 1,000 XLM.
         </p>
         <p>
           A passkey prompt names the site, not the call. The app's sheet says what you're signing, but that label comes from the same app, where a wallet shows you the contract, function and arguments itself. The recovery key you save can change who signs for your account, so keep it as safe as the passkey. <Link to="/docs/security#a-passkey-account">Security in the docs</Link> has the details.
@@ -68,7 +69,7 @@ export function Security(): ReactNode {
 
       <InfoChapter id="testnet" title="Testnet only">
         <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money.</p>
-        <p>The worker, the fee account and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. See the <Link to="/limits">limits</Link> for the rest.</p>
+        <p>The worker, the fee account and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. The fee account sends starter XLM on testnet only and never asks a faucet for it. See the <Link to="/limits">limits</Link> for the rest.</p>
       </InfoChapter>
 
       <InfoChapter id="limits" title="Rate limits">

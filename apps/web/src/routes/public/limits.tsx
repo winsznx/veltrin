@@ -12,8 +12,14 @@ const LIMITS: { name: string; value: string; detail: string }[] = [
   { name: "Direct payouts", value: "From 1 USDC", detail: "For a payout signed outside the app, the worker pays to relay it only from 1 USDC, and at most 5 times a vault in any 24 hours. Anyone with Circle's attestation can finish the rest." },
   { name: "Fallback mint", value: "Base and Arbitrum Sepolia", detail: "The worker's own gasless mint, for a payout Circle's forwarder hasn't delivered in two minutes, has a recorded run on Base Sepolia and Arbitrum Sepolia. Pimlico refuses it on Ethereum Sepolia, so payouts there rely on Circle's forwarder." },
   { name: "Writes", value: "12 a minute", detail: "Requests that write are limited to a burst of 6, then 12 a minute per client." },
-  { name: "Signing", value: "Stellar wallet or passkey", detail: "Owners sign with a Stellar wallet, or with a passkey for a smart account. A passkey account starts empty, so send it testnet XLM or USDC before you add funds." },
+  { name: "Signing", value: "Stellar wallet or passkey", detail: "Owners sign with a Stellar wallet, or with a passkey for a smart account." },
   { name: "Fee relay", value: "1 XLM a call", detail: "Veltrin's fee account pays a passkey account's fees, at most 1 XLM for one call and 100 XLM a day in all, and at most 30 calls an hour for one contract." },
+  {
+    name: "Starter XLM",
+    value: "20 XLM, once",
+    detail:
+      "Veltrin's fee account sends 20 testnet XLM once to each passkey account made on /start, at most 400 XLM a day in all, and none while it holds less than 1,000 XLM. Past either, send testnet XLM to the account from any wallet that can pay a contract address.",
+  },
 ];
 
 const HELD_BACK = [
