@@ -7,6 +7,7 @@ import {
   accountOfPasskey,
   accountOfUserHandle,
   addedRuleId,
+  assertionSignedBy,
   compactSignature,
   entryAccount,
   passkeyChallenge,
@@ -196,4 +197,32 @@ test("the id of the rule add_context_rule added is read from the ContextRule it 
 test("a return value that isn't a ContextRule names no rule", () => {
   // #then a call that returned nothing is refused
   assert.throws(() => addedRuleId(xdr.ScVal.scvVoid()), /didn't say which rule/);
+});
+
+test("a sign-in answer signed by the passkey's own key checks out against that key", async () => {
+  // #given a passkey and its answer to a sign-in challenge
+  const { privateKey, publicKey } = p256();
+  const challenge = Uint8Array.from({ length: 32 }, (_, index) => index);
+  const answer = await authenticator(privateKey, [])(challenge);
+
+  // #then it verifies against the key the account holds for it
+  assert.equal(await assertionSignedBy(answer, publicKey, challenge), true);
+});
+
+test("a sign-in answer doesn't check out against a key someone else put beside the passkey's id", async () => {
+  // #given a passkey's answer and another P-256 key
+  const challenge = Uint8Array.from({ length: 32 }, (_, index) => index);
+  const answer = await authenticator(p256().privateKey, [])(challenge);
+
+  // #then it doesn't verify against that key
+  assert.equal(await assertionSignedBy(answer, p256().publicKey, challenge), false);
+});
+
+test("a sign-in answer to some other challenge is refused", async () => {
+  // #given a passkey's answer to one challenge
+  const { privateKey, publicKey } = p256();
+  const answer = await authenticator(privateKey, [])(Uint8Array.from({ length: 32 }, () => 1));
+
+  // #then it doesn't count as the answer to another
+  assert.equal(await assertionSignedBy(answer, publicKey, Uint8Array.from({ length: 32 }, () => 2)), false);
 });

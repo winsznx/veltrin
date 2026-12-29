@@ -64,6 +64,38 @@ export function compactSignature(der: Uint8Array): Uint8Array {
   return concat(scalarBytes(rValue), scalarBytes(sValue > CURVE_ORDER / 2n ? CURVE_ORDER - sValue : sValue));
 }
 
+const arrayBufferOf = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array(bytes);
+
+function challengeOf(clientDataJSON: Uint8Array): string | null {
+  let client: unknown;
+  try {
+    client = JSON.parse(new TextDecoder().decode(clientDataJSON));
+  } catch {
+    return null;
+  }
+  if (typeof client !== "object" || client === null || !("type" in client) || !("challenge" in client)) return null;
+  return client.type === "webauthn.get" && typeof client.challenge === "string" ? client.challenge : null;
+}
+
+/**
+ * Whether `assertion` is a WebAuthn sign-in answer to `challenge`, signed by `publicKey`, the 65-byte
+ * P-256 key an account holds for a passkey. A sign-in proves the passkey on this device is the one the
+ * account names, so an account someone set up with their own key beside this passkey's id is refused.
+ */
+export async function assertionSignedBy({ authenticatorData, clientDataJSON, signature }: Assertion, publicKey: Uint8Array, challenge: Uint8Array): Promise<boolean> {
+  if (challengeOf(clientDataJSON) !== toBase64Url(challenge)) return false;
+  let compact: Uint8Array;
+  let key: CryptoKey;
+  try {
+    compact = compactSignature(signature);
+    key = await crypto.subtle.importKey("raw", arrayBufferOf(publicKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+  } catch {
+    return false;
+  }
+  const clientHash = new Uint8Array(await crypto.subtle.digest("SHA-256", arrayBufferOf(clientDataJSON)));
+  return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, arrayBufferOf(compact), arrayBufferOf(concat(authenticatorData, clientHash)));
+}
+
 /** The account's `Signer::External(WebAuthn verifier, public key then credential id)` for a passkey. */
 export function passkeySignerArg({ credentialId, publicKey }: Passkey): xdr.ScVal {
   return xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(WEBAUTHN_VERIFIER).toScVal(), xdr.ScVal.scvBytes(concat(fromBase64Url(publicKey), fromBase64Url(credentialId)))]);

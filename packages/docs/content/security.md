@@ -40,6 +40,7 @@ When you start with a passkey, your vault's owner is a smart account, a contract
 
 - The passkey's private key stays on your device, or in the passkey manager that syncs it. Veltrin gets its public key and the signatures you approve, nothing more.
 - A passkey for Veltrin works on veltrin.xyz only. Your device won't offer it to another site, so a lookalike page can't use it.
+- smart-account-kit makes every passkey account through one shared deployer whose seed is public, so anyone could put a contract at your passkey's address before you. The page trusts an account only once the transaction that created it, read from the network, shows the kit's deployer, Veltrin's account code, one passkey as the only signer and no policies, and once your passkey's sign-in answer checks out against the key the account holds for it. It checks the same before a recovery key adds a device, and the fee relay sponsors no other kind of account.
 - The page signs in your browser. Veltrin builds the change, your passkey signs its auth entries, and the fee relay sends them. The fee account can't sign for your account, and the network checks your signature.
 - The recovery key is an Ed25519 key made in your browser and shown once. The account holds only its public key, on a rule over calls to the account itself. Anyone with the key can change who signs for your account, so keep it as safe as the passkey. Veltrin never sees it.
 

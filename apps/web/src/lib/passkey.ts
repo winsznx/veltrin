@@ -7,6 +7,7 @@
  */
 import { Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 import { MemoryStorage, SmartAccountKit } from "smart-account-kit";
+import { birthProblem } from "../../../../packages/chains/src/account-birth.ts";
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
 import { entryAddress, signAccountEntry } from "../../../../packages/chains/src/smart-account.ts";
 import { api, ApiError, RELAY_URL, type AccountRules, type ForSigners } from "./api.ts";
@@ -14,6 +15,7 @@ import {
   accountOfPasskey,
   accountOfUserHandle,
   addedRuleId,
+  assertionSignedBy,
   entryAccount,
   fromBase64Url,
   PASSKEY_RULE,
@@ -196,7 +198,67 @@ export async function createAccount(): Promise<PasskeyOwner & { hash: string }> 
   const created = await guarded(() => kit().createWallet(APP_NAME, USER_NAME, { autoSubmit: true, authenticatorSelection: { residentKey: "required" } }));
   const result = created.submitResult;
   if (!result?.success) throw new PasskeyError(`Your passkey was made, but the account wasn't: ${result ? result.error.message : "the fee relay sent nothing back"}. Try again.`);
+  const landed = await guarded(() => landedTransaction(result.hash));
+  if (!landed) throw new PasskeyError(`The network hasn't shown your new account yet. Sign in with your passkey in a minute. Transaction ${result.hash}`);
+  const problem = birthProblem(landed.envelopeXdr.toXdr("base64"), created.contractId, created.publicKey);
+  if (problem) throw untrusted(problem);
   return { account: created.contractId, passkey: { credentialId: created.credentialId, publicKey: toBase64Url(created.publicKey) }, hash: result.hash };
+}
+
+const untrusted = (problem: string): PasskeyError =>
+  new PasskeyError(`This account wasn't made the way Veltrin makes passkey accounts, so don't send it anything: ${problem}. Make a new one on /start.`);
+
+const TRANSACTION_HASH = /^[0-9a-f]{64}$/;
+
+interface HorizonTransaction {
+  successful: boolean;
+  envelope_xdr: string;
+}
+
+const isHorizonTransaction = (body: unknown): body is HorizonTransaction =>
+  typeof body === "object" && body !== null && "successful" in body && typeof body.successful === "boolean" && "envelope_xdr" in body && typeof body.envelope_xdr === "string";
+
+/**
+ * The envelope of a transaction that succeeded, or null if it failed or the network doesn't know it.
+ * RPC keeps about a week of transactions, so an older one is read from Horizon's history.
+ */
+async function succeededEnvelope(hash: string): Promise<string | null> {
+  if (!TRANSACTION_HASH.test(hash)) return null;
+  const found = await chain().getTransaction(hash);
+  if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return found.envelopeXdr.toXdr("base64");
+  if (found.status === rpc.Api.GetTransactionStatus.FAILED) return null;
+  const response = await fetch(new URL(`/transactions/${hash}`, STELLAR.horizonUrl));
+  if (response.status === 404) return null;
+  if (!response.ok) throw new PasskeyError(`The network's history didn't answer for transaction ${hash}. Try again in a minute.`);
+  const body: unknown = await response.json();
+  return isHorizonTransaction(body) && body.successful ? body.envelope_xdr : null;
+}
+
+/**
+ * Refuses an account that wasn't born the way /start makes accounts: one passkey and no policies,
+ * from smart-account-kit's deployer. That deployer is shared and its seed is public, so anyone can
+ * deploy at a passkey's address with signers of their own, and only the transaction that created the
+ * account shows what it started with. The API names the transactions its relay sent; the network
+ * says which one created the account and what was in it. Given `passkeyKey`, the one signer at birth
+ * must be that key.
+ */
+async function checkBirth(account: string, passkeyKey?: Uint8Array): Promise<void> {
+  let hashes: string[];
+  try {
+    ({ hashes } = await api.get<{ hashes: string[] }>(`/accounts/${account}/birth`));
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) throw new PasskeyError("Veltrin's fee relay didn't make this account, so Veltrin can't check how it began. Make a new one on /start.");
+    throw explain(error);
+  }
+  let problem = "the network shows no transaction that created it";
+  for (const hash of hashes) {
+    const envelope = await guarded(() => succeededEnvelope(hash));
+    if (envelope === null) continue;
+    const found = birthProblem(envelope, account, passkeyKey);
+    if (found === null) return;
+    problem = found;
+  }
+  throw untrusted(problem);
 }
 
 /** The account's rules, refusing a passkey that isn't on its first rule. */
@@ -216,12 +278,19 @@ async function passkeyOn(account: string, credentialId: string): Promise<Passkey
 /** Signs in with any passkey this device offers for Veltrin, and finds the account it signs for. */
 export async function signIn(): Promise<PasskeyOwner> {
   return guarded(async () => {
-    const credential = await navigator.credentials.get({ publicKey: { challenge: randomChallenge(), rpId: rpId(), userVerification: "required", timeout: PROMPT_MS } });
+    const challenge = randomChallenge();
+    const credential = await navigator.credentials.get({ publicKey: { challenge, rpId: rpId(), userVerification: "required", timeout: PROMPT_MS } });
     if (!(credential instanceof PublicKeyCredential) || !(credential.response instanceof AuthenticatorAssertionResponse)) throw new PasskeyError("The passkey didn't answer. Try again.");
     const credentialId = toBase64Url(new Uint8Array(credential.rawId));
-    const handle = credential.response.userHandle;
-    const account = accountOfUserHandle(handle ? new Uint8Array(handle) : null) ?? accountOfPasskey(credentialId, kit().deployerPublicKey);
-    return { account, passkey: await passkeyOn(account, credentialId) };
+    const { userHandle, authenticatorData, clientDataJSON, signature } = credential.response;
+    const named = accountOfUserHandle(userHandle ? new Uint8Array(userHandle) : null);
+    const account = named ?? accountOfPasskey(credentialId, kit().deployerPublicKey);
+    const passkey = await passkeyOn(account, credentialId);
+    const answer = { authenticatorData: new Uint8Array(authenticatorData), clientDataJSON: new Uint8Array(clientDataJSON), signature: new Uint8Array(signature) };
+    if (!(await assertionSignedBy(answer, fromBase64Url(passkey.publicKey), challenge)))
+      throw untrusted("its passkey signer has this passkey's id but someone else's key");
+    await checkBirth(account, named ? undefined : fromBase64Url(passkey.publicKey));
+    return { account, passkey };
   });
 }
 
@@ -246,6 +315,7 @@ export async function holdsRecoveryKey({ account, secret }: RecoveryKey): Promis
 /** Refuses a recovery key that doesn't sign for its account, before any passkey is made for it. */
 export async function checkRecoveryKey(recovery: RecoveryKey): Promise<void> {
   if (!(await holdsRecoveryKey(recovery))) throw new PasskeyError("That recovery key doesn't sign for this account. Check you pasted the text saved for it.");
+  await checkBirth(recovery.account);
 }
 
 /**

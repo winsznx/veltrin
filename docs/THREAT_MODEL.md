@@ -26,6 +26,16 @@ rule over calls to the account itself, so whoever holds it can change the accoun
 rules, and through them take the vault. Veltrin never sees it and can't revoke it for the owner.
 The owner removes it with a passkey signature, like any rule.
 
+smart-account-kit deploys every passkey account through one shared deployer whose seed is public,
+so anyone can deploy at a passkey's derived address first, with signers or policies of their own,
+paying their own fee. The page trusts an account only once the transaction that created it, read
+from RPC or Horizon, shows the kit's deployer, Veltrin's account code, one passkey as the only signer,
+no policies and a salt derived from that passkey's credential id. On /start that signer must be the
+passkey just made. At sign-in the passkey's answer must verify against the key the account holds for
+its credential id, so a front-run account with someone else's key beside the right id is refused.
+The API only names the deployment transactions, so a lying API can stop a sign-in but can't pass a
+bad account. The page checks the same before a recovery key adds a device.
+
 A passkey works only on veltrin.xyz, so a lookalike site can't use it. The page signs auth entries
 in the browser and the fee relay sends them. A passkey prompt names the site, not the call, so the
 only description the owner sees is the app's own label for the change. If the web app were
