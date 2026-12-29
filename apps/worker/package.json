@@ -14,6 +14,6 @@
     "@veltrin/chains": "workspace:*",
     "@veltrin/domain": "workspace:*",
     "@veltrin/store": "workspace:*",
-    "viem": "2.58.14"
+    "viem": "2.58.16"
   }
 }

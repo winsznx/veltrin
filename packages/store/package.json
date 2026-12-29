@@ -13,6 +13,6 @@
   },
   "dependencies": {
     "@veltrin/domain": "workspace:*",
-    "postgres": "3.4.7"
+    "postgres": "3.4.12"
   }
 }

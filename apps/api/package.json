@@ -16,7 +16,7 @@
     "@veltrin/domain": "workspace:*",
     "@veltrin/store": "workspace:*",
     "pdf-lib": "1.17.1",
-    "viem": "2.58.14",
+    "viem": "2.58.16",
     "zod": "4.6.7"
   }
 }
