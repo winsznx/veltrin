@@ -10,6 +10,7 @@ import { splitOf } from "../../lib/split.ts";
 import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 import { creditLine } from "../../shell/credit-line.ts";
 import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
+import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { Qr } from "../../ui/qr.tsx";
@@ -76,7 +77,13 @@ function Stats({ position }: { position: Position }): ReactNode {
           {money(position.credit)}
           <Usdc />
         </dd>
-        <p>{position.health ? `Health ${money(position.health)}, floor ${money(position.minHealth)}` : "Add collateral to open credit"}</p>
+        <p>
+          {position.creditBlockers.length > 0
+            ? "New credit is paused"
+            : position.health
+              ? `Health ${money(position.health)}, floor ${money(position.minHealth)}`
+              : "Add collateral to open credit"}
+        </p>
       </div>
       <div className="stat">
         <dt>
@@ -174,7 +181,7 @@ function MoneyCard({ position, schedules, invoices }: { position: Position; sche
 /** What can be paid today, as the share that is cash and the share that would be borrowed. */
 function PayBar({ position }: { position: Position }): ReactNode {
   const cash = toUnits(position.cash, PLACES);
-  const credit = toUnits(position.credit, PLACES);
+  const credit = position.creditBlockers.length > 0 ? 0n : toUnits(position.credit, PLACES);
   if (cash + credit <= 0n) return null;
   return (
     <div className="home-pay">
@@ -418,7 +425,7 @@ function CreditPanel({ position, automatic }: { position: Position; automatic: R
         </div>
         <div>
           <dt>Can still borrow</dt>
-          <dd>{money(position.credit)} USDC</dd>
+          <dd>{position.creditBlockers.length > 0 ? "Paused for now" : `${money(position.credit)} USDC`}</dd>
         </div>
         <div>
           <dt>Lent by</dt>
@@ -533,6 +540,7 @@ export function OverviewBoard({
           </div>
         </div>
       )}
+      <CreditPauseNotice prices={position.prices} className="ov-notice" />
       <div className="home-grid">
         <MoneyCard position={position} schedules={schedules} invoices={invoices} />
         <VaultCard vault={vault} />

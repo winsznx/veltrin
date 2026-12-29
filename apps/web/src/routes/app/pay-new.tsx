@@ -29,6 +29,7 @@ import { useSession } from "../../lib/session.tsx";
 import { Avatar } from "../../ui/avatar.tsx";
 import { ChainTag, Logo, Usdc } from "../../ui/brand.tsx";
 import { CopyButton, evmExplorer } from "../../ui/copy.tsx";
+import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
 import { ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import "../../styles/pay.css";
@@ -592,6 +593,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
           <p className="review-lede">
             {plan ? PLAN[plan.kind].title : "No way to pay this now"}. <PricePill prices={data.prices} />
           </p>
+          <CreditPauseNotice prices={data.prices} className="review-notice" />
 
           {(expired || stranded) && (
             <div className="notice notice-warn review-notice" role="status">

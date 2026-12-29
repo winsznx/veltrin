@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, Banknote, CirclePlus, Coins, Gauge, Landmark, PiggyBank, ShieldCheck, TriangleAlert, Vault } from "lucide-react";
+import { ArrowUpFromLine, Banknote, CirclePlus, Coins, Gauge, Landmark, PiggyBank, ShieldCheck, Vault } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Position } from "../../lib/api.ts";
@@ -7,6 +7,7 @@ import { fallToFloor } from "../../lib/health.ts";
 import { usePosition } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
+import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { ActionForm } from "./fund.tsx";
@@ -187,7 +188,9 @@ export function Credit(): ReactNode {
               ? repaysFromIncome
                 ? "Income repays it by your rule, and you can repay from cash at any time."
                 : "No rule repays it from income yet. You can repay from cash at any time, or set a rule under Rules."
-              : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
+              : p.creditBlockers.length > 0
+                ? "New credit is paused for now, as the notice below explains. Paying from cash still works."
+                : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
           </p>
         </div>
         <div className="actions">
@@ -239,19 +242,7 @@ export function Credit(): ReactNode {
           </dd>
         </div>
       </dl>
-      {p.creditBlockers.length > 0 && (
-        <div className="notice notice-warn credit-blockers" role="status">
-          <TriangleAlert className="i" aria-hidden="true" />
-          <div>
-            <b>New credit is paused.</b>
-            <ul>
-              {p.creditBlockers.map((blocker) => (
-                <li key={blocker}>{blocker}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      <CreditPauseNotice prices={p.prices} className="credit-blockers" />
       <HealthGauge position={p} />
       {pledged && <Collateral position={p} />}
       <h2 className="manage-subhead">Move money</h2>

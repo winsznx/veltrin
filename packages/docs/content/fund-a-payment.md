@@ -110,6 +110,8 @@ RedStone counts as fresh for two hours for XLM and a day for USDC, since it publ
 
 On the review screen, the price check reads "Prices agree within" the largest gap, or "Prices need a look". A failed check shows on every plan that borrows, in words like "XLM: the pool's price is out of date", "XLM: no independent price is recent enough to compare", or "XLM: the pool's price is" a number "basis points from RedStone". Plans that don't borrow aren't affected.
 
+While new credit is paused, the review, your home page and the Credit page also say why under **New credit is paused.** When RedStone's price is too old, it reads like "RedStone last updated its XLM price 2 h 5 min ago, too long ago to check the pool's price against. Credit opens again once RedStone updates. Paying from cash still works."
+
 The check runs twice. Once for the quote, and again right before Veltrin sends a payment that borrows, since the vault contract doesn't check prices itself. If it fails the second time, the payment is refused with "Prices changed since the quote, so this credit can't go ahead:" and the reasons, and nothing is sent. For a 0.5 USDC payment from credit, the quote showed XLM's price 1 basis point from RedStone, with the pool's price 271 seconds old, and credit went ahead ([record](/records/payments/payment-from-credit.json)). [Prices and health](/docs/prices-and-health) covers health and the pool's oracle in full.
 
 A payout you sign straight to the vault contract, outside the app, skips these checks. The pool still refuses a borrow that would take health under its own limit. See [Security](/docs/security).

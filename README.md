@@ -616,6 +616,11 @@ schedules is new Veltrin code and has not been audited (see [Testnet contracts](
 The demo payer, which pays a checkout invoice of up to 5 USDC from Base when asked, is Veltrin's own
 testnet Base key standing in for a client.
 
+RedStone's testnet XLM feed publishes only when the price moves, so it can go more than two hours
+without an update, as it did for 7,501 seconds on 29 Dec 2026. Until it updates, new credit pauses.
+The app's home, Credit page and payment review then say how old RedStone's XLM price is, that credit
+opens again once RedStone updates, and that paying from cash still works.
+
 ### Limits
 
 This build has fixed limits, and the web app's `/limits` page lists the same ones.
