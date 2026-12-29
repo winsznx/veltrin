@@ -135,11 +135,11 @@ async function until<T>(what: string, timeoutMs: number, look: () => Promise<T |
   }
 }
 
-/** How many signatures Chrome's authenticator has made with the passkey so far. */
+/** How many signatures Chrome's authenticator has made with the passkey so far, none before the passkey exists. */
 async function passkeySignatures(cdp: CDPSession, authenticatorId: string): Promise<number> {
   const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
-  assert(credentials.length === 1, `the authenticator holds ${credentials.length} passkeys, expected 1`);
-  return credentials[0]!.signCount;
+  assert(credentials.length <= 1, `the authenticator holds ${credentials.length} passkeys, expected 1`);
+  return credentials[0]?.signCount ?? 0;
 }
 
 const enabledButton = (scope: Page | Locator, name: string | RegExp): Locator => scope.getByRole("button", { name }).and(scope.locator(":not([disabled])"));
