@@ -31,8 +31,9 @@ the owner signs every payout, and any account can finish a transfer the worker l
   holds to the vault.
 - `apps/api`: quotes, builds the exact transaction for a quote, checks the owner's signature and
   relays it, serves receipts, invoices with their PDF and CSV, schedules and the chain registry.
-  It holds no Stellar key and never the owner's. Its one key is the optional demo payer, a
-  testnet Base key that pays checkout invoices.
+  It never holds the owner's key. It holds two of its own: the fee account's Stellar key, which
+  pays network fees through the fee relay and sends each new passkey account its starter XLM, and
+  the optional demo payer, a testnet Base key that pays checkout invoices.
 - `apps/worker`: takes up to four transfers at once from Postgres, each under its own lease, and
   follows each one through the states below a step at a time, so one slow mint doesn't hold up the
   others. Its own mints on one EVM chain go out one at a time. Every minute, beside that, it sweeps

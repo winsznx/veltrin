@@ -40,7 +40,7 @@ The worker saves each Stellar hash before it sends anything, so a new worker can
 
 ## What only you can do
 
-Every change to your vault goes through your own Stellar wallet. Veltrin builds the transaction, your wallet shows it to you, and you sign it. The API holds no Stellar key and never yours. A quote never moves money.
+Every change you make to your vault needs your signature. Veltrin builds the transaction, you see what it does, and you sign it with your Stellar wallet or your passkey. Veltrin's worker applies your income rule to invoice payments, which anyone can do. With a passkey account you can also turn on automatic repayment and payout schedules, which let Veltrin's scheduler key repay your debt or pay one recipient within the cap and period you set, until you remove the rule. The API never holds your key. Its two keys of its own pay network fees and the demo's Base payments, and neither can move a vault's money. A quote never moves money.
 
 When the API was handed a payment signed by an account that isn't the vault's owner, it refused it with "The vault's owner did not sign it", and it refused the same signed payment sent a second time ([record](/records/payments/payment-from-credit.json)). [Security](/docs/security) covers what the API and worker can and can't do.
 

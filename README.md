@@ -234,8 +234,9 @@ path payment is used.
 The owner picks a plan, and `POST /quotes/:id/transaction` returns the one transaction to sign.
 `POST /payments` accepts it only if it is that exact transaction, signed by the vault's owner,
 before the quote expires two minutes after it was given, and only if the prices still pass. A quote
-pays once. The API holds no Stellar key and never the owner's. Its one key is the optional demo
-payer's testnet Base key above. Calling the vault contract directly skips the API's price
+pays once. The API never holds the owner's key. It holds two keys of its own: the fee account's
+Stellar key, which pays network fees through the fee relay, and the optional demo payer's testnet
+Base key above. Neither can move a vault's money. Calling the vault contract directly skips the API's price
 checks. The contract itself enforces only the pool's health limit.
 
 | Check | Result | Evidence |

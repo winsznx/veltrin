@@ -22,7 +22,7 @@ One per Stellar account on the current vault code. Its address follows from your
 
 ## Can Veltrin move my money without me?
 
-No. Every change to your vault needs your signature in your own wallet. The API holds no Stellar key and never yours, and it relays only a transaction it built for you, signed by your account. When a payment signed by another account was sent to it, it answered "The vault's owner did not sign it" and sent nothing ([record](/records/payments/payment-from-credit.json)). See [Security](/docs/security).
+Only in ways you turn on yourself. Every other change to your vault needs your signature, from your Stellar wallet or your passkey. On a passkey account, automatic repayment and payout schedules let Veltrin's scheduler key make one kind of call without you, repaying your debt from cash or paying one recipient, within the cap and period you chose, until you remove the rule. The API never holds your key. It holds two keys of its own, the fee account's Stellar key, which pays network fees, and the optional demo payer's testnet Base key, and it relays only a transaction it built for you, signed by your account. When a payment signed by another account was sent to it, it answered "The vault's owner did not sign it" and sent nothing ([record](/records/payments/payment-from-credit.json)). See [Security](/docs/security).
 
 ## What can anyone else do to my vault?
 

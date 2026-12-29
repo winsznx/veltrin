@@ -1,4 +1,4 @@
-The Veltrin API is plain JSON over HTTPS at `https://api.veltrin.xyz`. It reads vaults, quotes, receipts, invoices and schedules from Stellar testnet and its own database, and it builds the Stellar transactions an owner signs. It never holds a key that can move a vault's money. Every change to a vault needs the owner's signature from their own wallet.
+The Veltrin API is plain JSON over HTTPS at `https://api.veltrin.xyz`. It reads vaults, quotes, receipts, invoices and schedules from Stellar testnet and its own database, and it builds the Stellar transactions an owner signs. It never holds the owner's key, and neither of its own two keys, the fee account's Stellar key and the optional demo payer's testnet Base key, can move a vault's money. A change to a vault needs the owner's signature, from their Stellar wallet or their passkey, or the scheduler key's under a rule the owner's passkey account added.
 
 There's no API key and no sign-in. Reads are open to anyone who knows the address or ID. Writes either build a transaction for the vault's owner to sign, or record something the API checks on chain first, such as a payer's burn on Base.
 
