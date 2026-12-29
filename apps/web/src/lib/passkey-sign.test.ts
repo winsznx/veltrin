@@ -3,7 +3,19 @@ import { createHash, generateKeyPairSync, sign, verify, type KeyObject } from "n
 import { test } from "node:test";
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
-import { accountOfPasskey, accountOfUserHandle, compactSignature, passkeyChallenge, signWithPasskey, toBase64Url, type Assertion, type Passkey } from "./passkey-sign.ts";
+import {
+  accountOfPasskey,
+  accountOfUserHandle,
+  addedRuleId,
+  compactSignature,
+  entryAccount,
+  passkeyChallenge,
+  passkeyPublicKey,
+  signWithPasskey,
+  toBase64Url,
+  type Assertion,
+  type Passkey,
+} from "./passkey-sign.ts";
 
 const ACCOUNT = "CCDXJGOZXN4YICSVGAFVZO6W2NIXL3PCPN62BTOFBVSBLFEU6TT2GD5Z";
 const VAULT = "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A";
@@ -138,4 +150,50 @@ test("a user handle names an account only when it is one", () => {
 
   // #then only the first names an account
   assert.deepEqual([accountOfUserHandle(veltrin), accountOfUserHandle(kit), accountOfUserHandle(null)], [ACCOUNT, null, null]);
+});
+
+test("an entry names the account it asks to authorize, and an entry on the transaction's own authority names none", () => {
+  // #given the account's deposit entry and an entry on the source account's authority
+  const sourceEntry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: invocation(VAULT, "deposit"),
+  }).toXdr("base64");
+
+  // #then only the first names an account
+  assert.deepEqual([entryAccount(deposit()), entryAccount(sourceEntry)], [ACCOUNT, null]);
+});
+
+test("a new passkey's key is read from its SubjectPublicKeyInfo as the 65 bytes the account stores", () => {
+  // #given a P-256 key as WebAuthn's getPublicKey gives it
+  const { publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const spki = Uint8Array.from(publicKey.export({ format: "der", type: "spki" }));
+
+  // #then the key is its last 65 bytes, starting 0x04
+  assert.equal(passkeyPublicKey(spki), toBase64Url(spki.subarray(spki.length - 65)));
+});
+
+test("a passkey whose key isn't P-256 is refused, since the account's verifier can't check it", () => {
+  // #given an Ed25519 key in SubjectPublicKeyInfo form
+  const { publicKey } = generateKeyPairSync("ed25519");
+  const spki = Uint8Array.from(publicKey.export({ format: "der", type: "spki" }));
+
+  // #then it is refused
+  assert.throws(() => passkeyPublicKey(spki), /isn't P-256/);
+});
+
+test("the id of the rule add_context_rule added is read from the ContextRule it returned", () => {
+  // #given the ContextRule the account returned for its third rule
+  const returned = xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_type"), val: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("id"), val: xdr.ScVal.scvU32(2) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("name"), val: xdr.ScVal.scvString("Automatic repayment") }),
+  ]);
+
+  // #then its id is 2
+  assert.equal(addedRuleId(returned), 2);
+});
+
+test("a return value that isn't a ContextRule names no rule", () => {
+  // #then a call that returned nothing is refused
+  assert.throws(() => addedRuleId(xdr.ScVal.scvVoid()), /didn't say which rule/);
 });

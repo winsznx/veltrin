@@ -86,18 +86,26 @@ export function ruleIdsFor(invocation: xdr.SorobanAuthorizedInvocation, ruleId =
   return [ruleId, ...invocation.subInvocations.flatMap((inner) => ruleIdsFor(inner, ruleId))];
 }
 
-function addressCredentials(entry: xdr.SorobanAuthorizationEntry): xdr.SorobanAddressCredentials {
-  const { credentials } = entry;
+function credentialsOf({ credentials }: xdr.SorobanAuthorizationEntry): xdr.SorobanAddressCredentials | null {
   if (credentials.type === "sorobanCredentialsAddress") return credentials.address;
   if (credentials.type === "sorobanCredentialsAddressV2") return credentials.addressV2;
-  throw new Error("this auth entry isn't for an address, so a passkey can't sign it");
+  return null;
+}
+
+function addressCredentials(entry: xdr.SorobanAuthorizationEntry): xdr.SorobanAddressCredentials {
+  return credentialsOf(entry) ?? fail("this auth entry isn't for an address, so a passkey can't sign it");
+}
+
+function fail(message: string): never {
+  throw new Error(message);
 }
 
 const parse = (entry: string): xdr.SorobanAuthorizationEntry => xdr.SorobanAuthorizationEntry.fromXdr(entry, "base64");
 
-/** The smart account an auth entry asks to authorize. */
-export function entryAccount(entry: string): string {
-  return Address.fromScAddress(addressCredentials(parse(entry)).address).toString();
+/** The address an auth entry asks to authorize, or null for an entry that runs on the transaction's own authority. */
+export function entryAccount(entry: string): string | null {
+  const credentials = credentialsOf(parse(entry));
+  return credentials && Address.fromScAddress(credentials.address).toString();
 }
 
 /** The 32-byte digest the passkey signs as its challenge, for an entry valid until ledger `expiration`. */
@@ -134,6 +142,25 @@ export async function signWithPasskey(entry: string, passkey: Passkey, expiratio
  */
 export function accountOfPasskey(credentialId: string, deployer: string): string {
   return contractAddress(deployer, hash(fromBase64Url(credentialId)));
+}
+
+/** The DER prefix of a P-256 public key in SubjectPublicKeyInfo form, before its 65 key bytes. */
+const P256_SPKI_PREFIX = "3059301306072a8648ce3d020106082a8648ce3d030107034200";
+const P256_KEY_BYTES = 65;
+
+/** A new passkey's public key, from the SubjectPublicKeyInfo WebAuthn gives, as the 65 bytes the account stores, base64url. */
+export function passkeyPublicKey(spki: Uint8Array): string {
+  const prefix = spki.subarray(0, spki.length - P256_KEY_BYTES);
+  const key = spki.subarray(spki.length - P256_KEY_BYTES);
+  if (toHex(prefix) !== P256_SPKI_PREFIX || key[0] !== 0x04) fail("this passkey's key isn't P-256, which the account's WebAuthn verifier needs");
+  return toBase64Url(key);
+}
+
+/** The id of the rule an `add_context_rule` call added, from the `ContextRule` it returned. */
+export function addedRuleId(returned: xdr.ScVal): number {
+  const entries = returned.type === "scvMap" ? (returned.map ?? []) : [];
+  const id = entries.find(({ key }) => key.type === "scvSymbol" && String(key.sym) === "id")?.val;
+  return id?.type === "scvU32" ? id.u32 : fail("the account didn't say which rule it added");
 }
 
 /** A passkey Veltrin adds on a new device carries its account's address as its user handle. Any other handle names none. */
