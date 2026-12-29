@@ -12,7 +12,7 @@ function git(...args: string[]): string {
 }
 
 /**
- * Builds the contracts from this checkout and returns the commit they were built from. Refuses when
+ * Builds the contracts from this checkout with Stellar CLI 30.0.1 and returns the commit they were built from. Refuses when
  * the contract sources have uncommitted changes, so a wasm can't be deployed under a commit that
  * doesn't build it, which once happened (see BROKEN_SALE_VAULT_WASM).
  */
@@ -21,6 +21,7 @@ export function buildCommitted(): string {
     throw new Error("the contract sources have uncommitted changes, so no commit would match this wasm");
   }
   const commit = git("rev-parse", "HEAD");
+  execFileSync("node", [new URL("../../check-stellar-cli.ts", import.meta.url).pathname, "--exact"], { stdio: "inherit" });
   execFileSync("pnpm", ["build:contracts"], { stdio: "inherit" });
   return commit;
 }

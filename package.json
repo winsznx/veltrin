@@ -14,7 +14,7 @@
     "verify": "pnpm typecheck && pnpm test:ts && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && pnpm test:contracts",
     "test:ts": "pnpm -r test && node --test scripts/gates/lib/*.test.ts scripts/phone-widths/*.test.ts",
     "check:sources": "node --env-file-if-exists=.env scripts/check-sources.ts",
-    "check:wasm": "node scripts/check-wasm.ts",
+    "check:wasm": "node scripts/check-stellar-cli.ts --exact && node scripts/check-wasm.ts",
     "check:widths": "node scripts/check-phone-widths.ts",
     "record:widths": "node scripts/phone-widths/record.ts",
     "evidence:index": "node scripts/evidence-index.ts",

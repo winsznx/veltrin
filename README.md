@@ -95,8 +95,8 @@ Only chains with a committed proof are offered. [`packages/chains/src/registry.t
 
 ## Run it
 
-You need Node 22.18 or newer, pnpm 10, Docker, and Stellar CLI 30.0.1. `rust-toolchain.toml`
-selects the Rust version. `pnpm build:contracts` stops with one line if the CLI is another version.
+You need Node 22.18 or newer, pnpm 10, Docker, and any Stellar CLI 30.x release. `rust-toolchain.toml`
+selects the Rust version. `pnpm build:contracts` stops with one line if the CLI isn't a 30.x release.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -127,6 +127,15 @@ pnpm check:wasm      # builds the contracts and checks the live vault runs exact
 pnpm check:sources   # reads every third-party address below on chain
 pnpm --filter @veltrin/web build && pnpm check:widths   # every page at six phone widths, in Chrome
 ```
+
+`pnpm check:wasm` and the deploy scripts want Stellar CLI 30.0.1 exactly, and stop with one line
+otherwise. Each wasm records what built it in its metadata: `rsver` 1.94.1 from `rust-toolchain.toml`,
+`rssdkver` 30.0.0 from the workspace's `soroban-sdk = "=30.0.0"`, and `cliver` 30.0.1 from
+`stellar contract build`. Any other release of the three builds different bytes, so its hashes can't
+match the code on chain, and bumping one would mean deploying new contracts. Install that CLI with
+`cargo install --locked stellar-cli@30.0.1`, or take the binary for your platform from the
+[v30.0.1 release](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1) and put it ahead of any
+other `stellar` on your `PATH`. CI installs 30.0.1 and prints the hashes it builds.
 
 `pnpm check:widths` loads every page of the built app at 320, 360, 375, 390, 414 and 430 px, the
 app's pages both watching the demo vault and signed in with a passkey, and fails if any page is wider
