@@ -262,6 +262,15 @@ export async function contractWasm(contract: string): Promise<string> {
   return createHash("sha256").update(await server.getContractWasmByContractId(contract)).digest("hex");
 }
 
+/** What an asset's contract runs, as contractCode names it: the network's own asset code, which has no wasm. */
+export const STELLAR_ASSET = "stellar-asset";
+
+/** What a contract runs: the sha256 of its wasm, or STELLAR_ASSET for a Stellar asset's contract. */
+export async function contractCode(contract: string): Promise<string> {
+  const { executable } = await server.getContractInstance(contract);
+  return executable.type === "contractExecutableStellarAsset" ? STELLAR_ASSET : contractWasm(contract);
+}
+
 /** Why a signed transaction is not the one that was reviewed, or null if it is. */
 export function verifySigned(envelope: string, expectedHash: string, signer: string): string | null {
   let parsed;

@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { Address, Keypair, nativeToScVal, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
 import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
+import { STELLAR_ASSET } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
@@ -23,20 +24,27 @@ const OWNER = contract();
 const VAULT = contract();
 const ACCOUNT = contract();
 const OTHER = contract();
+const OTHER_ASSET = contract();
 const ACCOUNT_VAULT = vaultOf(ACCOUNT);
-const WASM: Record<string, string> = { [VAULT]: VAULT_WASM, [ACCOUNT]: SMART_ACCOUNT_WASM, [ACCOUNT_VAULT]: VAULT_WASM, [OTHER]: "ab".repeat(32) };
+const WASM: Record<string, string> = {
+  [VAULT]: VAULT_WASM,
+  [ACCOUNT]: SMART_ACCOUNT_WASM,
+  [ACCOUNT_VAULT]: VAULT_WASM,
+  [OTHER]: "ab".repeat(32),
+  [OTHER_ASSET]: STELLAR_ASSET,
+};
 
 const invocation = (target: string, method: string) =>
   new xdr.InvokeContractArgs({ contractAddress: new Address(target).toScAddress(), functionName: method, args: [] });
 const call = (target: string, method: string) => xdr.HostFunction.hostFunctionTypeInvokeContract(invocation(target, method));
-const usdc = (method: string, from: string, to: string) =>
-  xdr.HostFunction.hostFunctionTypeInvokeContract(
-    new xdr.InvokeContractArgs({
-      contractAddress: new Address(STELLAR.usdc).toScAddress(),
-      functionName: method,
-      args: [new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(1_000_000n, { type: "i128" })],
-    }),
-  );
+const assetCall = (asset: string, method: string, from: string, to: string) =>
+  new xdr.InvokeContractArgs({
+    contractAddress: new Address(asset).toScAddress(),
+    functionName: method,
+    args: [new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(1_000_000n, { type: "i128" })],
+  });
+const onAsset = (asset: string, method: string, from: string, to: string) => xdr.HostFunction.hostFunctionTypeInvokeContract(assetCall(asset, method, from, to));
+const usdc = (method: string, from: string, to: string) => onAsset(STELLAR.usdc, method, from, to);
 function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
   if (body.type !== "invokeHostFunction") throw new Error(`${body.type} is not a host function`);
   return body.invokeHostFunctionOp.hostFunction;
@@ -257,6 +265,58 @@ test("cash added to a vault counts against that vault's hourly limit", async () 
   // #then it's refused for that vault
   assert.equal(refused.status, 429);
   await own.drop();
+});
+
+test("a smart account's XLM deposit into its own vault is sent, with the XLM transfer it authorizes inside it", async () => {
+  // #given the deposit as a passkey account signs it: the vault call, and under it the vault taking the account's XLM
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+  const deposit = new xdr.SorobanAuthorizationEntry({
+    credentials: signedBy(ACCOUNT).credentials,
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation(ACCOUNT_VAULT, "deposit")),
+      subInvocations: [
+        new xdr.SorobanAuthorizedInvocation({
+          function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(assetCall(STELLAR.xlm, "transfer", ACCOUNT, ACCOUNT_VAULT)),
+          subInvocations: [],
+        }),
+      ],
+    }),
+  });
+
+  // #when it's relayed
+  await relay.relay(request(call(ACCOUNT_VAULT, "deposit"), [deposit]));
+
+  // #then it went out once
+  assert.equal(fake.sent.length, 1);
+});
+
+test("a call straight to the XLM contract is refused with a 403 saying how XLM goes into a vault", async () => {
+  // #given a passkey account sending XLM to its vault without the vault's deposit
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(onAsset(STELLAR.xlm, "transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.xlm)])));
+
+  // #then it's refused with where XLM does go in
+  assert.deepEqual(refused, {
+    status: 403,
+    message: "a call straight to the XLM contract isn't sponsored. XLM goes into a vault through the vault's own deposit, which is",
+  });
+});
+
+test("a call on another asset's contract is refused with a 403 naming it, never an internal error", async () => {
+  // #given a transfer on the contract of an asset Veltrin doesn't use, which runs no wasm
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(onAsset(OTHER_ASSET, "transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, OTHER_ASSET)])));
+
+  // #then it's refused, saying what the relay pays for
+  assert.deepEqual(refused, {
+    status: 403,
+    message: `${OTHER_ASSET} is the contract of an asset Veltrin doesn't use. The fee relay pays only for XLM and USDC moving through Veltrin's vaults`,
+  });
 });
 
 test("a call into an address with no contract is refused as not found", async () => {

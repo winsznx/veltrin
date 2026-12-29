@@ -2,6 +2,7 @@ import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
+import { STELLAR_ASSET } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { releaseSponsorship, reserveSponsorship, settleSponsorship, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
 import { RequestError } from "./payments.ts";
@@ -53,7 +54,7 @@ export class Refused extends Error {}
 export interface FeeRelayChain {
   /** The fee account, the source of every sponsored transaction. */
   readonly payer: string;
-  /** The sha256 of the wasm `contract` runs, or null if there's no contract. */
+  /** The sha256 of the wasm `contract` runs, STELLAR_ASSET for an asset's contract, or null if there's no contract. */
   wasmOf(contract: string): Promise<string | null>;
   /** The payer's transaction for one host function and its auth entries, simulated with that auth enforced. Throws Refused. */
   assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled>;
@@ -69,6 +70,8 @@ type Target =
   | { kind: "deploy"; deployer: string; wasm: string; creates: string };
 
 const CASH_ONLY = "the only USDC call sponsored is a smart account's transfer into its own Veltrin vault";
+const XLM_ONLY_IN_VAULTS = "a call straight to the XLM contract isn't sponsored. XLM goes into a vault through the vault's own deposit, which is";
+const otherAsset = (contract: string) => `${contract} is the contract of an asset Veltrin doesn't use. The fee relay pays only for XLM and USDC moving through Veltrin's vaults`;
 
 const refuse = (status: number, message: string): never => {
   throw new RequestError(status, message);
@@ -114,6 +117,7 @@ export function targetOf(func: xdr.HostFunction): Target {
       const contract = Address.fromScAddress(contractAddress).toString();
       if (!StrKey.isValidContract(contract)) return refuse(403, "only contract calls are sponsored");
       if (contract === STELLAR.usdc) return cashTarget(functionName.toString(), args);
+      if (contract === STELLAR.xlm) return refuse(403, XLM_ONLY_IN_VAULTS);
       return { kind: "call", contract, method: functionName.toString() };
     }
     case "hostFunctionTypeCreateContractV2": {
@@ -156,6 +160,7 @@ export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, 
   }
   const wasm = (await chain.wasmOf(target.contract)) ?? refuse(404, `there is no contract at ${target.contract}`);
   if (wasm === VAULT_WASM) return;
+  if (wasm === STELLAR_ASSET) refuse(403, otherAsset(target.contract));
   if (wasm !== SMART_ACCOUNT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
   if (!ACCOUNT_METHODS.has(target.method)) refuse(403, `the smart account's ${target.method} isn't sponsored, only changes to its rules, signers and policies`);
 }

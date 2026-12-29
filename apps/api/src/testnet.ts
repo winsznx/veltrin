@@ -13,6 +13,7 @@ import {
   buildUnsigned,
   buildUnsignedOperation,
   contractExists,
+  contractCode,
   contractWasm,
   read,
   sendSigned,
@@ -204,10 +205,10 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
   };
 }
 
-/** The sha256 of the code `contract` runs, or null if there's no contract. */
+/** The sha256 of the wasm `contract` runs, STELLAR_ASSET for an asset's contract, or null if there's no contract. */
 async function wasmOf(contract: string): Promise<string | null> {
   try {
-    return await contractWasm(contract);
+    return await contractCode(contract);
   } catch (error) {
     if (rpcCode(error) === 404) return null;
     throw error;
