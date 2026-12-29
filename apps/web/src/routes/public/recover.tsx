@@ -133,13 +133,18 @@ function UseRecoveryKey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): Reac
             autoComplete="off"
             autoCapitalize="off"
             placeholder={"Veltrin recovery key\nAccount: C…\nRecovery key: S…"}
+            aria-describedby={typeof read === "string" ? "recovery-text-problem" : undefined}
             value={text}
             onChange={(event) => {
               setText(event.target.value);
               setError(null);
             }}
           />
-          {typeof read === "string" && <p className="hint">{read}</p>}
+          {typeof read === "string" && (
+            <p id="recovery-text-problem" className="hint">
+              {read}
+            </p>
+          )}
           <div className="form-actions">
             <button type="submit" className="btn btn-quiet" disabled={busy || !passkeys || read === null || typeof read === "string"}>
               {busy && <LoaderCircle className="i spin" aria-hidden="true" />}
