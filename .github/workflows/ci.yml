@@ -75,5 +75,6 @@ jobs:
       - run: '"$CHROME_PATH" --version'
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @veltrin/web build
-      # Every page at 320, 360, 375, 390, 414 and 430 px, failing if one is wider than the screen.
+      # Every page at 320, 360, 375, 390, 414 and 430 px, failing if one is wider than the screen,
+      # and every app page's tab bar at 390 px, failing if it covers the page or the home indicator.
       - run: pnpm check:widths

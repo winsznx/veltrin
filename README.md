@@ -128,9 +128,12 @@ pnpm --filter @veltrin/web build && pnpm check:widths   # every page at six phon
 
 `pnpm check:widths` loads every page of the built app at 320, 360, 375, 390, 414 and 430 px, the
 app's pages both watching the demo vault and signed in with a passkey, and fails if any page is wider
-than the screen, naming the elements that reach past it. The API answers from responses recorded from
-the live API in `scripts/phone-widths/fixtures.json`, so it needs no network beyond the font, and CI
-runs it on every push. `pnpm record:widths` records them again when a page asks for something new.
+than the screen, naming the elements that reach past it. At 390 px, with a 34 px home indicator inset,
+it also fails if an app page's tab bar leaves the screen's bottom edge, lets its tabs reach into the
+inset, lets the page show through it, or still covers the page's last line once scrolled to the end.
+The API answers from responses recorded from the live API in `scripts/phone-widths/fixtures.json`,
+so it needs no network beyond the font, and CI runs it on every push. `pnpm record:widths` records
+them again when a page asks for something new.
 
 ## The web app
 
