@@ -37,6 +37,13 @@ const ACCOUNT_METHODS = new Set([
 
 const MAX_AUTH_ENTRIES = 8;
 
+/**
+ * Vault calls that borrow. They're sponsored only inside a quoted payment, which checks the pool's prices
+ * against RedStone first, so /relay refuses them. Blend's own health check would still apply, but not the price check.
+ */
+const CREDIT_METHODS = new Set(["borrow", "borrow_and_pay_out", "sell_and_pay_out"]);
+const UNQUOTED_CREDIT = "borrowing is sponsored only as part of a quoted payment, which checks prices first. Ask for a quote and pay it";
+
 /** A transaction built around a request, simulated and ready to sign. */
 export interface Assembled {
   hash: string;
@@ -188,8 +195,11 @@ export class FeeRelay {
     this.#caps = caps;
   }
 
+  /** A request from /relay: anything `sponsor` sends, except a borrow that no quote checked. */
   async relay(input: unknown, now: () => Date = () => new Date()) {
     const { func, auth } = readRelayRequest(input);
+    const target = targetOf(func);
+    if (target.kind === "call" && CREDIT_METHODS.has(target.method)) refuse(403, UNQUOTED_CREDIT);
     return this.sponsor(func, auth, now);
   }
 

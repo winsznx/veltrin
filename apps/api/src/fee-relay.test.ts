@@ -541,3 +541,31 @@ test("other work on the fee account never runs while a relayed transaction is be
   // #then each one ended before the other started
   assert.ok(["send starts,send ends,other starts,other ends", "other starts,other ends,send starts,send ends"].includes(events.join(",")), events.join(", "));
 });
+
+test("a vault's borrow sent straight to /relay is refused, whichever call carries it, since no quote checked its prices", async () => {
+  // #given the relay and the three vault calls that borrow
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+  const borrowing = ["borrow", "borrow_and_pay_out", "sell_and_pay_out"];
+
+  // #when each is relayed
+  const refused = await Promise.all(borrowing.map((method) => refusal(relay.relay(request(call(VAULT, method))))));
+
+  // #then each is refused with the reason, and nothing went out
+  assert.deepEqual(
+    [refused.map(({ status, message }) => `${status} ${message}`), fake.sent.length],
+    [borrowing.map(() => "403 borrowing is sponsored only as part of a quoted payment, which checks prices first. Ask for a quote and pay it"), 0],
+  );
+});
+
+test("a borrow inside a quoted payment is still sent, since the payment path checked its prices first", async () => {
+  // #given the relay
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when the payment path sponsors a borrow_and_pay_out
+  await relay.sponsor(call(VAULT, "borrow_and_pay_out"), [signedBy(OWNER)]);
+
+  // #then it went out
+  assert.equal(fake.sent.length, 1);
+});
