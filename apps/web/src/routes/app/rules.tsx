@@ -254,7 +254,7 @@ function PauseCard({ position, canSign }: { position: Position; canSign: boolean
     <section className="card aside-card rule-pause">
       <div className="rule-pause-head">
         <h2>{paused ? "Paused" : "Running"}</h2>
-        <Pill tone={paused ? "warn" : "done"}>{paused ? "Not splitting" : "Splitting income"}</Pill>
+        {position.rule && <Pill tone={paused ? "warn" : "done"}>{paused ? "Not splitting" : "Splitting income"}</Pill>}
       </div>
       <p className="hint">
         {paused
