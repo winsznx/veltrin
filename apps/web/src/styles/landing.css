@@ -213,7 +213,7 @@
 
 /* Receipts: a tab per chain, the receipt on the left and its record on the right. */
 .lp-tabs-row { display: flex; justify-content: center; align-items: center; gap: 12px; }
-.lp-tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 120px; border-bottom: 1px solid var(--rule-strong); }
+.lp-tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 120px); flex: 0 1 auto; min-width: 0; border-bottom: 1px solid var(--rule-strong); }
 .lp-tabs button { height: 44px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink-2); border-radius: 10px 10px 0 0; }
 .lp-tabs button:hover { background: var(--sunk); color: var(--ink); }
 .lp-tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
@@ -377,6 +377,5 @@
 
 @media (max-width: 400px) {
   .lp-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-tabs { flex: 0 1 288px; grid-auto-columns: minmax(0, 1fr); }
   .lp-crash td.lp-crash-result { grid-column: 1 / -1; }
 }
