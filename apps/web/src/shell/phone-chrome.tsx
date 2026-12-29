@@ -93,16 +93,13 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }): R
 /** The phone's bottom bar: the four primary places, and More for the rest. */
 export function PhoneTabs(): ReactNode {
   const [more, setMore] = useState(false);
-  const { pathname, search } = useLocation();
-  const [readingOut] = useState(() => new URLSearchParams(search).has("viewport"));
+  const { pathname } = useLocation();
   const probe = useRef<HTMLDivElement>(null);
-  const readout = useRef<HTMLParagraphElement>(null);
-  useToolbarGap(probe, readout);
+  useToolbarGap(probe);
   const secondary = SECONDARY_PLACES.some(({ key }) => currentPlace(pathname).place?.key === key);
   return (
     <>
       <div ref={probe} className="viewport-probe" aria-hidden="true" />
-      {readingOut && <p ref={readout} className="viewport-readout" aria-hidden="true" />}
       <nav className="tabs" aria-label="Places">
         <PlaceLinks places={PRIMARY_PLACES} />
         <button type="button" className={secondary ? "is-here" : undefined} onClick={() => setMore(true)} aria-haspopup="dialog">

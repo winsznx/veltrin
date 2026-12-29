@@ -9,10 +9,10 @@ const SETTLE_MS = 600;
 /**
  * Keeps `--toolbar-gap` on the root at how much of the layout viewport's bottom a browser toolbar
  * covers, on every page and after every route change. `probe` is an empty element fixed at
- * `bottom: 0`, so it lands wherever the tab bar would. `readout`, when shown, gets the numbers. A scroll,
- * a viewport change or a touch counts as movement, and the bar only lifts once STILL_MS has passed since.
+ * `bottom: 0`, so it lands wherever the tab bar would. A scroll, a viewport change or a touch counts as
+ * movement, and the bar only lifts once STILL_MS has passed since.
  */
-export function useToolbarGap(probe: RefObject<HTMLElement | null>, readout: RefObject<HTMLElement | null>): void {
+export function useToolbarGap(probe: RefObject<HTMLElement | null>): void {
   const { pathname } = useLocation();
 
   useEffect(
@@ -36,8 +36,6 @@ export function useToolbarGap(probe: RefObject<HTMLElement | null>, readout: Ref
       const gap = settledGap(measured, showing, !touching && performance.now() - movedAt >= STILL_MS);
       const value = `${gap}px`;
       if (root.style.getPropertyValue(GAP) !== value) root.style.setProperty(GAP, value);
-      if (readout.current)
-        readout.current.textContent = `bottom ${Math.round(layoutBottom)}, on screen ${Math.round(viewport.offsetTop + viewport.height)}, inner ${window.innerHeight}, lift ${gap}`;
     };
     let pending = 0;
     const soon = () => {
@@ -85,5 +83,5 @@ export function useToolbarGap(probe: RefObject<HTMLElement | null>, readout: Ref
       document.removeEventListener("focusin", soon);
       document.removeEventListener("focusout", soon);
     };
-  }, [probe, readout, pathname]);
+  }, [probe, pathname]);
 }
