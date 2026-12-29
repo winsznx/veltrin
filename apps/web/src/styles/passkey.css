@@ -16,6 +16,8 @@
 .setup-step.is-waiting h3 { color: var(--ink-3); }
 .setup-body p { color: var(--ink-2); font-size: 14.5px; overflow-wrap: anywhere; }
 .setup-step.is-waiting .setup-body p { color: var(--ink-3); }
+.setup-body .setup-note { margin-top: 6px; color: var(--ink-3); font-size: 13.5px; }
+.setup-note .i { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
 .setup-body .form-actions { margin-top: 6px; }
 
 .setup-save { display: grid; gap: 14px; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--rule); }

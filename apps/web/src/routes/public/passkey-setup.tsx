@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleCheck, ExternalLink, Fuel, KeyRound, LifeBuoy, LoaderCircle, SearchCheck, Vault } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { api, ApiError, type ForSigners } from "../../lib/api.ts";
+import { api, ApiError, type ForSigners, type StarterStatus } from "../../lib/api.ts";
 import { short } from "../../lib/format.ts";
 import type { PasskeyOwner, PreparedCall } from "../../lib/passkey.ts";
 import { usePasskeyModule } from "../../lib/passkey-module.ts";
@@ -44,6 +44,24 @@ function TxLink({ hash, children }: { hash: string; children: ReactNode }): Reac
       {children} {short(hash, 6, 4)}
       <ExternalLink className="i" aria-hidden="true" />
     </a>
+  );
+}
+
+/** The starter XLM's progress under the account step. A refusal is a note, not an error: the fund page gives the address to fund it from a wallet. */
+function StarterLine({ starter, error }: { starter: StarterStatus | null; error: string | null }): ReactNode {
+  if (error) return <p className="setup-note">{error.charAt(0).toUpperCase() + error.slice(1)}. Your vault page shows the address to fund it from.</p>;
+  if (!starter?.sent)
+    return (
+      <p className="setup-note">
+        <LoaderCircle className="i spin" aria-hidden="true" />
+        Asking Veltrin for your starter testnet XLM
+      </p>
+    );
+  const { tx, landed } = starter.sent;
+  return (
+    <p className="setup-note">
+      {landed ? `Veltrin sent your account ${starter.amount} testnet XLM to start.` : `Veltrin is sending your account ${starter.amount} testnet XLM.`} {tx && <TxLink hash={tx}>Sent in</TxLink>}
+    </p>
   );
 }
 
@@ -95,6 +113,8 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
   const [sentKey, setSentKey] = useState<RecoveryKey | null>(null);
   const [recovery, setRecovery] = useState<RecoveryKey | null>(null);
   const [saved, setSaved] = useState(false);
+  const [starter, setStarter] = useState<StarterStatus | null>(null);
+  const [starterError, setStarterError] = useState<string | null>(null);
 
   const fail = (caught: unknown): void => {
     setBusy(false);
@@ -147,6 +167,18 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
     setPreparing(false);
   };
 
+  /** Asks Veltrin for the account's starter XLM. It needs no signature, so it runs beside the vault step. */
+  const askForStarter = (account: string): void => {
+    setStarterError(null);
+    api.post<StarterStatus>(`/accounts/${account}/starter`).then(
+      (answer) => {
+        setStarter(answer);
+        client.setQueryData(["starter", account], answer);
+      },
+      (caught: unknown) => setStarterError(messageOf(caught)),
+    );
+  };
+
   const begin = (): void => {
     if (!passkeys) return;
     onStart();
@@ -161,6 +193,7 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
         setAccountTx(made.hash);
         setBusy(false);
         setStage("vault");
+        askForStarter(who.account);
         void prepareVault(who);
       },
       fail,
@@ -251,13 +284,16 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
       <ol className="setup-steps">
         <Step number={1} title="Make your passkey and account" state={stateOf("account", stage)}>
           {owner && accountTx ? (
-            <p>
-              Account{" "}
-              <a className="link" href={stellarExpert("contract", owner.account)} target="_blank" rel="noreferrer">
-                {short(owner.account)}
-              </a>{" "}
-              signs with this passkey. <TxLink hash={accountTx}>Created in</TxLink>
-            </p>
+            <>
+              <p>
+                Account{" "}
+                <a className="link" href={stellarExpert("contract", owner.account)} target="_blank" rel="noreferrer">
+                  {short(owner.account)}
+                </a>{" "}
+                signs with this passkey. <TxLink hash={accountTx}>Created in</TxLink>
+              </p>
+              <StarterLine starter={starter} error={starterError} />
+            </>
           ) : (
             <>
               <p>Your device makes a passkey, and Veltrin creates the smart account it signs for on Stellar testnet.</p>
