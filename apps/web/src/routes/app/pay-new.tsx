@@ -470,17 +470,20 @@ export function CreditGauge({ plan, position }: { plan: Plan; position: Position
 }
 
 type PayStep = "idle" | "preparing" | "signing" | "sending";
-const PAY_STEP: Record<PayStep, string> = { idle: "", preparing: "Checking it against the vault", signing: "Waiting for your wallet", sending: "Sending to Stellar" };
+const PAY_STEP: Record<PayStep, string> = { idle: "", preparing: "Checking it against the vault", signing: "Waiting for you to sign", sending: "Sending to Stellar" };
+
+/** The plan as built for signing: a transaction for a Stellar account, or a passkey account's auth entries. */
+type BuiltPayment = { plan: PlanKind; transaction: string } | { plan: PlanKind; auth: string[] };
 
 function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote | undefined) => void; onRequote: (quote: Quote) => void }): ReactNode {
-  const { vault, canSign, sign } = useSession();
+  const { vault, canSign, sign, signAuth } = useSession();
   const quote = useQuote(id);
   const position = usePosition(vault);
   const now = useNow();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [picked, setPicked] = useState<PlanKind | null>(null);
-  const [prepared, setPrepared] = useState<{ plan: PlanKind; transaction: string } | null>(null);
+  const [prepared, setPrepared] = useState<BuiltPayment | null>(null);
   const [step, setStep] = useState<PayStep>("idle");
   const [error, setError] = useState<string | null>(null);
   const [requoting, setRequoting] = useState(false);
@@ -541,17 +544,18 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
     if (!plan) return;
     setError(null);
     try {
-      let transaction = prepared?.plan === plan.kind ? prepared.transaction : null;
-      if (!transaction) {
+      let built = prepared?.plan === plan.kind ? prepared : null;
+      if (!built) {
         setStep("preparing");
-        const built = await api.post<{ transaction: string }>(`/quotes/${data.id}/transaction`, { plan: plan.kind });
-        transaction = built.transaction;
-        setPrepared({ plan: plan.kind, transaction });
+        const answer = await api.post<{ transaction: string | null; auth?: string[] }>(`/quotes/${data.id}/transaction`, { plan: plan.kind });
+        if (answer.transaction === null && !answer.auth) throw new Error("The server built nothing to sign. Ask for a new quote.");
+        built = answer.transaction === null ? { plan: plan.kind, auth: answer.auth ?? [] } : { plan: plan.kind, transaction: answer.transaction };
+        setPrepared(built);
       }
       setStep("signing");
-      const signed = await sign(transaction);
+      const body = "auth" in built ? { quote: data.id, auth: await signAuth(built.auth) } : { quote: data.id, transaction: await sign(built.transaction) };
       setStep("sending");
-      const sent = await api.post<{ transfer: string }>("/payments", { quote: data.id, transaction: signed });
+      const sent = await api.post<{ transfer: string }>("/payments", body);
       await client.invalidateQueries({ queryKey: ["vault"] });
       navigate(`/app/pay/${sent.transfer}`);
     } catch (caught) {
