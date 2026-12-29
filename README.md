@@ -93,18 +93,29 @@ Only chains with a committed proof are offered. [`packages/chains/src/registry.t
 | Ethereum Sepolia | [proof](evidence/chains/ethereum-sepolia-payout.json) | [proof](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
 | Polygon PoS Amoy | [proof](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) | [proof](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
 
-## Run it
+## How to run
 
-You need Node 22.18 or newer, pnpm 10, Docker, and any Stellar CLI 30.x release. `rust-toolchain.toml`
-selects the Rust version. `pnpm build:contracts` stops with one line if the CLI isn't a 30.x release.
+One command starts Postgres and the API on `localhost:4000`, reading Stellar testnet, with no `.env`
+and no keys. It needs only Docker:
+
+```sh
+docker compose up -d --wait
+```
+
+`curl localhost:4000/health/ready` answers once it's up. [The web app](#the-web-app) runs against it
+after `pnpm install --frozen-lockfile`, with `VITE_API_URL=http://localhost:4000 pnpm --filter web dev`.
+
+### Build and test
+
+Building the contracts and running every test needs Node 22.18 or newer, pnpm 10, Docker, and any
+Stellar CLI 30.x release. `rust-toolchain.toml` selects the Rust version. `pnpm build:contracts`
+stops with one line if the CLI isn't a 30.x release.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build:contracts
-docker compose up -d --wait
 docker compose --profile test up -d --wait test-db
 pnpm verify
-curl localhost:4000/health/ready
 ```
 
 `pnpm build:contracts` comes before the tests because the vault's tests load the built wasm, so
@@ -582,7 +593,15 @@ list, and the check reads it from the ledger. "CLI derivation" means `stellar co
 derives it from the asset, as the page describes. "Deploy transaction" means the check reads the
 transaction that created the contract.
 
-## Limits
+## What's unfinished or mocked
+
+Veltrin runs only on testnets, with Circle's testnet USDC and testnet XLM, so no real money moves,
+and none of it has run on mainnet. The vault policy that lets the scheduler key repay and pay
+schedules is new Veltrin code and has not been audited (see [Testnet contracts](#testnet-contracts)).
+The demo payer, which pays a checkout invoice of up to 5 USDC from Base when asked, is Veltrin's own
+testnet Base key standing in for a client.
+
+### Limits
 
 This build has fixed limits, and the web app's `/limits` page lists the same ones.
 
@@ -616,7 +635,7 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   rule on the Scheduled page.
 - Invoices only: no carts, products or refunds.
 
-## Outside user
+### Outside user
 
 No freelancer outside the team has run a payment through Veltrin yet. There is no outside test to
 report.
