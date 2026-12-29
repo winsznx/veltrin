@@ -39,7 +39,7 @@ The reasons you'll see are the same as in [Open the invoice's address](#open-the
 
 ## Open the invoice's address
 
-An invoice's address is a small collection contract that your vault deploys with its `open_collection` call. The vault checks the owner's signature on that call, so only the owner can open an invoice. See [Contracts](/docs/contracts). Opening costs a small testnet fee and one signature. In the demo vault's run, the invoice "Brand refresh, first milestone" was opened in [`6db45741`](https://stellar.expert/explorer/testnet/tx/6db45741707d355d08e6623689d2723f68135be8a21f8e0b7fc15ea2ce9b4879) ([run](/records/demo/fund-vault-c8738cdd856c.json)).
+An invoice's address is a small collection contract that your vault deploys with its `open_collection` call. The vault checks the owner's signature on that call, so only the owner can open an invoice. See [Contracts](/docs/contracts). Opening costs a small testnet fee and one signature. In the demo vault's run, the invoice "Logo cleanup" was opened in [`3577b045`](https://stellar.expert/explorer/testnet/tx/3577b045b8b29a07fbb5cd868558da1848c011c2e12663fc9aace11dd252c0f9) ([run](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)).
 
 If an invoice isn't open yet, its page shows "Open the invoice before you share it." and "Its address on Stellar doesn't exist yet, so nobody can pay it. Opening it takes one signature."
 
@@ -76,7 +76,7 @@ The checkout page needs no login. The link is the invitation, and the invoice fi
 
 ## How your client pays
 
-The checkout page at `/checkout/<id>` reads "Pay X USDC for" and the invoice's title. Under it are the invoice's **Status**, **Circle fee, at most**, **You send**, **Pays into** and **Due**. **You send** is the invoice amount plus Circle's fee at most. Whatever part of that fee Circle doesn't take lands in the vault with the payment, so the vault gets at least the full amount. In the demo vault's run, the 10 USDC invoice from Base delivered 10.001302 USDC ([run](/records/demo/fund-vault-c8738cdd856c.json)). For how the fee is worked out, see [Fees](/docs/fees).
+The checkout page at `/checkout/<id>` reads "Pay X USDC for" and the invoice's title. Under it are the invoice's **Status**, **Circle fee, at most**, **You send**, **Pays into** and **Due**. **You send** is the invoice amount plus Circle's fee at most. Whatever part of that fee Circle doesn't take lands in the vault with the payment, so the vault gets at least the full amount. In the demo vault's run, the 2 USDC invoice from Base delivered 2.000262 USDC ([run](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)). For how the fee is worked out, see [Fees](/docs/fees).
 
 ### From a wallet on Base, Arbitrum, Ethereum or Polygon
 
@@ -172,7 +172,7 @@ On **Get paid**, invoices still waiting sit under **Waiting for payment** and th
 3. The USDC is minted to the invoice's address on Stellar.
 4. The worker calls `allocate`. The vault sweeps the address and splits what it received by your rule.
 
-In the demo vault's run, a 10 USDC invoice paid from Base split 5.000651 to repay debt, 2.0002604 to the reserve and 3.0003906 to the owner. The burn was [`0x580d85ee`](https://sepolia.basescan.org/tx/0x580d85eef470ddb6c1a1bdf64131b6532c352b907fb8e1e14a55ddb4cd08ecaa) on Base Sepolia, the mint [`d719b946`](https://stellar.expert/explorer/testnet/tx/d719b94660458a3383b04758a264ba095cb46263671bcbcd4703f0112f654dd7) and the split [`a99230f8`](https://stellar.expert/explorer/testnet/tx/a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb) on Stellar. A 1.5 USDC invoice paid from Arbitrum split the same way, burned in [`0x80a274f3`](https://sepolia.arbiscan.io/tx/0x80a274f3e32215813a01232c5b6515cd51f53e4edbda171ce61d294a4ef99fe4) ([run](/records/demo/fund-vault-c8738cdd856c.json)). Its receipt is at [/receipt/3a31301a-7782-4528-b447-8b2ec8a7825c](/receipt/3a31301a-7782-4528-b447-8b2ec8a7825c).
+In the demo vault's run, a 2 USDC invoice the demo payer paid from Base split 1.000131 to repay debt, 0.4000524 to the reserve and 0.6000786 to the owner. The burn was [`0x9ce2a7c5`](https://sepolia.basescan.org/tx/0x9ce2a7c5041abe59a3a8280a6d255b260f73a306beccb74eb00ba0be370f99d4) on Base Sepolia, the mint [`ba4c6604`](https://stellar.expert/explorer/testnet/tx/ba4c66043f71097a727ed25d1a6e36625c341e9a7dc9aef6d7af3e245f6c9890) and the split [`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466) on Stellar ([run](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)). Its receipt is at [/receipt/823f1501-5c3b-4ec9-a719-b85aef5eae76](/receipt/823f1501-5c3b-4ec9-a719-b85aef5eae76). On the earlier demo vault, a 1.5 USDC invoice paid from Arbitrum split the same way, burned in [`0x80a274f3`](https://sepolia.arbiscan.io/tx/0x80a274f3e32215813a01232c5b6515cd51f53e4edbda171ce61d294a4ef99fe4) ([run](/records/demo/fund-vault-c8738cdd856c.json)).
 
 In a timed run with fast finality, a payment was received and split 16.6 seconds after its transfer was recorded ([run](/records/settlement/in-fast.json)). Anyone can call `allocate`, and the split comes out the same whoever does ([G0.7](/records/gate-zero/G0.7.json)). When another account delivered and split a payment first, the worker found both transactions and sent none ([run](/records/settlement/in-settled-by-others.json)).
 

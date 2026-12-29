@@ -58,7 +58,7 @@ A quote is good for two minutes and can be paid once, because prices and your va
 
 ## How does income repay my debt?
 
-You set a rule in basis points: a share of each payment repays your debt, a share goes to your reserve, and the rest goes to your wallet, with a cap on how much one invoice can repay. When a payment lands, the vault applies it. The demo vault's rule is 50% to debt, 20% to reserve and 30% to the owner, and its 10 USDC invoice from Base split that way ([record](/records/demo/fund-vault-c8738cdd856c.json)). See [Your income rule](/docs/your-income-rule).
+You set a rule in basis points: a share of each payment repays your debt, a share goes to your reserve, and the rest goes to your wallet, with a cap on how much one invoice can repay. When a payment lands, the vault applies it. The demo vault's rule is 50% to debt, 20% to reserve and 30% to the owner, and its 2 USDC invoice from Base split that way ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)). See [Your income rule](/docs/your-income-rule).
 
 ## What if Circle doesn't deliver?
 

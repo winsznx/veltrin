@@ -61,7 +61,8 @@ Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired.
 
 | Run | What it proves | Vault code |
 |---|---|---|
-| [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json) | 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum, each split by the rule, all through `api.veltrin.xyz`. Debt went from 6.1449 to 31.1975 after the payout and ended at 25.4467 | `c8738cdd856c` |
+| [demo/round-trip-c8738cdd856c-CAIETK7V.json](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json) | The demo vault on the official v2.1 pool, through `api.veltrin.xyz`: the owner set the rule, paid 1 USDC to Base from credit and debt went from 8.5528 to 9.6054, then a 2 USDC invoice the demo payer paid from Base split 1.000131 repaid, 0.4000524 reserved and 0.6000786 to the owner, and debt fell to 8.6053 | `c8738cdd856c` |
+| [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json) | The earlier demo vault, on the retired self-deployed v2.1 pool: 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum, each split by the rule, all through `api.veltrin.xyz`. Debt went from 6.1449 to 31.1975 after the payout and ended at 25.4467 | `c8738cdd856c` |
 | [demo/fund-vault.json](/records/demo/fund-vault.json) | An earlier funding run: a deposit, a 25 USDC payment from credit, and a 10 USDC income split by the rule | Not named |
 
 ### Deploy

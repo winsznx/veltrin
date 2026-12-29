@@ -29,7 +29,7 @@ curl -s $API/status
 curl -s $API/chains
 curl -s $API/vaults/$VAULT
 curl -s $API/vaults/$VAULT/activity
-curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
+curl -s $API/receipts/8107f6fe-c8f1-4bcc-a7dd-e2673b9ba1aa
 ```
 
 A quote is safe to ask for too. It reads the vault and prices the payment, and it never moves money:
@@ -44,7 +44,7 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
 }'
 ```
 
-The receipt above is the demo vault's 25 USDC payment to Base Sepolia paid from credit, recorded in [demo/fund-vault-c8738cdd856c.json](/records/demo/fund-vault-c8738cdd856c.json).
+The receipt above is the demo vault's 1 USDC payment to Base Sepolia paid from credit, recorded in [demo/round-trip-c8738cdd856c-CAIETK7V.json](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json).
 
 ## Build, sign, relay
 

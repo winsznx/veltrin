@@ -154,7 +154,7 @@ The exchange on Stellar where your vault sells XLM for USDC, through its router 
 
 ### Split
 
-What your [income rule](/docs/glossary#income-rule) does when a payment lands: part repays debt, part goes to the reserve, and the rest goes to you. A finished income shows "Split" in activity. The demo vault's 10 USDC invoice from Base split 5.000651 to debt, 2.0002604 to the reserve and 3.0003906 to the owner ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+What your [income rule](/docs/glossary#income-rule) does when a payment lands: part repays debt, part goes to the reserve, and the rest goes to you. A finished income shows "Split" in activity. The demo vault's 2 USDC invoice from Base split 1.000131 to debt, 0.4000524 to the reserve and 0.6000786 to the owner ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)).
 
 ### Stellar
 

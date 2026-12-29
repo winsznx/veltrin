@@ -55,7 +55,7 @@ An invoice payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepoli
 - Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)). 1.000000 USDC from Polygon PoS Amoy arrived as 1.0000000, so Circle kept nothing ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)).
 - Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 17 minutes 42 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).
 
-Checkout adds Circle's fee on top, so the invoice arrives whole. It allows up to twice the quoted fee, in case it moves before the burn, and shows that as **Circle fee, at most**. Whatever Circle doesn't take lands in the vault with the payment and is divided by your rule. A 10 USDC demo invoice from Base arrived as 10.0013020 and was split from that ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+Checkout adds Circle's fee on top, so the invoice arrives whole. It allows up to twice the quoted fee, in case it moves before the burn, and shows that as **Circle fee, at most**. Whatever Circle doesn't take lands in the vault with the payment and is divided by your rule. A 2 USDC demo invoice from Base arrived as 2.0002620 and was split from that ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)).
 
 The payer also pays a little gas on their own chain, in ETH or in POL on Polygon PoS Amoy, for two transactions: one allows Circle to move the amount, the next sends it.
 
