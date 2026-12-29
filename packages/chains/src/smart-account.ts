@@ -55,7 +55,7 @@ export function signAccountEntry(entry: xdr.SorobanAuthorizationEntry, signer: E
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_rule_ids"), val: xdr.ScVal.scvVec(ruleIds.map((id) => xdr.ScVal.scvU32(id))) }),
     new xdr.ScMapEntry({
       key: xdr.ScVal.scvSymbol("signers"),
-      val: xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: signerArg(signer), val: xdr.ScVal.scvBytes(signer.key.sign(Buffer.from(authDigest))) })]),
+      val: xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: signerArg(signer), val: xdr.ScVal.scvBytes(signer.key.sign(authDigest)) })]),
     }),
   ]);
   const signed = new xdr.SorobanAddressCredentials({ address, nonce, signatureExpirationLedger: expiration, signature: payload });
