@@ -1,0 +1,2 @@
+# git archive writes the commit and tree it was made from into this file, so the deployed API can say what it runs.
+apps/api/build-commit.txt export-subst

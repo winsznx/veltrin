@@ -35,9 +35,11 @@ import {
 import { askToCancelSchedule, cancelSchedule, confirmSchedule, createSchedule, getSchedule, vaultSchedules } from "./schedules.ts";
 import { STARTER_LIMITS, StarterFunds, starterOff } from "./starter-funds.ts";
 import { feeRelayChain, starterChain, testnetChain } from "./testnet.ts";
+import { buildVersion } from "./version.ts";
 import { Prepared, prepareAction, prepareDeploy, readAction, readActivity, readPosition, relay, vaultFor } from "./vaults.ts";
 
 const PORT = Number(process.env.PORT ?? 4000);
+const version = buildVersion();
 const MAX_BODY_BYTES = 64 * 1024;
 /** Browsers on these origins may call the API. Everything else still works from a server or curl. */
 const WEB_ORIGINS = new Set((process.env.WEB_ORIGINS ?? "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean));
@@ -174,6 +176,7 @@ const created = (body: unknown): Reply => [201, body];
 /** The random ID is what keeps a receipt private, so there is no endpoint that lists them. */
 const GET: [RegExp, Handler][] = [
   [/^\/health\/live$/, async () => ok({ live: true })],
+  [/^\/version$/, async () => ok(version)],
   [
     /^\/chains$/,
     async () =>

@@ -32,6 +32,8 @@ The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it
 
 Quotes never move money. Paying needs the vault owner's signature, in their own wallet or with their passkey.
 
+To see which commit the live API runs, `curl -s $API/version` gives the commit and tree it was built from. The deploy ships a `git archive` of that commit, which writes both hashes into `apps/api/build-commit.txt`. In a clone, `git rev-parse <commit>^{tree}` prints the same tree.
+
 ### The demo vault's history
 
 The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 and 29 Dec 2026.

@@ -173,6 +173,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | Route | What it returns |
 |---|---|
 | `GET /health/live` | `{ "live": true }` while the process is up |
+| `GET /version` | `{ "commit", "tree" }`: the commit and tree hashes the running API was built from, or `null` for both when it runs from a checkout rather than a deployed archive |
 | `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age. `503` if not ready. `GET /health` is the same |
 | `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance, the fees it paid over the last day and `starter`, its starter XLM limits and what it sent over the last day, or `null` with the relay off |
 | `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, whether payouts and income are offered, and the evidence file behind each |
