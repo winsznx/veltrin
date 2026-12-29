@@ -294,6 +294,7 @@ The relay refuses, with nothing sent:
 | An auth entry with source account credentials, which would run on the fee account's own authority, or one signed by the fee account's address | `403` |
 | Anything but a contract call or a deployment from uploaded code | `403` |
 | A call into a contract that doesn't run Veltrin's vault code or the smart account code it supports, or a deployment of any other code | `403` |
+| A USDC call other than a smart account's `transfer` into its own vault, which is how a passkey account adds cash | `403` |
 | A smart account call other than a change to its rules, signers or policies, such as `execute` or `upgrade` | `403` |
 | A vault deployed at any address or with any config other than the one Veltrin deploys it with | `403` |
 | A call into an address with no contract | `404` |

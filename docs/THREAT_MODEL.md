@@ -47,8 +47,9 @@ The API never holds the owner's key. It holds two keys of its own. The fee accou
 key, pays network fees through the fee relay for calls that a smart account signs and for the
 scheduler key's calls, so neither needs XLM. The relay sends only a host function with the auth
 entries the account signed: a vault deployed with Veltrin's config, the smart account code Veltrin
-supports, any call to a vault running Veltrin's code, and a smart account's changes to its own
-rules, signers and policies. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
+supports, any call to a vault running Veltrin's code, a smart account's changes to its own
+rules, signers and policies, and a smart account's USDC transfer into its own vault, which is how
+a passkey account adds cash. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
 would run on the fee account's own authority, a call that could cost more than 1 XLM in fees, and
 more than 100 XLM a day or 300 transactions an hour, 30 for any one contract. The fee account
 also sends 20 testnet XLM once to each passkey account its relay deployed, so a visitor without a
