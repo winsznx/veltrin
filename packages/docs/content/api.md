@@ -182,6 +182,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /vaults/:vault/invoices.csv` | The same invoices as a CSV download |
 | `GET /vaults/:vault/schedules` | Up to 50 of the vault's schedules, each with its runs |
 | `GET /accounts/:account/vault` | The vault address of a Stellar account or a smart account, and whether it's deployed. It finds a vault on older code too |
+| `GET /accounts/:account/rules` | A passkey smart account's context rules as the chain holds them now: each rule's id, name, what it covers, when it ends, its signers and its policies. A passkey signer shows its credential id and public key, an Ed25519 key its G address |
 | `GET /quotes/:id` | A quote and its plans |
 | `GET /receipts/:id` | A transfer's receipt with both chains' hashes, and `scheduled` if it paid a schedule's run |
 | `GET /invoices/:id` | An invoice: amount, address, status and payments |
@@ -200,6 +201,8 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /payments` | 202 | Sends the signed payment, only if it's exactly the one prepared |
 | `POST /vaults/:vault/transactions` | 201 | Builds an owner action for the owner to sign |
 | `POST /accounts/:account/vault` | 201 | Builds the transaction that creates the account's vault, or for a smart account the call and its auth entries. `409` if it already has one on the current code |
+| `POST /accounts/:account/recovery-rule` | 201 | Takes `{ "publicKey": "G..." }` and builds the smart account's call that adds a rule over calls to the account itself, whose one signer is that Ed25519 key, for the passkey to sign. `409` if the account already has a recovery key |
+| `POST /accounts/:account/passkeys` | 201 | Takes a new passkey's `credentialId` and 65-byte `publicKey`, each base64url, and builds the call that adds it to the account's first rule, with `recoveryRule`, the rule the recovery key signs it under. `409` if the account has no recovery key or already has that passkey |
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
 | `POST /relay` | 200 | Veltrin paying network fees on testnet. Sends a contract call or deployment, with auth entries its signers already signed, from Veltrin's fee account. See [Fee relay](#fee-relay) |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |

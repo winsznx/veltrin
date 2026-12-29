@@ -27,6 +27,7 @@ import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
 import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
 import { payoutArg, saleArg } from "@veltrin/chains/vault";
 import { policySchedule } from "@veltrin/chains/policy";
+import { contextRules } from "@veltrin/chains/account-rules";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices, type PriceCheck } from "@veltrin/domain/prices";
@@ -35,6 +36,7 @@ import { Unconfirmed, type VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
 import type { RepayRuleChain } from "./repay-rules.ts";
+import type { AccountChain } from "./accounts.ts";
 
 /** How far the Soroswap price may move against a sale between the quote and the ledger that runs it. */
 const SALE_SLIPPAGE_BPS = 100;
@@ -107,7 +109,7 @@ export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck
 }
 
 /** Reads go through `reader`, any funded account. Nothing here signs. */
-export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain {
+export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain & AccountChain {
   const reads: ContractReads = {
     wasm: contractWasm,
     config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
@@ -191,6 +193,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     ownerOf: async (vault) => (await knownVault(vault, reads)).config.owner,
     wasmOf,
     schedule: (wallet, ruleId) => policySchedule(reader, wallet, ruleId),
+    rulesOf: (account) => contextRules(reader, account),
     buildForSigners: (call) => buildForSigners(reader, call),
     paymentCalls: (source, amount, collection, speed) => invoicePayment(amount, collection, speed, source),
     readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),

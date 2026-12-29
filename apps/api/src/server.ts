@@ -14,6 +14,7 @@ import { sponsoredToday } from "@veltrin/store/sponsored";
 import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { readDocs } from "@veltrin/docs/files";
+import { accountRules, prepareNewPasskey, prepareRecoveryRule } from "./accounts.ts";
 import { FeeRelay } from "./fee-relay.ts";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
@@ -209,6 +210,7 @@ const GET: [RegExp, Handler][] = [
   [new RegExp(`^/vaults/(${CONTRACT})/repay-rule$`), async ([vault]) => ok(await getRepayRule(sql, scheduler, vault!))],
   [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],
   [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
+  [new RegExp(`^/accounts/(${CONTRACT})/rules$`), async ([account]) => ok(await accountRules(chain, account!))],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
   [
     new RegExp(`^/invoices/(${UUID})/checkout$`),
@@ -233,6 +235,8 @@ const POST: [RegExp, Handler][] = [
   [new RegExp(`^/vaults/(${CONTRACT})/repay-rule/(${UUID})/removed$`), async ([vault, id]) => ok(await confirmAutomaticRepaymentRemoved(sql, chain, vault!, id!))],
   [new RegExp(`^/vaults/(${CONTRACT})/transactions$`), async ([vault], request) => created(await prepareAction(chain, prepared, vault!, readAction(await readJson(request))))],
   [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
+  [new RegExp(`^/accounts/(${CONTRACT})/recovery-rule$`), async ([account], request) => created(await prepareRecoveryRule(chain, account!, await readJson(request)))],
+  [new RegExp(`^/accounts/(${CONTRACT})/passkeys$`), async ([account], request) => created(await prepareNewPasskey(chain, account!, await readJson(request)))],
   [
     /^\/transactions$/,
     async (_, request) => {
