@@ -7,8 +7,8 @@ Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, 
 The demo vault is a vault funded on testnet with XLM, with real debt from a borrow and a payment to Base, and USDC cash to pay from. Anyone can watch it. Only its owner can sign for it.
 
 1. Open [/demo](/demo). You can also tap **Open the demo** on [/start](/start), **Watch the demo vault instead** in the wallet sheet, or **Watch the demo vault** on any app screen that asks you to connect.
-2. The app opens **Overview** for vault `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`, and the top bar shows "Demo vault, watch-only".
-3. Look around. **Overview** shows **Available cash**, **Available credit**, **Total debt** and **In transit**, the loop under **How your money moves**, and the latest payments under **Activity**. **Get paid**, **Credit**, **Your rule**, **Scheduled** and **Activity** all read the same vault.
+2. The app opens **Home** for vault `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`, and the top bar shows "Demo vault, watch-only".
+3. Look around. **Home** shows **Available cash**, **Available credit**, **Total debt** and **In transit**, what's **Up next**, the loop under **How your money moves**, the vault's rule, its credit and the latest payments under **Activity**. **Pay**, **Get paid**, **Credit**, **Activity** and **Rules** all read the same vault.
 4. Open any payment in **Activity** to see its receipt, with the Stellar hash and the hash on the other chain.
 
 Controls that need a signature are turned off in the demo. Forms say "The demo vault is watch-only. Connect your own wallet to sign." and **Get paid** says "Watch-only demo vault. Opening an invoice's address takes the owner's signature. Connect your own wallet to try it on your vault."
@@ -81,7 +81,7 @@ If Stellar accepted the transaction and no ledger has included it yet, you'll se
 
 You can start with XLM alone. With no cash, the vault pays from credit against your XLM or by selling some of it.
 
-Back on **Overview**, the headline tells you how much USDC you can pay today while keeping all your XLM. Until you add anything it says "Your vault is ready. Add XLM to start paying from credit." and shows **Add funds**.
+Back on **Home**, the headline tells you how much USDC you can pay today while keeping all your XLM. Until you add anything it says "Your vault is ready. Add XLM to start paying from credit." and shows **Add funds**.
 
 The right side of **Add funds** shows your vault's address as a QR code. It's a contract address, so only a wallet that can send to contracts can pay it directly. Use **Add XLM** and **Add USDC** instead, which move funds through the vault and count them right away.
 
@@ -98,25 +98,23 @@ The right side of **Add funds** shows your vault's address as a QR code. It's a 
 
 ## Find your way around
 
-On a computer the menu runs down the left side. On a phone, the bottom bar has **Overview**, **Pay**, **Get paid** and **Activity**, and **More** opens the rest.
+On a computer the menu runs down the left side: **Home**, **Pay**, **Get paid** and **Credit** first, then **Activity**, **Rules**, **Settings** and **Help**, with your credit line at the foot. On a phone, the bottom bar has **Home**, **Pay**, **Get paid** and **Credit**, and **More** opens the rest. To jump to any page or action, press ⌘K on a Mac, Ctrl K elsewhere, or / when you're not typing in a field, or tap the search button in the top bar.
 
 | Where | What you'll find |
 | --- | --- |
-| **Overview** | What you can pay today, **Available cash**, **Available credit**, **Total debt**, **In transit**, the loop of your money and your latest activity. **Pay someone** and **Get paid** start from here. |
-| **Pay** | A new payment to an EVM address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, with every plan the vault can pay it by. |
-| **Scheduled** | Payments that fall due every 1, 7, 14 or 30 days. |
+| **Home** | What you can pay today, **Available cash**, **Available credit**, **Total debt**, **In transit**, what's up next, your vault's address, the loop of your money, your rule, your credit and your latest activity. **Pay someone** and **Get paid** start from here. |
+| **Pay** | A new payment to an EVM address on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, with every plan the vault can pay it by. **Scheduled payments** holds payments that fall due every 1, 7, 14 or 30 days. |
 | **Get paid** | Your invoices, waiting and paid, **New invoice** and **Export CSV**. |
-| **Add funds** | **Add XLM** and **Add USDC**. |
-| **Credit** | What you owe, your health against your floor, and repaying or withdrawing. |
-| **Your rule** | How each payment you get splits between your debt, a reserve and you. |
+| **Credit** | What you owe, your health against your floor, and repaying or withdrawing. **Add funds** holds **Add XLM** and **Add USDC**. |
 | **Activity** | Every payment in and out, and calls the vault refused. |
+| **Rules** | How each payment you get splits between your debt, a reserve and you. |
 | **Settings** | Your wallet, your vault's address, the network and how Veltrin looks on this device. |
 
-The top bar always shows "Stellar testnet". **Settings** says the same under **Network**: mainnet is off, and no setting turns it on.
+The foot of the menu always shows "Stellar testnet", and so does the end of **More** on a phone. **Settings** says the same under **Network**: mainnet is off, and no setting turns it on.
 
 ## What to do next
 
-1. Set your rule on **Your rule** before you send any invoices, so income repays debt the moment it lands. See [Your income rule](/docs/your-income-rule).
+1. Set your rule on **Rules** before you send any invoices, so income repays debt the moment it lands. See [Your income rule](/docs/your-income-rule).
 2. Make your first payment from **Pay**. See [Pay someone](/docs/pay-someone) and [Fund a payment](/docs/fund-a-payment).
 3. Make an invoice on **Get paid** and share its checkout link. See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
 

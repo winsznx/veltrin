@@ -1,6 +1,6 @@
 Your income rule is three numbers stored in your vault contract on Stellar. One is the share of each payment that repays your Blend debt, one is the share kept as a reserve, and one is the most an invoice can repay. Whatever is left goes to your own Stellar account. The vault applies the rule to every invoice payment that lands, and only your signature can change it.
 
-You set it on **Your rule**, at [/app/rules](/app/rules). Until you do, payments still arrive but wait at their invoice's address, and nothing is split.
+You set it on **Rules**, at [/app/rules](/app/rules). Until you do, payments still arrive but wait at their invoice's address, and nothing is split.
 
 ## How a payment splits
 
@@ -22,7 +22,7 @@ A cap of 0 means income never repays debt, and the whole repay share comes to yo
 
 ## Set or change your rule
 
-1. Open **Your rule** at [/app/rules](/app/rules). The heading states the rule on the vault now, such as "50% repays debt, 20% goes to reserve, 30% comes to you."
+1. Open **Rules** at [/app/rules](/app/rules). The heading states the rule on the vault now, such as "50% repays debt, 20% goes to reserve, 30% comes to you."
 2. Under **Split each payment**, enter **Repays debt** and **Goes to reserve** as percentages, up to two decimals, like 50 or 12.5. Each field shows its value in basis points underneath, and **Comes to you** fills in with the rest.
 3. Enter **Most one payment repays** in USDC. The hint says "Above this, the repay share of a payment comes to you instead. At 0, income never repays debt."
 4. Check **What each payment does** beside the form. It works out a 10 USDC payment with the contract's own arithmetic and your debt now, and reads "Of each 10.00 USDC that lands: X repays debt, Y goes to your reserve and Z comes to you."

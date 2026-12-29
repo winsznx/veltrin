@@ -12,7 +12,7 @@ Veltrin only offers a chain once a real payout to it is on record. Base Sepolia 
 
 ## Send a payment
 
-1. On Overview, tap **Pay someone**, or open **Pay** in the menu. The screen at [/app/pay/new](/app/pay/new) is headed "Pay anyone in USDC on Base, Ethereum, Arbitrum or Polygon PoS Amoy."
+1. On **Home**, tap **Pay someone**, or open **Pay** in the menu. The screen at [/app/pay/new](/app/pay/new) is headed "Pay anyone in USDC on Base, Ethereum, Arbitrum or Polygon PoS Amoy."
 2. Under **Arrives on**, pick the chain. It starts on Base Sepolia.
 3. Paste the address into **Recipient**. Once it reads as a valid address, a chip shows its short form, the full address and **Valid address**. See [Check the address](#check-the-address).
 4. Type the amount in **Recipient gets**. This is the amount that lands on the other chain, with Circle's fee added on top. The label shows "You can pay up to" and what your vault can cover today.

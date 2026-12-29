@@ -28,7 +28,7 @@ The first half of a CCTP transfer. USDC is destroyed on the chain it leaves, and
 
 ### Cash
 
-USDC held in your vault, shown as **Available cash** on **Overview**. You add it with **Add USDC** on **Add funds**, and payments spend cash before credit. Cash doesn't include your [reserve](/docs/glossary#reserve).
+USDC held in your vault, shown as **Available cash** on **Home**. You add it with **Add USDC** on **Add funds**, and payments spend cash before credit. Cash doesn't include your [reserve](/docs/glossary#reserve).
 
 ### CCTP
 
@@ -80,7 +80,7 @@ A number for how safe your borrowing is: what your collateral is worth to the po
 
 ### Income rule
 
-The rule your vault applies to every payment you get. A share in basis points repays your debt, a share goes to your reserve, and the rest is released to your Stellar wallet. A cap limits how much one invoice can repay, and repayment never takes more than you owe. You set it on **Your rule**. See [Your income rule](/docs/your-income-rule).
+The rule your vault applies to every payment you get. A share in basis points repays your debt, a share goes to your reserve, and the rest is released to your Stellar wallet. A cap limits how much one invoice can repay, and repayment never takes more than you owe. You set it on **Rules**. See [Your income rule](/docs/your-income-rule).
 
 ### Invoice
 

@@ -1,6 +1,6 @@
 A schedule pays the same recipient the same amount of USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy every 1, 7, 14 or 30 days, up to a total you set. On a vault your Stellar account owns, it never pays on its own. Each run opens on its due date, you review its quote and sign it like any other payment, and a run you don't sign in time is skipped, never paid late or twice.
 
-Schedules live on **Scheduled**, at [/app/pay/scheduled](/app/pay/scheduled), under the heading "Pay on a schedule."
+Schedules live on **Scheduled payments**, at [/app/pay/scheduled](/app/pay/scheduled), under the heading "Pay on a schedule." Open it with **Scheduled payments** at the top of **Pay**.
 
 ## Before you start
 
@@ -11,7 +11,7 @@ Setting up and cancelling a schedule each need your wallet to sign a Stellar tra
 
 ## Set up a schedule
 
-1. On **Scheduled**, tap **New schedule**.
+1. On **Scheduled payments**, tap **New schedule**.
 2. Under **What it pays**, say what the payments are for, such as the invoice they pay. It can be up to 120 characters, and it's shown on every run and receipt.
 3. Under **Arrives on**, pick the chain the recipient gets USDC on. Only chains with a proven payout are offered. See [Chains and testnet](/docs/chains-and-testnet).
 4. Enter the **Recipient**'s 0x address.
@@ -109,7 +109,7 @@ Runs that are paid or on their way count toward **Never more than, in total**, b
 | "This run would take the schedule past its X USDC limit" | Paying it would go over **Never more than, in total**. | Set up a new schedule with a higher limit. |
 | "The run due on" a date, then "is already being paid by another quote" | Another quote for the same run was paid first. | Open the run's **Receipt**. |
 | "The vault's owner cancelled this schedule" | The schedule was cancelled. | Nothing. Paid runs stay paid. |
-| "The vault can't pay this right now." with "the vault does not hold enough cash" among the reasons | The run is cash only and the vault's cash is short. | [Add cash](/docs/add-funds), then go back to **Scheduled** and tap the run's button again while it's open. |
+| "The vault can't pay this right now." with "the vault does not hold enough cash" among the reasons | The run is cash only and the vault's cash is short. | [Add cash](/docs/add-funds), then go back to **Scheduled payments** and tap the run's button again while it's open. |
 | "The quote has expired. Ask for a new one" | More than two minutes passed. | Tap **Get a new quote**. |
 
 For the other reasons a payment can stop, see [Pay someone](/docs/pay-someone) and [What happens when something fails](/docs/when-something-fails).

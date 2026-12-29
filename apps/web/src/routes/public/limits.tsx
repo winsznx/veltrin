@@ -20,7 +20,7 @@ const HELD_BACK = [
   { name: "Contacts", detail: "Recipients are EVM addresses, typed or pasted." },
   { name: "Commerce", detail: "Invoices only, no carts, products or refunds." },
   { name: "Developer tools", detail: "No API keys or webhooks. The API is open for reads." },
-  { name: "Portfolio detail", detail: "The Overview shows the vault's totals, not a history of each position." },
+  { name: "Portfolio detail", detail: "Home shows the vault's totals, not a history of each position." },
 ];
 
 export function Limits(): ReactNode {

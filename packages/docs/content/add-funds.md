@@ -15,7 +15,7 @@ Right before a 2 USDC payment on 28 Dec 2026, the demo vault held 1,990.0000000 
 
 ## Add XLM as collateral
 
-1. Open [Add funds](/app/fund) from the menu. On Overview, an empty vault shows an **Add funds** button, and the Credit screen shows **Add XLM** when nothing is pledged or borrowed.
+1. Open [Add funds](/app/fund) with **Add funds** at the top of **Credit**, or with **Add funds yourself** under **Receive** in the top bar. On **Home**, an empty vault shows an **Add funds** button, and **Credit** shows **Add XLM** when nothing is pledged or borrowed.
 2. Under **Add XLM as collateral**, type how much to pledge in **Amount**. There's no maximum button here, because the app can't read your wallet's balance.
 3. Tap **Add XLM**. The button shows "Checking it against the vault" while Veltrin's API builds the transaction and simulates it, then "Waiting for your wallet".
 4. Approve it in your wallet. The button shows "Sending to Stellar".
