@@ -290,6 +290,8 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
     relayed: relayed.length - relayedBeforeSignIn,
   };
   assert(signedIn.passkeySignatures === 1 && signedIn.relayed === 0, `signing in took ${signedIn.passkeySignatures} passkey signatures and relayed ${signedIn.relayed} transactions`);
+  await page.goto(`${APP}/app/fund`);
+  await page.getByText(fundTitle).waitFor({ timeout: MINUTE });
 
   const actionCard = (title: string): Locator => page.locator("section.action-card", { has: page.getByRole("heading", { name: title }) });
   const fundAction = async (title: string, amount: string, submit: string): Promise<void> => {
