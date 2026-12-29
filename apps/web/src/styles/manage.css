@@ -133,3 +133,7 @@
   .set-theme { width: 100%; }
   .set-theme button { padding: 0 6px; }
 }
+.passkey-funds { display: grid; gap: 12px; justify-items: start; }
+.passkey-funds h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: -0.015em; }
+.passkey-funds h2 .i { color: var(--signal-ink); }
+.passkey-funds p { color: var(--ink-2); font-size: 14.5px; }

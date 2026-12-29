@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ChevronRight, CircleCheck, Coins, ExternalLink, Eye, Info, LoaderCircle, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ChevronRight, CircleCheck, Coins, ExternalLink, Eye, Info, KeyRound, LoaderCircle, Wallet, type LucideIcon } from "lucide-react";
 import QRCode from "qrcode";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -198,6 +198,27 @@ export function DepositAddress({ vault }: { vault: string }): ReactNode {
   );
 }
 
+/** A passkey account starts empty, and the buttons here move funds from it, so it says where its own address is. */
+function PasskeyAccountFunds({ account }: { account: string }): ReactNode {
+  return (
+    <section className="card card-pad passkey-funds" aria-labelledby="passkey-funds">
+      <h2 id="passkey-funds">
+        <KeyRound className="i" aria-hidden="true" />
+        Your passkey account starts empty
+      </h2>
+      <p>The buttons below move XLM or USDC from your account into the vault, so the account needs some first. Send testnet XLM or USDC to its address from a wallet or tool that can pay a contract address.</p>
+      <div className="deposit-address">
+        <code>{account}</code>
+        <CopyButton value={account} label="Copy account address" />
+      </div>
+      <a className="link" href={stellarExpert("contract", account)} target="_blank" rel="noreferrer">
+        See what it holds on stellar.expert
+        <ExternalLink className="i" aria-hidden="true" />
+      </a>
+    </section>
+  );
+}
+
 function FundSkeleton(): ReactNode {
   return (
     <Loading label="Reading your vault">
@@ -219,7 +240,8 @@ function FundSkeleton(): ReactNode {
 }
 
 export function Fund(): ReactNode {
-  const { vault } = useSession();
+  const { vault, viewer } = useSession();
+  const passkey = viewer.kind === "owner" && viewer.passkey !== null;
   const position = usePosition(vault);
   if (position.isError) return <ErrorState title="Your vault didn't load" error={position.error} retry={() => void position.refetch()} />;
   if (!vault || !position.data) return <FundSkeleton />;
@@ -237,11 +259,12 @@ export function Fund(): ReactNode {
       </section>
       <div className="two-col">
         <div className="stack">
+          {passkey && viewer.kind === "owner" && <PasskeyAccountFunds account={viewer.account} />}
           <ActionForm vault={vault} icon={Coins} title="Add XLM as collateral" unit="XLM" max={null} submit="Add XLM" body={(amount) => ({ action: "deposit", asset: "XLM", amount })}>
             It goes into the Blend pool in your vault's name and raises what you can borrow. It stays yours, and you can take it back while health allows.
           </ActionForm>
           <ActionForm vault={vault} icon={Wallet} title="Add USDC as cash" unit="USDC" max={null} submit="Add USDC" body={(amount) => ({ action: "add_cash", amount })}>
-            It moves from your wallet into the vault. Payments use cash before credit, so you borrow less.
+            It moves from your {passkey ? "account" : "wallet"} into the vault. Payments use cash before credit, so you borrow less.
           </ActionForm>
           <Link className="card card-pad from-base" to="/app/receive">
             <span className="action-icon">
