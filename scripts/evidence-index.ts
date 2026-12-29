@@ -137,6 +137,58 @@ function vaultCode(file: string, json: unknown, text: string): string {
   return named.length > 0 ? named.join(", ") : "not named in the file";
 }
 
+const STELLAR_TX = "https://stellar.expert/explorer/testnet/tx/";
+const BASE_TX = "https://sepolia.basescan.org/tx/";
+
+/** The passkey starter run's steps in order, with where each one's transaction sits in the record and where it landed. */
+const STARTER_STEPS: readonly (readonly [step: string, path: string, explorer: string])[] = [
+  ["The passkey makes its smart account", "smartAccount.deployed", STELLAR_TX],
+  ["Veltrin's fee account sends the account its starter XLM", "starter.tx", STELLAR_TX],
+  ["The passkey creates the vault", "vault.deploy.hash", STELLAR_TX],
+  ["The passkey adds a recovery key", "recovery.added.hash", STELLAR_TX],
+  ["The passkey pledges the starter XLM", "deposit.hash", STELLAR_TX],
+  ["The passkey pays 1 USDC to Base Sepolia, borrowed and burned in one transaction", "payment.hash", STELLAR_TX],
+  ["The payment arrives on Base Sepolia", "payment.mint.hash", BASE_TX],
+  ["The passkey sets a rule that sends all income on to the account", "rule.hash", STELLAR_TX],
+  ["The passkey opens an invoice's address", "income.opened.hash", STELLAR_TX],
+  ["Veltrin's demo payer pays the invoice on Base Sepolia", "income.burn.hash", BASE_TX],
+  ["The income arrives on Stellar", "income.mint.hash", STELLAR_TX],
+  ["The vault splits the income", "income.allocation.hash", STELLAR_TX],
+  ["The passkey adds the income as cash", "cashAdded.hash", STELLAR_TX],
+  ["The passkey turns on automatic repayment with a daily cap", "automaticRepayment.on.hash", STELLAR_TX],
+  ["Veltrin's scheduler key alone repays the cap", "automaticRepayment.repayment.tx", STELLAR_TX],
+  ["The passkey turns automatic repayment off", "automaticRepayment.off.hash", STELLAR_TX],
+];
+
+/** The string at a dotted path in a record. A path that isn't there stops the index, so a renamed field can't drop a step. */
+function at(json: unknown, path: string, file: string): string {
+  const value = path.split(".").reduce<unknown>((node, key) => (typeof node === "object" && node !== null ? Reflect.get(node, key) : undefined), json);
+  if (typeof value !== "string") throw new Error(`evidence/${file} has no ${path}`);
+  return value;
+}
+
+/** Every transaction of the newest passkey starter run, in the order it made them. */
+function starterRun(): string {
+  const name = files(`${ROOT}evidence/passkeys`).filter((file) => file.startsWith("passkey-starter-")).at(-1);
+  if (!name) return "";
+  const file = `passkeys/${name}`;
+  const json: unknown = JSON.parse(readFileSync(`${ROOT}evidence/${file}`, "utf8"));
+  const pool = at(json, "vault.pool", file);
+  const steps = STARTER_STEPS.map(([step, path, explorer]) => {
+    const hash = at(json, path, file);
+    return `| ${step} | [\`${hash}\`](${explorer}${hash}) |`;
+  });
+  return `## The passkey starter run
+
+[${file}](${file}) is a passkey account made on ${at(json, "app", file).replace("https://", "")}/start that ran the whole demo on the \`${POOL_VERSION.get(pool) ?? "unlisted"}\` pool, ${pool}, with nothing but the ${at(json, "starter.amount", file)} testnet XLM Veltrin's fee account sent it. Veltrin's fee account paid the fee of every Stellar transaction the account made, and Veltrin's scheduler key alone signed the repayment, for the ${at(json, "automaticRepayment.on.cap", file)} USDC daily cap the passkey set.
+
+| Step | Transaction |
+|---|---|
+${steps.join("\n")}
+
+`;
+}
+
 const rows = files(`${ROOT}evidence`).map((file) => {
   const text = readFileSync(`${ROOT}evidence/${file}`, "utf8");
   const json: unknown = JSON.parse(text);
@@ -164,6 +216,8 @@ Three collections on the demo vault never received a payment: CBNFIBTECMTDUCLUN2
 Blend pool is the Blend pool the run's vaults used, by release and by whose factory and backstop it sits on: the pool the file names, directly or through a vault, or else the one every vault used when the run was recorded. Every vault until 28 Dec 2026 was on \`v2 official\`, CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW, a third party's pool on Blend's official v2 factory. Later that day new vaults moved to \`v2.1 self-deployed\`, CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV, Veltrin's own deployment of Blend v2.1's contracts with code matching Blend's own. Both are retired now: their vaults repay and withdraw there and borrow nothing new. Every new vault uses \`v2.1 official\`, CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM, deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop. When a Blend flow was rerun on a newer pool, its earlier record was kept with the same path under [v2/](v2) for a run on the v2 pool, or [v2.1-self-deployed/](v2.1-self-deployed) for a run on the self-deployed v2.1 pool, and the new run took the old path.
 
 Vault code is the first 12 characters of the vault wasm's hash. A file states it, or carries it in its name, or names a vault this repo deployed: \`c8738cdd856c\` is today's code, run by the demo vault CAIETK7V on v2.1 official, before it by CBQNWCZU on v2.1 self-deployed and before that by CDAXBRMA on v2, \`15cc1aa8b5f4\` the selling vault CBE4MCWS, \`784bc0baf173\` the first demo vault CA3WDTUV and \`d5286a90cc60\` the retired CB37XSPU. "Not named in the file" means the run didn't record which vault it used.
+
+${starterRun()}## Every file
 
 | File | Written by | Vault code | Blend pool | Recorded at | Commit that ran it | Commit that added it |
 |---|---|---|---|---|---|---|
