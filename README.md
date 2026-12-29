@@ -25,10 +25,10 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
   "destination": "arbitrum-sepolia",
   "allowBorrow": true
 }'
-curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
+curl -s $API/receipts/8107f6fe-c8f1-4bcc-a7dd-e2673b9ba1aa
 ```
 
-The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` gives, for each asset, `poolAgeSeconds`, the age of the pool's own price, and one RedStone feed with its `ageSeconds`, whether it's `fresh`, and `gapBps`, its distance from the pool's price in basis points. There's no Reflector entry, since Reflector is the pool's own oracle. The receipt is the earlier demo vault's 25 USDC payment to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
+The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` gives, for each asset, `poolAgeSeconds`, the age of the pool's own price, and one RedStone feed with its `ageSeconds`, whether it's `fresh`, and `gapBps`, its distance from the pool's price in basis points. There's no Reflector entry, since Reflector is the pool's own oracle. The receipt is the demo vault's 1 USDC payment to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
 
 Quotes never move money. Paying needs the vault owner's signature, in their own wallet or with their passkey.
 
@@ -42,6 +42,7 @@ The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It
 |---|---|---|
 | The vault holds its Blend position | It pledged 2,000 XLM, borrowed 10 USDC and repaid 4, and the pool records the collateral and debt in the vault's name, none in the owner's | [run](evidence/gate-zero/G0.2.json) |
 | A failed burn rolls back the borrow | A 2 USDC borrow and burn with a fee limit equal to the amount, which Circle's messenger refuses after the borrow has run, failed on chain and left the debt and cash exactly as they were. The retry borrowed 2 USDC and burned it in one transaction | [run](evidence/gate-zero/G0.6.json) |
+| On the official v2.1 pool, income split by the rule | Through the deployed API, the owner set the rule to 50% repay and 20% reserve with a 50 USDC cap ([`a07585f8`](https://stellar.expert/explorer/testnet/tx/a07585f83acad3ee4c1a4c6e76f4fc540ce6a9896c0f3ad7fddeb6592ea89385)), then paid 1 USDC to Base from credit ([`ab2e9ea2`](https://stellar.expert/explorer/testnet/tx/ab2e9ea21fe0a07f6140b1cb45d3c5027edfa9fdf972d2bdd4e633d39cca65cf)), and debt went from 8.5528 to 9.6054. A 2 USDC invoice the demo payer paid from Base arrived as 2.000262, and the production worker's `allocate` split it 1.000131 repaid, 0.4000524 reserved and 0.6000786 to the owner ([`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466)). Debt fell to 8.6053 with no signature from the owner | [run](evidence/demo/round-trip-c8738cdd856c-CAIETK7V.json) |
 | 0.5 USDC to Base from credit, through the API and worker | Borrowed 0.55267 USDC and burned it in one transaction, and 0.500000 arrived. Debt went from 8.0000056 to 8.5526756, as reviewed, and a stranger's signature and a second payment of the quote were refused | [run](evidence/payments/payment-from-credit.json) |
 | A smart account's scheduler pays out on its own | The scheduler key alone paid 1 USDC to Base twice, a period apart. The policy refused six other calls, and the next payment after the owner removed the rule | [run](evidence/policy/vault-policy-674f0e440032.json) |
 | A smart account's scheduler repays on its own | The scheduler key alone repaid 0.3 USDC, and the policy refused a repayment over the cap, another function, an early one and, after the rule was removed, the next | [run](evidence/policy/vault-policy-repay-674f0e440032.json) |
