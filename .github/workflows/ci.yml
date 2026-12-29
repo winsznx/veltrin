@@ -59,3 +59,21 @@ jobs:
       - run: pnpm verify
       - name: Print the wasm hashes
         run: sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
+
+  phone-widths:
+    runs-on: ubuntu-24.04
+    env:
+      # GitHub's Ubuntu image ships Chrome here. The build renders share images with it and the check loads pages in it.
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: '"$CHROME_PATH" --version'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @veltrin/web build
+      # Every page at 320, 360, 375, 390, 414 and 430 px, failing if one is wider than the screen.
+      - run: pnpm check:widths

@@ -118,12 +118,19 @@ gas, so it stays off until you put funded keys in `.env` and run
 
 None of this needs a `.env`. `READ_ACCOUNT` is the funded testnet account the API simulates its reads from, and it never signs with it. Compose defaults it to the demo vault's owner, so set it only to use your own. A local stack starts with an empty database, so it has no receipts until it settles a payment. The receipt above is on the live API.
 
-Two checks need no keys:
+Three checks need no keys:
 
 ```sh
 pnpm check:wasm      # builds the contracts and checks the live vault runs exactly that code
 pnpm check:sources   # reads every third-party address below on chain
+pnpm --filter @veltrin/web build && pnpm check:widths   # every page at six phone widths, in Chrome
 ```
+
+`pnpm check:widths` loads every page of the built app at 320, 360, 375, 390, 414 and 430 px, the
+app's pages both watching the demo vault and signed in with a passkey, and fails if any page is wider
+than the screen, naming the elements that reach past it. The API answers from responses recorded from
+the live API in `scripts/phone-widths/fixtures.json`, so it needs no network beyond the font, and CI
+runs it on every push. `pnpm record:widths` records them again when a page asks for something new.
 
 ## The web app
 
