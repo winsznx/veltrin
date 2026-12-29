@@ -32,8 +32,8 @@ export interface RunKeysFile {
 
 export interface RunKeys {
   path: string;
-  /** Adds what the run now holds, as soon as it exists. */
-  holds(held: Held): void;
+  /** Adds what the run now holds, as soon as it exists, with the key that empties it when the run only made that key part way. */
+  holds(held: Held, signer?: Keypair): void;
   /** Deletes the file. Only for a run whose cleanup succeeded. */
   release(): void;
 }
@@ -54,8 +54,9 @@ export function keepRunKeys(gate: string, owner: string, feeKey: Keypair, signer
   write();
   return {
     path,
-    holds(held) {
+    holds(held, signer) {
       contents.held = held;
+      if (signer) contents.signers[held.signer] = signer.secret();
       write();
     },
     release() {

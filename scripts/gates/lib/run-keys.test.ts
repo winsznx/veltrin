@@ -35,6 +35,17 @@ test("what the run holds is added to its file as soon as it exists", () => {
   assert.deepEqual(leftoverRuns(dir)[0]?.run.held, HELD);
 });
 
+test("a key the run made part way is kept beside what it can empty", () => {
+  // #given
+  const dir = freshDir();
+  const keys = keepRunKeys("scripts/gates/passkey-starter.ts", OWNER, Keypair.random(), {}, dir);
+  const recoveryKey = Keypair.random();
+  // #when
+  keys.holds({ ...HELD, signer: "recoveryKey", escalate: true }, recoveryKey);
+  // #then
+  assert.equal(leftoverRuns(dir)[0]?.run.signers.recoveryKey, recoveryKey.secret());
+});
+
 test("a released run leaves nothing to sweep", () => {
   // #given
   const dir = freshDir();
