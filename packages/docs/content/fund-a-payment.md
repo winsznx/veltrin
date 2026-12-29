@@ -100,15 +100,15 @@ The line under a sale says what it gives up against the pool's oracle price, the
 
 ## Price checks before credit
 
-Your health is worked out from the Blend pool's oracle price. That oracle is run by the pool's operator, a third party ([official sources](/docs/official-sources)), so before Veltrin lends against it, it checks the price against two independent feeds, Reflector and RedStone. New credit pauses when any of these is true.
+Your health is worked out from the Blend pool's oracle price. On the pool new vaults use, that's Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price, and before Veltrin lends against it, it checks the price against RedStone, a feed that reads nothing the aggregator reads ([official sources](/docs/official-sources)). New credit pauses when any of these is true.
 
 - The pool's price is more than two hours old.
-- A fresh independent price is more than 200 basis points, 2%, away from the pool's.
-- XLM has fewer than two fresh independent prices, or USDC has none.
+- RedStone has no fresh price.
+- RedStone's price is more than 200 basis points, 2%, away from the pool's.
 
-Reflector counts as fresh for three of its publishing rounds. RedStone counts as fresh for two hours for XLM and a day for USDC, since it publishes when a price moves and a quiet stablecoin can go hours without one.
+RedStone counts as fresh for two hours for XLM and a day for USDC, since it publishes when a price moves and a quiet stablecoin can go hours without one. The retired v2 pool, priced by its operator's own oracle, was checked against both Reflector and RedStone. See [Prices and health](/docs/prices-and-health).
 
-On the review screen, the price check reads "Prices agree within" the largest gap, or "Prices need a look". A failed check shows on every plan that borrows, in words like "XLM: the pool's price is out of date", "XLM: only 1 independent price is recent enough, and credit against it needs 2", or "XLM: the pool's price is" a number "basis points from Reflector". Plans that don't borrow aren't affected.
+On the review screen, the price check reads "Prices agree within" the largest gap, or "Prices need a look". A failed check shows on every plan that borrows, in words like "XLM: the pool's price is out of date", "XLM: no independent price is recent enough to compare", or "XLM: the pool's price is" a number "basis points from RedStone". Plans that don't borrow aren't affected.
 
 The check runs twice. Once for the quote, and again right before Veltrin sends a payment that borrows, since the vault contract doesn't check prices itself. If it fails the second time, the payment is refused with "Prices changed since the quote, so this credit can't go ahead:" and the reasons, and nothing is sent. For a 0.5 USDC payment from credit, the quote showed XLM's price 1 basis point from RedStone, with the pool's price 271 seconds old, and credit went ahead ([record](/records/payments/payment-from-credit.json)). [Prices and health](/docs/prices-and-health) covers health and the pool's oracle in full.
 

@@ -28,7 +28,7 @@ curl -s -X POST $API/quotes -H 'content-type: application/json' -d '{
 curl -s $API/receipts/1525c070-bd4a-4320-b233-6c47cbcc9180
 ```
 
-The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` shows the pool's price for each asset next to Reflector and RedStone. The receipt is the earlier demo vault's 25 USDC payment to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
+The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it: from cash, by selling XLM, by borrowing, or a mix. Each plan shows what it sells and borrows, the debt and health before and after, and why it can't be used if it can't. `prices` gives, for each asset, `poolAgeSeconds`, the age of the pool's own price, and one RedStone feed with its `ageSeconds`, whether it's `fresh`, and `gapBps`, its distance from the pool's price in basis points. There's no Reflector entry, since Reflector is the pool's own oracle. The receipt is the earlier demo vault's 25 USDC payment to Base, paid from credit: the burn and mint hashes, what was sent, what arrived and Circle's fee.
 
 Quotes never move money. Paying needs the vault owner's signature, in their own wallet or with their passkey.
 

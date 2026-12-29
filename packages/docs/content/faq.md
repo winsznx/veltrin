@@ -74,7 +74,7 @@ Yes. You can sign a call straight to your vault from any Stellar tool. Veltrin's
 
 ## When does borrowing stop?
 
-When your health would fall below your floor, or when Veltrin can't trust the pool's prices. The API refuses new credit when a price is stale or more than 200 basis points from Reflector or RedStone. Paying from cash and selling XLM don't depend on those checks. See [Prices and health](/docs/prices-and-health).
+When your health would fall below your floor, or when Veltrin can't trust the pool's prices. The API refuses new credit when the pool's price is stale, when RedStone has no fresh price, or when RedStone's price is more than 200 basis points from the pool's. Paying from cash and selling XLM don't depend on those checks. See [Prices and health](/docs/prices-and-health).
 
 ## What fees will I pay?
 
