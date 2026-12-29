@@ -121,10 +121,11 @@ a.credit-card:hover { box-shadow: inset 0 0 0 1px var(--edge-control); }
   .shell-focused .workspace { margin: 0; }
   .shell-focused .top { display: flex; min-height: 60px; }
   .workspace { margin: 0; border-radius: 0; box-shadow: none; }
-  .page { padding: 4px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
+  :root { --tabs-h: calc(67px + env(safe-area-inset-bottom)); }
+  .page { padding: 4px var(--gutter) calc(var(--tabs-h) + 29px); }
   .m-top { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; padding: 0 var(--gutter); }
   .account-menu { position: fixed; inset: 68px var(--gutter) auto auto; max-height: calc(100svh - 160px); overflow-y: auto; }
-  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--workspace) 86%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border-top: 1px solid var(--rule); }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: var(--tabs-h); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--workspace); border-top: 1px solid var(--rule); }
   .tabs a, .tabs button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; border-radius: var(--radius-row); font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
   .tabs .i { width: 21px; height: 21px; }
   .tabs a[aria-current="page"], .tabs button.is-here { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-raised); }
