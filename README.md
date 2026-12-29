@@ -78,7 +78,7 @@ The owner deploys a vault on Stellar, a Soroban contract that holds its own Blen
 
 - Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
 - Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
-- Passkeys. An owner can start with a passkey instead of a wallet. `/start` makes a smart account the passkey signs for, its vault and a recovery key, and Veltrin's fee relay pays the network fees. On such a vault the owner can let Veltrin's scheduler key repay the debt from cash once a day, up to a cap they set, and pay a schedule without signing each run.
+- Passkeys. An owner can start with a passkey instead of a wallet. `/start` makes a smart account the passkey signs for, its vault and a recovery key, Veltrin's fee relay pays the network fees, and Veltrin's fee account sends the new account 20 testnet XLM once, enough to deposit, borrow and pay without a wallet. On such a vault the owner can let Veltrin's scheduler key repay the debt from cash once a day, up to a cap they set, and pay a schedule without signing each run.
 - Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
 
 Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
@@ -143,7 +143,9 @@ Stellar's smart-account-kit, creates the vault and adds a recovery key, an Ed255
 browser and shown once. `/recover` signs in with any passkey on the account's first rule, or uses
 the recovery key to add a passkey made on a new device. For each change the API builds the call
 and its auth entries, the passkey signs them in the browser, and the API's fee relay, `POST
-/relay`, sends them and pays the fee. Every passkey prompt opens straight from the tap that asked
+/relay`, sends them and pays the fee. As soon as the account exists, `/start` asks
+`POST /accounts/:account/starter` for its 20 testnet XLM, and `/app/fund` shows the transfer, or why
+none was sent and the address to fund the account from any wallet. Every passkey prompt opens straight from the tap that asked
 for it, since Safari may refuse a WebAuthn request that starts after an awaited fetch. `/app/rules` sets, confirms and
 turns off automatic repayment's daily cap, and shows the account's rules as the chain holds them.
 
@@ -574,6 +576,9 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - Owners sign with a Stellar wallet, or with a passkey for a smart account. The fee relay pays a
   passkey account's fees, at most 1 XLM a call and 100 XLM a day in all. There are no API keys or
   webhooks.
+- Starter XLM: the fee account sends 20 testnet XLM once to each passkey account its relay deployed,
+  at most 400 XLM a day in all, and none while it holds less than 1,000 XLM. Testnet only, and never
+  from Friendbot. Past either limit, fund the account from any wallet that can pay a contract address.
 - Automatic repayment is only for a vault a smart account owns, at most once a day up to the
   owner's cap. Payout schedules that pay without the owner signing each run are only for such a
   vault too, and pay from cash only. A passkey owner sets the cap on `/app/rules` and a schedule's
