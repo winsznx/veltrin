@@ -184,8 +184,14 @@ export async function readActivity(sql: Database, vault: string) {
  * The account's vault: the newest one it deployed under any salt the project used, so an owner of
  * an older vault still finds it, or else the address a new one would get.
  */
+/** A vault's owner: a Stellar account, or a smart account that signs with a passkey. */
+export function requireOwner(owner: string): string {
+  if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) refuse("that is not a Stellar account or a smart account");
+  return owner;
+}
+
 export async function vaultFor(chain: VaultChain, account: string) {
-  const addresses = vaultsOf(requireAccount(account));
+  const addresses = vaultsOf(requireOwner(account));
   const deployed = await Promise.all(addresses.map((vault) => chain.exists(vault)));
   const found = addresses.find((_, index) => deployed[index]);
   return { owner: account, vault: found ?? vaultOf(account), deployed: found !== undefined };

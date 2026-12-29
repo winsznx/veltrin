@@ -121,6 +121,21 @@ test("an owner with vaults at several salts is shown the newest", async () => {
   assert.equal((await vaultFor(chain, OWNER)).vault, current);
 });
 
+test("a smart account finds the vault it deployed", async () => {
+  // #given a smart account whose vault sits at the current salt
+  const { chain, open } = fakeChain();
+  const account = vaultOf(OWNER);
+  open.add(vaultOf(account));
+
+  // #then the lookup returns that vault as deployed
+  assert.deepEqual(await vaultFor(chain, account), { owner: account, vault: vaultOf(account), deployed: true });
+});
+
+test("a lookup for something that is neither an account nor a contract is refused", async () => {
+  const { chain } = fakeChain();
+  await assert.rejects(vaultFor(chain, "not-an-address"), /not a Stellar account or a smart account/);
+});
+
 test("an account with no vault is given the current salt's address to deploy", async () => {
   const { chain } = fakeChain();
   assert.deepEqual(await vaultFor(chain, OWNER), { owner: OWNER, vault: vaultOf(OWNER), deployed: false });

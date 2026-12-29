@@ -208,7 +208,7 @@ const GET: [RegExp, Handler][] = [
   [new RegExp(`^/vaults/(${CONTRACT})/schedules$`), async ([vault]) => ok(await vaultSchedules(sql, vault!))],
   [new RegExp(`^/vaults/(${CONTRACT})/repay-rule$`), async ([vault]) => ok(await getRepayRule(sql, scheduler, vault!))],
   [new RegExp(`^/schedules/(${UUID})$`), async ([id]) => ok(await getSchedule(sql, id!))],
-  [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
+  [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => ok(await vaultFor(chain, account!))],
   [new RegExp(`^/invoices/(${UUID})$`), async ([id]) => ok(await getInvoice(sql, chain, id!))],
   [
     new RegExp(`^/invoices/(${UUID})/checkout$`),
