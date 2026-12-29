@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
-import { Address, Keypair, nativeToScVal, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
-import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
+import { Address, hash, Keypair, nativeToScVal, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
+import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM, WEBAUTHN_VERIFIER } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { STELLAR_ASSET } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
+import { KIT_DEPLOYER } from "@veltrin/chains/account-birth";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { FeeRelay, Refused, RELAY_CAPS, type Assembled, type FeeRelayChain, type RelayCaps } from "./fee-relay.ts";
@@ -49,8 +50,28 @@ function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
   if (body.type !== "invokeHostFunction") throw new Error(`${body.type} is not a host function`);
   return body.invokeHostFunctionOp.hostFunction;
 }
-const deployAccount = (wasm = SMART_ACCOUNT_WASM, salt: Buffer = randomBytes(32)) =>
-  hostFunction(Operation.createCustomContract({ address: new Address(OWNER), wasmHash: Buffer.from(wasm, "hex"), salt }));
+const signerOf = (verifier: string, key: Buffer) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(verifier).toScVal(), xdr.ScVal.scvBytes(key)]);
+/** A passkey's key data: its uncompressed P-256 public key, then its credential id. */
+const passkeyKeyData = (credentialId: Buffer = randomBytes(16)) => Buffer.concat([Buffer.from([0x04]), randomBytes(64), credentialId]);
+interface AccountDeployment {
+  wasm?: string;
+  deployer?: string;
+  signers?: xdr.ScVal[];
+}
+/** A smart account deployed the way /start deploys it, unless told otherwise: one passkey, no policies, at the address its credential id derives. */
+function deployAccount({ wasm = SMART_ACCOUNT_WASM, deployer = KIT_DEPLOYER, signers }: AccountDeployment = {}) {
+  const credentialId = randomBytes(16);
+  const salt = hash(credentialId);
+  const deployment = hostFunction(
+    Operation.createCustomContract({
+      address: new Address(deployer),
+      wasmHash: Buffer.from(wasm, "hex"),
+      salt,
+      constructorArgs: [xdr.ScVal.scvVec(signers ?? [signerOf(WEBAUTHN_VERIFIER, passkeyKeyData(credentialId))]), xdr.ScVal.scvMap([])],
+    }),
+  );
+  return { deployment, creates: contractAddress(deployer, salt) };
+}
 
 const signedBy = (signer: string, target = VAULT) =>
   new xdr.SorobanAuthorizationEntry({
@@ -373,8 +394,8 @@ test("deploying the supported smart account code is sent, and deploying other co
   const relay = new FeeRelay(sql, fake.chain);
 
   // #when both are relayed
-  await relay.relay(request(deployAccount()));
-  const refused = await refusal(relay.relay(request(deployAccount("cd".repeat(32)))));
+  await relay.relay(request(deployAccount().deployment));
+  const refused = await refusal(relay.relay(request(deployAccount({ wasm: "cd".repeat(32) }).deployment)));
 
   // #then only the smart account went out
   assert.deepEqual([fake.sent.length, refused.status], [1, 403]);
@@ -514,15 +535,43 @@ test("requests that arrive together are sent one at a time, so the fee account's
 });
 
 test("a smart account the relay deploys is recorded at the address the deployment creates", async () => {
-  // #given a smart account deployment by OWNER with a salt of its own
-  const salt = randomBytes(32);
+  // #given a smart account deployment the way /start makes one
+  const { deployment, creates } = deployAccount();
   const relay = new FeeRelay(sql, fakeChain().chain);
 
   // #when it's relayed
-  await relay.relay(request(deployAccount(SMART_ACCOUNT_WASM, salt)));
+  await relay.relay(request(deployment));
 
   // #then the relay knows it deployed the contract at that deployer and salt's address
-  assert.equal(await deployedBySponsor(sql, contractAddress(OWNER, salt)), true);
+  assert.equal(await deployedBySponsor(sql, creates), true);
+});
+
+test("an account deployment with a signer beside the passkey is refused, so no one can be born holding someone's account", async () => {
+  // #given the passkey and someone else's Ed25519 key in the constructor
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+  const { deployment } = deployAccount({ signers: [signerOf(WEBAUTHN_VERIFIER, passkeyKeyData()), signerOf(ED25519_VERIFIER, randomBytes(32))] });
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(deployment)));
+
+  // #then it's refused naming the extra signer, and nothing went out
+  assert.deepEqual(
+    [refused.status, refused.message, fake.sent.length],
+    [403, "only an account made the way /start makes it is sponsored, and this one isn't: its constructor holds 2 signers, not the one passkey /start puts there", 0],
+  );
+});
+
+test("an account deployment by any deployer but the kit's is refused", async () => {
+  // #given the account code deployed from OWNER
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(deployAccount({ deployer: Keypair.random().publicKey() }).deployment)));
+
+  // #then it's refused, and nothing went out
+  assert.deepEqual([refused.status, fake.sent.length], [403, 0]);
 });
 
 test("other work on the fee account never runs while a relayed transaction is being sent", async () => {

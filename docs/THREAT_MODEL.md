@@ -46,8 +46,10 @@ repay. Nothing else.
 The API never holds the owner's key. It holds two keys of its own. The fee account, a Stellar
 key, pays network fees through the fee relay for calls that a smart account signs and for the
 scheduler key's calls, so neither needs XLM. The relay sends only a host function with the auth
-entries the account signed: a vault deployed with Veltrin's config, the smart account code Veltrin
-supports, any call to a vault running Veltrin's code, a smart account's changes to its own
+entries the account signed: a vault deployed with Veltrin's config, a smart account deployed only
+the way /start makes it (smart-account-kit's deployer, Veltrin's supported account code, one passkey
+as the only signer, no policies, at the address that passkey's credential id derives), any call to
+a vault running Veltrin's code except a borrow that no quote checked, a smart account's changes to its own
 rules, signers and policies, and a smart account's USDC transfer into its own vault, which is how
 a passkey account adds cash. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
 would run on the fee account's own authority, a call that could cost more than 1 XLM in fees, and

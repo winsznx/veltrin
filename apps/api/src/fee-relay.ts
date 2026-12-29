@@ -1,4 +1,5 @@
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+import { accountBirthProblem } from "@veltrin/chains/account-birth";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
@@ -159,7 +160,11 @@ export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, 
     return;
   }
   if (target.kind === "deploy") {
-    if (target.wasm === SMART_ACCOUNT_WASM) return;
+    if (target.wasm === SMART_ACCOUNT_WASM) {
+      const problem = func.type === "hostFunctionTypeCreateContractV2" ? accountBirthProblem(func.createContractV2) : "it isn't a deployment";
+      if (problem) refuse(403, `only an account made the way /start makes it is sponsored, and this one isn't: ${problem}`);
+      return;
+    }
     if (target.wasm !== VAULT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
     const { body } = deployVaultOperation(target.deployer);
     if (body.type !== "invokeHostFunction" || !body.invokeHostFunctionOp.hostFunction.equals(func)) refuse(403, "a vault is sponsored only with the address and config Veltrin deploys it with");
