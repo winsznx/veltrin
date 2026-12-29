@@ -9,6 +9,7 @@ const OWNER_ONLY = ["deposit", "withdraw", "borrow", "repay", "pay_out", "borrow
 const CHAPTERS = [
   { id: "owner", title: "Only the owner moves money" },
   { id: "keys", title: "The API never holds your key" },
+  { id: "passkeys", title: "A passkey account" },
   { id: "prices", title: "Prices are checked first" },
   { id: "testnet", title: "Testnet only" },
   { id: "limits", title: "Rate limits" },
@@ -16,7 +17,7 @@ const CHAPTERS = [
 
 export function Security(): ReactNode {
   return (
-    <InfoPage label="Security" title="What Veltrin can do with your money, and what it can't." line="Your vault is a contract that answers to your Stellar account. Veltrin prepares transactions and watches transfers. It never signs for you." chapters={CHAPTERS}>
+    <InfoPage label="Security" title="What Veltrin can do with your money, and what it can't." line="Your vault is a contract that answers to you, through your Stellar account or your passkey. Veltrin prepares transactions and watches transfers. It never signs for you." chapters={CHAPTERS}>
       <InfoChapter id="owner" title="Only the owner moves money">
         <p>Every vault function that moves funds or changes a setting checks the owner's signature first. These are:</p>
         <ul className="info-codes">
@@ -33,7 +34,7 @@ export function Security(): ReactNode {
       </InfoChapter>
 
       <InfoChapter id="keys" title="The API never holds your key">
-        <p>The API builds a transaction, your wallet signs it, and the API relays it. It relays only transactions it prepared itself, for the account that has to sign, before they expire. It isn't an open relay, and it can't create a transaction your wallet hasn't shown you. The only key it holds is the demo payer's, a testnet Base key that pays checkout invoices.</p>
+        <p>The API builds a transaction, your wallet signs it, and the API relays it. It relays only transactions it prepared itself, for the account that has to sign, before they expire. It isn't an open relay, and it can't create a transaction your wallet hasn't shown you. It holds two keys of its own, never yours: Veltrin's fee account, which pays a passkey account's network fees and can't sign for it, and the demo payer, a testnet Base key that pays checkout invoices.</p>
         <p>For a payment, the signed transaction must be exactly the one prepared for the quote and signed by the vault's owner. Both refusals below were recorded on testnet against the payment <TxProof tx={payment.burn} />.</p>
         <dl className="kv info-kv">
           <div>
@@ -47,6 +48,15 @@ export function Security(): ReactNode {
         </dl>
       </InfoChapter>
 
+      <InfoChapter id="passkeys" title="A passkey account">
+        <p>
+          Start with a passkey and your vault's owner is a smart account whose first rule names your passkey. The passkey's private key stays on your device or in the passkey manager that syncs it, and it works on veltrin.xyz only. The page signs each change in your browser, and Veltrin's fee relay sends it and pays the fee.
+        </p>
+        <p>
+          A passkey prompt names the site, not the call. The app's sheet says what you're signing, but that label comes from the same app, where a wallet shows you the contract, function and arguments itself. The recovery key you save can change who signs for your account, so keep it as safe as the passkey. <Link to="/docs/security#a-passkey-account">Security in the docs</Link> has the details.
+        </p>
+      </InfoChapter>
+
       <InfoChapter id="prices" title="Prices are checked first">
         <p>
           Credit depends on the price of XLM, so Veltrin checks the Blend pool's oracle before it quotes. The pool reads Reflector's price through Veltrin's deployment of Blend's oracle-aggregator, so Reflector can't check it, and RedStone does. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old. If RedStone's price is more than {PRICE_POLICY.maxGapBps} basis points away, or isn't fresh, the quote is refused and the app says which check failed.
@@ -58,7 +68,7 @@ export function Security(): ReactNode {
 
       <InfoChapter id="testnet" title="Testnet only">
         <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money.</p>
-        <p>The worker and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. See the <Link to="/limits">limits</Link> for the rest.</p>
+        <p>The worker, the fee account and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. See the <Link to="/limits">limits</Link> for the rest.</p>
       </InfoChapter>
 
       <InfoChapter id="limits" title="Rate limits">
