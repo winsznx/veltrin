@@ -232,7 +232,7 @@ const POST: [RegExp, Handler][] = [
   [new RegExp(`^/vaults/(${CONTRACT})/repay-rule/remove$`), async ([vault]) => created(await askToRemoveAutomaticRepayment(sql, chain, vault!))],
   [new RegExp(`^/vaults/(${CONTRACT})/repay-rule/(${UUID})/removed$`), async ([vault, id]) => ok(await confirmAutomaticRepaymentRemoved(sql, chain, vault!, id!))],
   [new RegExp(`^/vaults/(${CONTRACT})/transactions$`), async ([vault], request) => created(await prepareAction(chain, prepared, vault!, readAction(await readJson(request))))],
-  [new RegExp(`^/accounts/(${ACCOUNT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
+  [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
   [
     /^\/transactions$/,
     async (_, request) => {

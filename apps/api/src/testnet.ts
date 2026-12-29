@@ -8,6 +8,7 @@ import {
   arg,
   buildConsent,
   buildForSigners,
+  operationForSigners,
   buildWithAuth,
   buildUnsigned,
   buildUnsignedOperation,
@@ -174,6 +175,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
 
     buildOwnerCall: (owner, vault, action, validUntil) => buildUnsigned(owner, ownerCall(owner, vault, action), validUntil),
     buildDeploy: (owner, validUntil) => buildUnsignedOperation(owner, deployVaultOperation(owner), validUntil),
+    buildOwnerCallForSigners: (owner, vault, action) => buildForSigners(reader, ownerCall(owner, vault, action)),
+    buildDeployForSigners: (owner) => operationForSigners(reader, deployVaultOperation(owner), "deploy"),
     hashOf: transactionHash,
     sendAndWait: async (envelope) => {
       try {

@@ -40,6 +40,11 @@ export function fakeChain(): FakeChain {
       return { transaction: `unsigned:${action.kind}`, hash: randomUUID() };
     },
     buildDeploy: async () => ({ transaction: "unsigned:deploy", hash: randomUUID() }),
+    buildOwnerCallForSigners: async (_owner, _vault, action) => {
+      built.push(action);
+      return { func: `func:${action.kind}`, auth: [`auth:${action.kind}`] };
+    },
+    buildDeployForSigners: async (owner) => ({ func: `func:deploy:${owner}`, auth: [`auth:deploy:${owner}`] }),
     hashOf: (transaction) => transaction.split(":")[1] ?? null,
     verify: (transaction, hash, signer) => {
       const [by, signedHash] = transaction.split(":");

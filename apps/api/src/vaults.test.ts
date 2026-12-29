@@ -34,10 +34,18 @@ test("an action is read exactly, and anything outside the vault's terms is refus
   assert.match((await refusal(() => readAction({ action: "withdraw_everything" })))[1], /action must be/);
 });
 
+type PreparedAction = Awaited<ReturnType<typeof prepareAction>>;
+
+/** The transaction a Stellar account signs, which is what these tests prepare. */
+function forWallet(prepared: PreparedAction): Extract<PreparedAction, { hash: string }> {
+  if (!("hash" in prepared)) throw new Error("expected a transaction for a Stellar account to sign");
+  return prepared;
+}
+
 test("only a transaction this API prepared, signed by its owner, is relayed, and only once", async () => {
   const { chain, sent } = fakeChain();
   const prepared = new Prepared(sql);
-  const { hash } = await prepareAction(chain, prepared, VAULT, { kind: "repay", amount: 1_000_000n }, NOW);
+  const { hash } = forWallet(await prepareAction(chain, prepared, VAULT, { kind: "repay", amount: 1_000_000n }, NOW));
 
   assert.deepEqual(await refusal(relay(chain, prepared, { transaction: `${OWNER}:${randomUUID()}` }, NOW)), [
     409,
@@ -55,7 +63,7 @@ test("only a transaction this API prepared, signed by its owner, is relayed, and
 test("a transaction prepared by one API instance is relayed by another, once", async () => {
   // #given a transaction one instance prepared, and a second instance sharing the database
   const { chain, sent } = fakeChain();
-  const { hash } = await prepareAction(chain, new Prepared(sql), VAULT, { kind: "repay", amount: 1_000_000n }, NOW);
+  const { hash } = forWallet(await prepareAction(chain, new Prepared(sql), VAULT, { kind: "repay", amount: 1_000_000n }, NOW));
   const other = new Prepared(sql);
 
   // #when the owner's signed envelope reaches the other instance twice at once
@@ -69,18 +77,39 @@ test("a transaction prepared by one API instance is relayed by another, once", a
 test("a prepared transaction can't be relayed after its signing window", async () => {
   const { chain } = fakeChain();
   const prepared = new Prepared(sql);
-  const { hash } = await prepareAction(chain, prepared, VAULT, { kind: "set_paused", paused: true }, NOW);
+  const { hash } = forWallet(await prepareAction(chain, prepared, VAULT, { kind: "set_paused", paused: true }, NOW));
   assert.equal((await refusal(relay(chain, prepared, { transaction: `${OWNER}:${hash}` }, NOW + 5 * 60_000)))[0], 409);
 });
 
 test("a transaction the network accepted but hasn't confirmed is never reported as nothing changed", async () => {
   const { chain, state } = fakeChain();
   const prepared = new Prepared(sql);
-  const { hash } = await prepareAction(chain, prepared, VAULT, { kind: "withdraw_cash", amount: 1_000_000n }, NOW);
+  const { hash } = forWallet(await prepareAction(chain, prepared, VAULT, { kind: "withdraw_cash", amount: 1_000_000n }, NOW));
   state.unconfirmed = true;
   const result = await relay(chain, prepared, { transaction: `${OWNER}:${hash}` }, NOW);
   assert.equal(result.confirmed, false);
   assert.equal(result.hash, hash);
+});
+
+test("a smart account's action comes back as the call and the entries it signs, with nothing kept to relay", async () => {
+  // #given a vault a smart account owns
+  const { chain, built } = fakeChain();
+  const account = vaultOf(OWNER);
+  chain.readVault = async (vault, destination) => ({ ...(await fakeChain().chain.readVault(vault, destination)), owner: account });
+
+  // #when its owner asks to repay
+  const asked = await prepareAction(chain, new Prepared(sql), VAULT, { kind: "repay", amount: 1_000_000n }, NOW);
+
+  // #then it gets the call to sign, not a transaction
+  assert.deepEqual(asked, { label: "Repay debt", signer: account, func: "func:repay", auth: ["auth:repay"] });
+  assert.deepEqual(built, [{ kind: "repay", amount: 1_000_000n }]);
+});
+
+test("a smart account's vault deployment comes back for the account to sign", async () => {
+  const { chain } = fakeChain();
+  const account = vaultOf(OWNER);
+  const deploy = await prepareDeploy(chain, new Prepared(sql), account, NOW);
+  assert.deepEqual(deploy, { vault: vaultOf(account), label: "Create your vault", signer: account, func: `func:deploy:${account}`, auth: [`auth:deploy:${account}`] });
 });
 
 test("an account gets one vault: a second deployment is refused", async () => {

@@ -159,13 +159,19 @@ export async function buildWithAuth(
  * it from `source`, which must not be one of them. For a signer that is a contract, such as a smart
  * account, which signs auth entries instead of a transaction. Throws if it would fail.
  */
-export async function buildForSigners(source: string, call: Call): Promise<{ func: string; auth: string[] }> {
-  const transaction = await build(source, call);
+export function buildForSigners(source: string, call: Call): Promise<{ func: string; auth: string[] }> {
+  return operationForSigners(source, new Contract(call.contract).call(call.method, ...(call.args ?? [])), call.method);
+}
+
+/** Like buildForSigners, for one operation of any kind, such as a contract's deployment. `label` names it in an error. */
+export async function operationForSigners(source: string, operation: xdr.Operation, label: string): Promise<{ func: string; auth: string[] }> {
+  const account = await server.getAccount(source);
+  const transaction = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase }).addOperation(operation).setTimeout(VALID_FOR_SECONDS).build();
   const simulation = await whilePreflightBusy(() => server.simulateTransaction(transaction));
-  if (rpc.Api.isSimulationError(simulation)) throw new Error(`${call.method}: ${simulation.error}`);
+  if (rpc.Api.isSimulationError(simulation)) throw new Error(`${label}: ${simulation.error}`);
   const envelope = transaction.toEnvelope();
   const body = envelope.type === "envelopeTypeTx" ? envelope.v1.tx.operations[0]?.body : undefined;
-  if (body?.type !== "invokeHostFunction") throw new Error(`${call.method} built no host function`);
+  if (body?.type !== "invokeHostFunction") throw new Error(`${label} built no host function`);
   return { func: body.invokeHostFunctionOp.hostFunction.toXdr("base64"), auth: (simulation.result?.auth ?? []).map((entry) => entry.toXdr("base64")) };
 }
 

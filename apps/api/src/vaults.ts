@@ -52,12 +52,21 @@ export interface SentTransaction {
 }
 
 /** What the vault routes need from the chains, so they can be tested without one. */
+/** A host function and the auth entries its signers sign, each base64 XDR, for the fee relay to send once they're signed. */
+export interface ForSigners {
+  func: string;
+  auth: string[];
+}
+
 export interface VaultChain {
   /** `destination` sets the payout fee the overview counts against what the vault can pay. */
   readVault(vault: string, destination: EvmChain): Promise<VaultReading>;
   readVaultState(vault: string): Promise<VaultState>;
   buildOwnerCall(owner: string, vault: string, action: OwnerAction, validUntil: Date): Promise<Unsigned>;
   buildDeploy(owner: string, validUntil: Date): Promise<Unsigned>;
+  /** The same action for an owner that is a smart account, which signs auth entries instead of a transaction. */
+  buildOwnerCallForSigners(owner: string, vault: string, action: OwnerAction): Promise<ForSigners>;
+  buildDeployForSigners(owner: string): Promise<ForSigners>;
   /** The hash of a signed envelope, or null if it can't be read. */
   hashOf(transaction: string): string | null;
   verify(transaction: string, hash: string, signer: string): string | null;
@@ -100,11 +109,6 @@ const cctp = (units: bigint) => formatUnits(units, CCTP_DECIMALS);
 export function requireVault(vault: string): string {
   if (!StrKey.isValidContract(vault)) refuse("that is not a contract address");
   return vault;
-}
-
-export function requireAccount(account: string): string {
-  if (!StrKey.isValidEd25519PublicKey(account)) refuse("that is not a Stellar account");
-  return account;
 }
 
 function inTransit(transfers: Transfer[]) {
@@ -280,16 +284,33 @@ async function prepare(prepared: Prepared, signer: string, label: string, build:
   return { label, signer, transaction: built.transaction, hash: built.hash, validUntil: validUntil.toISOString() };
 }
 
-/** Builds the transaction for an owner action, simulated against the vault as it is now. */
+/** A smart account's call and the entries it signs. It goes out through the fee relay, which checks it again. */
+async function forSigners(signer: string, label: string, build: () => Promise<ForSigners>) {
+  let built;
+  try {
+    built = await build();
+  } catch (error) {
+    console.error(error);
+    return refuse("the network would refuse this right now. Check the amount and try again", 409);
+  }
+  return { label, signer, func: built.func, auth: built.auth };
+}
+
+/**
+ * Builds the transaction for an owner action, simulated against the vault as it is now. A vault a
+ * smart account owns gets the call and its auth entries instead, for the account to sign.
+ */
 export async function prepareAction(chain: VaultChain, prepared: Prepared, vault: string, action: OwnerAction, now = Date.now()) {
   const { owner } = await chain.readVault(requireVault(vault), OVERVIEW_DESTINATION);
+  if (StrKey.isValidContract(owner)) return forSigners(owner, LABELS[action.kind], () => chain.buildOwnerCallForSigners(owner, vault, action));
   return prepare(prepared, owner, LABELS[action.kind], (validUntil) => chain.buildOwnerCall(owner, vault, action, validUntil), now);
 }
 
 /** Builds the deployment of a vault on the current code. An owner of an older vault may still open one. */
 export async function prepareDeploy(chain: VaultChain, prepared: Prepared, account: string, now = Date.now()) {
-  const vault = vaultOf(requireAccount(account));
+  const vault = vaultOf(requireOwner(account));
   if (await chain.exists(vault)) refuse("this account already has a vault on the current code", 409);
+  if (StrKey.isValidContract(account)) return { vault, ...(await forSigners(account, "Create your vault", () => chain.buildDeployForSigners(account))) };
   return { vault, ...(await prepare(prepared, account, "Create your vault", (validUntil) => chain.buildDeploy(account, validUntil), now)) };
 }
 

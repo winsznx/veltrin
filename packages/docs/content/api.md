@@ -80,6 +80,8 @@ The API relays only what it prepared. It keeps the hash of each transaction it b
 
 `POST /accounts/:account/vault` returns the same fields plus `vault`, the address the new vault will have.
 
+A vault whose owner is a smart account, which signs auth entries instead of a transaction, gets `label`, `signer`, `func` and `auth` instead: the vault call as a base64 host function and the account's unsigned auth entries. The same goes for `POST /accounts/:account/vault` when `:account` is a smart account's `C` address, plus `vault`. Sign each entry with the account, such as with its passkey under its first rule, and send `{ "func": "...", "auth": [...] }` to `POST /relay`. Nothing is kept to relay, because the [fee relay](#fee-relay) checks the call again before it sends it.
+
 Send the signed envelope as `{ "transaction": "<signed envelope>" }` to `POST /transactions`. The API waits for the ledger and answers with `label`, `hash`, `ledger`, `result` and `confirmed`. If the network accepted the transaction but no ledger has included it yet, `confirmed` is `false` and `ledger` is `null`, because it may still land. If the network refused it, you get `502` and nothing changed. If it ran and failed, you get `422` with its hash.
 
 ### Payments
@@ -179,7 +181,7 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /vaults/:vault/invoices` | Up to 50 of the vault's invoices, each with its status and payments |
 | `GET /vaults/:vault/invoices.csv` | The same invoices as a CSV download |
 | `GET /vaults/:vault/schedules` | Up to 50 of the vault's schedules, each with its runs |
-| `GET /accounts/:account/vault` | The account's vault address and whether it's deployed. It finds a vault on older code too |
+| `GET /accounts/:account/vault` | The vault address of a Stellar account or a smart account, and whether it's deployed. It finds a vault on older code too |
 | `GET /quotes/:id` | A quote and its plans |
 | `GET /receipts/:id` | A transfer's receipt with both chains' hashes, and `scheduled` if it paid a schedule's run |
 | `GET /invoices/:id` | An invoice: amount, address, status and payments |
@@ -197,7 +199,7 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /quotes/:id/transaction` | 201 | Fixes one plan and builds the transaction for the owner to sign |
 | `POST /payments` | 202 | Sends the signed payment, only if it's exactly the one prepared |
 | `POST /vaults/:vault/transactions` | 201 | Builds an owner action for the owner to sign |
-| `POST /accounts/:account/vault` | 201 | Builds the transaction that creates the account's vault. `409` if it already has one on the current code |
+| `POST /accounts/:account/vault` | 201 | Builds the transaction that creates the account's vault, or for a smart account the call and its auth entries. `409` if it already has one on the current code |
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
 | `POST /relay` | 200 | Veltrin paying network fees on testnet. Sends a contract call or deployment, with auth entries its signers already signed, from Veltrin's fee account. See [Fee relay](#fee-relay) |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |
