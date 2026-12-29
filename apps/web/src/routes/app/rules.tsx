@@ -9,6 +9,7 @@ import { useSession } from "../../lib/session.tsx";
 import { stellarExpert } from "../../ui/copy.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
+import { AccountRulesSection } from "./repay-cap.tsx";
 import "../../styles/activity.css";
 import "../../styles/pay.css";
 
@@ -409,7 +410,7 @@ function RulesSkeleton(): ReactNode {
 }
 
 export function Rules(): ReactNode {
-  const { vault, canSign } = useSession();
+  const { vault, canSign, viewer } = useSession();
   const position = usePosition(vault);
   if (position.isError) return <ErrorState title="Your rule didn't load" error={position.error} retry={() => void position.refetch()} />;
   if (!vault || !position.data) return <RulesSkeleton />;
@@ -426,6 +427,7 @@ export function Rules(): ReactNode {
       <RuleForm position={p} canSign={canSign}>
         <PauseCard position={p} canSign={canSign} />
       </RuleForm>
+      {viewer.kind === "owner" && viewer.passkey && <AccountRulesSection account={viewer.account} vault={vault} />}
     </div>
   );
 }

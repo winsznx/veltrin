@@ -82,6 +82,29 @@
 .rule-preview .kv dt { display: inline-flex; align-items: center; gap: 8px; }
 .rule-pause { display: grid; gap: 12px; }
 .rule-pause-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.repay-cols { margin-top: 28px; }
+.repay-card { display: grid; gap: 16px; align-content: start; }
+.repay-card h2, .account-rules h2 { font-size: 15px; font-weight: 600; }
+.repay-card .form { display: grid; gap: 14px; max-width: 420px; }
+.repay-kv { padding: 14px 16px; border-radius: 14px; background: var(--sunk); }
+.repay-kv .link { display: inline-flex; align-items: center; gap: 4px; }
+.repay-kv dt { flex: none; }
+.repay-kv > div { align-items: baseline; }
+.repay-card .field > label { flex-wrap: wrap; row-gap: 2px; }
+.repay-sub { font-size: 14px; font-weight: 600; }
+.repay-list { list-style: none; display: grid; }
+.repay-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.repay-list li:first-child { border-top: 0; padding-top: 0; }
+.repay-list li > span { display: grid; gap: 2px; }
+.repay-list small { color: var(--ink-3); font-size: 12.5px; }
+.account-rules { display: grid; gap: 12px; }
+.account-rule-list { list-style: none; display: grid; }
+.account-rule-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 11px 0; border-top: 1px solid var(--rule); }
+.account-rule-list li:first-child { border-top: 0; padding-top: 2px; }
+.account-rule-list li > span:last-child { display: grid; gap: 3px; min-width: 0; font-size: 14px; }
+.account-rule-list small { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.account-rule-list small .i { width: 13px; height: 13px; color: var(--ink-3); flex: none; }
+.account-rule-id { height: 24px; display: grid; place-items: center; border-radius: 8px; background: var(--sunk); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
 @container app (max-width: 960px) {
   .rules .two-col { grid-template-columns: minmax(0, 1fr); }
