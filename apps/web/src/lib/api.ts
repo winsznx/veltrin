@@ -1,7 +1,12 @@
+import type { ContextRule } from "../../../../packages/chains/src/account-rules.ts";
+
 const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
 /** A file the API serves directly, such as an invoice's PDF, for a plain link to download. */
 export const fileUrl = (path: string): string => `${BASE}${path}`;
+
+/** Where Veltrin's fee relay takes a smart account's signed call, in the form smart-account-kit posts to. */
+export const RELAY_URL = `${BASE}/relay`;
 
 /** A refusal from the API, with the plain sentence it gave and the HTTP status. */
 export class ApiError extends Error {
@@ -256,6 +261,40 @@ export interface Relayed {
   hash: string;
   ledger: number | null;
   confirmed: boolean;
+}
+
+/**
+ * A call the API built for a smart account to sign: the host function and the account's unsigned
+ * auth entries, each base64 XDR. The owner signs the entries and Veltrin's fee relay sends the call.
+ */
+export interface ForSigners {
+  label: string;
+  signer: string;
+  func: string;
+  auth: string[];
+}
+
+export const isForSigners = (built: Prepared | ForSigners): built is ForSigners => "func" in built;
+
+/** What Veltrin's vault policy holds for one rule on a smart account, read from the policy contract. */
+export interface RuleLimits {
+  kind: "repay" | "pay_out";
+  vault: string;
+  /** In USDC, per period. */
+  cap: string;
+  periodSeconds: number;
+  notBefore: string;
+  scheduler: { verifier: string; publicKey: string };
+  payout: { recipient: string; domain: number; maxFee: string } | null;
+  lastPaid: string | null;
+}
+
+export type AccountRule = ContextRule & { limits: RuleLimits | null };
+
+/** A smart account's rules as the chain holds them now. */
+export interface AccountRules {
+  account: string;
+  rules: AccountRule[];
 }
 
 export type PlanKind = "cash" | "cash_and_credit" | "credit" | "sell" | "sell_and_credit";

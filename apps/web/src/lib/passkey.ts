@@ -1,0 +1,247 @@
+/**
+ * Passkey accounts in the browser. smart-account-kit makes the account, with the passkey on its first
+ * rule and the kit's shared deployer, which fixes the account's address from the passkey alone. After
+ * that Veltrin signs on its own: the passkey signs auth entries through WebAuthn, the recovery key
+ * signs alone under the account's recovery rule, and Veltrin's fee relay sends each call. The chain
+ * is the record of who signs, so nothing here keeps keys.
+ */
+import { Keypair, rpc, xdr } from "@stellar/stellar-sdk";
+import { MemoryStorage, SmartAccountKit } from "smart-account-kit";
+import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
+import { entryAddress, signAccountEntry } from "../../../../packages/chains/src/smart-account.ts";
+import { api, ApiError, RELAY_URL, type AccountRules, type ForSigners } from "./api.ts";
+import {
+  accountOfPasskey,
+  accountOfUserHandle,
+  addedRuleId,
+  entryAccount,
+  fromBase64Url,
+  PASSKEY_RULE,
+  passkeyPublicKey,
+  signWithPasskey,
+  toBase64Url,
+  type Assertion,
+  type Passkey,
+} from "./passkey-sign.ts";
+import type { RecoveryKey } from "./recovery-key.ts";
+
+/** A smart account and the passkey on this device that signs for it. */
+export interface PasskeyOwner {
+  account: string;
+  passkey: Passkey;
+}
+
+/** What the fee relay answered for one call. */
+export interface Sent {
+  hash: string;
+  ledger: number | null;
+  confirmed: boolean;
+}
+
+/** A passkey or account step that stopped, worded for the person in front of it. */
+export class PasskeyError extends Error {}
+
+const APP_NAME = "Veltrin";
+const USER_NAME = "Veltrin account";
+const PROMPT_MS = 120_000;
+/** About ten minutes of ledgers: long enough to sign every entry of one call, short enough to be useless later. */
+const SIGNATURE_LEDGERS = 120;
+const LOOKUPS = 20;
+const LOOKUP_GAP_MS = 1_500;
+
+const rpId = (): string => location.hostname;
+const randomChallenge = (): Uint8Array<ArrayBuffer> => crypto.getRandomValues(new Uint8Array(32));
+const bufferOf = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array(bytes);
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+let made: SmartAccountKit | null = null;
+
+function kit(): SmartAccountKit {
+  made ??= new SmartAccountKit({
+    rpcUrl: STELLAR.rpcUrl,
+    networkPassphrase: STELLAR.passphrase,
+    accountWasmHash: SMART_ACCOUNT_WASM,
+    webauthnVerifierAddress: WEBAUTHN_VERIFIER,
+    ed25519VerifierAddress: ED25519_VERIFIER,
+    relayerUrl: RELAY_URL,
+    rpId: rpId(),
+    rpName: APP_NAME,
+    storage: new MemoryStorage(),
+    indexerUrl: false,
+  });
+  return made;
+}
+
+let server: rpc.Server | null = null;
+const chain = (): rpc.Server => (server ??= new rpc.Server(STELLAR.rpcUrl));
+
+function explain(error: unknown): PasskeyError {
+  if (error instanceof PasskeyError) return error;
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : String(error);
+  if (name === "NotAllowedError" || /not allowed|cancel|timed out|abort/i.test(message)) return new PasskeyError("You closed the passkey prompt, or it timed out. Nothing was signed.");
+  if (name === "InvalidStateError") return new PasskeyError("This device already has a passkey for this account. Sign in with it instead.");
+  if (name === "SecurityError") return new PasskeyError("Passkeys for Veltrin work on veltrin.xyz only. Open the app there and try again.");
+  if (name === "NotSupportedError") return new PasskeyError("This browser can't make the kind of passkey the account needs. Try Safari or Chrome.");
+  if (error instanceof ApiError) return new PasskeyError(error.message);
+  return new PasskeyError(`The passkey step stopped: ${message}`);
+}
+
+async function guarded<T>(step: () => Promise<T>): Promise<T> {
+  try {
+    return await step();
+  } catch (error) {
+    throw explain(error);
+  }
+}
+
+/** The passkey signs `challenge`, which must be one of this account's passkeys. */
+function asserter(credentialId: string): (challenge: Uint8Array) => Promise<Assertion> {
+  return async (challenge) => {
+    const credential = await navigator.credentials.get({
+      publicKey: {
+        challenge: bufferOf(challenge),
+        rpId: rpId(),
+        allowCredentials: [{ type: "public-key", id: bufferOf(fromBase64Url(credentialId)) }],
+        userVerification: "required",
+        timeout: PROMPT_MS,
+      },
+    });
+    if (!(credential instanceof PublicKeyCredential) || !(credential.response instanceof AuthenticatorAssertionResponse)) throw new PasskeyError("The passkey didn't sign. Nothing was sent.");
+    const { authenticatorData, clientDataJSON, signature } = credential.response;
+    return { authenticatorData: new Uint8Array(authenticatorData), clientDataJSON: new Uint8Array(clientDataJSON), signature: new Uint8Array(signature) };
+  };
+}
+
+/** The ledger an account's signatures stop working after. */
+async function expiration(): Promise<number> {
+  const { sequence } = await chain().getLatestLedger();
+  return sequence + SIGNATURE_LEDGERS;
+}
+
+/** Each of the account's entries signed by its passkey, one prompt per entry. Entries for anyone else pass through. */
+export async function signAuth({ account, passkey }: PasskeyOwner, auth: readonly string[]): Promise<string[]> {
+  return guarded(async () => {
+    const until = await expiration();
+    const signed: string[] = [];
+    for (const entry of auth) signed.push(entryAccount(entry) === account ? await signWithPasskey(entry, passkey, until, asserter(passkey.credentialId)) : entry);
+    return signed;
+  });
+}
+
+/** Sends a signed call through Veltrin's fee relay, and waits for the ledger if the relay didn't. */
+export async function relay(func: string, auth: readonly string[]): Promise<Sent> {
+  const { data } = await api.post<{ success: true; data: { hash: string; status: string; ledger?: number } }>("/relay", { func, auth });
+  if (data.status === "SUCCESS") return { hash: data.hash, ledger: data.ledger ?? null, confirmed: true };
+  const landed = await landedTransaction(data.hash);
+  return { hash: data.hash, ledger: landed?.ledger ?? null, confirmed: landed !== null };
+}
+
+async function landedTransaction(hash: string): Promise<rpc.Api.GetSuccessfulTransactionResponse | null> {
+  for (let attempt = 0; attempt < LOOKUPS; attempt += 1) {
+    const found = await chain().getTransaction(hash);
+    if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return found;
+    if (found.status === rpc.Api.GetTransactionStatus.FAILED) throw new PasskeyError(`The network ran it and it failed, so nothing changed. Transaction ${hash}`);
+    await wait(LOOKUP_GAP_MS);
+  }
+  return null;
+}
+
+/** The id of the rule an `add_context_rule` call added, read from the transaction that landed it. */
+export async function addedRule(hash: string): Promise<number> {
+  const landed = await landedTransaction(hash);
+  if (!landed?.returnValue) throw new PasskeyError(`The network hasn't shown transaction ${hash} yet. Refresh in a minute to see the rule.`);
+  return addedRuleId(landed.returnValue);
+}
+
+/** Signs `built` with the owner's passkey and sends it through the fee relay. */
+export async function signAndRelay(owner: PasskeyOwner, built: ForSigners): Promise<Sent> {
+  const auth = await signAuth(owner, built.auth);
+  return guarded(() => relay(built.func, auth));
+}
+
+/**
+ * Makes a passkey on this device and the smart account it signs for, sent through Veltrin's fee
+ * relay. The passkey is discoverable, so any device it syncs to can sign in with it.
+ */
+export async function createAccount(): Promise<PasskeyOwner> {
+  const created = await guarded(() => kit().createWallet(APP_NAME, USER_NAME, { autoSubmit: true, authenticatorSelection: { residentKey: "required" } }));
+  const result = created.submitResult;
+  if (!result?.success) throw new PasskeyError(`Your passkey was made, but the account wasn't: ${result ? result.error.message : "the fee relay sent nothing back"}. Try again.`);
+  return { account: created.contractId, passkey: { credentialId: created.credentialId, publicKey: toBase64Url(created.publicKey) } };
+}
+
+/** The account's rules, refusing a passkey that isn't on its first rule. */
+async function passkeyOn(account: string, credentialId: string): Promise<Passkey> {
+  let read: AccountRules;
+  try {
+    read = await api.get<AccountRules>(`/accounts/${account}/rules`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) throw new PasskeyError("This passkey has no Veltrin account on testnet. If you saved a recovery key, use it below.");
+    throw explain(error);
+  }
+  const signer = read.rules.find(({ id }) => id === PASSKEY_RULE)?.signers.find((held) => held.kind === "passkey" && held.credentialId === credentialId);
+  if (signer?.kind !== "passkey") throw new PasskeyError("This passkey no longer signs for its account. Use your recovery key to add this device again.");
+  return { credentialId, publicKey: signer.publicKey };
+}
+
+/** Signs in with any passkey this device offers for Veltrin, and finds the account it signs for. */
+export async function signIn(): Promise<PasskeyOwner> {
+  return guarded(async () => {
+    const credential = await navigator.credentials.get({ publicKey: { challenge: randomChallenge(), rpId: rpId(), userVerification: "required", timeout: PROMPT_MS } });
+    if (!(credential instanceof PublicKeyCredential) || !(credential.response instanceof AuthenticatorAssertionResponse)) throw new PasskeyError("The passkey didn't answer. Try again.");
+    const credentialId = toBase64Url(new Uint8Array(credential.rawId));
+    const handle = credential.response.userHandle;
+    const account = accountOfUserHandle(handle ? new Uint8Array(handle) : null) ?? accountOfPasskey(credentialId, kit().deployerPublicKey);
+    return { account, passkey: await passkeyOn(account, credentialId) };
+  });
+}
+
+/**
+ * Adds a recovery key to the owner's account: a new Ed25519 key on a rule of its own that can change
+ * the account's signers. The secret is returned once, for the owner to save, and kept nowhere.
+ */
+export async function addRecoveryKey(owner: PasskeyOwner): Promise<RecoveryKey> {
+  const key = Keypair.random();
+  const built = await guarded(() => api.post<ForSigners>(`/accounts/${owner.account}/recovery-rule`, { publicKey: key.publicKey() }));
+  const sent = await signAndRelay(owner, built);
+  if (!sent.confirmed) throw new PasskeyError(`The network hasn't shown your recovery key yet. Transaction ${sent.hash}`);
+  return { account: owner.account, secret: key.secret() };
+}
+
+/**
+ * Makes a passkey on this device and adds it to the account's first rule, signed by the recovery
+ * key alone. The passkey carries the account's address, so signing in with it later needs nothing else.
+ */
+export async function addPasskeyWithRecoveryKey({ account, secret }: RecoveryKey): Promise<PasskeyOwner> {
+  const key = Keypair.fromSecret(secret);
+  const rules = await guarded(() => api.get<AccountRules>(`/accounts/${account}/rules`));
+  const holds = rules.rules.some((rule) => rule.signers.some((signer) => signer.kind === "ed25519" && signer.publicKey === key.publicKey()));
+  if (!holds) throw new PasskeyError("That recovery key doesn't sign for this account. Check you pasted the text saved for it.");
+  const passkey = await guarded(async () => {
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        rp: { id: rpId(), name: APP_NAME },
+        user: { id: bufferOf(new TextEncoder().encode(account)), name: USER_NAME, displayName: USER_NAME },
+        challenge: randomChallenge(),
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { residentKey: "required", userVerification: "required" },
+        timeout: PROMPT_MS,
+      },
+    });
+    if (!(credential instanceof PublicKeyCredential) || !(credential.response instanceof AuthenticatorAttestationResponse)) throw new PasskeyError("No passkey was made. Try again.");
+    const spki = credential.response.getPublicKey();
+    if (!spki) throw new PasskeyError("This browser didn't share the new passkey's key. Try Safari or Chrome.");
+    return { credentialId: toBase64Url(new Uint8Array(credential.rawId)), publicKey: passkeyPublicKey(new Uint8Array(spki)) };
+  });
+  const built = await guarded(() => api.post<ForSigners & { recoveryRule: number }>(`/accounts/${account}/passkeys`, passkey));
+  const until = await guarded(expiration);
+  const signer = { verifier: ED25519_VERIFIER, key };
+  const auth = built.auth.map((entry) => {
+    const parsed = xdr.SorobanAuthorizationEntry.fromXdr(entry, "base64");
+    return entryAddress(parsed) === account ? signAccountEntry(parsed, signer, built.recoveryRule, until).toXdr("base64") : entry;
+  });
+  const sent = await guarded(() => relay(built.func, auth));
+  if (!sent.confirmed) throw new PasskeyError(`The network hasn't shown this device's passkey yet. Transaction ${sent.hash}`);
+  return { account, passkey };
+}
