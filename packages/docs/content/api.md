@@ -298,6 +298,8 @@ The relay refuses, with nothing sent:
 | A USDC call other than a smart account's `transfer` into its own vault, which is how a passkey account adds cash | `403` |
 | A smart account call other than a change to its rules, signers or policies, such as `execute` or `upgrade` | `403` |
 | A vault deployed at any address or with any config other than the one Veltrin deploys it with | `403` |
+| A smart account deployed any way but the one /start uses: smart-account-kit's deployer, one passkey as the only signer, no policies, at the address that passkey's credential id derives | `403` |
+| A `borrow`, `borrow_and_pay_out` or `sell_and_pay_out` sent here instead of through a quote, which checks prices first | `403` |
 | A call into an address with no contract | `404` |
 | A transaction the network would refuse in simulation. The error is the network's own | `422` |
 | A fee above 1 XLM for one transaction | `422` |
