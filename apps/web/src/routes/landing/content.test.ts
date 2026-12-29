@@ -229,6 +229,17 @@ test("the hero leads with the passkey start, then the demo, a wallet and a way b
   assert.deepEqual(destinations, ["/start", "/demo", "/connect", "/recover"]);
 });
 
+test("the closing section offers the same ways in as the hero, in the same order", () => {
+  // #given the closing section's ways in
+  const { primary, secondary, wallet, signIn } = closing;
+
+  // #when their destinations are read in order
+  const destinations = [primary.to, secondary.to, wallet.to, signIn.to];
+
+  // #then they match the hero's
+  assert.deepEqual(destinations, [hero.primary.to, hero.secondary.to, hero.wallet.to, hero.signIn.to]);
+});
+
 test("no copy carries an em dash, a banned word or a feature this build holds back", () => {
   // #given every sentence and label on the landing
   const copy = allCopy();

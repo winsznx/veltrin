@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { useStatus } from "../../lib/queries.ts";
 import { Wordmark } from "../../ui/brand.tsx";
 import { checkOurWork, closing, footer } from "./content.ts";
-import { MoreLink, SectionHead } from "./parts.tsx";
+import { SectionHead } from "./parts.tsx";
 
 export function Closing(): ReactNode {
   return (
@@ -17,8 +17,16 @@ export function Closing(): ReactNode {
         <Link className="btn btn-signal btn-lg" to={closing.primary.to}>
           {closing.primary.label}
         </Link>
-        <MoreLink to={closing.secondary.to}>{closing.secondary.label}</MoreLink>
+        <Link className="btn btn-quiet btn-lg" to={closing.secondary.to}>
+          {closing.secondary.label}
+        </Link>
       </div>
+      <p className="lp-closing-more">
+        <Link to={closing.wallet.to}>{closing.wallet.label}</Link>
+        <span>
+          {closing.signIn.lead} <Link to={closing.signIn.to}>{closing.signIn.label}</Link>
+        </span>
+      </p>
     </section>
   );
 }

@@ -281,10 +281,12 @@ export const receipts = {
 };
 
 export const closing = {
-  title: "Open the demo. No sign-up.",
-  sub: "Watch a funded vault on Stellar testnet, read-only, or connect a Stellar wallet and deploy your own.",
-  primary: { label: "Open the demo", to: "/demo" },
-  secondary: { label: "Connect wallet", to: "/connect" },
+  title: "Start with a passkey, or watch the demo first.",
+  sub: "A passkey makes your account and vault on Stellar testnet, and Veltrin pays the network fees. The demo is a funded vault you can watch, read-only.",
+  primary: WAYS_IN.start,
+  secondary: WAYS_IN.demo,
+  wallet: WAYS_IN.wallet,
+  signIn: { ...WAYS_IN.signIn, lead: "Already started?" },
 };
 
 export const checkOurWork = {
