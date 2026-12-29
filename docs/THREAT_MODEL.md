@@ -194,6 +194,14 @@ below the price it quoted, and the vault refuses a swap that returns less. The r
 what the sale gives up against the pool's oracle price. No sale is refused for that cost: a pair
 that's thin or moved before the quote gives a poor price, which the owner sees and can decline.
 
+The vault takes the router's own count of what a sale returned, the last amount
+`swap_exact_tokens_for_tokens` gives back, and doesn't measure its USDC before and after. The
+minimum-out check, the `Sold` event's `received` and a payout's `sold` all use that count. A router
+that overstated it couldn't make the vault pay out more than it holds, since every payout checks the
+vault's real USDC balance first, but it could pass a sale that returned less than the minimum, and
+the events would carry its number. The router is the Soroswap router in the vault's config, fixed
+when the vault was deployed, so this trusts that router as far as the swap itself already does.
+
 ## Schedules
 
 A schedule on a vault an account owns never pays by itself. Each run is a quote the owner reviews
