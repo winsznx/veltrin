@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
-import { Address, Keypair, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
-import { SMART_ACCOUNT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { Address, Keypair, nativeToScVal, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
+import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import type { Database } from "@veltrin/store/database";
 import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
-import { contractAddress } from "@veltrin/chains/addresses";
+import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { FeeRelay, Refused, RELAY_CAPS, type Assembled, type FeeRelayChain, type RelayCaps } from "./fee-relay.ts";
 import { RequestError } from "./payments.ts";
@@ -23,11 +23,20 @@ const OWNER = contract();
 const VAULT = contract();
 const ACCOUNT = contract();
 const OTHER = contract();
-const WASM: Record<string, string> = { [VAULT]: VAULT_WASM, [ACCOUNT]: SMART_ACCOUNT_WASM, [OTHER]: "ab".repeat(32) };
+const ACCOUNT_VAULT = vaultOf(ACCOUNT);
+const WASM: Record<string, string> = { [VAULT]: VAULT_WASM, [ACCOUNT]: SMART_ACCOUNT_WASM, [ACCOUNT_VAULT]: VAULT_WASM, [OTHER]: "ab".repeat(32) };
 
 const invocation = (target: string, method: string) =>
   new xdr.InvokeContractArgs({ contractAddress: new Address(target).toScAddress(), functionName: method, args: [] });
 const call = (target: string, method: string) => xdr.HostFunction.hostFunctionTypeInvokeContract(invocation(target, method));
+const usdc = (method: string, from: string, to: string) =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(
+    new xdr.InvokeContractArgs({
+      contractAddress: new Address(STELLAR.usdc).toScAddress(),
+      functionName: method,
+      args: [new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(1_000_000n, { type: "i128" })],
+    }),
+  );
 function hostFunction({ body }: xdr.Operation): xdr.HostFunction {
   if (body.type !== "invokeHostFunction") throw new Error(`${body.type} is not a host function`);
   return body.invokeHostFunctionOp.hostFunction;
@@ -190,6 +199,64 @@ test("a call into a contract that runs other code is refused", async () => {
 
   // #then it's refused
   assert.deepEqual(refused, { status: 403, message: "only Veltrin's vault and smart account code are sponsored" });
+});
+
+test("a smart account's USDC transfer into its own vault is sent, since that's how a passkey account adds cash", async () => {
+  // #given a passkey account moving USDC into the vault it owns
+  const fake = fakeChain();
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when it's relayed
+  await relay.relay(request(usdc("transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)]));
+
+  // #then it went out once
+  assert.equal(fake.sent.length, 1);
+});
+
+test("a smart account's USDC transfer to anywhere but its own vault is refused", async () => {
+  // #given a passkey account sending USDC to another Veltrin vault
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(usdc("transfer", ACCOUNT, VAULT), [signedBy(ACCOUNT, STELLAR.usdc)])));
+
+  // #then it's refused
+  assert.deepEqual(refused, { status: 403, message: "the only USDC call sponsored is a smart account's transfer into its own Veltrin vault" });
+});
+
+test("a USDC transfer from an address that isn't a smart account is refused", async () => {
+  // #given USDC moving from a contract that runs other code into the vault its address would own
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(usdc("transfer", OTHER, vaultOf(OTHER)), [signedBy(OTHER, STELLAR.usdc)])));
+
+  // #then it's refused
+  assert.equal(refused.status, 403);
+});
+
+test("a USDC call other than a transfer is refused", async () => {
+  // #given a passkey account approving its vault to spend its USDC
+  const relay = new FeeRelay(sql, fakeChain().chain);
+
+  // #when it's relayed
+  const refused = await refusal(relay.relay(request(usdc("approve", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)])));
+
+  // #then it's refused
+  assert.equal(refused.status, 403);
+});
+
+test("cash added to a vault counts against that vault's hourly limit", async () => {
+  // #given one sponsored transaction an hour per contract, already used by the account's vault
+  const { relay, own } = await isolated({ perContractPerHour: 1 });
+  await relay.relay(request(call(ACCOUNT_VAULT, "deposit")));
+
+  // #when the account adds cash to it
+  const refused = await refusal(relay.relay(request(usdc("transfer", ACCOUNT, ACCOUNT_VAULT), [signedBy(ACCOUNT, STELLAR.usdc)])));
+
+  // #then it's refused for that vault
+  assert.equal(refused.status, 429);
+  await own.drop();
 });
 
 test("a call into an address with no contract is refused as not found", async () => {

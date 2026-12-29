@@ -1,6 +1,6 @@
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
-import { contractAddress } from "@veltrin/chains/addresses";
-import { SMART_ACCOUNT_WASM, VAULT_WASM } from "@veltrin/chains/network";
+import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
+import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import type { Database } from "@veltrin/store/database";
 import { releaseSponsorship, reserveSponsorship, settleSponsorship, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
@@ -63,7 +63,12 @@ export interface FeeRelayChain {
 
 export type BeforeSend = (sending: { hash: string; validUntil: Date }) => Promise<void>;
 
-type Target = { kind: "call"; contract: string; method: string } | { kind: "deploy"; deployer: string; wasm: string; creates: string };
+type Target =
+  | { kind: "call"; contract: string; method: string }
+  | { kind: "cash"; account: string; vault: string }
+  | { kind: "deploy"; deployer: string; wasm: string; creates: string };
+
+const CASH_ONLY = "the only USDC call sponsored is a smart account's transfer into its own Veltrin vault";
 
 const refuse = (status: number, message: string): never => {
   throw new RequestError(status, message);
@@ -105,9 +110,10 @@ export function checkCredentials(auth: xdr.SorobanAuthorizationEntry[], payer: s
 export function targetOf(func: xdr.HostFunction): Target {
   switch (func.type) {
     case "hostFunctionTypeInvokeContract": {
-      const { contractAddress, functionName } = func.invokeContract;
+      const { contractAddress, functionName, args } = func.invokeContract;
       const contract = Address.fromScAddress(contractAddress).toString();
       if (!StrKey.isValidContract(contract)) return refuse(403, "only contract calls are sponsored");
+      if (contract === STELLAR.usdc) return cashTarget(functionName.toString(), args);
       return { kind: "call", contract, method: functionName.toString() };
     }
     case "hostFunctionTypeCreateContractV2": {
@@ -122,8 +128,25 @@ export function targetOf(func: xdr.HostFunction): Target {
   }
 }
 
-/** Refuses anything but Veltrin's vault and the smart account code it supports. */
+/** A passkey account adds cash with a plain USDC transfer into its vault, since cash is the USDC a vault holds. */
+function cashTarget(method: string, args: xdr.ScVal[]): Target {
+  const [from, to] = args;
+  if (method !== "transfer" || args.length !== 3 || !from || !to) return refuse(403, CASH_ONLY);
+  try {
+    return { kind: "cash", account: Address.fromScVal(from).toString(), vault: Address.fromScVal(to).toString() };
+  } catch {
+    return refuse(403, CASH_ONLY);
+  }
+}
+
+/** Refuses anything but Veltrin's vault, the smart account code it supports, and a smart account's cash going into its own vault. */
 export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, target: Target): Promise<void> {
+  if (target.kind === "cash") {
+    if (target.vault !== vaultOf(target.account)) refuse(403, CASH_ONLY);
+    const [account, vault] = await Promise.all([chain.wasmOf(target.account), chain.wasmOf(target.vault)]);
+    if (account !== SMART_ACCOUNT_WASM || vault !== VAULT_WASM) refuse(403, CASH_ONLY);
+    return;
+  }
   if (target.kind === "deploy") {
     if (target.wasm === SMART_ACCOUNT_WASM) return;
     if (target.wasm !== VAULT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
@@ -174,7 +197,7 @@ export class FeeRelay {
     checkCredentials(auth, this.#chain.payer);
     const target = targetOf(func);
     await checkTarget(this.#chain, func, target);
-    const booking = target.kind === "call" ? { contract: target.contract } : { contract: target.deployer, deployed: target.creates };
+    const booking = target.kind === "deploy" ? { contract: target.deployer, deployed: target.creates } : { contract: target.kind === "cash" ? target.vault : target.contract };
     return this.serially(() => this.#send(func, auth, booking, now, beforeSend));
   }
 
