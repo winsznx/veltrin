@@ -190,6 +190,12 @@ export function Credit(): ReactNode {
               : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
           </p>
         </div>
+        <div className="actions">
+          <Link className="btn btn-quiet" to="/app/fund">
+            <CirclePlus className="i" aria-hidden="true" />
+            Add funds
+          </Link>
+        </div>
       </section>
       <dl className="credit-stats">
         <div className="card credit-stat">

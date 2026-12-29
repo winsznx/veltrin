@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
+  CalendarClock,
   ChevronDown,
   ChevronLeft,
   Clock,
@@ -18,7 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { getAddress, isAddress } from "viem";
 import { api, ApiError, type Chain, type Plan, type PlanKind, type Position, type PriceCheck, type Quote } from "../../lib/api.ts";
 import { compare, money, owed, saleTerms, short } from "../../lib/format.ts";
@@ -157,6 +158,12 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
         <div>
           <h1>Pay anyone in USDC{payouts.length > 0 ? ` on ${chainList(payouts)}` : ""}.</h1>
           <p>From cash, from selling some of what you hold, or from credit against it. You see what each costs and what stays held before you sign, and nothing moves until you do.</p>
+        </div>
+        <div className="actions">
+          <Link className="btn btn-quiet" to="/app/pay/scheduled">
+            <CalendarClock className="i" aria-hidden="true" />
+            Scheduled payments
+          </Link>
         </div>
       </section>
       <div className="two-col">
