@@ -1,0 +1,75 @@
+{
+  "gate": "round-trip-c8738cdd856c-CAIETK7V",
+  "network": "testnet",
+  "recordedAt": "2026-12-29T20:52:44.134Z",
+  "commit": "cf587e6e7f88b060ddb7bebd763be258d36e46cf",
+  "uncommittedChanges": false,
+  "vault": "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X",
+  "api": "https://api.veltrin.xyz",
+  "meaning": "The demo vault's loop on the official Blend v2.1 pool, through the deployed API and its worker. The owner set the rule, then paid out from credit, so the debt rose. A 2 USDC invoice paid from Base by Veltrin's demo payer was minted on Stellar and split by the rule, so part of it repaid the debt. The owner signed nothing after the invoice was opened.",
+  "unit": "USDC",
+  "rule": {
+    "repayBps": 5000,
+    "reserveBps": 2000,
+    "maxRepay": "50",
+    "set": "a07585f83acad3ee4c1a4c6e76f4fc540ce6a9896c0f3ad7fddeb6592ea89385",
+    "read": {
+      "repayBps": 5000,
+      "reserveBps": 2000,
+      "maxRepay": "50.0000000"
+    }
+  },
+  "before": {
+    "cash": "6.0000000",
+    "reserve": "0.0000000",
+    "debt": "8.5528051",
+    "credit": "50.3473092",
+    "health": "21.8882812"
+  },
+  "credit": {
+    "amount": "1",
+    "recipient": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+    "transfer": "8107f6fe-c8f1-4bcc-a7dd-e2673b9ba1aa",
+    "state": "RECONCILED",
+    "source": "ab2e9ea21fe0a07f6140b1cb45d3c5027edfa9fdf972d2bdd4e633d39cca65cf",
+    "destination": "0xe2f8bdb85c4fad8316965f1eaa71c441128e85dee5b185423adf4ffb0af5ca69",
+    "allocation": null,
+    "split": null
+  },
+  "afterCredit": {
+    "cash": "6.0000000",
+    "reserve": "0.0000000",
+    "debt": "9.6054132",
+    "credit": "49.2947011",
+    "health": "19.5092216"
+  },
+  "incomes": [
+    {
+      "invoice": "14144321-5778-4b1f-b14d-74506f096cb5",
+      "title": "Logo cleanup",
+      "amount": "2",
+      "chain": "base-sepolia",
+      "paidBy": "the demo payer",
+      "opened": "3577b045b8b29a07fbb5cd868558da1848c011c2e12663fc9aace11dd252c0f9",
+      "transfer": "823f1501-5c3b-4ec9-a719-b85aef5eae76",
+      "state": "RECONCILED",
+      "source": "0x9ce2a7c5041abe59a3a8280a6d255b260f73a306beccb74eb00ba0be370f99d4",
+      "destination": "ba4c66043f71097a727ed25d1a6e36625c341e9a7dc9aef6d7af3e245f6c9890",
+      "allocation": "14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466",
+      "split": {
+        "kept": "0",
+        "repaid": "10001310",
+        "received": "20002620",
+        "released": "6000786",
+        "reserved": "4000524"
+      }
+    }
+  ],
+  "afterIncome": {
+    "cash": "6.0000000",
+    "reserve": "0.4000524",
+    "debt": "8.6052825",
+    "credit": "50.2948319",
+    "health": "21.7766393"
+  }
+}
