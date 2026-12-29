@@ -53,8 +53,8 @@ const SUPPLY = BigInt(option("--supply") ?? "10") * 10_000_000n;
 const ADMIN_XLM_NEEDED = 25n * 10_000_000n;
 
 const NETWORKS = {
-  local: { rpcUrl: "http://localhost:8000/rpc", horizonUrl: "http://localhost:8000", passphrase: "Standalone Network ; February 2017", friendbot: "http://localhost:8000/friendbot" },
-  testnet: { rpcUrl: STELLAR.rpcUrl, horizonUrl: STELLAR.horizonUrl, passphrase: STELLAR.passphrase, friendbot: "" },
+  local: { rpcUrl: "http://localhost:8000/rpc", passphrase: "Standalone Network ; February 2017", friendbot: "http://localhost:8000/friendbot" },
+  testnet: { rpcUrl: STELLAR.rpcUrl, passphrase: STELLAR.passphrase, friendbot: "" },
 } as const;
 
 function option(name: string): string | undefined {
@@ -146,12 +146,9 @@ async function accountEntry(account: string): Promise<{ balance: bigint } | unde
   }
 }
 
-/** The weight an account's own key signs with, from Horizon: 0 once it's locked. */
+/** The weight an account's own key signs with, the first of its thresholds: 0 once it's locked. */
 async function masterWeight(account: string): Promise<number> {
-  const response = await fetch(`${network.horizonUrl}/accounts/${account}`);
-  assert(response.ok, `Horizon has no account ${account}: ${response.status}`);
-  const { signers } = (await response.json()) as { signers: { key: string; weight: number }[] };
-  return signers.find(({ key }) => key === account)?.weight ?? 0;
+  return (await server.getAccountEntry(account)).thresholds.toBytes()[0] ?? 0;
 }
 
 async function trusts(account: string, asset: Asset): Promise<boolean> {

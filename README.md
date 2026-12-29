@@ -301,6 +301,14 @@ reaches each account's first transaction. A smart account has no Horizon history
 the fee relay sends its calls, so the worker reads refused calls only for owners that are Stellar
 accounts.
 
+Horizon is used only where Stellar RPC can't answer. RPC has no history by account, and it keeps a
+transaction for about 7 days, so the worker reads refused calls from Horizon's account history in
+`apps/worker/src/chain-history.ts`. Passkey sign-in reads the transaction that deployed the account
+from Horizon once it's older than that. Two scripts read old history the same way: `pnpm check:sources`
+reads the transaction that deployed the Blend pool, and `scripts/gates/blend-oracle.ts` lists every
+call its set-up key made. Every other read and every send, in the API, the worker, the app and the
+scripts, goes through Stellar RPC.
+
 `scripts/gates/outside-app.ts` checks it end to end against a deployed API: the owner pays out
 straight to the demo vault, a stranger sends a call it refuses, and the gate waits until the
 activity that `/demo` renders lists both and shows the payout delivered

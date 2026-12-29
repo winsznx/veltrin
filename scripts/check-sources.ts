@@ -12,7 +12,7 @@ import { evmClient } from "@veltrin/chains/evm";
 import { BLEND_POOL, IRIS_URL, SOROSWAP, STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { BLEND_FACTORY, BLEND_POOL_DEPLOY, BLEND_V21_BACKSTOP, BLEND_V21_FACTORY, BLEND_V2_POOL, OFFICIAL_SOURCES, REDSTONE, REFLECTOR, type OfficialSource } from "@veltrin/chains/sources";
-import { arg, contractStorage, contractWasm, read } from "@veltrin/chains/stellar";
+import { arg, contractStorage, contractWasm, read, server } from "@veltrin/chains/stellar";
 import { BLEND_CODE } from "./gates/lib/blend-pool.ts";
 
 /** The owner account of the demo vault, public and funded. Any funded account works. */
@@ -43,7 +43,7 @@ function expect(actual: unknown, expected: unknown, what: string): string {
 
 const stellarChecks: Record<string, () => Promise<string>> = {
   [STELLAR.usdcIssuer]: async () => {
-    await horizon(`/accounts/${STELLAR.usdcIssuer}`);
+    await server.getAccountEntry(STELLAR.usdcIssuer);
     return expect(new Asset("USDC", STELLAR.usdcIssuer).contractId(STELLAR.passphrase), STELLAR.usdc, "its USDC asset contract");
   },
   [STELLAR.usdc]: async () => {
