@@ -15,7 +15,7 @@ export function SplitCard({ rule, paused }: { rule: Rule | null; paused: boolean
     return (
       <div className="aside-card split-card">
         <h2>No rule yet</h2>
-        <p>Income stays in the vault as cash until you set how it splits between your debt, a reserve and you.</p>
+        <p>Until there's a rule, income waits at its invoice address and nothing is split between your debt, a reserve and you.</p>
         <Link className="link" to="/app/rules">
           Set your rule
           <ChevronRight className="i" aria-hidden="true" />
