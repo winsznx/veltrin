@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, CircleCheck, ExternalLink, KeyRound, LifeBuoy, LoaderCircle, Vault } from "lucide-react";
+import { ChevronRight, CircleCheck, ExternalLink, Fuel, KeyRound, LifeBuoy, LoaderCircle, SearchCheck, Vault } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, ApiError, type ForSigners } from "../../lib/api.ts";
@@ -44,6 +44,31 @@ function TxLink({ hash, children }: { hash: string; children: ReactNode }): Reac
       {children} {short(hash, 6, 4)}
       <ExternalLink className="i" aria-hidden="true" />
     </a>
+  );
+}
+
+const PLAN = ["Your device makes a passkey, and Veltrin creates the account it signs for.", "You sign once to create your vault.", "You sign once more to add a recovery key, and save it."];
+
+/** What the owner can rely on while the three signatures run, beside the steps. */
+export function SetupFacts(): ReactNode {
+  return (
+    <aside className="entry-choice setup-facts" aria-labelledby="setup-facts">
+      <h2 id="setup-facts">Before you sign</h2>
+      <ul>
+        <li>
+          <KeyRound className="i" aria-hidden="true" />
+          <span>Your passkey stays on this device, or in the passkey manager it syncs with. Veltrin only gets its public key and signatures.</span>
+        </li>
+        <li>
+          <Fuel className="i" aria-hidden="true" />
+          <span>Veltrin's fee relay pays each network fee. It only sends calls that create or act on a Veltrin account or vault, and it can't sign for you.</span>
+        </li>
+        <li>
+          <SearchCheck className="i" aria-hidden="true" />
+          <span>Each step links to its transaction on stellar.expert, so you can check what you signed.</span>
+        </li>
+      </ul>
+    </aside>
   );
 }
 
@@ -179,7 +204,7 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
 
   if (stage === "idle")
     return (
-      <section className="entry-choice entry-choice-main">
+      <section className="entry-choice entry-choice-main entry-choice-plan">
         <span className="entry-icon">
           <KeyRound className="i" aria-hidden="true" />
         </span>
@@ -196,6 +221,14 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
           Already made one? Sign in
           <ChevronRight className="i" aria-hidden="true" />
         </Link>
+        <ol className="entry-plan" aria-label="What happens next">
+          {PLAN.map((line, index) => (
+            <li key={line}>
+              <span aria-hidden="true">{index + 1}</span>
+              {line}
+            </li>
+          ))}
+        </ol>
       </section>
     );
 
@@ -300,7 +333,9 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
           )}
         </Step>
       </ol>
-      <div aria-live="polite">{error && <InlineError>{error}</InlineError>}</div>
+      <div className="setup-live" aria-live="polite">
+        {error && <InlineError>{error}</InlineError>}
+      </div>
       {stage === "save" && recovery && (
         <div className="setup-save">
           <h3>

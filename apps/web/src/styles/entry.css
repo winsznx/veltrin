@@ -9,7 +9,17 @@
 .entry-side .entry-choice h2 { font-size: 21px; margin-top: 2px; }
 .entry-side .entry-choice p { font-size: 14.5px; }
 .entry-side .entry-choice .btn { margin-top: 6px; }
-.entry-setup { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.entry-choice-plan { display: flex; flex-direction: column; align-items: flex-start; }
+.entry-plan { list-style: none; margin-top: auto; padding-top: 18px; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--rule); counter-reset: none; }
+.entry-choice-plan .entry-sub { margin-bottom: 22px; }
+.entry-plan li { display: grid; gap: 8px; align-content: start; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.entry-plan li > span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface); color: var(--signal-ink); box-shadow: var(--shadow-chip); }
+.setup-facts { align-self: start; }
+.entry-foot { margin-top: auto; padding-top: 16px; width: 100%; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
+.setup-facts h2 { font-size: 19px; margin-top: 0; }
+.setup-facts ul { list-style: none; display: grid; gap: 14px; margin-top: 4px; }
+.setup-facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.setup-facts li .i { width: 18px; height: 18px; margin-top: 2px; color: var(--ink-3); }
 .entry-choice h2 { font-size: 26px; line-height: 1.1; letter-spacing: var(--track-head); margin-top: 6px; }
 .entry-choice p { color: var(--ink-2); font-size: 15.5px; max-width: 440px; }
 .entry-choice .btn { margin-top: 10px; }
@@ -57,6 +67,8 @@
   .entry-choice { padding: 22px 20px; border-radius: 18px; }
   .entry-choice h2 { font-size: 22px; }
   .entry-choice .btn, .entry-head-actions .btn { width: 100%; }
+  .entry-plan { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .entry-plan li { grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: center; }
   .entry-how { margin-top: 44px; }
   .entry-how > h2, .entry-uses > h2, .entry-matrix > h2 { font-size: 23px; }
   .entry-matrix { margin-top: 40px; }

@@ -1,4 +1,4 @@
-import { CircleCheck, KeyRound, LifeBuoy, LoaderCircle } from "lucide-react";
+import { ChevronRight, CircleCheck, KeyRound, LifeBuoy, LoaderCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { short } from "../../lib/format.ts";
@@ -28,7 +28,7 @@ function SignInWithPasskey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): R
   };
 
   return (
-    <section className="entry-choice entry-choice-main">
+    <section className="entry-choice entry-choice-main entry-choice-plan">
       <span className="entry-icon">
         <KeyRound className="i" aria-hidden="true" />
       </span>
@@ -41,7 +41,9 @@ function SignInWithPasskey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): R
       <div aria-live="polite">{error && <InlineError>{error}</InlineError>}</div>
       <Link className="link-quiet entry-sub" to="/start">
         No passkey yet? Start here
+        <ChevronRight className="i" aria-hidden="true" />
       </Link>
+      <p className="entry-foot">Lost every device that holds your passkey? Paste the recovery key you saved, and it adds a passkey made on this one.</p>
     </section>
   );
 }

@@ -1,10 +1,9 @@
 import { ArrowDownLeft, ChevronRight, Eye, Send, Vault, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { BaseTag, Logo, StellarTag } from "../../ui/brand.tsx";
-import { Pill } from "../../ui/status.tsx";
+import { Logo } from "../../ui/brand.tsx";
 import { WalletPicker } from "../../ui/wallet-picker.tsx";
-import { PasskeySetup } from "./passkey-setup.tsx";
+import { PasskeySetup, SetupFacts } from "./passkey-setup.tsx";
 import "../../styles/entry.css";
 
 const STEPS = [
@@ -23,9 +22,11 @@ export function Start(): ReactNode {
         <h1>Pay across chains. Keep control of your assets.</h1>
         <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. There's no email to give. A passkey on your device signs for your account, or you connect a Stellar wallet.</p>
       </section>
-      <div className={settingUp ? "entry-setup" : "entry-choices"}>
+      <div className="entry-choices">
         <PasskeySetup onStart={() => setSettingUp(true)} />
-        {!settingUp && (
+        {settingUp ? (
+          <SetupFacts />
+        ) : (
           <div className="entry-side">
             <section className="entry-choice">
               <span className="entry-icon">
@@ -33,10 +34,6 @@ export function Start(): ReactNode {
               </span>
               <h2>Connect your own wallet</h2>
               <p>Create a vault, fund it with test XLM and pay a real address on Base. Every step asks your wallet first.</p>
-              <div className="entry-tags">
-                <StellarTag label="Stellar testnet" />
-                <BaseTag label="Base Sepolia" />
-              </div>
               <button type="button" className="btn btn-quiet btn-lg" onClick={() => setPicker(true)}>
                 <WalletIcon className="i" aria-hidden="true" />
                 Connect wallet
@@ -52,11 +49,6 @@ export function Start(): ReactNode {
               </span>
               <h2>Watch the demo vault</h2>
               <p>A vault funded on testnet with XLM, real debt from a payment to Base, and income that repaid part of it. Nothing to sign.</p>
-              <div className="entry-tags">
-                <Pill tone="split" icon={Eye}>
-                  Watch-only
-                </Pill>
-              </div>
               <Link className="btn btn-quiet btn-lg" to="/demo">
                 Open the demo
               </Link>

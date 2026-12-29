@@ -1,6 +1,8 @@
-.setup { display: grid; gap: 22px; }
+.setup { display: grid; gap: 0; align-self: start; }
 .setup-head h2 { font-size: 26px; line-height: 1.1; letter-spacing: var(--track-head); }
+.setup-head { margin-bottom: 18px; }
 .setup-head p { color: var(--ink-2); font-size: 15px; margin-top: 6px; }
+.setup-live:not(:empty) { margin-block: 4px 12px; }
 
 .setup-steps { list-style: none; display: grid; gap: 0; }
 .setup-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--rule); }
@@ -16,7 +18,7 @@
 .setup-step.is-waiting .setup-body p { color: var(--ink-3); }
 .setup-body .form-actions { margin-top: 6px; }
 
-.setup-save { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.setup-save { display: grid; gap: 14px; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--rule); }
 .setup-save h3 { display: flex; align-items: center; gap: 8px; font-size: 19px; letter-spacing: -0.015em; }
 .setup-save h3 .i { color: var(--signal-ink); }
 .setup-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--ink); }
