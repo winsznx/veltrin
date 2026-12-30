@@ -137,12 +137,13 @@ Anyone can call these routes without a signature, so each is limited:
 
 ## The worker
 
-The worker holds two testnet keys: a Stellar key that submits CCTP mints and `allocate`, and an
-EVM key that submits `receiveMessage` on the destination chain. Neither key can move vault money.
+The worker holds three testnet keys. A Stellar key submits CCTP mints and `allocate`, and an
+EVM key submits `receiveMessage` on the destination chain. Neither can move vault money.
 CCTP accepts each message once and mints to the recipient the burn named. `allocate` applies the
 owner's rule. A compromised worker could stop working, spend its own gas, or deliver messages
-early. It couldn't redirect a payment. It also holds the scheduler key for automatic repayment,
-covered under the vault policy's scheduler below.
+early. It couldn't redirect a payment. The third is the scheduler key, which signs repayments and
+scheduled payouts within the rules smart accounts gave it, covered under the vault policy's
+scheduler below.
 
 Every burn names any caller and asks Circle to forward the mint, so Circle's forwarder usually
 delivers it. The worker submits it itself only after two minutes without a delivery. Then it pays

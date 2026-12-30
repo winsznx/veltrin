@@ -58,7 +58,7 @@ The USDC your vault owes the Blend pool, plus the interest on it. **Overview** s
 
 ### Demo payer
 
-A testnet Base key held by Veltrin's API that pays checkout invoices, so you can see a payment land and split without a Base wallet of your own. It pays from Base Sepolia only, at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. It's the API's only key, and it can't move any vault's money. On checkout its card is "No Base wallet? Use the demo payer". See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
+A testnet Base key held by Veltrin's API that pays checkout invoices, so you can see a payment land and split without a Base wallet of your own. It pays from Base Sepolia only, at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. It's one of the API's two keys, beside the fee account's, and neither can move a vault's money. On checkout its card is "No Base wallet? Use the demo payer". See [Get paid with an invoice](/docs/get-paid-with-an-invoice).
 
 ### Demo vault
 

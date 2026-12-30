@@ -296,7 +296,7 @@ export const checkOurWork = {
   cards: [
     { title: "How Veltrin works, with a transaction for every step", body: "The vault, the planner, income and the rule, each with the testnet hash that proves it.", to: "/docs" },
     { title: "Every crash run, with both chains' hashes", body: "Workers killed mid-payment, raced and beaten to a step, and where every unit ended up.", to: "/docs/evidence" },
-    { title: "What each party could do, and what stops them", body: "Only the owner moves money, the API never holds a key, and prices are checked before credit.", to: "/security" },
+    { title: "What each party could do, and what stops them", body: "What only the owner's signature can do, the keys the API and the worker hold, and what each key can reach.", to: "/security" },
     { title: "The limits of this build", body: "Testnet only, one collateral asset, quotes valid for two minutes, and a capped demo payer.", to: "/limits" },
     { title: "The contracts every vault runs", body: "The uploaded code hashes for the vault and the collection, to check against a build.", to: "/docs/contracts" },
     { title: "Live status of the API, the worker and Stellar", body: "Readiness, the latest ledger and the demo payer's allowance for today.", to: "/status" },
