@@ -21,7 +21,7 @@ export interface Position {
   debt: bigint;
   /** The most the pool would lend now while keeping health at `minHealth`, ignoring blockers. */
   credit: bigint;
-  /** Cash plus usable credit, less the forwarding fee, rounded down to what CCTP can carry. */
+  /** Cash plus usable credit, rounded down to what CCTP can carry. Circle's fee for the payment comes out of it. */
   payUpTo: bigint;
   /** Seven decimals. Null when there is no debt, or when there is and the oracle has no price to measure it by. */
   health: bigint | null;
@@ -41,14 +41,12 @@ export interface Reading {
   usdc: string;
   cash: bigint;
   reserve: bigint;
-  /** CCTP units. */
-  forwardFee: bigint;
   creditBlockers: string[];
 }
 
 /** One consistent view of a vault's money from a single reading of the pool and the vault. */
 export function summarize(reading: Reading, minHealth: bigint): Position {
-  const { pool, positions, usdc, cash, reserve, forwardFee, creditBlockers } = reading;
+  const { pool, positions, usdc, cash, reserve, creditBlockers } = reading;
   const collateral: Holding[] = [];
   for (const entry of pool.reserves) {
     const bTokens = positions.collateral[String(entry.config.index)] ?? 0n;
@@ -60,8 +58,8 @@ export function summarize(reading: Reading, minHealth: bigint): Position {
   }
   const credit = collateral.length === 0 ? 0n : maxBorrow(pool, positions, usdc, minHealth);
   const usable = creditBlockers.length === 0 ? credit : 0n;
-  const spendable = cash + usable - forwardFee * STELLAR_UNITS_PER_CCTP_UNIT;
-  const payUpTo = spendable > 0n ? spendable - (spendable % STELLAR_UNITS_PER_CCTP_UNIT) : 0n;
+  const spendable = cash + usable;
+  const payUpTo = spendable - (spendable % STELLAR_UNITS_PER_CCTP_UNIT);
   const usdcReserve = reserveOf(pool, usdc);
   return {
     cash,

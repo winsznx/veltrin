@@ -1,8 +1,14 @@
 import { assert, sleep } from "./util.ts";
 import { IRIS_URL } from "./network.ts";
+import { remembered } from "./remembered.ts";
 
 const POLL_MS = 2_000;
 const TIMEOUT_MS = 10_000;
+/** Circle allows 40 requests a second and blocks for five minutes past that, so a route's fee is asked for once a minute at most. */
+const FEE_FRESH_MS = 60_000;
+/** How long the last fee stands in while Circle doesn't answer. The burn caps the fee at what was quoted, so one that rose since is never charged, though Circle may then leave the mint to the worker. */
+const FEE_KEPT_MS = 10 * 60_000;
+const FEE_PAUSE_MS = 5_000;
 
 interface FeeQuote {
   finalityThreshold: number;
@@ -42,9 +48,15 @@ async function get<T>(path: string): Promise<T | undefined> {
   return (await response.json()) as T;
 }
 
+const feeQuotes = remembered((path) => get<FeeQuote[]>(path), {
+  freshMs: FEE_FRESH_MS,
+  keepMs: FEE_KEPT_MS,
+  pauseMs: (error) => (error instanceof RateLimited ? error.retryAfterMs : FEE_PAUSE_MS),
+});
+
 /** Circle's fee for submitting the destination mint, in CCTP's six-decimal units. */
 export async function forwardFee(source: number, destination: number, threshold: number): Promise<bigint> {
-  const quotes = await get<FeeQuote[]>(`/v2/burn/USDC/fees/${source}/${destination}?forward=true`);
+  const quotes = await feeQuotes(`/v2/burn/USDC/fees/${source}/${destination}?forward=true`);
   const fee = quotes?.find((quote) => quote.finalityThreshold === threshold)?.forwardFee;
   assert(fee !== undefined, "Circle quoted no forwarding fee for this route");
   return BigInt(fee.high);
@@ -52,7 +64,7 @@ export async function forwardFee(source: number, destination: number, threshold:
 
 /** Circle's protocol fee for a transfer at this finality, in possibly fractional basis points. */
 export async function minimumFeeBps(source: number, destination: number, threshold: number): Promise<number> {
-  const quotes = await get<FeeQuote[]>(`/v2/burn/USDC/fees/${source}/${destination}`);
+  const quotes = await feeQuotes(`/v2/burn/USDC/fees/${source}/${destination}`);
   const quote = quotes?.find(({ finalityThreshold }) => finalityThreshold === threshold);
   assert(quote !== undefined, "Circle quoted no fee for this route");
   return quote.minimumFee;

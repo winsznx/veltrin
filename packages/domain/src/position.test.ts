@@ -11,7 +11,6 @@ const reading = (changes: Partial<Reading> = {}): Reading => ({
   usdc: USDC,
   cash: 6_000_000n,
   reserve: 1_000_000n,
-  forwardFee: 52_666n,
   creditBlockers: [],
   ...changes,
 });
@@ -27,11 +26,11 @@ test("collateral is valued at the pool's own price and decimals", () => {
   assert.equal(position.collateralValue, xlm!.value);
 });
 
-test("pay up to is cash plus credit less the fee, in whole CCTP units", () => {
+test("pay up to is cash plus credit, fee included, in whole CCTP units", () => {
   const position = summarize(reading(), FLOOR);
   const credit = maxBorrow(POOL, POSITIONS, USDC, FLOOR);
   assert.equal(position.credit, credit);
-  const expected = 6_000_000n + credit - 526_660n;
+  const expected = 6_000_000n + credit;
   assert.equal(position.payUpTo, expected - (expected % 10n));
   assert.equal(position.payUpTo % 10n, 0n);
 });
@@ -39,7 +38,7 @@ test("pay up to is cash plus credit less the fee, in whole CCTP units", () => {
 test("a price blocker removes credit from what can be paid but still reports it", () => {
   const position = summarize(reading({ creditBlockers: ["the pool's price is 3 hours old"] }), FLOOR);
   assert.ok(position.credit > 0n);
-  assert.equal(position.payUpTo, 6_000_000n - 526_660n);
+  assert.equal(position.payUpTo, 6_000_000n);
 });
 
 test("a vault with no collateral has no credit and never a negative amount to pay", () => {
@@ -60,6 +59,6 @@ test("with no XLM price the position still reads, with cash to pay from and no m
   // #then cash pays, and everything that needs the price is unknown or zero
   assert.deepEqual(
     [position.payUpTo, position.credit, position.health, position.collateral[0]!.price, position.collateralValue],
-    [6_000_000n - 526_660n, 0n, null, null, null],
+    [6_000_000n, 0n, null, null, null],
   );
 });

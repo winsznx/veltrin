@@ -35,7 +35,7 @@ function LiveVault(): ReactNode {
       {position.data ? (
         <>
           <p className="lp-frag-head">
-            Can pay up to {money(position.data.payUpTo)} USDC now{held ? ` and keep all ${amount(held.amount)} ${held.symbol}.` : "."}
+            Can pay up to {money(position.data.payUpTo)} USDC now, fee included{held ? `, and keep all ${amount(held.amount)} ${held.symbol}.` : "."}
           </p>
           <dl className="kv">
             <div>

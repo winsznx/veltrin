@@ -206,3 +206,14 @@ test("a sale with no oracle price to compare with reports no cost rather than a 
   // #then its cost is unknown
   assert.equal(plan.plans.find(({ kind }) => kind === "sell")!.saleCost, null);
 });
+
+test("a market that can't be read stops only the sale, and says so", () => {
+  // #given a vault with cash whose market didn't answer
+  const saleBlocker = "Soroswap's price for XLM can't be read right now";
+
+  // #when a payment is planned
+  const plan = planFunding(ONE_USDC, situation({ cash: 20_000_000n, saleBlocker }), allowing);
+
+  // #then cash still pays, and the sale names the market
+  assert.deepEqual([plan.recommended, kinds(plan).sell], ["cash", [saleBlocker]]);
+});

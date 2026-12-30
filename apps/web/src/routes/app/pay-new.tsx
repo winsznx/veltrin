@@ -229,7 +229,7 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
           <div className="field">
             <label htmlFor="amount">
               Recipient gets
-              {position.data && <small>You can pay up to {money(position.data.payUpTo)} today</small>}
+              {position.data && <small>You can pay up to {money(position.data.payUpTo)} today, fee included</small>}
             </label>
             <div className="input-wrap">
               <input
@@ -373,7 +373,7 @@ function CanPay({ position }: { position: Position }): ReactNode {
           <dd>{healthText(position, "No debt")}</dd>
         </div>
       </dl>
-      <p className="hint">Credit counts the health floor of {money(position.minHealth)} and keeps room for Circle's fee.</p>
+      <p className="hint">Credit counts the health floor of {money(position.minHealth)}. Circle's fee for the payment comes out of this total.</p>
     </>
   );
 }

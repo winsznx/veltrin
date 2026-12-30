@@ -1,7 +1,6 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { vaultOf, vaultsOf } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
-import { EVM_CHAINS, type EvmChain } from "@veltrin/chains/registry";
 import type { OwnerAction } from "@veltrin/chains/owner";
 import { SubmissionRejected, type Unsigned } from "@veltrin/chains/stellar";
 import { summarize } from "@veltrin/domain/position";
@@ -12,7 +11,7 @@ import { payoutsOutsideApp, refusalsOutsideApp } from "@veltrin/store/chain-acti
 import { findInvoiceByKey } from "@veltrin/store/invoices";
 import { findPrepared, savePrepared, takePrepared, type PreparedTransaction } from "@veltrin/store/prepared";
 import { history, listByVault, paymentsAllocatedBy, type Transfer } from "@veltrin/store/transfers";
-import { RequestError, type VaultReading } from "./payments.ts";
+import { RequestError, type VaultHoldings } from "./payments.ts";
 import { payoutOutsideApp, refusalOutsideApp } from "./chain-activity.ts";
 import { receiptFor } from "./receipt.ts";
 
@@ -22,8 +21,6 @@ const HEALTH_DECIMALS = 7;
 const BASIS_POINTS = 10_000;
 /** The health floor the planner keeps by default, so "credit" here is what a payment could really use. */
 const MIN_HEALTH = 12_500_000n;
-/** The first proven payout chain. "Pay up to" counts its forwarding fee. */
-const OVERVIEW_DESTINATION = EVM_CHAINS["base-sepolia"];
 /** Long enough to read the wallet's prompt, short enough that the vault can't change much meanwhile. */
 const SIGN_WITHIN_MS = 5 * 60_000;
 const ACTIVITY_LIMIT = 50;
@@ -56,8 +53,10 @@ export interface ForSigners {
 }
 
 export interface VaultChain {
-  /** `destination` sets the payout fee the overview counts against what the vault can pay. */
-  readVault(vault: string, destination: EvmChain): Promise<VaultReading>;
+  /** Refuses a contract that isn't a Veltrin vault, as `ownerOf` does. Reads Stellar only, so no other service can hold up a screen. */
+  readHoldings(vault: string): Promise<VaultHoldings>;
+  /** The account whose signature counts for the vault. */
+  ownerOf(vault: string): Promise<string>;
   readVaultState(vault: string): Promise<VaultState>;
   buildOwnerCall(owner: string, vault: string, action: OwnerAction, validUntil: Date): Promise<Unsigned>;
   buildDeploy(owner: string, validUntil: Date): Promise<Unsigned>;
@@ -119,7 +118,7 @@ function inTransit(transfers: Transfer[]) {
 /** Everything the overview shows, from one reading of the vault, the pool and the prices. */
 export async function readPosition(sql: Database, chain: VaultChain, vault: string) {
   const [reading, state, transfers] = await Promise.all([
-    chain.readVault(requireVault(vault), OVERVIEW_DESTINATION),
+    chain.readHoldings(requireVault(vault)),
     chain.readVaultState(vault),
     listByVault(sql, vault, ACTIVITY_LIMIT),
   ]);
@@ -299,7 +298,7 @@ async function forSigners(signer: string, label: string, build: () => Promise<Fo
  * smart account owns gets the call and its auth entries instead, for the account to sign.
  */
 export async function prepareAction(chain: VaultChain, prepared: Prepared, vault: string, action: OwnerAction, now = Date.now()) {
-  const { owner } = await chain.readVault(requireVault(vault), OVERVIEW_DESTINATION);
+  const owner = await chain.ownerOf(requireVault(vault));
   if (StrKey.isValidContract(owner)) return forSigners(owner, LABELS[action.kind], () => chain.buildOwnerCallForSigners(owner, vault, action));
   return prepare(prepared, owner, LABELS[action.kind], (validUntil) => chain.buildOwnerCall(owner, vault, action, validUntil), now);
 }

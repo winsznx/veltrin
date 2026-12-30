@@ -33,8 +33,9 @@ import { policySchedule } from "@veltrin/chains/policy";
 import { contextRules } from "@veltrin/chains/account-rules";
 import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
+import type { Situation } from "@veltrin/domain/planner";
 import { checkPrices, type PriceCheck } from "@veltrin/domain/prices";
-import { RequestError, type PaymentChain } from "./payments.ts";
+import { RequestError, type PaymentChain, type VaultHoldings } from "./payments.ts";
 import type { VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
@@ -128,6 +129,27 @@ const contractReads = (reader: string): ContractReads => ({
   config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
 });
 
+/** Circle's fees come from Circle, so a payment that needs one says so when it doesn't answer. Nothing else in the vault waits on it. */
+async function fromCircle<T>(ask: Promise<T>): Promise<T> {
+  try {
+    return await ask;
+  } catch (error) {
+    console.error(error);
+    throw new RequestError(503, "Circle isn't giving its fee for this payment right now, so it can't be priced. Try again in a minute. Nothing else in the vault depends on it");
+  }
+}
+
+/** The market to sell XLM into, or why there is none now. A sale is one way to pay of five, so a pair that can't be read stops only that. */
+async function saleFor(reader: string, sells: boolean): Promise<Pick<Situation, "sale" | "saleBlocker">> {
+  if (!sells) return { sale: null };
+  try {
+    return { sale: { asset: STELLAR.xlm, market: await xlmUsdcMarket(reader), slippageBps: SALE_SLIPPAGE_BPS } };
+  } catch (error) {
+    console.error(error);
+    return { sale: null, saleBlocker: "Soroswap's price for XLM can't be read right now" };
+  }
+}
+
 /** Reads go through `reader`, any funded account. Nothing here signs. */
 export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain & ScheduleRuleReads & AccountChain {
   const reads = contractReads(reader);
@@ -142,28 +164,26 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     return { reading, positions, prices };
   }
 
+  async function holdings(vault: string, { config, pool }: Awaited<ReturnType<typeof knownVault>>): Promise<VaultHoldings> {
+    const [cash, { reading, positions, prices }] = await Promise.all([read<bigint>(reader, { contract: vault, method: "cash" }), pricesFor(vault, pool)]);
+    return {
+      owner: config.owner,
+      situation: { pool: accrueAll(reading.pool, BigInt(reading.ledgerTime)), positions, usdc: STELLAR.usdc, cash },
+      prices,
+    };
+  }
+
   return {
+    readHoldings: async (vault) => holdings(vault, await knownVault(vault, reads)),
+
     async readVault(vault, destination) {
-      const { config, pool, sells } = await knownVault(vault, reads);
-      const [cash, { reading, positions, prices }, fee] = await Promise.all([
-        read<bigint>(reader, { contract: vault, method: "cash" }),
-        pricesFor(vault, pool),
-        forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold),
+      const known = await knownVault(vault, reads);
+      const [held, fee, sale] = await Promise.all([
+        holdings(vault, known),
+        fromCircle(forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold)),
+        saleFor(reader, known.sells),
       ]);
-      const sale = sells ? { asset: STELLAR.xlm, market: await xlmUsdcMarket(reader), slippageBps: SALE_SLIPPAGE_BPS } : null;
-      return {
-        owner: config.owner,
-        situation: {
-          pool: accrueAll(reading.pool, BigInt(reading.ledgerTime)),
-          positions,
-          usdc: STELLAR.usdc,
-          cash,
-          forwardFee: fee,
-          creditBlockers: [],
-          sale,
-        },
-        prices,
-      };
+      return { ...held, situation: { ...held.situation, forwardFee: fee, creditBlockers: [], ...sale } };
     },
 
     async creditBlockers(vault) {
@@ -210,7 +230,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     rulesOf: (account) => contextRules(reader, account),
     limitsOf: (account, ruleId) => policySchedule(reader, account, ruleId),
     buildForSigners: (call) => buildForSigners(reader, call),
-    paymentCalls: (source, amount, collection, speed) => invoicePayment(amount, collection, speed, source),
+    paymentCalls: (source, amount, collection, speed) => fromCircle(invoicePayment(amount, collection, speed, source)),
     readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),
   };
 }

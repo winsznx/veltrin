@@ -33,11 +33,12 @@ export function fakeChain(): FakeChain {
   const held = new Map<string, bigint>();
   const state = { unconfirmed: false, deployed: false };
   const chain: VaultChain & InvoiceChain = {
-    readVault: async () => ({
+    readHoldings: async () => ({
       owner: OWNER,
-      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: 6_000_000n, forwardFee: 52_666n, creditBlockers: [], sale: null },
+      situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: 6_000_000n },
       prices: { checkedAt: NOW / 1000, ok: true, blockers: [], assets: [] },
     }),
+    ownerOf: async () => OWNER,
     readVaultState: async () => ({ reserve: 2_000_000n, paused: false, rule: { repayBps: 5000, reserveBps: 2000, maxRepay: 100_000_000n } }),
     buildOwnerCall: async (_owner, _vault, action) => {
       built.push(action);

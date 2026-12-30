@@ -33,6 +33,9 @@ export interface VaultReading {
   prices: PriceCheck;
 }
 
+/** A vault's money as Stellar alone holds it, with nothing a payout or a sale would need from elsewhere. */
+export type VaultHoldings = Omit<VaultReading, "situation"> & { situation: Pick<Situation, "pool" | "positions" | "usdc" | "cash"> };
+
 /** Everything the payment routes need from the chains, so they can be tested without one. */
 export interface PaymentChain {
   /** Reads the vault and what paying to `destination` costs. Refuses a contract that isn't a Veltrin vault. */

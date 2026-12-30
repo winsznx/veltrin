@@ -68,8 +68,10 @@ export interface Situation {
   forwardFee: bigint;
   /** Reasons not to lend right now, such as a price that cannot be trusted. */
   creditBlockers: string[];
-  /** Null when the vault's code can't sell or there is no pair to sell into. */
+  /** Null when the vault can't sell now. */
   sale: SaleMarket | null;
+  /** Why it can't, when that isn't the vault's own code. */
+  saleBlocker?: string;
 }
 
 export interface Plan {
@@ -174,7 +176,7 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, fromSale: bigint, 
   let after = { pool, positions };
   let sold: PlannedSale | null = null;
   if (fromSale > 0n) {
-    if (!situation.sale) reasons.push("this vault can't sell its collateral");
+    if (!situation.sale) reasons.push(situation.saleBlocker ?? "this vault can't sell its collateral");
     else if (constraints.objective === "keep_holdings") reasons.push("selling is off");
     else {
       sold = sizeSale(situation.sale, fromSale);

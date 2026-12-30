@@ -30,7 +30,7 @@ function headline(position: Position): string {
       : "Your vault is ready. Add XLM to start paying from credit.";
   }
   const keep = held.map(({ amount: units, symbol }) => `${amount(units)} ${symbol}`).join(" and ");
-  return `You can pay up to ${money(position.payUpTo)} USDC today and keep all ${keep}.`;
+  return `You can pay up to ${money(position.payUpTo)} USDC today, Circle's fee included, and keep all ${keep}.`;
 }
 
 function lede(position: Position): string {

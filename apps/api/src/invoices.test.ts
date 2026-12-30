@@ -46,7 +46,7 @@ test("terms outside the limits are refused before anything is saved", async () =
 test("an address that isn't a Veltrin vault gets no invoice saved", async () => {
   // #given a chain where the address reads as no vault at all
   const fake = fakeChain();
-  fake.chain.readVault = async () => {
+  fake.chain.ownerOf = async () => {
     throw new Error("not a Veltrin vault");
   };
   const count = async (): Promise<string> => (await sql<{ n: string }[]>`SELECT count(*) AS n FROM invoices`)[0]!.n;

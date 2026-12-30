@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { vaultOf, vaultsOf } from "@veltrin/chains/addresses";
-import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { USDC } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
@@ -97,7 +96,7 @@ test("a smart account's action comes back as the call and the entries it signs, 
   // #given a vault a smart account owns
   const { chain, built } = fakeChain();
   const account = vaultOf(OWNER);
-  chain.readVault = async (vault, destination) => ({ ...(await fakeChain().chain.readVault(vault, destination)), owner: account });
+  chain.ownerOf = async () => account;
 
   // #when its owner asks to repay
   const asked = await prepareAction(chain, new Prepared(sql), VAULT, { kind: "repay", amount: 1_000_000n }, NOW);
@@ -216,9 +215,9 @@ test("a send that ends in an RPC error is reported as unconfirmed, since the net
 test("a vault holding XLM reads while the pool's oracle has no XLM price", async () => {
   // #given a pool whose oracle returned a price for USDC only
   const { chain } = fakeChain();
-  const reading = await chain.readVault(VAULT, EVM_CHAINS["base-sepolia"]);
+  const reading = await chain.readHoldings(VAULT);
   const priced = { ...reading.situation.pool, prices: { [USDC]: 10_000_000n } };
-  chain.readVault = async () => ({ ...reading, situation: { ...reading.situation, pool: priced } });
+  chain.readHoldings = async () => ({ ...reading, situation: { ...reading.situation, pool: priced } });
 
   // #when the position is read
   const position = await readPosition(sql, chain, VAULT);
