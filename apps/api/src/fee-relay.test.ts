@@ -4,15 +4,14 @@ import { after, before, test } from "node:test";
 import { Address, hash, Keypair, nativeToScVal, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM, WEBAUTHN_VERIFIER } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
-import { STELLAR_ASSET } from "@veltrin/chains/stellar";
+import { STELLAR_ASSET, SubmissionRejected, Unconfirmed } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
 import { KIT_DEPLOYER } from "@veltrin/chains/account-birth";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { FeeRelay, Refused, RELAY_CAPS, type Assembled, type FeeRelayChain, type RelayCaps } from "./fee-relay.ts";
+import { FeeRelay, Refused, RELAY_CAPS, type Assembled, type FeeRelayChain, type Outcome, type RelayCaps } from "./fee-relay.ts";
 import { RequestError } from "./payments.ts";
-import { Unconfirmed } from "./vaults.ts";
 
 let sql: Database;
 let drop: () => Promise<void>;
@@ -100,7 +99,7 @@ interface Fake {
   busiest(): number;
 }
 
-function fakeChain(options: { maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
+function fakeChain(options: { outcome?: Outcome; maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
   const sent: string[] = [];
   let sending = 0;
   let busiest = 0;
@@ -123,6 +122,7 @@ function fakeChain(options: { maxFee?: bigint; simulation?: string; send?: (asse
         sending -= 1;
       }
     },
+    outcome: async () => options.outcome ?? { status: "pending" },
   };
   return { chain, sent, busiest: () => busiest };
 }
@@ -485,7 +485,7 @@ test("a transaction the network never accepted costs nothing against the day", a
   const flaky = fakeChain({
     send: async () => {
       sends += 1;
-      if (sends === 1) throw new Error("txBadSeq");
+      if (sends === 1) throw new SubmissionRejected("txBadSeq");
       return { status: "SUCCESS", charged: 200_000n };
     },
   });
@@ -673,4 +673,54 @@ test("accounts made through the kit's shared deployer each count against their o
   // #then it goes through
   assert.equal(sent.success, true);
   await own.drop();
+});
+
+test("a send that fails without the network's answer is reported as pending, never as nothing changed", async () => {
+  // #given an RPC that drops the connection after it may have passed the transaction on
+  const { relay, own } = await isolated({}, fakeChain({ send: async () => { throw new Error("Request failed with status code 503"); } }));
+
+  // #when a call is relayed
+  const reply = await relay.relay(request(call(VAULT, "deposit")), CLIENT);
+
+  // #then it's pending, and its booking stays
+  assert.deepEqual([reply.data.status, (await sponsoredToday(own.sql, new Date())).count], ["PENDING", 1]);
+  await own.drop();
+});
+
+/** A relay with one call the network never answered for, looked at two minutes later. */
+async function unanswered(outcome: Outcome) {
+  const made = await isolated({}, fakeChain({ outcome, send: async () => { throw new Unconfirmed("unresolved"); } }));
+  await made.relay.relay(request(call(VAULT, "deposit")), CLIENT);
+  const later = new Date(Date.now() + 120_000);
+  await made.relay.resolve(later);
+  const { stroops, count } = await sponsoredToday(made.own.sql, later);
+  await made.own.drop();
+  return { stroops, count };
+}
+
+test("an unanswered transaction that landed is settled with what the ledger charged", async () => {
+  // #given a pending call that landed for 0.02 XLM
+  // #when the relay looks it up after its time bound
+  const today = await unanswered({ status: "landed", ledger: 9, charged: 200_000n });
+
+  // #then the day counts what it cost
+  assert.deepEqual(today, { stroops: 200_000n, count: 1 });
+});
+
+test("an unanswered transaction that never landed gives its booking back once its time bound passed", async () => {
+  // #given a pending call no ledger included
+  // #when the relay looks it up after its time bound
+  const today = await unanswered({ status: "expired" });
+
+  // #then the day no longer counts it
+  assert.deepEqual(today, { stroops: 0n, count: 0 });
+});
+
+test("an unanswered transaction stays booked while nobody can say what became of it", async () => {
+  // #given a pending call the node can't place yet
+  // #when the relay looks it up
+  const today = await unanswered({ status: "pending" });
+
+  // #then its most possible fee still counts
+  assert.deepEqual(today, { stroops: 300_000n, count: 1 });
 });

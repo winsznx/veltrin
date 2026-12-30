@@ -19,7 +19,7 @@ const DAY_MS = 24 * HOUR_MS;
  */
 export async function reserveSponsorship(
   sql: Database,
-  entry: { hash: string; contract: string; maxFee: bigint; deployed?: string },
+  entry: { hash: string; contract: string; maxFee: bigint; validUntil: Date; deployed?: string },
   caps: SponsorCaps,
   now: Date,
 ): Promise<SponsorRefusal | null> {
@@ -35,8 +35,8 @@ export async function reserveSponsorship(
     if (Number(row?.hour ?? 0) >= caps.perHour) return "hour";
     if (Number(row?.contract ?? 0) >= caps.perContractPerHour) return "contract";
     await tx`
-      INSERT INTO sponsored (hash, contract, max_fee, sent_at, deployed)
-      VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now}, ${entry.deployed ?? null})`;
+      INSERT INTO sponsored (hash, contract, max_fee, sent_at, valid_until, deployed)
+      VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now}, ${entry.validUntil}, ${entry.deployed ?? null})`;
     return null;
   });
 }
@@ -49,6 +49,19 @@ export async function settleSponsorship(sql: Database, hash: string, charged: bi
 /** Forgets a booking the network never accepted, since it cost nothing. */
 export async function releaseSponsorship(sql: Database, hash: string): Promise<void> {
   await sql`DELETE FROM sponsored WHERE hash = ${hash} AND charged IS NULL`;
+}
+
+/**
+ * Bookings of the last day that aren't settled though their transaction's time bound has passed. A
+ * booking from before the bound was saved had a minute. An older one counts toward no cap any more.
+ */
+export async function unresolvedSponsorships(sql: Database, now: Date): Promise<{ hash: string; sentAt: Date; validUntil: Date }[]> {
+  const rows = await sql<{ hash: string; sent_at: Date; until: Date }[]>`
+    SELECT hash, sent_at, coalesce(valid_until, sent_at + interval '1 minute') AS until
+    FROM sponsored
+    WHERE charged IS NULL AND sent_at > ${new Date(now.getTime() - DAY_MS)} AND coalesce(valid_until, sent_at + interval '1 minute') < ${now}
+    ORDER BY sent_at`;
+  return rows.map((row) => ({ hash: row.hash, sentAt: row.sent_at, validUntil: row.until }));
 }
 
 /** Fees booked or charged over the last day, in stroops, and how many transactions they were for. */

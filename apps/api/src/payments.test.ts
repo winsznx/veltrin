@@ -169,7 +169,7 @@ test("a vault owned by a contract is refused at quote time when this server pays
 });
 
 /** A fee relay that records what it was asked to send, calling `beforeSend` with a made-up hash. */
-function fakeSponsor(outcome: "sent" | "refused before" | "not accepted" = "sent") {
+function fakeSponsor(outcome: "sent" | "refused before" | "not accepted" | "pending" = "sent") {
   const asked: { func: string; auth: string[]; recordedFirst: boolean }[] = [];
   const hash = "ab".repeat(32);
   const sponsor: Sponsor = async (func, auth, beforeSend) => {
@@ -178,7 +178,7 @@ function fakeSponsor(outcome: "sent" | "refused before" | "not accepted" = "sent
     await beforeSend({ hash, validUntil: new Date(NOW + 60_000) }).then(() => (recordedFirst = true));
     asked.push({ func: func.toXdr("base64"), auth: auth.map((entry) => entry.toXdr("base64")), recordedFirst });
     if (outcome === "not accepted") throw new RequestError(502, "the network did not accept it");
-    return { data: { hash, status: "SUCCESS" } };
+    return { data: { hash, status: outcome === "pending" ? "PENDING" : "SUCCESS" } };
   };
   return { sponsor, asked, hash };
 }
@@ -335,4 +335,16 @@ test("a quote pays once, and its transfer records what leaves the vault", async 
   assert.equal(status, 409);
   assert.match(message, /already been paid/);
   assert.equal(sent.length, 1);
+});
+
+test("a payment the relay couldn't see land is reported unconfirmed, not sent", async () => {
+  // #given a relay the network never answered
+  const relay = fakeSponsor("pending");
+  const { chain, quote } = await contractOwnedQuote(relay.sponsor);
+
+  // #when the signed entry is submitted
+  const paid = await submitPayment(sql, chain, { quote: quote.id, auth: [signedEntry("pay_out")] }, NOW);
+
+  // #then the reply says so
+  assert.equal(paid.sent, "unconfirmed");
 });

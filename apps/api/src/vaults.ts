@@ -3,7 +3,7 @@ import { vaultOf, vaultsOf } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS, type EvmChain } from "@veltrin/chains/registry";
 import type { OwnerAction } from "@veltrin/chains/owner";
-import type { Unsigned } from "@veltrin/chains/stellar";
+import { SubmissionRejected, type Unsigned } from "@veltrin/chains/stellar";
 import { summarize } from "@veltrin/domain/position";
 import { fundsState } from "@veltrin/domain/transfer";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
@@ -41,9 +41,6 @@ export interface VaultState {
   rule: Rule | null;
 }
 
-/** The network accepted the transaction but no ledger has included it yet. It may still land. */
-export class Unconfirmed extends Error {}
-
 export interface SentTransaction {
   hash: string;
   status: string;
@@ -70,6 +67,7 @@ export interface VaultChain {
   /** The hash of a signed envelope, or null if it can't be read. */
   hashOf(transaction: string): string | null;
   verify(transaction: string, hash: string, signer: string): string | null;
+  /** Throws SubmissionRejected if the network refused it. After any other error it may still land. */
   sendAndWait(transaction: string): Promise<SentTransaction>;
   exists(contract: string): Promise<boolean>;
 }
@@ -330,9 +328,9 @@ export async function relay(chain: VaultChain, prepared: Prepared, input: unknow
     sent = await chain.sendAndWait(signed);
   } catch (error) {
     console.error(error);
-    // Accepted but not yet in a ledger can still land, so it is never reported as nothing changed.
-    if (error instanceof Unconfirmed) return { label: entry.label, hash, ledger: null, result: null, confirmed: false };
-    return refuse("the network did not accept it. Nothing changed. Ask for a new transaction and try again", 502);
+    if (error instanceof SubmissionRejected) refuse("the network did not accept it. Nothing changed. Ask for a new transaction and try again", 502);
+    // Without the network's refusal it can still land, so it is never reported as nothing changed.
+    return { label: entry.label, hash, ledger: null, result: null, confirmed: false };
   }
   if (sent.status !== "SUCCESS") refuse(`the network ran it and it failed, so nothing changed. Transaction ${sent.hash}`, 422);
   return { label: entry.label, hash: sent.hash, ledger: sent.ledger, result: sent.result, confirmed: true };

@@ -36,7 +36,7 @@ import { FINALITY } from "@veltrin/domain/finality";
 import { accrueAll } from "@veltrin/domain/blend";
 import { checkPrices, type PriceCheck } from "@veltrin/domain/prices";
 import { RequestError, type PaymentChain } from "./payments.ts";
-import { Unconfirmed, type VaultChain } from "./vaults.ts";
+import type { VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
 import type { RepayRuleChain } from "./repay-rules.ts";
@@ -187,13 +187,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     buildDeployForSigners: (owner) => operationForSigners(reader, deployVaultOperation(owner), "deploy"),
     hashOf: transactionHash,
     sendAndWait: async (envelope) => {
-      try {
-        const { hash, status, ledger, result } = await sendSignedAndWait(envelope);
-        return { hash, status, ledger, result };
-      } catch (error) {
-        if ((error as Error).message.includes("unresolved")) throw new Unconfirmed((error as Error).message);
-        throw error;
-      }
+      const { hash, status, ledger, result } = await sendSignedAndWait(envelope);
+      return { hash, status, ledger, result };
     },
     exists: contractExists,
     usdcHeld: (address) => read<bigint>(reader, { contract: STELLAR.usdc, method: "balance", args: [arg.address(address)] }),
@@ -230,13 +225,17 @@ export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
       return { hash: built.hash, maxFee: built.fee, validUntil: built.validUntil, envelope: built.transaction };
     },
     send: async ({ envelope }) => {
-      try {
-        const { hash, status, ledger, feeStroops } = await signAndSubmit(envelope, feePayer);
-        return { hash, status, ledger, charged: BigInt(feeStroops) };
-      } catch (error) {
-        if ((error as Error).message.includes("unresolved")) throw new Unconfirmed((error as Error).message);
-        throw error;
-      }
+      const { hash, status, ledger, feeStroops } = await signAndSubmit(envelope, feePayer);
+      return { hash, status, ledger, charged: BigInt(feeStroops) };
+    },
+    outcome: async (hash, sentAfter, validUntil) => {
+      const found = await server.getTransaction(hash);
+      if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return { status: "landed", ledger: found.ledger, charged: BigInt(found.resultXdr.feeCharged) };
+      if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: "failed", charged: BigInt(found.resultXdr.feeCharged) };
+      const seconds = (moment: Date): number => moment.getTime() / 1000;
+      // Past its time bound by the network's own clock, on a node that remembers back to when it was sent, it never landed.
+      if (Number(found.latestLedgerCloseTime) > seconds(validUntil) && Number(found.oldestLedgerCloseTime) < seconds(sentAfter)) return { status: "expired" };
+      return { status: "pending" };
     },
   };
 }
@@ -268,15 +267,6 @@ export function starterChain(feePayer: Keypair): StarterChain {
       return { hash: built.hash, maxFee: built.fee, validUntil: built.validUntil, envelope: built.transaction };
     },
     send: relayed.send,
-    outcome: async (hash, sentAfter, validUntil) => {
-      const found = await server.getTransaction(hash);
-      if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return { status: "landed", ledger: found.ledger, charged: BigInt(found.resultXdr.feeCharged) };
-      if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: "failed" };
-      const seconds = (moment: Date): number => moment.getTime() / 1000;
-      // Past its time bound by the network's own clock, on a node that remembers back to when it was sent, it never landed.
-      if (Number(found.latestLedgerCloseTime) > seconds(validUntil) && Number(found.oldestLedgerCloseTime) < seconds(sentAfter)) return { status: "expired" };
-      return { status: "pending" };
-    },
+    outcome: relayed.outcome,
   };
 }
-

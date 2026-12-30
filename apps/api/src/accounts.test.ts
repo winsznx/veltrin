@@ -230,7 +230,7 @@ test("an account the fee relay deployed points to the transactions it sent to de
   const hashes = [randomBytes(32).toString("hex"), randomBytes(32).toString("hex")];
   const caps = { perDay: 1_000_000_000n, perHour: 300, perContractPerHour: 30 };
   for (const [index, hash] of hashes.entries())
-    await reserveSponsorship(sql, { hash, contract: account, maxFee: 100n, deployed: account }, caps, new Date(Date.UTC(2026, 11, 29, 12, index)));
+    await reserveSponsorship(sql, { hash, contract: account, maxFee: 100n, validUntil: new Date(), deployed: account }, caps, new Date(Date.UTC(2026, 11, 29, 12, index)));
 
   // #when its birth is asked for
   const birth = await accountBirth(sql, account);

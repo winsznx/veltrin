@@ -11,7 +11,7 @@ before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
 
 const caps: SponsorCaps = { perDay: 1_000n, perHour: 100, perContractPerHour: 100 };
-const booking = (contract = randomUUID(), maxFee = 100n) => ({ hash: randomUUID(), contract, maxFee });
+const booking = (contract = randomUUID(), maxFee = 100n) => ({ hash: randomUUID(), contract, maxFee, validUntil: new Date("2026-12-28T12:00:00Z") });
 const at = (iso: string) => new Date(iso);
 
 test("a booking that would take the day's fees past the cap is refused", async () => {

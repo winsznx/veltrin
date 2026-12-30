@@ -3,13 +3,13 @@ import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import { SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import { Unconfirmed } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { reserveSponsorship } from "@veltrin/store/sponsored";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { RELAY_CAPS, type Assembled } from "./fee-relay.ts";
 import { RequestError } from "./payments.ts";
 import { STARTER_LIMITS, StarterFunds, type StarterChain, type StarterLimits, type StarterOutcome } from "./starter-funds.ts";
-import { Unconfirmed } from "./vaults.ts";
 
 let sql: Database;
 let drop: () => Promise<void>;
@@ -81,7 +81,7 @@ function queue(): <T>(work: () => Promise<T>) => Promise<T> {
 /** An account Veltrin's fee relay deployed, as /start makes one. */
 async function madeOnStart(db: Database = sql): Promise<string> {
   const account = contract();
-  await reserveSponsorship(db, { hash: randomBytes(32).toString("hex"), contract: PAYER, maxFee: 1n, deployed: account }, { ...RELAY_CAPS, perHour: 10_000, perContractPerHour: 10_000 }, new Date());
+  await reserveSponsorship(db, { hash: randomBytes(32).toString("hex"), contract: PAYER, maxFee: 1n, validUntil: new Date(), deployed: account }, { ...RELAY_CAPS, perHour: 10_000, perContractPerHour: 10_000 }, new Date());
   return account;
 }
 

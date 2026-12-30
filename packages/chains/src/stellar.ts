@@ -13,7 +13,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { arg, hexOf, type Call } from "./call.ts";
-import { isConnectionLost, isRequestTimeout, sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
+import { sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
 class Server extends rpc.Server {
@@ -423,25 +423,39 @@ export async function invokeUnchecked(signer: Keypair, call: Call, rehearsal: Ca
 
 type Submittable = Parameters<typeof server.sendTransaction>[0];
 
-export async function submit(transaction: Submittable): Promise<Receipt> {
+/**
+ * It was sent, and no ledger was seen to include it. It may have landed already, and may still land
+ * until its time bound passes, so it must be looked up before anything is sent in its place.
+ */
+export class Unconfirmed extends Error {}
+
+/**
+ * Sends a signed transaction and waits up to `waitMs` for the ledger's verdict. Throws
+ * SubmissionRejected only when the network answered that it won't take it. Any other error may have
+ * come after the network took it, so the wait goes on, and ends in Unconfirmed.
+ */
+export async function submit(transaction: Submittable, waitMs = VALID_FOR_SECONDS * 1000): Promise<Receipt> {
   const startedAt = performance.now();
-  const sent = await server.sendTransaction(transaction);
-  if (sent.status !== "PENDING") {
-    throw new Error(`transaction ${sent.hash} was not accepted: ${sent.status} ${JSON.stringify(sent.errorResult)}`);
+  const hash = Buffer.from(transaction.hash()).toString("hex");
+  let problem: unknown;
+  const unanswered = (error: unknown): null => {
+    problem = error;
+    return null;
+  };
+  const sent = await server.sendTransaction(transaction).catch(unanswered);
+  if (sent?.status === "ERROR" || sent?.status === "TRY_AGAIN_LATER") {
+    throw new SubmissionRejected(`transaction ${hash} was not accepted: ${sent.errorResult?.result.type ?? sent.status}`);
   }
 
-  const deadline = startedAt + VALID_FOR_SECONDS * 1000;
+  const deadline = startedAt + waitMs;
   while (performance.now() < deadline) {
-    const found = await server.getTransaction(sent.hash).catch((error: unknown) => {
-      if (isRequestTimeout(error) || isConnectionLost(error)) return null;
-      throw error;
-    });
+    const found = await server.getTransaction(hash).catch(unanswered);
     if (found === null || found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
       await sleep(POLL_MS);
       continue;
     }
     return {
-      hash: sent.hash,
+      hash,
       status: found.status,
       ledger: found.ledger,
       feeStroops: found.resultXdr.feeCharged,
@@ -451,7 +465,7 @@ export async function submit(transaction: Submittable): Promise<Receipt> {
       events: (found.events?.contractEventsXdr ?? []).flat().map(decodeEvent),
     };
   }
-  throw new Error(`transaction ${sent.hash} is unresolved; query it before retrying`);
+  throw new Unconfirmed(`transaction ${hash} is unresolved; query it before retrying`, { cause: problem });
 }
 
 function instructionsOf(envelope: xdr.TransactionEnvelope): number {

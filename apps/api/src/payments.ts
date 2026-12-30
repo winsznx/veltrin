@@ -374,8 +374,9 @@ async function submitForContract(sql: Database, chain: PaymentChain, quote: Quot
   const prepared = JSON.parse(quote.transaction ?? "{}") as { func: string; auth: string[] };
   const auth = readSignedAuth(prepared.auth, body.auth, quote.owner);
   let claimed: Awaited<ReturnType<typeof claimPayment>> | undefined;
+  let relayed;
   try {
-    await sponsor(xdr.HostFunction.fromXdr(Buffer.from(prepared.func, "base64")), auth, async ({ hash, validUntil }) => {
+    relayed = await sponsor(xdr.HostFunction.fromXdr(Buffer.from(prepared.func, "base64")), auth, async ({ hash, validUntil }) => {
       claimed = await claimPayment(sql, chain, quote, hash, validUntil, now);
     });
   } catch (error) {
@@ -386,7 +387,7 @@ async function submitForContract(sql: Database, chain: PaymentChain, quote: Quot
     if (refused && claimed.run) await releaseRun(sql, quote.id);
     return { transfer: claimed.transfer.id, sent: refused ? "refused" : "unconfirmed", problem: (error as Error).message };
   }
-  return { transfer: claimed!.transfer.id, sent: "sent" };
+  return { transfer: claimed!.transfer.id, sent: relayed.data.status === "PENDING" ? "unconfirmed" : "sent" };
 }
 
 /** Uses the quote and records its burn as `sourceTx`, after the last checks that can still stop it. */

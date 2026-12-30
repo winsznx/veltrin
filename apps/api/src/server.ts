@@ -68,6 +68,8 @@ const feeKey = process.env.FEE_PAYER_SECRET;
 const feePayer = feeKey ? Keypair.fromSecret(feeKey) : null;
 /** Veltrin paying network fees on testnet. Off when no fee account key is set. */
 const feeRelay = feePayer ? new FeeRelay(sql, feeRelayChain(feePayer)) : null;
+const RESOLVE_MS = 30_000;
+if (feeRelay) setInterval(() => void feeRelay.resolve().catch(console.error), RESOLVE_MS).unref();
 /** Testnet XLM the fee account sends once to each passkey account made on /start. Off with the relay. */
 const starter = feePayer && feeRelay ? new StarterFunds(sql, starterChain(feePayer), (work) => feeRelay.serially(work)) : null;
 const chain = {

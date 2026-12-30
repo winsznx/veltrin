@@ -7,7 +7,7 @@ import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import { NOW, OWNER, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
-import { Prepared, prepareAction, prepareDeploy, readAction, readPosition, relay, vaultFor } from "./vaults.ts";
+import { Prepared, prepareAction, prepareDeploy, readAction, readPosition, relay, vaultFor, type VaultChain } from "./vaults.ts";
 
 const STRANGER = Keypair.random().publicKey();
 
@@ -195,4 +195,18 @@ test("the position counts only money still moving as in transit", async () => {
   assert.equal(position.reserve, "0.2000000");
   assert.deepEqual(position.rule, { repayBps: 5000, reserveBps: 2000, maxRepay: "10.0000000" });
   assert.equal(position.collateral[0]!.symbol, "XLM");
+});
+
+test("a send that ends in an RPC error is reported as unconfirmed, since the network may have taken it", async () => {
+  // #given an action the owner signed, and an RPC that fails after the send
+  const { chain } = fakeChain();
+  const prepared = new Prepared(sql);
+  const { hash } = forWallet(await prepareAction(chain, prepared, VAULT, { kind: "repay", amount: 1n }, NOW));
+  const failing: VaultChain = { ...chain, sendAndWait: async () => { throw new Error("Request failed with status code 503"); } };
+
+  // #when it's relayed
+  const result = await relay(failing, prepared, { transaction: `${OWNER}:${hash}` }, NOW);
+
+  // #then nothing claims it didn't happen
+  assert.equal(result.confirmed, false);
 });

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { buildConsent, contractErrorCodes, transactionValidUntil, verifySigned } from "./stellar.ts";
+import { buildConsent, contractErrorCodes, server, submit, SubmissionRejected, transactionValidUntil, Unconfirmed, verifySigned } from "./stellar.ts";
 
 const owner = Keypair.random();
 const stranger = Keypair.random();
@@ -120,4 +120,71 @@ test("a policy's error inside a smart account's refusal is read from the simulat
 
   // #then the policy's code is found once, and the host's auth error isn't a contract error
   assert.deepEqual(codes, [4118]);
+});
+
+/** `submit` against an RPC that answers the send and each look-up with these in turn, the last one for good. An Error is thrown. */
+async function submitted(send: unknown, lookUps: unknown[], waitMs = 5_000) {
+  const { transaction, hash } = reviewed(10n);
+  const answer = (value: unknown) => (value instanceof Error ? Promise.reject(value) : Promise.resolve(value));
+  const landed = { status: "SUCCESS", ledger: 7, resultXdr: { feeCharged: 100n }, envelopeXdr: transaction.toEnvelope() };
+  let asked = 0;
+  const sending = mock.method(server, "sendTransaction", () => answer(send));
+  const looking = mock.method(server, "getTransaction", () => {
+    const next = lookUps[Math.min(asked++, lookUps.length - 1)];
+    return answer(next === "landed" ? landed : next);
+  });
+  try {
+    const receipt = await submit(transaction, waitMs);
+    return { sameHash: receipt.hash === hash, ledger: receipt.ledger };
+  } finally {
+    sending.mock.restore();
+    looking.mock.restore();
+  }
+}
+const unavailable = () => new Error("Request failed with status code 503");
+const NOT_FOUND = { status: "NOT_FOUND" };
+
+test("a look-up that fails after the network took a transaction doesn't end the wait for it", async () => {
+  // #given an accepted transaction whose first look-up answers 503
+  // #when it's submitted
+  const receipt = await submitted({ status: "PENDING" }, [unavailable(), "landed"]);
+
+  // #then its landing is still found
+  assert.deepEqual(receipt, { sameHash: true, ledger: 7 });
+});
+
+test("a send that times out is still looked up, since the network may have taken it", async () => {
+  // #given an RPC that never answered the send
+  // #when it's submitted
+  const receipt = await submitted(Object.assign(new Error("timeout of 15000ms exceeded"), { code: "ECONNABORTED" }), [NOT_FOUND, "landed"]);
+
+  // #then its landing is found
+  assert.deepEqual(receipt, { sameHash: true, ledger: 7 });
+});
+
+test("a transaction the network already holds is waited for, not reported as refused", async () => {
+  // #given an RPC that calls the send a duplicate
+  // #when it's submitted
+  const receipt = await submitted({ status: "DUPLICATE" }, ["landed"]);
+
+  // #then its landing is found
+  assert.equal(receipt.ledger, 7);
+});
+
+test("a transaction no look-up ever answered for ends unconfirmed", async () => {
+  // #given an RPC that fails every look-up
+  // #when the wait runs out
+  const waiting = submitted({ status: "PENDING" }, [unavailable()], 50);
+
+  // #then nobody is told it wasn't sent
+  await assert.rejects(waiting, Unconfirmed);
+});
+
+test("a transaction the network answers it won't take is rejected at once", async () => {
+  // #given an RPC that refuses the send
+  // #when it's submitted
+  const refused = submitted({ status: "TRY_AGAIN_LATER" }, [NOT_FOUND]);
+
+  // #then that's final
+  await assert.rejects(refused, SubmissionRejected);
 });

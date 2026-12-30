@@ -1,5 +1,6 @@
 import { Networks } from "@stellar/stellar-sdk";
 import { SMART_ACCOUNT_WASM, STELLAR } from "@veltrin/chains/network";
+import { Unconfirmed } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { deployedBySponsor } from "@veltrin/store/sponsored";
 import {
@@ -14,7 +15,6 @@ import {
 } from "@veltrin/store/starter-funds";
 import { Refused, RELAY_CAPS, type Assembled } from "./fee-relay.ts";
 import { RequestError } from "./payments.ts";
-import { Unconfirmed } from "./vaults.ts";
 
 /** XLM in stroops. */
 export interface StarterLimits extends StarterCaps {

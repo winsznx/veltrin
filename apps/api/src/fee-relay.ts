@@ -3,12 +3,11 @@ import { accountBirthProblem } from "@veltrin/chains/account-birth";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
-import { STELLAR_ASSET } from "@veltrin/chains/stellar";
+import { STELLAR_ASSET, SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
-import { releaseSponsorship, reserveSponsorship, settleSponsorship, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
+import { releaseSponsorship, reserveSponsorship, settleSponsorship, unresolvedSponsorships, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
 import { RequestError } from "./payments.ts";
 import { DailyAllowance } from "./rate-limit.ts";
-import { Unconfirmed } from "./vaults.ts";
 
 /** Fees are in stroops: 10,000,000 make one XLM. */
 export interface RelayCaps extends SponsorCaps {
@@ -70,9 +69,13 @@ export interface FeeRelayChain {
   wasmOf(contract: string): Promise<string | null>;
   /** The payer's transaction for one host function and its auth entries, simulated with that auth enforced. Throws Refused. */
   assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled>;
-  /** Signs and sends it, and waits for the ledger. Throws Unconfirmed if it was accepted and hasn't landed yet. */
+  /** Signs and sends it, and waits for the ledger. Throws SubmissionRejected if the network refused it. After any other error it may still land. */
   send(assembled: Assembled): Promise<{ hash: string; status: string; ledger: number; charged: bigint }>;
+  /** What became of a transaction sent after `sentAfter` that a ledger could include until `validUntil`. */
+  outcome(hash: string, sentAfter: Date, validUntil: Date): Promise<Outcome>;
 }
+
+export type Outcome = { status: "landed"; ledger: number; charged: bigint } | { status: "failed"; charged: bigint } | { status: "expired" | "pending" };
 
 export type BeforeSend = (sending: { hash: string; validUntil: Date }) => Promise<void>;
 
@@ -255,7 +258,7 @@ export class FeeRelay {
     const assembled = await this.#assemble(func, auth);
     if (assembled.maxFee > this.#caps.perTransaction)
       refuse(422, `this would cost up to ${xlm(assembled.maxFee)} XLM in fees, past the ${xlm(this.#caps.perTransaction)} XLM Veltrin pays for one transaction`);
-    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, maxFee: assembled.maxFee, ...booking }, this.#caps, now());
+    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, maxFee: assembled.maxFee, validUntil: assembled.validUntil, ...booking }, this.#caps, now());
     if (full) refuse(429, FULL[full]);
     if (beforeSend) {
       try {
@@ -270,14 +273,30 @@ export class FeeRelay {
       sent = await this.#chain.send(assembled);
     } catch (error) {
       console.error(error);
-      // Accepted but not yet in a ledger can still land and be charged, so its booking stays.
-      if (error instanceof Unconfirmed) return { success: true, data: { hash: assembled.hash, status: "PENDING" } };
+      // Without the network's refusal it can still land and be charged, so its booking stays until `resolve` finds out.
+      if (!(error instanceof SubmissionRejected)) return { success: true, data: { hash: assembled.hash, status: "PENDING" } };
       await releaseSponsorship(this.#sql, assembled.hash);
       return refuse(502, "the network did not accept it. Nothing changed and no fee was paid. Try again");
     }
     await settleSponsorship(this.#sql, sent.hash, sent.charged, now());
     if (sent.status !== "SUCCESS") refuse(422, `the network ran it and it failed, so nothing changed. Transaction ${sent.hash}`);
     return { success: true, data: { hash: sent.hash, status: sent.status, ledger: sent.ledger } };
+  }
+
+  /**
+   * Finds out what became of every booking the network never answered for, once its time bound has
+   * passed: one that landed is settled with what it was charged, and one that never will is released.
+   */
+  async resolve(now: Date = new Date()): Promise<void> {
+    for (const { hash, sentAt, validUntil } of await unresolvedSponsorships(this.#sql, now)) {
+      try {
+        const found = await this.#chain.outcome(hash, sentAt, validUntil);
+        if (found.status === "expired") await releaseSponsorship(this.#sql, hash);
+        if (found.status === "landed" || found.status === "failed") await settleSponsorship(this.#sql, hash, found.charged, now);
+      } catch (error) {
+        console.error(error);
+      }
+    }
   }
 
   async #assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled> {
