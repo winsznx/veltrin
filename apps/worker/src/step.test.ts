@@ -212,10 +212,12 @@ test("a payout made outside the app under 1 USDC isn't relayed at the worker's c
   const dust = transfer({ state: "ATTESTED", madeOutsideApp: true, amount: 1n });
 
   // #when the worker comes to deliver it
-  const move = movesTo(await run(dust), "ACTION_REQUIRED");
+  const outcome = await run(dust);
 
-  // #then it stops and says anyone can finish it
-  assert.match(move.patch?.problem ?? "", /under the 1 USDC the worker relays itself/);
+  // #then it leaves it to somebody else, says anyone can finish it, and looks again in five minutes
+  assert.ok("waitMs" in outcome);
+  assert.equal(outcome.waitMs, 300_000);
+  assert.match(outcome.problem ?? "", /under the 1 USDC the worker relays itself/);
 });
 
 test("a vault's payouts made outside the app are relayed by the worker at most five times a day", async () => {
@@ -223,10 +225,29 @@ test("a vault's payouts made outside the app are relayed by the worker at most f
   const sixth = transfer({ state: "ATTESTED", madeOutsideApp: true });
 
   // #when the worker comes to deliver the sixth
-  const move = movesTo(await run(sixth, { relaysOutsideApp: 5 }), "ACTION_REQUIRED");
+  const outcome = await run(sixth, { relaysOutsideApp: 5 });
 
-  // #then it stops instead of paying gas again
-  assert.match(move.patch?.problem ?? "", /already relayed 5 payouts/);
+  // #then it waits instead of paying gas again
+  assert.ok("waitMs" in outcome);
+  assert.match(outcome.problem ?? "", /already relayed 5 payouts/);
+});
+
+test("a payout the worker wouldn't relay is recorded as delivered once somebody else delivers it", async () => {
+  // #given a 0.000001 USDC direct payout that Circle's forwarder minted late
+  const dust = transfer({ state: "ATTESTED", madeOutsideApp: true, amount: 1n, message: encode({ amount: 1n }) });
+  const world = { delivered: true, messages: [{ ...iris(encode({ amount: 1n })), destinationMintTxHash: "theirs" }], deliveries: { theirs: { tx: "theirs", recipient: PAYEE, amount: 1n } } };
+
+  // #then the worker's next look confirms it
+  movesTo(await run(dust, world), "DELIVERY_CONFIRMED");
+});
+
+test("a payout nobody delivers is looked at less and less often, so old dust costs little to follow", async () => {
+  // #given one that has waited ten days
+  const old = transfer({ state: "ATTESTED", madeOutsideApp: true, amount: 1n, createdAt: ago(864_000_000) });
+
+  // #then the next look is six hours away
+  const outcome = await run(old);
+  assert.equal("waitMs" in outcome ? outcome.waitMs : null, 21_600_000);
 });
 
 test("a payout made outside the app within the limits is relayed like the app's own", async () => {

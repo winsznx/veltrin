@@ -22,6 +22,9 @@ export const ATTESTATION_DEADLINE_MS = 6 * HOUR;
 export const EMPTIED_DEADLINE_MS = 24 * HOUR;
 /** How often a split the owner's rule blocks is tried again, so it runs soon after they set or resume the rule. */
 export const RULE_RETRY_MS = 60 * SECOND;
+/** How soon a payout the worker won't relay is looked at again: a tenth of its age, within these bounds. */
+const SOMEBODY_ELSE_MIN_MS = 300 * SECOND;
+const SOMEBODY_ELSE_MAX_MS = 6 * HOUR;
 /**
  * Anyone can sign a payout straight to a vault, and relaying it costs the worker gas, so a payout made
  * outside the app is relayed by the worker only from this amount, in CCTP units, and only this many
@@ -137,7 +140,10 @@ async function deliver(transfer: Transfer, ports: Ports, now: number): Promise<O
   if (circleDelivers && now - transfer.createdAt.getTime() < FORWARD_GRACE_MS) return { waitMs: POLL_MS };
 
   const refusal = await outsideRelayRefusal(transfer, ports, now);
-  if (refusal) return needsAction(refusal);
+  if (refusal) {
+    const age = now - transfer.createdAt.getTime();
+    return { waitMs: Math.min(Math.max(age / 10, SOMEBODY_ELSE_MIN_MS), SOMEBODY_ELSE_MAX_MS), problem: refusal };
+  }
   const attested = await currentAttestation(transfer, ports);
   if (!attested) return { waitMs: SLOW_POLL_MS };
   const mint = await chain.prepareMint(attested.message, attested.attestation);

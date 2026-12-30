@@ -64,3 +64,17 @@ test("a delivered payment a sweep split after it stopped is settled against that
   const settled = await find(sql, transfer);
   assert.deepEqual([settled?.state, settled?.allocationTx, await receivedInto(sql, paid)], ["RECONCILED", "sweep", 10_000_000n]);
 });
+
+test("a direct payout the worker wouldn't relay goes back to waiting for whoever delivers it", async () => {
+  // #given one the old worker stopped for being under 1 USDC
+  const { id } = await register(sql, { direction: "out", speed: "standard", sourceDomain: 27, destinationDomain: 6, sourceTx: randomUUID(), sourceValidUntil: null, vault: "vault", recipient: "payee", invoice: null, amount: 1n });
+  await sql`UPDATE transfers SET made_outside_app = true WHERE id = ${id}`;
+  const attested = await advance(sql, await advance(sql, (await claim(sql, 0))!, "ATTESTATION_PENDING"), "ATTESTED", { message: "0x", attestation: "0x" });
+  await advance(sql, attested, "ACTION_REQUIRED", { problem: "this payout was made outside the app and is under the 1 USDC the worker relays itself" });
+
+  // #when the migration runs
+  await run("025_outside_payouts_wait.sql");
+
+  // #then the worker watches it again
+  assert.equal((await find(sql, id))?.state, "ATTESTED");
+});
