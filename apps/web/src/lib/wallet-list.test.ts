@@ -29,11 +29,11 @@ test("the tested wallet comes first when it's installed, and wallets on the web 
   assert.deepEqual(ids, ["varial", "hana", "albedo", "bitget"]);
 });
 
-test("a tested wallet that isn't installed leads the ones to install", () => {
+test("a tested wallet that isn't installed comes before the untested ones on the web and to install", () => {
   // #given no wallet installed
-  const wallets = [wallet("bitget", false), wallet("varial", false)];
+  const wallets = [wallet("albedo", true), wallet("bitget", false), wallet("varial", false)];
   // #when the wallets are listed
   const ids = listed(wallets).map(({ id }) => id);
-  // #then the tested one is the first to install
-  assert.deepEqual(ids, ["varial", "bitget"]);
+  // #then the tested one leads
+  assert.deepEqual(ids, ["varial", "albedo", "bitget"]);
 });

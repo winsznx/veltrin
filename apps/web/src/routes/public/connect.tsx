@@ -75,7 +75,7 @@ function Matrix(): ReactNode {
               </th>
               <td data-label="In this browser">
                 {reachOf(wallet) === "detected" && <Pill tone="done">Detected</Pill>}
-                {reachOf(wallet) === "web" && <Pill tone="split">Opens its own site</Pill>}
+                {reachOf(wallet) === "web" && <Pill tone="split" icon={ArrowUpRight}>Opens its own site</Pill>}
                 {reachOf(wallet) === "missing" && (
                   <a className="link" href={wallet.url} target="_blank" rel="noreferrer">
                     Install
