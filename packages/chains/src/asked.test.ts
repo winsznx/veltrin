@@ -148,10 +148,10 @@ test("a payout rule that lets each payment send more than the owner chose is ref
   );
 });
 
-test("removing the passkey's own rule is refused", () => {
-  // #given an entry removing rule 0
+test("removing the rule the passkey signs under is refused", () => {
+  // #given an entry removing rule 3, for a passkey that signs under rule 3
   // #then it's refused before matching
-  assert.equal(problemFor({ contract: OWNER, method: "remove_context_rule", args: [xdr.ScVal.scvU32(0)] }, askedRuleRemoval(OWNER, 0)), "it would remove the rule your passkey signs under");
+  assert.equal(problemFor({ contract: OWNER, method: "remove_context_rule", args: [xdr.ScVal.scvU32(3)] }, askedRuleRemoval(OWNER, 3, 3)), "it would remove the rule your passkey signs under");
 });
 
 test("a recovery rule entry matches the key made in this browser and nothing else", () => {
@@ -169,5 +169,5 @@ test("an invoice opened from the page is held against the collection call for th
   const sent = ownerCall(OWNER, VAULT, { kind: "open_collection", invoice: invoiceKey(invoice) });
 
   // #then it matches
-  assert.equal(problemFor(sent, askedOf(OWNER, { kind: "open_invoice", vault: VAULT, invoice })), null);
+  assert.equal(problemFor(sent, askedOf(OWNER, { kind: "open_invoice", vault: VAULT, invoice }, 0)), null);
 });

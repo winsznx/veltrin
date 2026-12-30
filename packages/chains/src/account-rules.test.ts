@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, scValToNative } from "@stellar/stellar-sdk";
-import { addPasskeySigner, addRecoveryRule, decodeRule, passkeyKeyData, type RawContextRule } from "./account-rules.ts";
+import { addPasskeyRule, addRecoveryRule, decodeRule, nextSharedPasskey, passkeyKeyData, passkeyStanding, removeSigner, type ContextRule, type RawContextRule, type RuleSigner } from "./account-rules.ts";
 import { ED25519_VERIFIER, WEBAUTHN_VERIFIER } from "./network.ts";
 
 const WALLET = "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743";
@@ -10,11 +10,11 @@ const PUBLIC_KEY = Uint8Array.from({ length: 65 }, (_, index) => (index === 0 ? 
 const CREDENTIAL = Uint8Array.from([7, 8, 9, 10]);
 const RECOVERY = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 3));
 
-const rule = (fields: Partial<RawContextRule>): RawContextRule => ({ id: 0, name: "Default", context_type: ["Default"], valid_until: null, signers: [], policies: [], ...fields });
+const rule = (fields: Partial<RawContextRule>): RawContextRule => ({ id: 0, name: "Default", context_type: ["Default"], valid_until: null, signers: [], signer_ids: [], policies: [], ...fields });
 
 test("the default rule's passkey is read as its public key and credential id", () => {
   // #given the rule the account was made with, holding one passkey through the WebAuthn verifier
-  const raw = rule({ signers: [["External", WEBAUTHN_VERIFIER, Buffer.from(passkeyKeyData(PUBLIC_KEY, CREDENTIAL))]] });
+  const raw = rule({ signers: [["External", WEBAUTHN_VERIFIER, Buffer.from(passkeyKeyData(PUBLIC_KEY, CREDENTIAL))]], signer_ids: [4] });
 
   // #when it's decoded
   const decoded = decodeRule(raw);
@@ -26,6 +26,7 @@ test("the default rule's passkey is read as its public key and credential id", (
     context: { kind: "default" },
     validUntil: null,
     signers: [{ kind: "passkey", publicKey: Buffer.from(PUBLIC_KEY).toString("base64url"), credentialId: Buffer.from(CREDENTIAL).toString("base64url") }],
+    signerIds: [4],
     policies: [],
   });
 });
@@ -59,12 +60,64 @@ test("the recovery rule call scopes the key to the account itself, with no end a
   );
 });
 
-test("a new passkey joins the default rule as its key data, key then credential id", () => {
+test("a new passkey gets a rule of its own over everything, with no policy and no other signer", () => {
   // #when the call is built
-  const { method, args } = addPasskeySigner(WALLET, PUBLIC_KEY, CREDENTIAL);
+  const { method, args } = addPasskeyRule(WALLET, PUBLIC_KEY, CREDENTIAL);
 
-  // #then it's add_signer on rule 0 with the passkey through the WebAuthn verifier
-  assert.deepEqual({ method, args: args?.map((value) => scValToNative(value)) }, { method: "add_signer", args: [0, ["External", WEBAUTHN_VERIFIER, Uint8Array.from([...PUBLIC_KEY, ...CREDENTIAL])]] });
+  // #then it adds a Default rule whose one signer is the passkey, key then credential id, through the WebAuthn verifier
+  assert.deepEqual(
+    { method, args: args?.map((value) => scValToNative(value)) },
+    { method: "add_context_rule", args: [["Default"], "Passkey", null, [["External", WEBAUTHN_VERIFIER, Uint8Array.from([...PUBLIC_KEY, ...CREDENTIAL])]], {}] },
+  );
+});
+
+test("taking a signer off a rule names the rule and the account's id for the signer", () => {
+  // #when the call is built
+  const { method, args } = removeSigner(WALLET, 0, 3);
+
+  // #then it's remove_signer with both numbers
+  assert.deepEqual({ method, args: args?.map((value) => scValToNative(value)) }, { method: "remove_signer", args: [0, 3] });
+});
+
+const passkey = (credentialId: string): RuleSigner => ({ kind: "passkey", credentialId, publicKey: "BKEY" });
+const covering = (id: number, signers: RuleSigner[], fields: Partial<ContextRule> = {}): ContextRule => ({ id, name: "", context: { kind: "default" }, validUntil: null, signers, signerIds: signers.map((_, index) => index + 10 * id), policies: [], ...fields });
+
+test("a passkey alone on a rule signs under that rule, whatever its number", () => {
+  // #given an account whose second device sits on rule 4
+  const rules = [covering(0, [passkey("first")]), covering(4, [passkey("second")])];
+
+  // #then it signs under rule 4
+  assert.deepEqual(passkeyStanding(rules, "second"), { kind: "alone", rule: 4, publicKey: "BKEY" });
+});
+
+test("a passkey that shares its only rule can't sign alone", () => {
+  // #given two passkeys on one rule with no policy
+  const rules = [covering(0, [passkey("first"), passkey("second")])];
+
+  // #then neither stands alone
+  assert.deepEqual(["first", "second"].map((id) => passkeyStanding(rules, id)), [{ kind: "shared", rule: 0 }, { kind: "shared", rule: 0 }]);
+});
+
+test("a rule that ends or answers to a policy isn't one a passkey signs everything under", () => {
+  // #given a passkey only on a rule with an end and one with a policy
+  const rules = [covering(1, [passkey("first")], { validUntil: 7_000_000 }), covering(2, [passkey("first")], { policies: [VAULT] })];
+
+  // #then it has no standing
+  assert.deepEqual(passkeyStanding(rules, "first"), { kind: "none" });
+});
+
+test("passkeys that share a rule are separated one at a time, last first, and the first one keeps the rule", () => {
+  // #given two passkeys on rule 0, before and after the second gets a rule of its own
+  const shared = covering(0, [passkey("first"), passkey("second")]);
+  const before = nextSharedPasskey([shared]);
+  const after = nextSharedPasskey([shared, covering(2, [passkey("second")])]);
+
+  // #then the second needs a rule first, and then only to come off the shared one
+  assert.deepEqual([before, after], [false, true].map((hasOwnRule) => ({ rule: 0, signerId: 1, credentialId: "second", publicKey: "BKEY", hasOwnRule })));
+});
+
+test("an account whose passkeys each have a rule needs no separating", () => {
+  assert.equal(nextSharedPasskey([covering(0, [passkey("first")]), covering(3, [passkey("second")])]), null);
 });
 
 test("a public key that isn't an uncompressed P-256 key is refused", () => {

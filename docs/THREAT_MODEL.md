@@ -17,14 +17,18 @@ still refuses a sale that returns less than its minimum.
 
 ## A passkey owner
 
-A vault can be owned by a smart account, a contract whose first rule names a passkey. The account
-authorizes a vault call only when a signer on a matching rule has signed. Losing every device that
-holds the passkey loses the account, unless the owner saved a recovery key.
+A vault can be owned by a smart account, a contract whose rules say who signs for it. A rule with no
+policy needs every signer on it, so each passkey has a rule of its own over everything the account
+does, and any one of them signs alone. A lost device's passkey keeps that power until the owner
+removes its rule in Settings, signed by a passkey that stays. Losing every device that holds a passkey
+loses the account, unless the owner saved a recovery key.
 
 The recovery key is an Ed25519 key made in the browser and shown once. It's the one signer of a
-rule over calls to the account itself, so whoever holds it can change the account's signers and
-rules, and through them take the vault. Veltrin never sees it and can't revoke it for the owner.
-The owner removes it with a passkey signature, like any rule.
+rule over calls to the account itself. Those include `execute`, so whoever holds it can change the
+account's signers and rules, and move what the account and its vault hold. Veltrin never sees it and
+can't revoke it for the owner. The owner removes or replaces it in Settings with a passkey signature.
+A replacement goes on first, stays on screen whatever the network answers, and the old key comes off
+only after the owner says the new one is saved.
 
 smart-account-kit deploys every passkey account through one shared deployer whose seed is public,
 so anyone can deploy at a passkey's derived address first, with signers or policies of their own,
@@ -44,7 +48,7 @@ owner chose, with the builders the API uses, and refuses any of the account's en
 invocation isn't that contract, method and arguments. Where Veltrin picks part of a call, the page
 holds that part to what the owner saw: a quoted payment must be the quote they reviewed, a
 scheduler rule's limits must be the ones they chose under an Ed25519 scheduler key, and a removal
-can never take out the passkey's own rule. The page can't tell that a scheduler key is Veltrin's,
+can never take out the rule the passkey is signing under. The page can't tell that a scheduler key is Veltrin's,
 but the rule's limits bound what any key under it can do. A vault call must be on one of the
 addresses the account's vault can have. Nested invocations aren't checked, since each is a call
 the root's own code makes. So a compromised API can't get a different change signed. If the web

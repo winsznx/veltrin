@@ -50,11 +50,11 @@ export function Security(): ReactNode {
 
       <InfoChapter id="passkeys" title="A passkey account">
         <p>
-          Start with a passkey and your vault's owner is a smart account whose first rule names your passkey. The passkey's private key stays on your device or in the passkey manager that syncs it, and it works on veltrin.xyz only. The page signs each change in your browser, and Veltrin's fee relay sends it and pays the fee.
+          Start with a passkey and your vault's owner is a smart account with a rule that names your passkey, which signs alone. The passkey's private key stays on your device or in the passkey manager that syncs it, and it works on veltrin.xyz only. The page signs each change in your browser, and Veltrin's fee relay sends it and pays the fee.
           Veltrin's fee account also sends a new passkey account 20 testnet XLM once, so you can deposit, borrow and pay without a wallet. It sends only to accounts its own relay deployed, at most 400 XLM a day, and stops while it holds less than 1,000 XLM.
         </p>
         <p>
-          A passkey prompt names the site, not the call. The app's sheet says what you're signing, but that label comes from the same app, where a wallet shows you the contract, function and arguments itself. The recovery key you save can change who signs for your account, so keep it as safe as the passkey. <Link to="/docs/security#a-passkey-account">Security in the docs</Link> has the details.
+          A passkey prompt names the site, not the call. The app's sheet says what you're signing, but that label comes from the same app, where a wallet shows you the contract, function and arguments itself. The recovery key you save controls the account and, through it, what your vault holds, so keep it as safe as the passkey. <Link to="/docs/security#a-passkey-account">Security in the docs</Link> has the details.
         </p>
       </InfoChapter>
 

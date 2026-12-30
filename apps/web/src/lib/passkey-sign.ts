@@ -10,7 +10,7 @@ import { computeEntryAuthDigest } from "smart-account-kit";
 import { contractAddress } from "../../../../packages/chains/src/addresses.ts";
 import { STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
 
-/** A passkey on the account, as its first rule holds it. Both are base64url. */
+/** A passkey on the account, as its rule holds it. Both are base64url. */
 export interface Passkey {
   credentialId: string;
   /** The uncompressed P-256 public key, 65 bytes. */
@@ -25,8 +25,6 @@ export interface Assertion {
   signature: Uint8Array;
 }
 
-/** The rule every passkey Veltrin adds sits on: the account's first. */
-export const PASSKEY_RULE = 0;
 /** secp256r1's group order. Stellar accepts only the lower of the two equivalent s values. */
 const CURVE_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 const SCALAR_BYTES = 32;
@@ -114,7 +112,7 @@ export function webAuthnSignature({ authenticatorData, clientDataJSON, signature
  * One rule id per auth context the entry carries: the account checks every invocation in the entry's
  * tree as its own context, such as a vault's `deposit` and the transfer out of the account inside it.
  */
-export function ruleIdsFor(invocation: xdr.SorobanAuthorizedInvocation, ruleId = PASSKEY_RULE): number[] {
+export function ruleIdsFor(invocation: xdr.SorobanAuthorizedInvocation, ruleId: number): number[] {
   return [ruleId, ...invocation.subInvocations.flatMap((inner) => ruleIdsFor(inner, ruleId))];
 }
 
@@ -141,20 +139,21 @@ export function entryAccount(entry: string): string | null {
 }
 
 /** The 32-byte digest the passkey signs as its challenge, for an entry valid until ledger `expiration`. */
-export function passkeyChallenge(entry: string, expiration: number, ruleId = PASSKEY_RULE): Uint8Array {
+export function passkeyChallenge(entry: string, expiration: number, ruleId: number): Uint8Array {
   const ruleIds = ruleIdsFor(parse(entry).rootInvocation, ruleId);
   return Uint8Array.from(computeEntryAuthDigest(STELLAR.passphrase, entry, expiration, ruleIds, "preimage-v1").authDigest);
 }
 
 /**
- * The entry signed by `passkey` alone under the account's first rule, valid until ledger `expiration`.
- * `assert` asks the authenticator to sign the challenge it's given.
+ * The entry signed by `passkey` alone under the account's rule `ruleId`, valid until ledger `expiration`.
+ * The rule must name this passkey and no other signer, since a rule with no policy needs all of its
+ * signers. `assert` asks the authenticator to sign the challenge it's given.
  */
-export async function signWithPasskey(entry: string, passkey: Passkey, expiration: number, assert: (challenge: Uint8Array) => Promise<Assertion>): Promise<string> {
+export async function signWithPasskey(entry: string, passkey: Passkey, ruleId: number, expiration: number, assert: (challenge: Uint8Array) => Promise<Assertion>): Promise<string> {
   const parsed = parse(entry);
   const { address, nonce } = addressCredentials(parsed);
-  const ruleIds = ruleIdsFor(parsed.rootInvocation);
-  const assertion = await assert(passkeyChallenge(entry, expiration));
+  const ruleIds = ruleIdsFor(parsed.rootInvocation, ruleId);
+  const assertion = await assert(passkeyChallenge(entry, expiration, ruleId));
   const payload = xdr.ScVal.scvMap([
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_rule_ids"), val: xdr.ScVal.scvVec(ruleIds.map((id) => xdr.ScVal.scvU32(id))) }),
     new xdr.ScMapEntry({

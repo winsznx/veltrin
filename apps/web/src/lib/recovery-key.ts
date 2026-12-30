@@ -16,7 +16,7 @@ export function recoveryText({ account, secret }: RecoveryKey): string {
     `Account: ${account}`,
     `Recovery key: ${secret}`,
     "",
-    "Anyone with this key can change who signs for the account. Keep it offline and private.",
+    "Anyone with this key controls the account and what its vault holds. Keep it offline and private.",
     "To use it, open https://veltrin.xyz/recover on the new device.",
     "",
   ].join("\n");

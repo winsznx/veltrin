@@ -1,18 +1,17 @@
 /**
- * A passkey smart account's context rules as the chain holds them, and the two account calls the web
- * app makes on its rules: a recovery rule whose one signer is an Ed25519 key, scoped to calls to the
- * account itself, and a new passkey on the account's default rule. stellar-accounts v0.8.0 numbers
- * rules in order and never reuses a number, so every rule it holds is below the next number in its
- * instance storage.
+ * A passkey smart account's context rules as the chain holds them, and the account calls the web app
+ * makes on its rules. A rule with no policy needs every one of its signers, so each passkey gets a rule
+ * of its own and signs alone under it. The recovery rule's one signer is an Ed25519 key, scoped to
+ * calls to the account itself. stellar-accounts v0.8.0 numbers rules in order and never reuses a
+ * number, so every rule it holds is below the next number in its instance storage.
  */
 import { StrKey, xdr } from "@stellar/stellar-sdk";
 import { ED25519_VERIFIER, WEBAUTHN_VERIFIER } from "./network.ts";
 import { arg, type Call } from "./call.ts";
 import { contractStorage, persistentKeys, read } from "./stellar.ts";
 
-/** The rule every new account starts with. Its one signer is the passkey the account was made with. */
-export const DEFAULT_RULE = 0;
 export const RECOVERY_RULE_NAME = "Recovery";
+export const PASSKEY_RULE_NAME = "Passkey";
 /** A P-256 public key in uncompressed form, as the WebAuthn verifier reads it before the credential id. */
 const P256_KEY_BYTES = 65;
 const UNCOMPRESSED = 0x04;
@@ -35,6 +34,8 @@ export interface ContextRule {
   /** The last ledger the rule works in, or null for no end. */
   validUntil: number | null;
   signers: RuleSigner[];
+  /** The account's id for each signer, in the signers' order. */
+  signerIds: number[];
   policies: string[];
 }
 
@@ -45,6 +46,7 @@ export interface RawContextRule {
   context_type: [string, ...unknown[]];
   valid_until?: number | null;
   signers: [string, ...unknown[]][];
+  signer_ids: number[];
   policies: string[];
 }
 
@@ -68,6 +70,7 @@ export function decodeRule(raw: RawContextRule): ContextRule {
     context,
     validUntil: raw.valid_until ?? null,
     signers: raw.signers.map(signerOf),
+    signerIds: raw.signer_ids,
     policies: raw.policies,
   };
 }
@@ -92,6 +95,47 @@ export async function contextRules(reader: string, wallet: string): Promise<Cont
   );
   if (rules.length < count) throw new Error(`${wallet} counts ${count} rules and the network shows ${rules.length}`);
   return rules;
+}
+
+/** How a passkey stands on an account: alone on a rule, so it can sign, sharing one, so it can't sign alone, or on none. */
+export type PasskeyStanding = { kind: "alone"; rule: number; publicKey: string } | { kind: "shared"; rule: number } | { kind: "none" };
+
+type SigningRule = Pick<ContextRule, "id" | "context" | "validUntil" | "signers" | "policies">;
+
+/** Whether the rule covers everything the account does, for good, with no policy to answer to. */
+const coversAll = ({ context, validUntil, policies }: SigningRule): boolean => context.kind === "default" && validUntil === null && policies.length === 0;
+
+export function passkeyStanding(rules: readonly SigningRule[], credentialId: string): PasskeyStanding {
+  let standing: PasskeyStanding = { kind: "none" };
+  for (const rule of rules.filter(coversAll)) {
+    const signer = rule.signers.find((held) => held.kind === "passkey" && held.credentialId === credentialId);
+    if (signer?.kind !== "passkey") continue;
+    if (rule.signers.length === 1) return { kind: "alone", rule: rule.id, publicKey: signer.publicKey };
+    standing = { kind: "shared", rule: rule.id };
+  }
+  return standing;
+}
+
+/** One passkey on a rule it shares, which leaves every passkey there unable to sign alone. */
+export interface SharedPasskey {
+  rule: number;
+  signerId: number;
+  credentialId: string;
+  publicKey: string;
+  /** Whether it already has a rule of its own, so all that's left is taking it off the shared one. */
+  hasOwnRule: boolean;
+}
+
+/** The next passkey to separate from a rule it shares, or null once every passkey can sign alone. The first on a rule keeps it. */
+export function nextSharedPasskey(rules: readonly ContextRule[]): SharedPasskey | null {
+  for (const rule of rules.filter(coversAll)) {
+    const passkeys = rule.signers.flatMap((signer, index) => (signer.kind === "passkey" ? [{ signer, signerId: rule.signerIds[index] }] : []));
+    const extra = passkeys[passkeys.length - 1];
+    if (passkeys.length < 2 || extra?.signerId === undefined) continue;
+    const { credentialId, publicKey } = extra.signer;
+    return { rule: rule.id, signerId: extra.signerId, credentialId, publicKey, hasOwnRule: passkeyStanding(rules, credentialId).kind === "alone" };
+  }
+  return null;
 }
 
 const external = (verifier: string, key: Uint8Array): xdr.ScVal => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), arg.address(verifier), xdr.ScVal.scvBytes(key)]);
@@ -121,7 +165,22 @@ export function passkeyKeyData(publicKey: Uint8Array, credentialId: Uint8Array):
   return keyData;
 }
 
-/** The account's call that adds a passkey to its default rule, beside the one it was made with. */
-export function addPasskeySigner(wallet: string, publicKey: Uint8Array, credentialId: Uint8Array): Call {
-  return { contract: wallet, method: "add_signer", args: [arg.u32(DEFAULT_RULE), external(WEBAUTHN_VERIFIER, passkeyKeyData(publicKey, credentialId))] };
+/** The account's call that gives a passkey a rule of its own over everything the account does, so it signs alone. */
+export function addPasskeyRule(wallet: string, publicKey: Uint8Array, credentialId: Uint8Array): Call {
+  return {
+    contract: wallet,
+    method: "add_context_rule",
+    args: [
+      xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]),
+      xdr.ScVal.scvString(PASSKEY_RULE_NAME),
+      xdr.ScVal.scvVoid(),
+      xdr.ScVal.scvVec([external(WEBAUTHN_VERIFIER, passkeyKeyData(publicKey, credentialId))]),
+      xdr.ScVal.scvMap([]),
+    ],
+  };
+}
+
+/** The account's call that takes one signer off one of its rules. */
+export function removeSigner(wallet: string, rule: number, signerId: number): Call {
+  return { contract: wallet, method: "remove_signer", args: [arg.u32(rule), arg.u32(signerId)] };
 }

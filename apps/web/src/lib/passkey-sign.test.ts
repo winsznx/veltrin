@@ -19,6 +19,8 @@ import {
 } from "./passkey-sign.ts";
 
 const ACCOUNT = "CCDXJGOZXN4YICSVGAFVZO6W2NIXL3PCPN62BTOFBVSBLFEU6TT2GD5Z";
+/** A rule other than the first, as a passkey added on a second device has. */
+const RULE = 3;
 const VAULT = "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A";
 const ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 
@@ -93,9 +95,9 @@ test("a passkey signs the kit's digest of the entry, and the account reads its r
   const entry = deposit();
 
   // #when the passkey signs it until ledger 6,500,000
-  const signed = xdr.SorobanAuthorizationEntry.fromXdr(await signWithPasskey(entry, passkey, 6_500_000, authenticator(privateKey, challenges)), "base64");
+  const signed = xdr.SorobanAuthorizationEntry.fromXdr(await signWithPasskey(entry, passkey, RULE, 6_500_000, authenticator(privateKey, challenges)), "base64");
 
-  // #then the challenge was the digest, and the payload names rule 0 for the deposit and its transfer
+  // #then the challenge was the digest, and the payload names the rule for the deposit and its transfer
   const credentials = signed.credentials.type === "sorobanCredentialsAddress" ? signed.credentials.address : assert.fail("not address credentials");
   const payload = credentials.signature;
   const [signer] = entriesOf(field(payload, "signers"));
@@ -109,10 +111,10 @@ test("a passkey signs the kit's digest of the entry, and the account reads its r
       signer: signer?.key.toXdr("base64"),
     },
     {
-      challenge: Buffer.from(passkeyChallenge(entry, 6_500_000)).toString("hex"),
+      challenge: Buffer.from(passkeyChallenge(entry, 6_500_000, RULE)).toString("hex"),
       expiration: 6_500_000,
       nonce: 42n,
-      ruleIds: [0, 0],
+      ruleIds: [RULE, RULE],
       signer: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(WEBAUTHN_VERIFIER).toScVal(), xdr.ScVal.scvBytes(keyData)]).toXdr("base64"),
     },
   );
@@ -122,7 +124,7 @@ test("the signature in the payload verifies against the passkey's public key", a
   // #given a passkey's signature on a deposit
   const { privateKey, publicKey } = p256();
   const passkey: Passkey = { credentialId: toBase64Url(Uint8Array.from([1])), publicKey: toBase64Url(publicKey) };
-  const signed = xdr.SorobanAuthorizationEntry.fromXdr(await signWithPasskey(deposit(), passkey, 6_500_000, authenticator(privateKey, [])), "base64");
+  const signed = xdr.SorobanAuthorizationEntry.fromXdr(await signWithPasskey(deposit(), passkey, RULE, 6_500_000, authenticator(privateKey, [])), "base64");
   const credentials = signed.credentials.type === "sorobanCredentialsAddress" ? signed.credentials.address : assert.fail("not address credentials");
 
   // #when the WebAuthn signature data is read back

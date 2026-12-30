@@ -9,7 +9,7 @@ import type { Call } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { reserveSponsorship } from "@veltrin/store/sponsored";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule, type AccountChain } from "./accounts.ts";
+import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule, prepareRuleRemoval, prepareSeparation, type AccountChain } from "./accounts.ts";
 import { RequestError } from "./payments.ts";
 
 const ACCOUNT = "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743";
@@ -18,8 +18,8 @@ const VAULT = "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X";
 const PUBLIC_KEY = Buffer.from(Uint8Array.from({ length: 65 }, (_, index) => (index === 0 ? 4 : index))).toString("base64url");
 const CREDENTIAL = Buffer.from([1, 2, 3, 4]).toString("base64url");
 
-const defaultRule: ContextRule = { id: 0, name: "Veltrin", context: { kind: "default" }, validUntil: null, signers: [{ kind: "passkey", credentialId: "AAAA", publicKey: PUBLIC_KEY }], policies: [] };
-const recoveryRule: ContextRule = { id: 1, name: "Recovery", context: { kind: "call", contract: ACCOUNT }, validUntil: null, signers: [{ kind: "ed25519", publicKey: RECOVERY }], policies: [] };
+const defaultRule: ContextRule = { id: 0, name: "Veltrin", context: { kind: "default" }, validUntil: null, signers: [{ kind: "passkey", credentialId: "AAAA", publicKey: PUBLIC_KEY }], signerIds: [0], policies: [] };
+const recoveryRule: ContextRule = { id: 1, name: "Recovery", context: { kind: "call", contract: ACCOUNT }, validUntil: null, signers: [{ kind: "ed25519", publicKey: RECOVERY }], signerIds: [1], policies: [] };
 
 function fakeAccount(rules: ContextRule[], wasm: string | null = SMART_ACCOUNT_WASM, limits: Record<number, PolicySchedule> = {}) {
   const built: Call[] = [];
@@ -54,6 +54,7 @@ test("a rule Veltrin's vault policy guards comes back with the cap and period th
     context: { kind: "call", contract: VAULT },
     validUntil: null,
     signers: [{ kind: "ed25519", publicKey: scheduler.publicKey() }],
+    signerIds: [2],
     policies: [VAULT_POLICY],
   };
   const held: PolicySchedule = {
@@ -115,18 +116,79 @@ test("an account keeps one recovery key", async () => {
   assert.equal(built.length, 0);
 });
 
-test("a new passkey comes back as the default rule's add_signer, with the recovery rule that signs it", async () => {
+test("a new passkey comes back as a rule of its own, for the recovery key to sign", async () => {
   // #given an account with a recovery key
   const { chain, built } = fakeAccount([defaultRule, recoveryRule]);
 
   // #when a new device's passkey asks to join
   const prepared = await prepareNewPasskey(chain, ACCOUNT, { publicKey: PUBLIC_KEY, credentialId: CREDENTIAL });
 
-  // #then the recovery key's rule id comes back with the call
+  // #then the call adds a rule, and never a signer beside the first passkey
   assert.deepEqual(
     { prepared, method: built[0]?.method },
-    { prepared: { label: "Add this device's passkey", signer: ACCOUNT, func: "func:add_signer", auth: ["auth:add_signer"], recoveryRule: 1 }, method: "add_signer" },
+    { prepared: { label: "Add this device's passkey", signer: ACCOUNT, func: "func:add_context_rule", auth: ["auth:add_context_rule"] }, method: "add_context_rule" },
   );
+});
+
+test("a second recovery key is built only when the owner is replacing the first", async () => {
+  // #given an account with a recovery key
+  const { chain, built } = fakeAccount([defaultRule, recoveryRule]);
+
+  // #when the owner asks to replace it
+  await prepareRecoveryRule(chain, ACCOUNT, { publicKey: Keypair.random().publicKey(), replace: true });
+
+  // #then the new key's rule is built beside the old one
+  assert.deepEqual(built.map(({ method }) => method), ["add_context_rule"]);
+});
+
+const passkeyRule = (id: number, ...credentials: string[]): ContextRule => ({
+  ...defaultRule,
+  id,
+  signers: credentials.map((credentialId) => ({ kind: "passkey" as const, credentialId, publicKey: PUBLIC_KEY })),
+  signerIds: credentials.map((_, index) => index + 10 * id),
+});
+
+test("passkeys sharing a rule are given their own first, then taken off it", async () => {
+  // #given an account whose two passkeys share rule 0, before and after the second has its own rule
+  const shared = passkeyRule(0, "AAAA", "BBBB");
+  const before = fakeAccount([shared, recoveryRule]);
+  const after = fakeAccount([shared, recoveryRule, passkeyRule(2, "BBBB")]);
+
+  // #when each is asked for the next step
+  await prepareSeparation(before.chain, ACCOUNT);
+  await prepareSeparation(after.chain, ACCOUNT);
+
+  // #then the first adds a rule and the second removes the signer
+  assert.deepEqual([before.built[0]?.method, after.built[0]?.method], ["add_context_rule", "remove_signer"]);
+});
+
+test("an account whose passkeys each sign alone has nothing to separate", async () => {
+  const { chain } = fakeAccount([passkeyRule(0, "AAAA"), recoveryRule, passkeyRule(2, "BBBB")]);
+  assert.deepEqual(await prepareSeparation(chain, ACCOUNT), { next: null });
+});
+
+test("a passkey's rule can be removed while another passkey still signs alone", async () => {
+  // #given an account with two passkeys on rules of their own
+  const { chain, built } = fakeAccount([passkeyRule(0, "AAAA"), passkeyRule(2, "BBBB")]);
+
+  // #when the first is removed
+  await prepareRuleRemoval(chain, ACCOUNT, 0);
+
+  // #then the call removes its whole rule
+  assert.equal(built[0]?.method, "remove_context_rule");
+});
+
+test("the only passkey that signs alone can't be removed", async () => {
+  const { chain } = fakeAccount([passkeyRule(0, "AAAA"), recoveryRule]);
+  await assert.rejects(prepareRuleRemoval(chain, ACCOUNT, 0), refusal(409, /only passkey/));
+});
+
+test("a scheduler's rule isn't removed from Settings", async () => {
+  // #given a rule Veltrin's scheduler key signs under
+  const { chain } = fakeAccount([passkeyRule(0, "AAAA"), { ...recoveryRule, id: 3, context: { kind: "call", contract: VAULT }, policies: [VAULT_POLICY] }]);
+
+  // #then it's refused with where to turn it off
+  await assert.rejects(prepareRuleRemoval(chain, ACCOUNT, 3), refusal(409, /where you set it up/));
 });
 
 test("an account without a recovery key can't add a passkey this way", async () => {

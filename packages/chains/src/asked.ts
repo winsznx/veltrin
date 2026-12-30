@@ -7,7 +7,6 @@
  */
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { addRepayRule, addPayOutRule, DAY_SECONDS, removeRule, type ExternalSigner, type RepayLimits } from "./policy.ts";
-import { DEFAULT_RULE } from "./account-rules.ts";
 import { invoiceKey, vaultsOf } from "./addresses.ts";
 import { hexOf, type Call } from "./call.ts";
 import { ED25519_VERIFIER } from "./network.ts";
@@ -99,9 +98,9 @@ export function askedOnVault(owner: string, call: Call): Asked {
   return vaultsOf(owner).includes(call.contract) ? { kind: "call", call } : notTheirs(owner, call.contract);
 }
 
-/** Removing one rule from the account, never the passkey's own rule, which would leave nothing to sign with. */
-export function askedRuleRemoval(wallet: string, ruleId: number): Asked {
-  if (ruleId === DEFAULT_RULE) return { kind: "refused", problem: "it would remove the rule your passkey signs under" };
+/** Removing one rule from the account, never the rule `signingRule` the passkey asked to sign is on, which would lock it out. */
+export function askedRuleRemoval(wallet: string, ruleId: number, signingRule: number): Asked {
+  if (ruleId === signingRule) return { kind: "refused", problem: "it would remove the rule your passkey signs under" };
   return { kind: "call", call: removeRule(wallet, ruleId) };
 }
 
@@ -217,7 +216,8 @@ export type Ask =
   | { kind: "payout_rule"; vault: string; chosen: ChosenPayOut }
   | { kind: "remove_rule"; ruleId: number };
 
-export function askedOf(owner: string, ask: Ask): Asked {
+/** The exact call each ask is for `owner`, whose passkey signs under the account's rule `signingRule`. */
+export function askedOf(owner: string, ask: Ask, signingRule: number): Asked {
   switch (ask.kind) {
     case "vault":
       return askedVaultCall(owner, ask.vault, ask.action);
@@ -232,6 +232,6 @@ export function askedOf(owner: string, ask: Ask): Asked {
     case "payout_rule":
       return askedPayOutRule(owner, ask.vault, ask.chosen);
     case "remove_rule":
-      return askedRuleRemoval(owner, ask.ruleId);
+      return askedRuleRemoval(owner, ask.ruleId, signingRule);
   }
 }

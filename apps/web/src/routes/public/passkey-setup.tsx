@@ -339,10 +339,10 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
         </Step>
         <Step number={3} title="Save a recovery key" state={stateOf("recovery", stage)}>
           {recovery ? (
-            <p>Your account has a recovery key. If you lose this device, it adds a passkey on a new one at veltrin.xyz/recover.</p>
+            <p>Your account has a recovery key. If you lose this device, it adds a passkey on a new one at veltrin.xyz/recover, and that passkey signs alone.</p>
           ) : (
             <>
-              <p>A key made in this browser that can change who signs for your account, so you can add a passkey on a new device if you lose this one. It's shown once, and Veltrin keeps no copy.</p>
+              <p>A key made in this browser that controls your account, so you can add a passkey on a new device if you lose this one. It's shown once, and Veltrin keeps no copy.</p>
               {stage === "recovery" && (
                 <div className="form-actions">
                   <button type="button" className="btn btn-signal" onClick={addRecovery} disabled={busy || !keyCall}>

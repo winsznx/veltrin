@@ -1,14 +1,14 @@
 /**
- * A passkey smart account's rules, read from the chain, and the two changes the web app makes to
- * them: a recovery rule whose one signer is an Ed25519 key the owner keeps, and a new passkey on the
- * default rule, which that recovery key signs for alone. Each change comes back as the account call
- * and the auth entries it signs, to send through the fee relay. Nothing here is kept: the chain is the
- * record of who can sign.
+ * A passkey smart account's rules, read from the chain, and the changes the web app makes to them: a
+ * recovery rule whose one signer is an Ed25519 key the owner keeps, a rule of its own for each new
+ * passkey, which that recovery key signs for alone, and taking either away again. Each change comes
+ * back as the account call and the auth entries it signs, to send through the fee relay. Nothing here
+ * is kept: the chain is the record of who can sign.
  */
 import { StrKey } from "@stellar/stellar-sdk";
-import { addPasskeySigner, addRecoveryRule, DEFAULT_RULE, type ContextRule } from "@veltrin/chains/account-rules";
+import { addPasskeyRule, addRecoveryRule, nextSharedPasskey, passkeyStanding, removeSigner, type ContextRule } from "@veltrin/chains/account-rules";
 import { SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
-import type { PolicySchedule } from "@veltrin/chains/policy";
+import { removeRule, type PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
 import { deploymentsOf } from "@veltrin/store/sponsored";
@@ -100,19 +100,22 @@ export async function accountRules(chain: AccountChain, account: string) {
   return { account, rules: limited };
 }
 
-/** The account's call that adds its recovery rule, for its passkey to sign. An account keeps one recovery key. */
+/**
+ * The account's call that adds a recovery rule, for its passkey to sign. An account keeps one recovery
+ * key, except while the owner replaces it: the new one goes on first, and the old one comes off once
+ * the new one is saved.
+ */
 export async function prepareRecoveryRule(chain: AccountChain, account: string, input: unknown) {
-  const publicKey = text(record(input), "publicKey");
+  const body = record(input);
+  const publicKey = text(body, "publicKey");
   if (!StrKey.isValidEd25519PublicKey(publicKey)) refuse("publicKey must be the recovery key's public address, G...");
-  const rules = await chain.rulesOf(await smartAccount(chain, account));
-  if (rules.some(isRecovery(account))) refuse("this account already has a recovery key", 409);
+  const held = (await chain.rulesOf(await smartAccount(chain, account))).filter(isRecovery(account));
+  if (held.length > 0 && body.replace !== true) refuse("this account already has a recovery key", 409);
+  if (held.length > 1) refuse("this account already has two recovery keys. Remove the old one first", 409);
   return forSigners(chain, account, "Add your recovery key", addRecoveryRule(account, publicKey));
 }
 
-/**
- * The account's call that adds a new passkey to its default rule, beside the one it was made with.
- * The recovery key signs it alone, under the rule `recoveryRule` this returns.
- */
+/** The account's call that gives a new passkey a rule of its own, so it signs alone. The recovery key signs the call alone. */
 export async function prepareNewPasskey(chain: AccountChain, account: string, input: unknown) {
   const body = record(input);
   const publicKey = base64UrlBytes(body, "publicKey");
@@ -120,9 +123,37 @@ export async function prepareNewPasskey(chain: AccountChain, account: string, in
   if (publicKey.length !== P256_KEY_BYTES || publicKey[0] !== 0x04) refuse("publicKey must be the passkey's uncompressed P-256 key, 65 bytes");
   if (credentialId.length === 0 || credentialId.length > MAX_CREDENTIAL_BYTES) refuse("credentialId must be 1 to 1023 bytes");
   const rules = await chain.rulesOf(await smartAccount(chain, account));
-  const recovery = rules.find(isRecovery(account)) ?? refuse("this account has no recovery key, so only its passkey can change it", 409);
-  const id = Buffer.from(credentialId).toString("base64url");
-  const holds = rules.find(({ id: ruleId }) => ruleId === DEFAULT_RULE)?.signers.some((signer) => signer.kind === "passkey" && signer.credentialId === id);
-  if (holds) refuse("this passkey already signs for the account", 409);
-  return { ...(await forSigners(chain, account, "Add this device's passkey", addPasskeySigner(account, publicKey, credentialId))), recoveryRule: recovery.id };
+  if (!rules.some(isRecovery(account))) refuse("this account has no recovery key, so only its passkey can change it", 409);
+  if (passkeyStanding(rules, Buffer.from(credentialId).toString("base64url")).kind === "alone") refuse("this passkey already signs for the account", 409);
+  return forSigners(chain, account, "Add this device's passkey", addPasskeyRule(account, publicKey, credentialId));
+}
+
+/**
+ * The next call that separates passkeys sharing one rule, for the recovery key to sign, or null once
+ * each signs alone. A shared passkey first gets a rule of its own, then comes off the shared one, so
+ * stopping between the two loses nothing.
+ */
+export async function prepareSeparation(chain: AccountChain, account: string) {
+  const rules = await chain.rulesOf(await smartAccount(chain, account));
+  const shared = nextSharedPasskey(rules);
+  if (!shared) return { next: null };
+  if (!rules.some(isRecovery(account))) refuse("this account has no recovery key, so its passkeys can only be separated by signing together", 409);
+  const bytes = (value: string) => Uint8Array.from(Buffer.from(value, "base64url"));
+  const next = shared.hasOwnRule
+    ? await forSigners(chain, account, "Take the passkey off the shared rule", removeSigner(account, shared.rule, shared.signerId))
+    : await forSigners(chain, account, "Give the passkey its own rule", addPasskeyRule(account, bytes(shared.publicKey), bytes(shared.credentialId)));
+  return { next };
+}
+
+/** The account's call that removes one passkey's rule or a recovery key, for a passkey that stays to sign. */
+export async function prepareRuleRemoval(chain: AccountChain, account: string, ruleId: number) {
+  const rules = await chain.rulesOf(await smartAccount(chain, account));
+  const rule = rules.find(({ id }) => id === ruleId) ?? refuse("the account has no such rule", 404);
+  if (isRecovery(account)(rule)) return forSigners(chain, account, "Remove the recovery key", removeRule(account, ruleId));
+  const passkey = rule.signers[0];
+  if (passkey?.kind !== "passkey" || passkeyStanding([rule], passkey.credentialId).kind !== "alone") refuse("only a passkey's own rule or a recovery key is removed here. Turn off a schedule or automatic repayment where you set it up", 409);
+  const others = rules.filter(({ id }) => id !== ruleId);
+  const staying = others.some(({ signers }) => signers.some((signer) => signer.kind === "passkey" && passkeyStanding(others, signer.credentialId).kind === "alone"));
+  if (!staying) refuse("that's the only passkey that signs for this account. Add another first", 409);
+  return forSigners(chain, account, "Remove the passkey", removeRule(account, ruleId));
 }

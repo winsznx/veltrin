@@ -29,7 +29,7 @@ A passkey account needs no wallet app and no seed phrase. Face ID, Touch ID or y
 
 You can tap **Skip for now** instead of adding the recovery key, and add one later under **Account recovery** in **Settings**. Until you do, losing every device that holds your passkey locks the account.
 
-Anyone with the recovery key can change who signs for your account. Its rule covers every call to the account itself, which is how it adds a passkey on a new device. Keep it as safe as the passkey.
+Anyone with the recovery key controls your account. Its rule covers every call to the account itself, which is how it adds a passkey on a new device, and through the account it can also move what your vault holds. Keep it as safe as the passkey.
 
 Once the account exists, Veltrin's fee account sends it 20 testnet XLM, once. That covers the demo: add it as collateral, pay 1 USDC from credit, and turn on automatic repayment, since the fee relay pays every network fee and the repayment spends your vault's cash. Step 1 shows "Veltrin sent your account 20 testnet XLM to start" with a link to the transfer, and so does **Add funds**.
 
@@ -40,9 +40,11 @@ Veltrin sends at most 400 XLM a day in all, and none while its fee account holds
 Open [/recover](/recover).
 
 - **Sign in with your passkey**: tap **Sign in with passkey** and pick the passkey you made. It works on any device your passkey manager syncs it to, such as iCloud Keychain or Google Password Manager.
-- **Use your recovery key**: paste the text you saved and tap **Check the key**. Veltrin reads your account's rules and checks the key is one of its signers. Then tap **Make a passkey on this device**. Your device makes a new passkey, the recovery key signs the change in your browser, and the account adds the passkey to its first rule. Only the signature leaves your browser.
+- **Use your recovery key**: paste the text you saved and tap **Check the key**. Veltrin reads your account's rules and checks the key is one of its signers. Then tap **Make a passkey on this device**. Your device makes a new passkey, the recovery key signs the change in your browser, and the account gives the passkey a rule of its own. From then on the new passkey signs everything alone, and any passkey you still have keeps working. Only the signature leaves your browser.
 
-**Settings** lists how many passkeys sign for your account and its recovery key, read from the chain.
+If your account was recovered on 29 Dec 2026, its two passkeys share one rule, so neither can sign alone. Paste your recovery key, tap **Check the key**, then **Let each passkey sign alone**. The key gives each passkey its own rule, and nothing else on the account changes.
+
+**Settings** lists the passkeys that sign for your account and its recovery key, read from the chain. Remove a passkey there if you lost the device it's on. You can also replace the recovery key: the new one is added and shown first, and the old one comes off once you've saved it.
 
 ### When the app asks your passkey to sign
 
@@ -57,7 +59,7 @@ Inside the app, a change that needs your signature opens a sheet titled "Sign wi
 | "Passkeys for Veltrin work on veltrin.xyz only. Open the app there and try again." | The page isn't on veltrin.xyz, so the passkey can't be used here. | Open [veltrin.xyz](https://veltrin.xyz) and try again. |
 | "This browser can't make the kind of passkey the account needs. Try Safari or Chrome." | The account needs a P-256 passkey, and this browser didn't offer one. | Use Safari or Chrome. |
 | "This passkey has no Veltrin account on testnet. If you saved a recovery key, use it below." | The passkey you picked isn't the one for a Veltrin account. | Pick another passkey, or use your recovery key. |
-| "This passkey no longer signs for its account. Use your recovery key to add this device again." | The account's first rule doesn't name this passkey anymore. | Use your recovery key on [/recover](/recover). |
+| "This passkey no longer signs for its account. Use your recovery key to add this device again." | No rule on the account names this passkey anymore, for example because you removed it in Settings. | Use your recovery key on [/recover](/recover). |
 | "Veltrin has sent all 400 testnet XLM it gives out in a day." | The day's starter XLM is gone. Your account and vault were still made. | Send testnet XLM to the account's address on **Add funds** from any wallet, or open **Add funds** tomorrow and tap **Get 20 testnet XLM from Veltrin**. |
 | "Veltrin's fee account is keeping what it holds for network fees, so it isn't sending starter XLM right now." | The fee account is near its floor, so it keeps its XLM for fees. | Send testnet XLM to the account's address on **Add funds** from any wallet. |
 | "That recovery key doesn't sign for this account. Check you pasted the text saved for it." | The chain doesn't list that key on the account the text names. | Paste the whole text you saved for this account. |

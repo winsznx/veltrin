@@ -49,13 +49,17 @@ function SignInWithPasskey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): R
 }
 
 /**
- * The way back in after losing every passkey: the saved recovery key adds a passkey made on this
- * device. The key signs here, in the browser, and only its signature goes to Veltrin's fee relay.
+ * The way back in after losing every passkey: the saved recovery key gives a passkey made on this
+ * device a rule of its own on the account, so it signs alone. If the account's passkeys share a rule,
+ * and so can't sign alone, the key separates them first. The key signs here, in the browser, and only
+ * its signature goes to Veltrin's fee relay.
  */
 function UseRecoveryKey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): ReactNode {
   const passkeys = usePasskeyModule();
   const [text, setText] = useState("");
   const [checked, setChecked] = useState<RecoveryKey | null>(null);
+  const [shared, setShared] = useState(false);
+  const [separated, setSeparated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const read = text.trim() === "" ? null : readRecoveryText(text);
@@ -65,8 +69,23 @@ function UseRecoveryKey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): Reac
     setBusy(true);
     setError(null);
     try {
-      await passkeys.checkRecoveryKey(read);
+      setShared((await passkeys.checkRecoveryKey(read)).shared);
+      setSeparated(false);
       setChecked(read);
+    } catch (caught) {
+      setError(messageOf(caught));
+    }
+    setBusy(false);
+  };
+
+  const separate = async (): Promise<void> => {
+    if (!passkeys || !checked) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await passkeys.separatePasskeys(checked);
+      setShared(false);
+      setSeparated(true);
     } catch (caught) {
       setError(messageOf(caught));
     }
@@ -93,13 +112,26 @@ function UseRecoveryKey({ onIn }: { onIn: (owner: PasskeyOwner) => void }): Reac
         <>
           <p className="recover-match">
             <CircleCheck className="i" aria-hidden="true" />
-            <span>This key signs for account {short(checked.account)}. Make a passkey on this device and the key adds it to the account.</span>
+            <span>
+              {shared
+                ? `This key signs for account ${short(checked.account)}. Its passkeys share one rule, so the account needs all of them to sign together. This key can give each its own rule, so any one of them signs alone again.`
+                : separated
+                  ? `Each passkey on account ${short(checked.account)} signs alone again. If this device has one, sign in with it. If not, make one here and the key adds it.`
+                  : `This key signs for account ${short(checked.account)}. Make a passkey on this device and the key adds it to the account. It signs alone, and any passkey you still have keeps working.`}
+            </span>
           </p>
           <div className="form-actions">
-            <button type="button" className="btn btn-signal" onClick={addPasskey} disabled={busy}>
-              {busy ? <LoaderCircle className="i spin" aria-hidden="true" /> : <KeyRound className="i" aria-hidden="true" />}
-              {busy ? "Adding this device" : "Make a passkey on this device"}
-            </button>
+            {shared ? (
+              <button type="button" className="btn btn-signal" onClick={() => void separate()} disabled={busy}>
+                {busy ? <LoaderCircle className="i spin" aria-hidden="true" /> : <LifeBuoy className="i" aria-hidden="true" />}
+                {busy ? "Fixing your account" : "Let each passkey sign alone"}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-signal" onClick={addPasskey} disabled={busy}>
+                {busy ? <LoaderCircle className="i spin" aria-hidden="true" /> : <KeyRound className="i" aria-hidden="true" />}
+                {busy ? "Adding this device" : "Make a passkey on this device"}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-quiet"

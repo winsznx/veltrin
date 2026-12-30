@@ -37,7 +37,7 @@ export function RecoveryKeyPanel({ recovery }: { recovery: RecoveryKey }): React
     <div className="recovery-key">
       <p className="recovery-warn">
         <TriangleAlert className="i" aria-hidden="true" />
-        <span>Save this now. Veltrin keeps no copy, and it isn't shown again. Anyone with it can change who signs for your account, so keep it as safe as your passkey.</span>
+        <span>Save this now. Veltrin keeps no copy, and it isn't shown again. Anyone with it controls your account and can move what your vault holds, so keep it as safe as your passkey.</span>
       </p>
       <pre className="recovery-text" aria-label="Your recovery key">
         {text}

@@ -174,8 +174,12 @@ signs it, and the API checks the signer before it sends it.
 
 Or the owner signs with a passkey. `/start` makes the passkey and a smart account through
 Stellar's smart-account-kit, creates the vault and adds a recovery key, an Ed25519 key made in the
-browser and shown once. `/recover` signs in with any passkey on the account's first rule, or uses
-the recovery key to add a passkey made on a new device. For each change the API builds the call
+browser and shown once. `/recover` signs in with any passkey on the account, or uses the recovery
+key to add a passkey made on a new device. Each passkey gets a rule of its own on the account, because
+a rule with no policy needs every one of its signers, so any passkey signs alone and the ones the owner
+still has keep working. Settings removes a lost passkey and replaces or removes the recovery key.
+Accounts recovered on 29 Dec 2026 had two passkeys on one rule, which locked both out, and pasting the
+recovery key at `/recover` separates them. For each change the API builds the call
 and its auth entries, the passkey signs them in the browser, and the API's fee relay, `POST
 /relay`, sends them and pays the fee. As soon as the account exists, `/start` asks
 `POST /accounts/:account/starter` for its 20 testnet XLM, and `/app/fund` shows the transfer, or why

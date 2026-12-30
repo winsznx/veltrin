@@ -15,7 +15,7 @@ import { starterSentToday } from "@veltrin/store/starter-funds";
 import { runOfTransfer } from "@veltrin/store/schedules";
 import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/transfers";
 import { readDocs } from "@veltrin/docs/files";
-import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule } from "./accounts.ts";
+import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule, prepareRuleRemoval, prepareSeparation } from "./accounts.ts";
 import { FeeRelay } from "./fee-relay.ts";
 import { checkReadiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
@@ -256,6 +256,8 @@ const POST: [RegExp, Handler][] = [
   [new RegExp(`^/accounts/(${ACCOUNT}|${CONTRACT})/vault$`), async ([account]) => created(await prepareDeploy(chain, prepared, account!))],
   [new RegExp(`^/accounts/(${CONTRACT})/recovery-rule$`), async ([account], request) => created(await prepareRecoveryRule(chain, account!, await readJson(request)))],
   [new RegExp(`^/accounts/(${CONTRACT})/passkeys$`), async ([account], request) => created(await prepareNewPasskey(chain, account!, await readJson(request)))],
+  [new RegExp(`^/accounts/(${CONTRACT})/passkeys/separate$`), async ([account]) => created(await prepareSeparation(chain, account!))],
+  [new RegExp(`^/accounts/(${CONTRACT})/rules/(\\d{1,9})/remove$`), async ([account, rule]) => created(await prepareRuleRemoval(chain, account!, Number(rule)))],
   [
     new RegExp(`^/accounts/(${CONTRACT})/starter$`),
     async ([account], request) => {
