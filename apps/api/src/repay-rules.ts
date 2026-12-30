@@ -6,7 +6,8 @@
  * drops it once the chain no longer has it. The owner revokes it in one step, by removing the rule.
  */
 import { StrKey } from "@stellar/stellar-sdk";
-import { ED25519_VERIFIER, SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
+import type { ContextRule } from "@veltrin/chains/account-rules";
 import { addRepayRule, DAY_SECONDS, removeRule, type ExternalSigner, type PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
 import { formatUnits } from "@veltrin/domain/units";
@@ -35,6 +36,8 @@ export interface RepayRuleChain {
   wasmOf(contract: string): Promise<string | null>;
   /** The policy's schedule for one of `wallet`'s rules, or null if the rule has none. */
   schedule(wallet: string, ruleId: number): Promise<PolicySchedule | null>;
+  /** Every rule the smart account has. */
+  rulesOf(wallet: string): Promise<ContextRule[]>;
   /** `call` as a host function with the auth entries the account must sign. Throws if it would fail. */
   buildForSigners(call: Call): Promise<{ func: string; auth: string[] }>;
 }
@@ -55,6 +58,13 @@ async function walletOf(chain: RepayRuleChain, vault: string): Promise<string> {
   if (!StrKey.isValidContract(owner)) refuse("automatic repayment is for a vault a passkey account owns. A Stellar account repays from its own wallet", 422);
   if ((await chain.wasmOf(owner)) !== SMART_ACCOUNT_WASM) refuse("this vault's owner isn't a smart account Veltrin supports", 422);
   return owner;
+}
+
+/** Whether the account already has a rule that repays `vault`, on record here or not. A second one would double the daily cap. */
+async function repaysOnChain(chain: RepayRuleChain, wallet: string, vault: string): Promise<boolean> {
+  const guarded = (await chain.rulesOf(wallet)).filter(({ policies }) => policies.includes(VAULT_POLICY));
+  const schedules = await Promise.all(guarded.map(({ id }) => chain.schedule(wallet, id)));
+  return schedules.some((schedule) => schedule?.kind === "repay" && schedule.vault === vault);
 }
 
 async function show(sql: Database, rule: RepayRule) {
@@ -90,6 +100,7 @@ export async function askForAutomaticRepayment(sql: Database, chain: RepayRuleCh
   if (cap <= 0n || cap > MAX_CAP) refuse("cap must be above zero and at most 1,000,000 USDC");
   const wallet = await walletOf(chain, vault);
   if (await liveRepayRule(sql, vault)) refuse("this vault already repays automatically. Remove that rule first to set another cap", 409);
+  if (await repaysOnChain(chain, wallet, vault)) refuse("the account already has a rule that repays this vault. Remove it first to set another cap", 409);
   const notBefore = new Date(seconds(new Date(now)) * 1000);
   const rule = await askForRepayRule(sql, { vault, wallet, maxAmount: cap, periodSeconds: DAY_SECONDS, notBefore });
   const call = addRepayRule(wallet, REPAY_RULE_NAME, { vault, maxAmount: cap, periodSeconds: DAY_SECONDS, notBefore: seconds(notBefore), scheduler: signer });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { Keypair, scValToNative, StrKey } from "@stellar/stellar-sdk";
-import { ED25519_VERIFIER, SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
+import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, VAULT_POLICY } from "@veltrin/chains/network";
 import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
@@ -35,6 +35,7 @@ function fakeChain({ owner = contract(), wasm = SMART_ACCOUNT_WASM } = {}) {
     ownerOf: async () => owner,
     wasmOf: async () => wasm,
     schedule: async (_wallet, ruleId) => rules.get(ruleId) ?? null,
+    rulesOf: async () => [...rules.keys()].map((id) => ({ id, name: "rule", context: { kind: "default" }, validUntil: null, signers: [], signerIds: [], policies: [VAULT_POLICY] })),
     buildForSigners: async (call) => {
       built.push(call);
       return { func: `func:${call.method}`, auth: [`auth:${call.contract}`] };
@@ -84,6 +85,27 @@ test("a contract owner that isn't the supported smart account is refused", async
   const asking = askForAutomaticRepayment(sql, chain, scheduler, contract(), { cap: "1" }, NOW);
   // #then
   await assert.rejects(asking, refusedWith(422));
+});
+
+test("an account whose rule already repays the vault can't ask for a second one Veltrin has no record of the first of", async () => {
+  // #given
+  const vault = contract();
+  const { chain, rules } = fakeChain();
+  rules.set(3, installed(vault, 10_000_000n));
+  // #when
+  const asking = askForAutomaticRepayment(sql, chain, scheduler, vault, { cap: "1" }, NOW);
+  // #then
+  await assert.rejects(asking, refusedWith(409));
+});
+
+test("a rule that repays another vault doesn't stop this one's", async () => {
+  // #given
+  const { chain, rules } = fakeChain();
+  rules.set(3, installed(contract(), 10_000_000n));
+  // #when
+  const asked = await askForAutomaticRepayment(sql, chain, scheduler, contract(), { cap: "1" }, NOW);
+  // #then
+  assert.equal(asked.status, "asked");
 });
 
 test("a server without a scheduler key offers no automatic repayment", async () => {
