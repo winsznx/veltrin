@@ -96,6 +96,11 @@ export const BASE_SEPOLIA = EVM_CHAINS["base-sepolia"];
 
 export const IRIS_URL = "https://iris-api-sandbox.circle.com";
 
+/** Circle's permissionless paymaster for EntryPoint v0.8, which charges gas in USDC. The same address on every EVM chain in the registry. */
+export const CIRCLE_PAYMASTER = "0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966";
+/** Pimlico's public bundler, which serves every testnet in the registry. */
+export const PIMLICO_URL = "https://public.pimlico.io";
+
 /**
  * The code every new Veltrin vault and collection runs, as `pnpm build:contracts` builds it with
  * Stellar CLI 30.0.1. `scripts/deploy.ts` refuses to deploy if the build gives other hashes.

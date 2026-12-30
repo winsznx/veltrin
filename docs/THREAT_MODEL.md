@@ -40,6 +40,11 @@ its credential id, so a front-run account with someone else's key beside the rig
 The API only names the deployment transactions, so a lying API can stop a sign-in but can't pass a
 bad account. The page checks the same before a recovery key adds a device.
 
+Whether a signature counts is decided by two contracts Veltrin doesn't own: a WebAuthn verifier for
+passkeys and an Ed25519 verifier for the recovery and scheduler keys, both from smart-account-kit's
+deployment manifest. A verifier that approved a bad signature would open every passkey account.
+`pnpm check:sources` fails if the code either one runs isn't the code that manifest lists.
+
 A passkey works only on veltrin.xyz, so a lookalike site can't use it. The page signs auth entries
 in the browser and the fee relay sends them. A passkey prompt names the site, not the call, so the
 only description the owner sees is the app's own label for the change. The API builds each change,

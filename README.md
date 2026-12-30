@@ -106,7 +106,7 @@ Three checks need no keys:
 
 ```sh
 pnpm check:wasm      # builds the contracts and checks the live vault runs exactly that code
-pnpm check:sources   # reads every third-party address below on chain
+pnpm check:sources   # reads every third-party address below, and the code Circle's and the verifiers' contracts run
 pnpm --filter @veltrin/web build && pnpm check:widths   # every page at six phone widths, in Chrome
 ```
 
@@ -606,9 +606,11 @@ entry due within 60 days to 90 days and records each live-until ledger under
 
 ## Official sources
 
-Every address Veltrin trusts and doesn't own, with the official page it came from.
-`pnpm check:sources` reads each one on chain and fails if any differs, or if this table drifts from
-[`packages/chains/src/sources.ts`](packages/chains/src/sources.ts). It needs no keys.
+Every address Veltrin trusts and doesn't own, beside the RPC nodes it reads through, with the official
+page it came from. `pnpm check:sources` reads each one and fails if any differs, if the code behind
+Circle's Stellar contracts or the signature verifiers has changed, or if this table drifts from
+[`packages/chains/src/sources.ts`](packages/chains/src/sources.ts). It needs no keys. The WebAuthn and
+Ed25519 verifiers decide whether every passkey, recovery and scheduler signature is valid.
 
 | What | Network | Address | Source | Checked by |
 |---|---|---|---|---|
@@ -627,6 +629,9 @@ Every address Veltrin trusts and doesn't own, with the official page it came fro
 | RedStone price adapter | Stellar testnet | `CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3` | [github.com](https://github.com/redstone-finance/redstone-oracles-monorepo/blob/88bfc0b3a13239c38ec97405a70270dae3ac9961/packages/stellar-connector/stellar/redstone_adapter-id.testnet) | docs table |
 | Soroswap router | Stellar testnet | `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` | [github.com](https://github.com/soroswap/core/blob/bb90a65556d8eee0dc698ac75de0f280e547fedc/public/testnet.contracts.json) | docs table |
 | Soroswap factory | Stellar testnet | `CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY` | [github.com](https://github.com/soroswap/core/blob/bb90a65556d8eee0dc698ac75de0f280e547fedc/public/testnet.contracts.json) | docs table |
+| WebAuthn verifier, passkeys | Stellar testnet | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` | [github.com](https://github.com/stellar/smart-account-kit/blob/378d53d309494d26ae47520f7768430f6a7bf499/docs/deployments-stellar-accounts-0.8-2026-10-25.md) | docs table |
+| Ed25519 verifier, recovery and scheduler keys | Stellar testnet | `CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4` | [github.com](https://github.com/stellar/smart-account-kit/blob/378d53d309494d26ae47520f7768430f6a7bf499/docs/deployments-stellar-accounts-0.8-2026-10-25.md) | docs table |
+| Smart account code, by wasm hash | Stellar testnet | `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1` | [github.com](https://github.com/stellar/smart-account-kit/blob/378d53d309494d26ae47520f7768430f6a7bf499/docs/deployments-stellar-accounts-0.8-2026-10-25.md) | docs table |
 | USDC | Base Sepolia | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` | [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses) | docs table |
 | CCTP TokenMessengerV2 | Base Sepolia | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
 | CCTP MessageTransmitterV2 | Base Sepolia | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
@@ -639,12 +644,21 @@ Every address Veltrin trusts and doesn't own, with the official page it came fro
 | USDC | Polygon PoS Amoy | `0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582` | [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses) | docs table |
 | CCTP TokenMessengerV2 | Polygon PoS Amoy | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
 | CCTP MessageTransmitterV2 | Polygon PoS Amoy | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [developers.circle.com](https://developers.circle.com/cctp/references/contract-addresses) | docs table |
+| Circle Paymaster v0.8 | All four EVM testnets | `0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966` | [developers.circle.com](https://developers.circle.com/paymaster/addresses-and-events) | docs table |
+| ERC-4337 EntryPoint v0.8 | All four EVM testnets | `0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108` | [github.com](https://github.com/eth-infinitism/account-abstraction/releases/tag/v0.8.0) | docs table |
+| Simple7702Account code | All four EVM testnets | `0xe6Cae83BdE06E4c305530e199D7217f42808555B` | [github.com](https://github.com/wevm/viem/blob/viem%402.58.16/src/account-abstraction/accounts/implementations/toSimple7702SmartAccount.ts) | library source |
+| Multicall3 | All four EVM testnets | `0xcA11bde05977b3631167028862bE2a173976CA11` | [github.com](https://github.com/mds1/multicall3/blob/b667d67ecfa5361a81e8f110234ce242613b0012/README.md) | docs table |
+| Pimlico public bundler | All four EVM testnets | `https://public.pimlico.io` | [docs.pimlico.io](https://docs.pimlico.io/references/bundler/public-endpoint) | docs table |
+| Wallet icons, most wallets | Web app | `https://stellar.creit.tech` | [github.com](https://github.com/Creit-Tech/Stellar-Wallets-Kit/tree/v2.8.0/src/sdk/modules) | library source |
+| Wallet icon, Scopuly | Web app | `https://scopuly.com` | [github.com](https://github.com/Creit-Tech/Stellar-Wallets-Kit/tree/v2.8.0/src/sdk/modules) | library source |
+| Wallet icon, OneKey | Web app | `https://uni.onekey-asset.com` | [github.com](https://github.com/Creit-Tech/Stellar-Wallets-Kit/tree/v2.8.0/src/sdk/modules) | library source |
 
 "Docs table" means the address is printed on that page. "Published config" means it's a value in the
 configuration Blend's own app ships with. "Contract storage" means it's stored in a contract from that
 list, and the check reads it from the ledger. "CLI derivation" means `stellar contract id asset`
 derives it from the asset, as the page describes. "Deploy transaction" means the check reads the
-transaction that created the contract.
+transaction that created the contract. "Library source" means the address is in the source of a library
+Veltrin ships, at that version.
 
 ## What's unfinished or mocked
 

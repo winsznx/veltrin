@@ -33,7 +33,7 @@ const PAGES: readonly Omit<PageMeta, "image" | "type" | "indexed" | "jsonLd">[] 
   { path: "/security", title: "Security", description: "What Veltrin can do with your money and what it can't. Your vault answers to your Stellar account or your passkey, and Veltrin's scheduler key acts only under rules you add." },
   { path: "/limits", title: "Limits", description: "The fixed limits of this build of Veltrin, and the features held back until the core is proven." },
   { path: "/about", title: "About", description: "Veltrin lets you pay someone on Base with credit against the XLM you keep on Stellar, and splits what you're paid back by a rule you set." },
-  { path: "/sources", title: "Official sources", description: "Every address Veltrin trusts and does not own, each with the official page it came from and a check that reads it on chain." },
+  { path: "/sources", title: "Official sources", description: "Every address Veltrin trusts and does not own, each with the official page it came from and a check that reads it." },
   { path: "/status", title: "Status", description: "The Veltrin API, its database, the Stellar RPC, the settlement worker, the demo payer and the account Veltrin pays network fees from, checked live." },
 ];
 

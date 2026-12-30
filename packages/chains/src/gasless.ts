@@ -8,12 +8,10 @@ import {
 } from "viem/account-abstraction";
 import { privateKeyToAccount } from "viem/accounts";
 import { evmClient } from "./evm.ts";
+import { CIRCLE_PAYMASTER, PIMLICO_URL } from "./network.ts";
 import { EVM_CHAINS, type EvmChain } from "./registry.ts";
 
-/** Circle's permissionless paymaster for EntryPoint v0.8, which charges gas in USDC. */
-const PAYMASTER = "0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966";
-/** Pimlico's public bundler, which serves every testnet in the registry. */
-export const pimlicoBundler = (chain: EvmChain): string => `https://public.pimlico.io/v2/${chain.chainId}/rpc`;
+export const pimlicoBundler = (chain: EvmChain): string => `${PIMLICO_URL}/v2/${chain.chainId}/rpc`;
 const PERMIT_MODE = 0;
 /**
  * The most the paymaster may take for gas, six decimals. It charges the real cost and returns
@@ -63,7 +61,7 @@ async function signPermit(chain: EvmChain, account: SmartAccount): Promise<Hex> 
       ],
     },
     primaryType: "Permit",
-    message: { owner: account.address, spender: PAYMASTER, value: GAS_BUDGET, nonce, deadline: maxUint256 },
+    message: { owner: account.address, spender: CIRCLE_PAYMASTER, value: GAS_BUDGET, nonce, deadline: maxUint256 },
   });
 }
 
@@ -127,7 +125,7 @@ export async function sendPayingGasInUsdc(
       async getPaymasterData() {
         const permit = await signPermit(chain, account);
         return {
-          paymaster: PAYMASTER,
+          paymaster: CIRCLE_PAYMASTER,
           paymasterData: encodePacked(
             ["uint8", "address", "uint256", "bytes"],
             [PERMIT_MODE, chain.usdc, GAS_BUDGET, permit],

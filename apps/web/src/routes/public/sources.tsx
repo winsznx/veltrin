@@ -10,10 +10,11 @@ export function Sources(): ReactNode {
     <InfoPage
       label="Official sources"
       title="Every address Veltrin trusts and doesn't own."
-      line="Each one with the official page it came from. pnpm check:sources reads every address on chain and fails if any differs from this list."
+      line="Each one with the official page it came from, beside the RPC nodes Veltrin reads through. pnpm check:sources reads every one and fails if any differs from this list, or if the code behind Circle's Stellar contracts or the signature verifiers has changed."
     >
       <InfoChapter id="sources" title="Addresses">
-        <p>A docs table means the address is printed on the provider's own page. A published config means it's a value in the configuration Blend's own app ships with, and contract storage that a contract from this list stores it. A CLI derivation means the Stellar CLI computes it from the asset. The retired v2 pool's deploy transaction shows Blend's factory created it.</p>
+        <p>A docs table means the address is printed on the provider's own page. A published config means it's a value in the configuration Blend's own app ships with, and contract storage that a contract from this list stores it. A CLI derivation means the Stellar CLI computes it from the asset. The retired v2 pool's deploy transaction shows Blend's factory created it. Library source means the address is in the source of a library Veltrin ships.</p>
+        <p>The two verifiers decide whether every passkey, recovery key and scheduler key signature is valid.</p>
       </InfoChapter>
       <div className="info-table-wrap">
         <table className="table info-table info-sources">
