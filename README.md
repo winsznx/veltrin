@@ -377,9 +377,8 @@ activity that `/demo` renders lists both and shows the payout delivered
 ## How a transfer survives a crash
 
 For each Stellar transaction it sends, the worker saves the hash first. After a crash, the next
-worker looks that hash up and carries on. Its own EVM mint and the sweeper's `allocate` aren't saved
-first: the next worker finds the mint through Circle's attestation and the allocation through the
-invoice address's balance. If Circle never reports a mint, that transfer waits with no deadline. It never burns twice, because a burn is signed once: by
+worker looks that hash up and carries on. Its own EVM mint isn't saved first: the
+next worker finds it through Circle's attestation. If Circle never reports a mint, that transfer waits with no deadline. It never burns twice, because a burn is signed once: by
 the owner, or for a passkey account's schedule by the scheduler key, whose rule allows one payment a
 period. It can't deliver twice, because CCTP accepts each message once.
 If somebody else delivers a payment or applies the rule first, the worker finds their transaction
