@@ -10,16 +10,28 @@ const REFLECTOR_MISSED_ROUNDS = 3;
 /** RedStone's testnet adapter. Its prices carry eight decimals. */
 const REDSTONE = "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3";
 const REDSTONE_DECIMALS = 8;
-/** RedStone publishes when a price moves, so a quiet stablecoin can go hours without an update. */
-const REDSTONE_STABLE_MAX_AGE_SECONDS = 24 * 60 * 60;
-/** Anything that isn't a stablecoin moves, so an old RedStone price for it is no second opinion. */
-const REDSTONE_MAX_AGE_SECONDS = 2 * 60 * 60;
+const HOUR_SECONDS = 60 * 60;
+/**
+ * RedStone writes a price when it moves by the feed's deviation or when its heartbeat runs out, so a
+ * quiet feed up to a heartbeat old still says the price hasn't moved. From RedStone's own manifest for
+ * the adapter above, read on 30 Dec 2026 at commit 97884e9:
+ * https://github.com/redstone-finance/redstone-oracles-monorepo/blob/97884e9448b5fcc4e2747b7c07a7f3390cb399f1/packages/relayer-remote-config/main/relayer-manifests-non-evm/stellarTestnetMultiFeed.json
+ * XLM moves 0.5% or 24 hours pass. USDC moves 0.1% or 12 hours pass.
+ */
+const REDSTONE_HEARTBEAT_SECONDS = { XLM: 24 * HOUR_SECONDS, USDC: 12 * HOUR_SECONDS };
+/** Heartbeat writes on this adapter landed at most 10 seconds late from 23 to 30 Dec 2026. An hour leaves room for one that has to be retried. */
+const REDSTONE_LATE_SECONDS = HOUR_SECONDS;
 const MILLISECONDS = 1000;
 
-const ASSETS: Record<string, { symbol: string; stable: boolean }> = {
+type FeedSymbol = keyof typeof REDSTONE_HEARTBEAT_SECONDS;
+
+const ASSETS: Record<string, { symbol: FeedSymbol; stable: boolean }> = {
   [STELLAR.xlm]: { symbol: "XLM", stable: false },
   [STELLAR.usdc]: { symbol: "USDC", stable: true },
 };
+
+/** How old RedStone's price may be before its relayer has missed its own heartbeat. */
+export const redstoneMaxAge = (symbol: FeedSymbol): number => REDSTONE_HEARTBEAT_SECONDS[symbol] + REDSTONE_LATE_SECONDS;
 
 async function reflector(reader: string, symbol: string): Promise<IndependentFeed> {
   const call = <T>(method: string, args: xdr.ScVal[] = []) => read<T>(reader, { contract: REFLECTOR, method, args });
@@ -37,7 +49,7 @@ async function reflector(reader: string, symbol: string): Promise<IndependentFee
   };
 }
 
-async function redstone(reader: string, symbol: string, stable: boolean): Promise<IndependentFeed> {
+async function redstone(reader: string, symbol: FeedSymbol): Promise<IndependentFeed> {
   const [data] = await read<{ price: bigint; package_timestamp: bigint }[]>(reader, {
     contract: REDSTONE,
     method: "read_price_data",
@@ -48,7 +60,7 @@ async function redstone(reader: string, symbol: string, stable: boolean): Promis
     quote: data
       ? { price: data.price, decimals: REDSTONE_DECIMALS, timestamp: Math.floor(Number(data.package_timestamp) / MILLISECONDS) }
       : null,
-    maxAgeSeconds: stable ? REDSTONE_STABLE_MAX_AGE_SECONDS : REDSTONE_MAX_AGE_SECONDS,
+    maxAgeSeconds: redstoneMaxAge(symbol),
   };
 }
 
@@ -67,8 +79,8 @@ export type OracleReading = Pick<PoolReading, "prices"> & { pool: Pick<PoolReadi
 
 /** The pool's price and every price independent of its oracle, for each asset, ready for `checkPrices`. */
 export async function readPrices(reader: string, reading: OracleReading, assets: string[], pool: SecondOpinions): Promise<AssetPrices[]> {
-  const feed = (source: PriceFeed, symbol: string, stable: boolean): Promise<IndependentFeed> =>
-    orMissing(source, source === "Reflector" ? reflector(reader, symbol) : redstone(reader, symbol, stable));
+  const feed = (source: PriceFeed, symbol: FeedSymbol): Promise<IndependentFeed> =>
+    orMissing(source, source === "Reflector" ? reflector(reader, symbol) : redstone(reader, symbol));
   return Promise.all(
     assets.map(async (asset) => {
       const known = ASSETS[asset];
@@ -80,7 +92,7 @@ export async function readPrices(reader: string, reading: OracleReading, assets:
         symbol,
         needed: stable ? 1 : pool.collateralNeeds,
         pool: price ? { price: price.price, decimals: reading.pool.priceDecimals, timestamp: price.timestamp } : null,
-        independent: await Promise.all(pool.secondOpinions.map((source) => feed(source, symbol, stable))),
+        independent: await Promise.all(pool.secondOpinions.map((source) => feed(source, symbol))),
       };
     }),
   );

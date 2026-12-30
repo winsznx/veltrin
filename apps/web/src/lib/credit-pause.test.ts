@@ -7,14 +7,14 @@ const USDC = { asset: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
 const XLM = { asset: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", symbol: "XLM", poolAgeSeconds: 241 };
 const freshFeed = (gapBps: number): FeedComparison => ({ source: "RedStone", ageSeconds: 166, fresh: true, gapBps });
 
-/** The check the live API answered on 29 Dec 2026 while RedStone's XLM price was 7,501 seconds old. */
+/** The check while RedStone's XLM price is 90,301 seconds old, past its 24-hour heartbeat and the hour allowed on top. */
 const staleXlm: PriceCheck = {
   checkedAt: 1798574641,
   ok: false,
   blockers: ["XLM: no independent price is recent enough to compare"],
   assets: [
     { ...USDC, feeds: [{ source: "RedStone", ageSeconds: 9221, fresh: true, gapBps: 1 }], blockers: [] },
-    { ...XLM, feeds: [{ source: "RedStone", ageSeconds: 7501, fresh: false, gapBps: -15 }], blockers: ["XLM: no independent price is recent enough to compare"] },
+    { ...XLM, feeds: [{ source: "RedStone", ageSeconds: 90301, fresh: false, gapBps: -15 }], blockers: ["XLM: no independent price is recent enough to compare"] },
   ],
 };
 
@@ -28,13 +28,13 @@ test("credit isn't paused while the prices check out", () => {
 });
 
 test("a stale RedStone XLM price says how old it is, that credit reopens when it updates, and that cash still pays", () => {
-  // #given the live check while RedStone's XLM price was over two hours old
+  // #given the check while RedStone's XLM price is over 25 hours old
   // #when the pause is read
   const pause = creditPause(staleXlm);
 
   // #then it names the feed, the asset and the age in plain words
   assert.deepEqual(pause, {
-    why: "RedStone last updated its XLM price 2 h 5 min ago, too long ago to check the pool's price against.",
+    why: "RedStone last updated its XLM price 25 h 5 min ago. It should update at least once a day, so there's nothing recent to check the pool's price against.",
     next: "Credit opens again once RedStone updates. Paying from cash still works.",
   });
 });

@@ -173,7 +173,7 @@ test("credit on the pool new vaults use stops when RedStone's price is over 2% f
       symbol: "XLM",
       needed: listed.collateralNeeds,
       pool: { price: 1_092_584n, decimals: 7, timestamp: now },
-      independent: listed.secondOpinions.map((source) => ({ source, quote: { price: redstone, decimals: 8, timestamp: now }, maxAgeSeconds: 7_200 })),
+      independent: listed.secondOpinions.map((source) => ({ source, quote: { price: redstone, decimals: 8, timestamp: now }, maxAgeSeconds: 90_000 })),
     },
   ];
 

@@ -63,8 +63,8 @@ test("collateral needs two fresh second opinions, a stablecoin one", () => {
   assert.equal(checkPrices([xlm({ ...oneLeft, asset: "usdc", symbol: "USDC", needed: 1 })], NOW).ok, true);
 });
 
-test("a RedStone quote hours old no longer counts for collateral", () => {
-  // #given RedStone's XLM price 22,638 seconds old, as in the committed credit payment, under the two-hour window
+test("a RedStone quote past its limit no longer counts for collateral", () => {
+  // #given RedStone's XLM price 22,638 seconds old, under a feed limit of two hours
   const redstone = { source: "RedStone", quote: { price: 11_495_880n, decimals: 8, timestamp: NOW - 22_638 }, maxAgeSeconds: 7_200 };
   const checked = checkPrices([xlm({ independent: [xlm().independent[0]!, redstone] })], NOW);
   // #then it isn't fresh, and credit against XLM stops
@@ -107,7 +107,7 @@ test("with RedStone the only second opinion, a gap over 2% from RedStone refuses
 });
 
 test("with RedStone the only second opinion, a stale or missing RedStone price refuses credit", () => {
-  // #given RedStone's XLM price past its two-hour window, and no RedStone price at all
+  // #given RedStone's XLM price past its feed's limit, here two hours, and no RedStone price at all
   const stale = onlyRedStone({ timestamp: NOW - 7_201 });
   const missing = onlyRedStone(null);
   // #when prices are checked

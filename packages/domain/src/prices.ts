@@ -1,6 +1,13 @@
 /**
  * Checks the pool's prices before any new credit. The pool's oracle stays the price that decides
  * health. These checks only decide whether to trust it enough to lend right now.
+ *
+ * An independent price may be hours old and still current, because its feed writes again as soon as
+ * the price moves by its deviation. While that feed runs, its price is within the deviation of the
+ * market (0.5% for XLM on RedStone), so a pool price more than about 2.5% wrong always crosses the 2%
+ * gap. If the feed stops and the market moves, the pool's correct price drifts from the old one and
+ * credit stops, which is the safe side. What this can't catch is a wrong pool price that happens to
+ * match a stopped feed's old one, for as long as that feed's age limit.
  */
 
 const BASIS_POINTS = 10_000n;

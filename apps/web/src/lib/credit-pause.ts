@@ -35,7 +35,7 @@ export function creditPause(prices: PriceCheck): CreditPause | null {
     const stale = blocked.flatMap(({ symbol, feeds }) => feeds.map(({ source, ageSeconds }) => ({ source, text: `${source} last updated its ${symbol} price ${priceAge(ageSeconds ?? 0)} ago` })));
     const sources = [...new Set(stale.map(({ source }) => source))].join(" and ");
     return {
-      why: sentence(`${stale.map(({ text }) => text).join(", and ")}, too long ago to check the pool's price against`),
+      why: `${sentence(stale.map(({ text }) => text).join(", and "))} It should update at least once a day, so there's nothing recent to check the pool's price against.`,
       next: `Credit opens again once ${sources} updates. ${cash}`,
     };
   }
