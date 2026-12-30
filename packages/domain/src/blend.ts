@@ -1,5 +1,5 @@
 /**
- * Blend v2 pool arithmetic, rounding in the same direction as the pool contract at every step,
+ * Blend v2.1 pool arithmetic, the same code its v2 pools run, rounding in the same direction as the pool contract at every step,
  * so that a preview agrees with what the pool will accept.
  */
 

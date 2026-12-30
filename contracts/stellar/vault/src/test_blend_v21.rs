@@ -52,7 +52,7 @@ const COMET_STAKE: i128 = 133_248 * XLM;
 const COMET_PAIR: i128 = 33_312 * USDC;
 
 /// Copied from Blend's own Testnet v2.1 pool, CB3447A4…A52Q, read with `get_reserve` on 28 Dec 2026.
-/// Its XLM reserve, at index 1 here as on the v2 pool the vaults use now.
+/// Its XLM reserve, at index 1 here as on the official v2.1 pool the vaults use.
 fn blend_v21_xlm(index: u32) -> ReserveConfig {
     ReserveConfig {
         index,

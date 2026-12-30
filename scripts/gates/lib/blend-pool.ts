@@ -118,7 +118,7 @@ export interface ReserveConfig {
 const UNCAPPED = 2n ** 127n - 1n;
 
 /**
- * Circle USDC first and XLM second, the indexes the vaults' current pool CAPBMXIQ uses, where Blend's
+ * Circle USDC first and XLM second, the indexes the retired v2 pool CAPBMXIQ and the official v2.1 pool CB5IEISP use, where Blend's
  * own v2.1 pool lists XLM at 0 and its test USDC at 3. A reserve's index only orders the pool's list.
  */
 export const RESERVES: readonly { asset: string; symbol: string; config: ReserveConfig }[] = [
