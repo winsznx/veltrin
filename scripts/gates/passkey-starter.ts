@@ -9,6 +9,9 @@
  * account, and opens an invoice that Veltrin's demo payer pays from Base. The account adds that income
  * to the vault as cash and turns on automatic repayment with a daily cap below the debt. Veltrin's
  * worker repays up to the cap, signed by the scheduler key alone, and the passkey turns it off again.
+ * Then a second browser with an authenticator of its own, a new device, uses the saved recovery key on
+ * /recover: its new passkey alone pays someone from the vault's cash, and the first passkey, still
+ * signing alone, removes the new one in Settings.
  * The gate reads every step back from the chain and the API rather than trusting the page, and the
  * passkey's signature counter shows which steps it signed.
  *
@@ -21,7 +24,7 @@
  *   pnpm gate scripts/gates/passkey-starter.ts
  */
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { chromium, type CDPSession, type Locator, type Page } from "playwright-core";
+import { chromium, type Browser, type CDPSession, type Locator, type Page } from "playwright-core";
 import { formatUnits, isHex, keccak256, parseUnits } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { vaultOf } from "@veltrin/chains/addresses";
@@ -52,6 +55,8 @@ const INVOICE_UNITS = 5_000_000n;
 /** The daily cap the passkey turns on, below the debt and the cash, so the repayment shows the cap holding. */
 const CAP = "0.3";
 const CAP_UNITS = 3_000_000n;
+/** What the recovered device pays from cash. The vault holds 0.2 USDC by then, and Circle's fee is about 0.053. */
+const RECOVERED_PAYMENT = "0.1";
 /** USDC the owner account may have to add at the end, for the debt the cash doesn't cover, with room for interest. */
 const TOP_UP_ROOM = 12_000_000n;
 const SECOND = 1_000;
@@ -195,20 +200,52 @@ async function cleanup(): Promise<{ done: boolean; result: unknown }> {
   }
 }
 
-async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relayed: Relayed[], keys: ReturnType<typeof keepRunKeys>) {
+/** A browser window with a passkey authenticator of its own, as a separate device has. */
+interface Device {
+  page: Page;
+  cdp: CDPSession;
+  authenticatorId: string;
+}
+
+async function openDevice(browser: Browser, relayed: Relayed[]): Promise<Device> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (response.request().method() !== "POST" || !response.url().startsWith(LIVE_API) || (path !== "/relay" && path !== "/transactions")) return;
+    void response.json().then(
+      (body: { success?: boolean; data?: { hash?: string; status?: string; ledger?: number }; hash?: string; status?: string; ledger?: number }) => {
+        const answer = body.data ?? body;
+        if (answer.hash) relayed.push({ path, hash: answer.hash, status: answer.status ?? "", ledger: answer.ledger ?? null });
+        else console.error(`${path} answered ${response.status()} with no hash: ${JSON.stringify(body).slice(0, 300)}`);
+      },
+      (error: unknown) => console.error(`${path} answered ${response.status()} with no JSON: ${error instanceof Error ? error.message : String(error)}`),
+    );
+  });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  return { page, cdp, authenticatorId };
+}
+
+async function demo(device: Device, newDevice: () => Promise<Device>, relayed: Relayed[], keys: ReturnType<typeof keepRunKeys>) {
+  const { page, cdp, authenticatorId } = device;
   const status = await liveApi<StatusView>("GET", "/status");
   const feeAccount = status.feePayer?.account;
   const starterLimits = status.feePayer?.starter;
   assert(feeAccount !== undefined && starterLimits !== undefined, `${LIVE_API} sends no starter XLM`);
   const starterUnits = parseUnits(starterLimits.perAccountXlm, 7);
 
-  const signedStep = async <T>(label: string, run: () => Promise<T>): Promise<{ result: T; hash: string; passkeySignatures: number }> => {
+  const signedStep = async <T>(label: string, run: () => Promise<T>, on: Device = device): Promise<{ result: T; hash: string; passkeySignatures: number }> => {
     const before = relayed.length;
-    const signaturesBefore = await passkeySignatures(cdp, authenticatorId);
+    const signaturesBefore = await passkeySignatures(on.cdp, on.authenticatorId);
     const result = await run();
     const fresh = await until(`${label}'s relayed transaction`, SIGNED_MS, async () => (relayed.length > before ? relayed.slice(before) : null), SECOND);
     assert(fresh.length === 1, `${label} relayed ${fresh.length} transactions, expected 1: ${JSON.stringify(fresh)}`);
-    const passkeySigned = (await passkeySignatures(cdp, authenticatorId)) - signaturesBefore;
+    const passkeySigned = (await passkeySignatures(on.cdp, on.authenticatorId)) - signaturesBefore;
     console.error(`${label}: ${fresh[0]!.hash}, passkey signatures ${passkeySigned}`);
     return { result, hash: fresh[0]!.hash, passkeySignatures: passkeySigned };
   };
@@ -423,14 +460,68 @@ async function demo(page: Page, cdp: CDPSession, authenticatorId: string, relaye
   assert((await policySchedule(owner.publicKey(), wallet, asked.ruleId)) === null, `the policy still holds the schedule of rule ${asked.ruleId}`);
   scheduled = undefined;
 
-  const ownerSteps = { vaultMade, recoveryAdded: { ...recoveryAdded, result: undefined }, deposit, payment, ruleSet, opened, cashAdded, capOn, capOff };
+  const second = await newDevice();
+  await second.page.goto(`${APP}/recover`);
+  await second.page.locator("#recovery-text").fill(recoveryAdded.result);
+  await enabledButton(second.page, "Check the key").click({ timeout: MINUTE });
+  const recovered = await signedStep(
+    "the recovery key adds a second device's passkey",
+    async () => {
+      await enabledButton(second.page, "Make a passkey on this device").click({ timeout: MINUTE });
+      await second.page.waitForURL(/\/app$/, { timeout: SIGNED_MS });
+    },
+    second,
+  );
+  const recoveredBy = await authSigners(recovered.hash, wallet);
+  assert(recoveredBy.length === 1 && recoveredBy[0]!.verifier === ED25519_VERIFIER, `${recovered.hash} was signed by ${JSON.stringify(recoveredBy)}, not the recovery key alone`);
+  const { rules: afterRecovery } = await liveApi<{ rules: ContextRule[] }>("GET", `/accounts/${wallet}/rules`);
+  const passkeyRules = afterRecovery.filter(({ context, signers }) => context.kind === "default" && signers.every((signer) => signer.kind === "passkey"));
+  assert(passkeyRules.length === 2 && passkeyRules.every(({ signers }) => signers.length === 1), `the two passkeys aren't each alone on a rule: ${JSON.stringify(passkeyRules)}`);
+
+  await second.page.goto(`${APP}/app/pay/new`);
+  const secondChains = second.page.getByRole("radiogroup", { name: "Chain the payment arrives on" });
+  if (await secondChains.isVisible({ timeout: 15 * SECOND }).catch(() => false)) await secondChains.getByRole("radio", { name: /Base Sepolia/ }).click();
+  await second.page.locator("#recipient").fill(payee);
+  await second.page.locator("#amount").fill(RECOVERED_PAYMENT);
+  await second.page.getByRole("button", { name: "Review payment" }).click();
+  const fromCash = second.page.getByRole("radio", { name: /All from cash/ });
+  await fromCash.waitFor({ timeout: MINUTE });
+  await fromCash.click();
+  const signaturesBeforeSecond = await passkeySignatures(second.cdp, second.authenticatorId);
+  await enabledButton(second.page, /^Sign and pay/).click();
+  await signWithPasskey(second.page);
+  await second.page.waitForURL(/\/app\/pay\/[0-9a-f-]{36}$/, { timeout: SIGNED_MS });
+  const secondTransfer = second.page.url().split("/").pop() ?? "";
+  const secondPaid = await receiptOf(secondTransfer, (receipt) => receipt.funds === "delivered" && receipt.transactions.mint !== null);
+  const secondSigners = await checkRelayed(secondPaid.transactions.burn.hash, wallet, feeAccount, "passkey");
+  const recoveredPayment = {
+    hash: secondPaid.transactions.burn.hash,
+    transfer: secondTransfer,
+    passkeySignatures: (await passkeySignatures(second.cdp, second.authenticatorId)) - signaturesBeforeSecond,
+    sent: secondPaid.sent,
+    delivered: secondPaid.delivered,
+    mint: secondPaid.transactions.mint?.hash,
+    signers: secondSigners,
+  };
+  assert(secondSigners[0]!.key !== (await authSigners(deposit.hash, wallet))[0]!.key, "the first device's passkey signed the recovered device's payment");
+  console.error(`the recovered device pays ${RECOVERED_PAYMENT} USDC alone: ${recoveredPayment.hash}`);
+
+  await page.goto(`${APP}/app/settings`);
+  const deviceRemoved = await signedStep("the first passkey removes the second device", async () => {
+    await enabledButton(page, "Remove").first().click({ timeout: MINUTE });
+    await enabledButton(page, "Sign to remove it").click({ timeout: MINUTE });
+    await page.getByText("One passkey signs for this account").waitFor({ timeout: SIGNED_MS });
+  });
+
+  const ownerSteps = { vaultMade, recoveryAdded: { ...recoveryAdded, result: undefined }, deposit, payment, ruleSet, opened, cashAdded, capOn, capOff, deviceRemoved };
   const signedByPasskey: Record<string, AuthSigner[]> = {};
   for (const [label, { hash }] of Object.entries(ownerSteps)) signedByPasskey[label] = await checkRelayed(hash, wallet, feeAccount, "passkey");
 
   const usdc = (units: bigint): string => formatUnits(units, 7);
   return {
     meaning:
-      "A passkey account made on the deployed veltrin.xyz/start ran the whole demo with nothing else: no wallet, no faucet and nothing from the project's owner account. Veltrin's fee account sent it 20 testnet XLM once. With its session cleared, the passkey signed in again on /recover, which checks the passkey's signature against the account's signer and the account's deployment against how /start makes one. It pledged that XLM in its own vault, paid 1 USDC to Base Sepolia from credit, took in an invoice Veltrin's demo payer paid from Base, added that income as cash, and turned on automatic repayment with a daily cap. Veltrin's worker repaid the cap, signed by the scheduler key alone, and the passkey turned it off again. Every call went through Veltrin's fee relay. The passkey was held by Chrome's WebAuthn authenticator in a headless browser, driven by the gate, not by a person's device.",
+      "A passkey account made on the deployed veltrin.xyz/start ran the whole demo with nothing else: no wallet, no faucet and nothing from the project's owner account. Veltrin's fee account sent it 20 testnet XLM once. With its session cleared, the passkey signed in again on /recover, which checks the passkey's signature against the account's signer and the account's deployment against how /start makes one. It pledged that XLM in its own vault, paid 1 USDC to Base Sepolia from credit, took in an invoice Veltrin's demo payer paid from Base, added that income as cash, and turned on automatic repayment with a daily cap. Veltrin's worker repaid the cap, signed by the scheduler key alone, and the passkey turned it off again. A second browser with an authenticator of its own then used the saved recovery key on /recover. Its new passkey, on a rule of its own, paid 0.1 USDC to Base from the vault's cash with no other signature, and the first passkey, still signing alone, removed it in Settings. Every call went through Veltrin's fee relay. The passkeys were held by Chrome's WebAuthn authenticators in a headless browser, driven by the gate, not by a person's device.",
+    recoveredDevice: { added: { hash: recovered.hash, signedBy: "the recovery key alone", signers: recoveredBy }, rules: passkeyRules.map(({ id, name }) => ({ id, name })), payment: recoveredPayment, removed: { hash: deviceRemoved.hash, passkeySignatures: deviceRemoved.passkeySignatures } },
     app: APP,
     api: LIVE_API,
     browser: "Google Chrome, headless, with a CTAP2 platform authenticator added through Chrome's WebAuthn DevTools domain",
@@ -489,27 +580,7 @@ const relayed: Relayed[] = [];
 let observed: Awaited<ReturnType<typeof demo>> | undefined;
 let failure: unknown;
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
-  page.on("response", (response) => {
-    const path = new URL(response.url()).pathname;
-    if (response.request().method() !== "POST" || !response.url().startsWith(LIVE_API) || (path !== "/relay" && path !== "/transactions")) return;
-    void response.json().then(
-      (body: { success?: boolean; data?: { hash?: string; status?: string; ledger?: number }; hash?: string; status?: string; ledger?: number }) => {
-        const answer = body.data ?? body;
-        if (answer.hash) relayed.push({ path, hash: answer.hash, status: answer.status ?? "", ledger: answer.ledger ?? null });
-        else console.error(`${path} answered ${response.status()} with no hash: ${JSON.stringify(body).slice(0, 300)}`);
-      },
-      (error: unknown) => console.error(`${path} answered ${response.status()} with no JSON: ${error instanceof Error ? error.message : String(error)}`),
-    );
-  });
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("WebAuthn.enable");
-  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-  });
-  observed = await demo(page, cdp, authenticatorId, relayed, keys);
+  observed = await demo(await openDevice(browser, relayed), () => openDevice(browser, relayed), relayed, keys);
 } catch (error) {
   failure = error;
   console.error(`the run failed: ${error instanceof Error ? error.message : String(error)}`);
