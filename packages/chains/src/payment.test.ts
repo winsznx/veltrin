@@ -13,7 +13,7 @@ import {
 } from "viem";
 import saved from "../test/fixtures/g04-fast-burn-receipt.json" with { type: "json" };
 import { contractBytes } from "./cctp.ts";
-import { readCollectionBurn, type ReceiptReader } from "./payment.ts";
+import { readCollectionBurn, type BurnReader } from "./payment.ts";
 import { EVM_CHAINS } from "./registry.ts";
 
 const BASE = EVM_CHAINS["base-sepolia"];
@@ -53,7 +53,7 @@ const LOGS: MinedLog[] = saved.logs.map((log) => ({
 
 const isBurnLog = (log: MinedLog) => getAddress(log.address) === getAddress(BASE.messenger) && log.topics[0] === encodeEventTopics({ abi: depositForBurn })[0];
 
-const reader = (logs: MinedLog[], status: "success" | "reverted" = "success"): ReceiptReader => ({
+const reader = (logs: MinedLog[], status: "success" | "reverted" = "success"): BurnReader => ({
   getTransactionReceipt: async () => ({ status, logs }),
 });
 
@@ -158,7 +158,7 @@ test("a transaction that reverted reads as failed", async () => {
 
 test("a transaction the chain doesn't have yet reads as pending", async () => {
   // #given a chain that has no receipt for the hash
-  const missing: ReceiptReader = {
+  const missing: BurnReader = {
     getTransactionReceipt: async ({ hash }) => {
       throw new TransactionReceiptNotFoundError({ hash });
     },
@@ -170,7 +170,7 @@ test("a transaction the chain doesn't have yet reads as pending", async () => {
 
 test("an RPC failure is thrown, never read as a missing payment", async () => {
   // #given a chain whose RPC is down
-  const down: ReceiptReader = {
+  const down: BurnReader = {
     getTransactionReceipt: async () => {
       throw new Error("fetch failed");
     },

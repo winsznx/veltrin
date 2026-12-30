@@ -1,6 +1,6 @@
-import { createWalletClient, http, type Call, type Hex } from "viem";
+import { createWalletClient, type Call, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { evmClient, viemChain } from "./evm.ts";
+import { evmClient, evmTransport, viemChain } from "./evm.ts";
 import { type EvmChain } from "./registry.ts";
 
 /** Ethereum Sepolia's twelve-second blocks can still take a few minutes when the network is busy. */
@@ -18,7 +18,7 @@ export interface SentCall {
  * paying gas in the chain's own ETH. It's what a browser wallet does at checkout.
  */
 export async function sendPayingOwnGas(privateKey: Hex, calls: Call[], chain: EvmChain): Promise<SentCall[]> {
-  const wallet = createWalletClient({ account: privateKeyToAccount(privateKey), chain: viemChain(chain), transport: http(chain.rpcUrl, { timeout: 15_000 }) });
+  const wallet = createWalletClient({ account: privateKeyToAccount(privateKey), chain: viemChain(chain), transport: evmTransport(chain) });
   const client = evmClient(chain);
   const sent: SentCall[] = [];
   for (const call of calls) {

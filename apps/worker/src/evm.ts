@@ -1,5 +1,5 @@
-import { TransactionReceiptNotFoundError, encodeFunctionData, isAddressEqual, parseAbi, parseEventLogs, type Hex, type PublicClient } from "viem";
-import { evmClient } from "@veltrin/chains/evm";
+import { encodeFunctionData, isAddressEqual, parseAbi, parseEventLogs, type Hex, type PublicClient } from "viem";
+import { evmClient, findReceipt, receiptReaders } from "@veltrin/chains/evm";
 import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
 import type { EvmChain } from "@veltrin/chains/registry";
 import { oneAtATime } from "./one-at-a-time.ts";
@@ -21,14 +21,7 @@ export function evmChainPort(chain: EvmChain, relayerKey: Hex, client: PublicCli
   const multicall = client.chain?.contracts?.multicall3?.address;
   // Two operations at once from one key would sign the same USDC permit nonce, so one would fail.
   const relay = oneAtATime();
-  async function receiptOf(tx: string) {
-    try {
-      return await client.getTransactionReceipt({ hash: tx as Hex });
-    } catch (error) {
-      if (error instanceof TransactionReceiptNotFoundError) return undefined;
-      throw error;
-    }
-  }
+  const receiptOf = (tx: string) => findReceipt(tx as Hex, receiptReaders(chain));
 
   return {
     /**

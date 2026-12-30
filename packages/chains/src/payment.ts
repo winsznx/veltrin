@@ -1,6 +1,6 @@
-import { TransactionReceiptNotFoundError, encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
+import { encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
 import { FEE_HEADROOM, FINALITY, feeForBps, invoiceBurn, type Speed } from "@veltrin/domain/finality";
-import { evmClient } from "./evm.ts";
+import { findReceipt, receiptReaders, type ReceiptReader } from "./evm.ts";
 import { contractBytes, forwarderHook } from "./cctp.ts";
 import { sendPayingGasInUsdc } from "./gasless.ts";
 import { minimumFeeBps } from "./iris.ts";
@@ -79,24 +79,16 @@ export type BurnReading =
   | { status: "pending" | "failed" | "not_a_payment" }
   | { status: "burned"; amount: bigint; speed: Speed; depositor: Address };
 
-/** The one read `readCollectionBurn` makes, so a saved receipt can stand in for the chain. */
-export interface ReceiptReader {
-  getTransactionReceipt(args: { hash: Hex }): Promise<Pick<TransactionReceipt, "status" | "logs">>;
-}
+export type BurnReader = ReceiptReader<Pick<TransactionReceipt, "status" | "logs">>;
 
 /**
  * What a transaction on `source` did for `collection`: a confirmed burn of that chain's USDC headed
  * to Stellar, minted to the forwarder and relayed only by it, with this collection in its hook, or
  * why it isn't one.
  */
-export async function readCollectionBurn(tx: Hex, collection: string, source: EvmChain = BASE, client: ReceiptReader = evmClient(source)): Promise<BurnReading> {
-  let receipt;
-  try {
-    receipt = await client.getTransactionReceipt({ hash: tx });
-  } catch (error) {
-    if (error instanceof TransactionReceiptNotFoundError) return { status: "pending" };
-    throw error;
-  }
+export async function readCollectionBurn(tx: Hex, collection: string, source: EvmChain = BASE, ...readers: BurnReader[]): Promise<BurnReading> {
+  const receipt = await findReceipt(tx, readers.length > 0 ? readers : receiptReaders(source));
+  if (!receipt) return { status: "pending" };
   if (receipt.status !== "success") return { status: "failed" };
   const hook = forwarderHook(collection).toLowerCase();
   const forwarder = contractBytes(STELLAR.forwarder).toLowerCase();

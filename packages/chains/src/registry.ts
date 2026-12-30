@@ -15,6 +15,8 @@ export interface EvmChain {
   domain: number;
   chainId: number;
   rpcUrl: string;
+  /** Another provider's keyless RPC, asked when `rpcUrl` fails and for receipts it no longer keeps. */
+  backupRpcUrl: string;
   usdc: `0x${string}`;
   /** CCTP V2 TokenMessengerV2 and MessageTransmitterV2, the same address on every testnet. */
   messenger: `0x${string}`;
@@ -41,6 +43,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     domain: 6,
     chainId: 84_532,
     rpcUrl: "https://sepolia.base.org",
+    backupRpcUrl: "https://base-sepolia-rpc.publicnode.com",
     usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
@@ -55,6 +58,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     domain: 0,
     chainId: 11_155_111,
     rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+    backupRpcUrl: "https://sepolia.gateway.tenderly.co",
     usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
@@ -73,6 +77,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     domain: 3,
     chainId: 421_614,
     rpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
+    backupRpcUrl: "https://arbitrum-sepolia-rpc.publicnode.com",
     usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
@@ -87,6 +92,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     domain: 7,
     chainId: 80_002,
     rpcUrl: "https://polygon-amoy-bor-rpc.publicnode.com",
+    backupRpcUrl: "https://polygon-amoy.gateway.tenderly.co",
     usdc: "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
