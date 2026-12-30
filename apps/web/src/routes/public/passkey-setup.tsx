@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleCheck, ExternalLink, Fuel, KeyRound, LifeBuoy, LoaderCircle, SearchCheck, Vault } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -104,6 +104,9 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Asked before the tap, since Safari opens a passkey prompt only straight from one.
+  const room = useQuery({ queryKey: ["new-account"], queryFn: () => api.get<{ sponsored: boolean; reason: string | null }>("/relay/new-account"), staleTime: 60_000, retry: false });
+  const refusal = room.data?.sponsored === false ? (room.data.reason ?? "Veltrin can't pay for a new account right now. Try again later.") : null;
   const [owner, setOwner] = useState<PasskeyOwner | null>(null);
   const [accountTx, setAccountTx] = useState<string | null>(null);
   const [vault, setVault] = useState<string | null>(null);
@@ -246,10 +249,11 @@ export function PasskeySetup({ onStart }: { onStart: () => void }): ReactNode {
         <div className="entry-tags">
           <StellarTag label="Stellar testnet" />
         </div>
-        <button type="button" className="btn btn-signal btn-lg" onClick={begin} disabled={!passkeys}>
-          {passkeys ? <KeyRound className="i" aria-hidden="true" /> : <LoaderCircle className="i spin" aria-hidden="true" />}
+        <button type="button" className="btn btn-signal btn-lg" onClick={begin} disabled={!passkeys || room.isPending || refusal !== null}>
+          {passkeys && !room.isPending ? <KeyRound className="i" aria-hidden="true" /> : <LoaderCircle className="i spin" aria-hidden="true" />}
           Create your passkey
         </button>
+        {refusal && <InlineError>{refusal}</InlineError>}
         <Link className="link-quiet entry-sub" to="/recover">
           Already made one? Sign in
           <ChevronRight className="i" aria-hidden="true" />
