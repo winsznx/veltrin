@@ -536,6 +536,84 @@ impl Harness {
         ContextRule::try_from_val(env, &added).expect("the account's rule doesn't decode")
     }
 
+    /// The recovery rule `/start` adds: over calls to the account itself, with one key.
+    fn add_recovery(&self) -> (Address, u32) {
+        let env = &self.env;
+        let key = env.register(KeyHolder, ());
+        let added = self
+            .call_as(
+                &self.owner,
+                OWNER_RULE,
+                &self.account,
+                "add_context_rule",
+                self.rule_args(ContextRuleType::CallContract(self.account.clone()), &key),
+            )
+            .expect("the owner couldn't add the recovery key");
+        let rule = ContextRule::try_from_val(env, &added).expect("the rule doesn't decode");
+        (key, rule.id)
+    }
+
+    fn rule_args(&self, context: ContextRuleType, signer: &Address) -> Vec<Val> {
+        let env = &self.env;
+        vec![
+            env,
+            context.into_val(env),
+            String::from_str(env, "Passkey").into_val(env),
+            Option::<u32>::None.into_val(env),
+            vec![env, Signer::Delegated(signer.clone())].into_val(env),
+            Map::<Address, Val>::new(env).into_val(env),
+        ]
+    }
+
+    /// The recovery key alone gives `device` a rule of its own over everything the account does.
+    fn recover_onto(&self, device: &Address, (key, rule): &(Address, u32)) -> u32 {
+        let env = &self.env;
+        let added = self
+            .call_as(
+                key,
+                *rule,
+                &self.account,
+                "add_context_rule",
+                self.rule_args(ContextRuleType::Default, device),
+            )
+            .expect("the recovery key couldn't add the device");
+        ContextRule::try_from_val(env, &added)
+            .expect("the rule doesn't decode")
+            .id
+    }
+
+    /// Adds `device` as a second signer of the first rule and returns its signer id.
+    fn join_first_rule(&self, device: &Address) -> u32 {
+        let env = &self.env;
+        let added = self
+            .call_as(
+                &self.owner,
+                OWNER_RULE,
+                &self.account,
+                "add_signer",
+                vec![
+                    env,
+                    OWNER_RULE.into_val(env),
+                    Signer::Delegated(device.clone()).into_val(env),
+                ],
+            )
+            .expect("the owner couldn't add the device");
+        u32::try_from_val(env, &added).expect("the signer id doesn't decode")
+    }
+
+    /// `signer` alone takes 10 USDC of the vault's cash out under `rule`.
+    fn withdraws_cash(&self, signer: &Address, rule: u32) -> Outcome {
+        let env = &self.env;
+        let result = self.call_as(
+            signer,
+            rule,
+            &self.vault.address,
+            "withdraw_cash",
+            vec![env, (10 * USDC).into_val(env)],
+        );
+        self.outcome(result)
+    }
+
     fn remove_rule(&self, rule: u32) {
         let env = &self.env;
         self.call_as(
@@ -962,4 +1040,74 @@ fn the_release_build_behaves_the_same_under_the_real_account() {
     assert_eq!(other, Outcome::RefusedByPolicy(Error::WrongFunction));
     assert_eq!(revoked, Outcome::RefusedByAccount(CONTEXT_RULE_NOT_FOUND));
     assert_eq!(h.burned(), 25 * USDC);
+}
+
+#[test]
+fn a_device_added_by_the_recovery_key_moves_vault_cash_alone() {
+    // #given an account whose recovery key put a new device on a rule of its own
+    let h = Harness::new();
+    let recovery = h.add_recovery();
+    let device = h.env.register(KeyHolder, ());
+    let rule = h.recover_onto(&device, &recovery);
+    // #when the new device alone withdraws vault cash
+    let moved = h.withdraws_cash(&device, rule);
+    // #then it goes through
+    assert_eq!(moved, Outcome::Done);
+}
+
+#[test]
+fn the_first_device_still_signs_alone_after_a_recovery() {
+    // #given an account whose recovery key put a new device on a rule of its own
+    let h = Harness::new();
+    let recovery = h.add_recovery();
+    let device = h.env.register(KeyHolder, ());
+    h.recover_onto(&device, &recovery);
+    // #when the device the account was made with withdraws vault cash alone
+    let moved = h.withdraws_cash(&h.owner, OWNER_RULE);
+    // #then it goes through
+    assert_eq!(moved, Outcome::Done);
+}
+
+#[test]
+fn a_device_joined_to_the_first_rule_leaves_neither_able_to_sign_alone() {
+    // #given a second device added as a signer of the first rule, which has no policy
+    let h = Harness::new();
+    let device = h.env.register(KeyHolder, ());
+    h.join_first_rule(&device);
+    // #when each device withdraws alone
+    let alone = [&device, &h.owner].map(|signer| h.withdraws_cash(signer, OWNER_RULE));
+    // #then the account refuses both, since it wants every signer of a rule with no policy
+    let refused = || Outcome::RefusedByAccount(UNVALIDATED_CONTEXT);
+    assert_eq!(alone, [refused(), refused()]);
+}
+
+#[test]
+fn the_recovery_key_separates_two_devices_that_share_the_first_rule() {
+    // #given two devices sharing the first rule
+    let h = Harness::new();
+    let recovery = h.add_recovery();
+    let device = h.env.register(KeyHolder, ());
+    let signer_id = h.join_first_rule(&device);
+    // #when the recovery key gives the second its own rule and takes it off the first
+    let rule = h.recover_onto(&device, &recovery);
+    h.call_as(
+        &recovery.0,
+        recovery.1,
+        &h.account,
+        "remove_signer",
+        vec![
+            &h.env,
+            OWNER_RULE.into_val(&h.env),
+            signer_id.into_val(&h.env),
+        ],
+    )
+    .expect("the recovery key couldn't take the device off the first rule");
+    // #then each signs alone again
+    assert_eq!(
+        [
+            h.withdraws_cash(&device, rule),
+            h.withdraws_cash(&h.owner, OWNER_RULE)
+        ],
+        [Outcome::Done, Outcome::Done]
+    );
 }
