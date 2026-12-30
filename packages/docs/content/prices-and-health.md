@@ -19,7 +19,7 @@ Health is whatever the Blend pool says it is, so Veltrin uses the pool's own ora
 
 The pool new vaults use, `CB5IEISP…`, was deployed by Blend's official v2.1 factory. Its oracle is Blend's oracle-aggregator, which Veltrin deployed from Blend's own release over Reflector's external USD feed, the same one the retired self-deployed v2.1 pool `CDTNXULE…` reads. The aggregator's admin is its own address, so no key can change which feed prices an asset. Since Reflector is the pool's own price, the API checks the pool against RedStone, the one feed that reads nothing the aggregator reads.
 
-Vaults made before 28 Dec 2026 use the retired v2 pool `CAPBMXIQ…`, which a third party administers with a mock oracle of their own. The API checked it against both Reflector and RedStone, and lends nothing new there now. See [Security](/docs/security#what-veltrin-cant-protect-you-from).
+Vaults made before 28 Dec 2026 use the retired v2 pool `CAPBMXIQ…`, which a third party administers with a mock oracle of their own. The API checked it against both Reflector and RedStone, and lends nothing new there now, since Blend [retired v2](/docs/official-sources#why-v2-was-retired) after an exploit of its backstop's token. See [Security](/docs/security#what-veltrin-cant-protect-you-from).
 
 ### RedStone and Reflector
 

@@ -25,6 +25,7 @@ const SOROSWAP_CONTRACTS = "https://github.com/soroswap/core/blob/bb90a65556d8ee
 export const BLEND_V21_BACKSTOP = "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI";
 /** The pool factory that backstop stores as its own, which deployed the pool new vaults use. */
 export const BLEND_V21_FACTORY = "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS";
+/** Blend's v2 factory, retired with v2 after the Comet exploit of 25 Aug 2026. It's read only to tie the retired v2 pool to Blend. */
 export const BLEND_FACTORY = "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6";
 /** The Blend v2 pool the earlier vaults use, retired: they repay and withdraw there and borrow nothing new. */
 export const BLEND_V2_POOL = "CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW";
@@ -46,7 +47,7 @@ export const OFFICIAL_SOURCES: OfficialSource[] = [
   { what: "Circle attestation API (sandbox)", network: "CCTP testnets", address: IRIS_URL, url: "https://developers.circle.com/cctp/references/technical-guide", how: "docs table" },
   { what: "Blend v2.1 backstop", network: stellar, address: BLEND_V21_BACKSTOP, url: BLEND_UI_TESTNET, how: "published config" },
   { what: "Blend v2.1 pool factory", network: stellar, address: BLEND_V21_FACTORY, url: `https://stellar.expert/explorer/testnet/contract/${BLEND_V21_BACKSTOP}`, how: "contract storage" },
-  { what: "Blend v2 pool factory", network: stellar, address: BLEND_FACTORY, url: BLEND_CONTRACTS, how: "docs table" },
+  { what: "Blend v2 pool factory, retired", network: stellar, address: BLEND_FACTORY, url: BLEND_CONTRACTS, how: "docs table" },
   { what: "Blend v2 pool lending Circle USDC, retired", network: stellar, address: BLEND_V2_POOL, url: `https://stellar.expert/explorer/testnet/tx/${BLEND_POOL_DEPLOY}`, how: "deploy transaction" },
   { what: "Reflector external prices", network: stellar, address: REFLECTOR, url: "https://orchestrator-testnet.reflector.network/config", how: "docs table" },
   {

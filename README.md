@@ -587,6 +587,17 @@ who administers it and runs the mock oracle that prices it. It's retired: the AP
 against it, and its vaults can still repay and withdraw there, as the earlier demo vault did
 ([record](evidence/demo/leave-retired-pool-CDAXBRMA.json)). Its runs keep their records, labelled v2.
 
+v2 was retired because of an exploit on mainnet. On 25 Aug 2026 a bug in Comet v1.0, which let a pool
+swap a token for itself and record a reserve lower than what it held, was used to take about 717,000
+USDC from the BLND:USDC pool whose shares Blend's v2 backstop holds ([DefiLlama's list](https://defillama.com/hacks),
+[the fix](https://github.com/CometDEX/comet-contracts-v1/pull/12)).
+Blend's own contracts weren't the ones at fault, but the damaged backstop put every v2 pool on ice, so
+none could lend ([Blend v2.1 proposal](https://github.com/blend-capital/blend-contracts-v2/discussions/64)).
+v2.1 is the same audited v2 pool, factory and backstop code with a new backstop token on
+[Comet v1.1.0](https://github.com/CometDEX/comet-contracts-v1/releases/tag/v1.1.0), which refuses that swap, and Blend's app has listed it since
+[October](https://github.com/blend-capital/blend-ui/pull/238). Veltrin kept using a v2 pool on testnet, where it still lent,
+until 28 Dec 2026, four months after the exploit. That was late, and nothing in Veltrin lends against v2 now.
+
 Testnet rent is paid ahead. `pnpm gate scripts/extend-ttl.ts` extends every code and instance
 entry due within 60 days to 90 days and records each live-until ledger under
 [`evidence/rent/`](evidence/rent). Each collection also extends its own instance on every sweep.
@@ -608,7 +619,7 @@ Every address Veltrin trusts and doesn't own, with the official page it came fro
 | Circle attestation API (sandbox) | CCTP testnets | `https://iris-api-sandbox.circle.com` | [developers.circle.com](https://developers.circle.com/cctp/references/technical-guide) | docs table |
 | Blend v2.1 backstop | Stellar testnet | `CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI` | [github.com](https://github.com/blend-capital/blend-ui/blob/a10974f661ad646c701c10203739aca7ee03aa3a/.env.testnet) | published config |
 | Blend v2.1 pool factory | Stellar testnet | `CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI) | contract storage |
-| Blend v2 pool factory | Stellar testnet | `CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6` | [github.com](https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json) | docs table |
+| Blend v2 pool factory, retired | Stellar testnet | `CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6` | [github.com](https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json) | docs table |
 | Blend v2 pool lending Circle USDC, retired | Stellar testnet | `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` | [stellar.expert](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae) | deploy transaction |
 | Reflector external prices | Stellar testnet | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | [orchestrator-testnet.reflector.network](https://orchestrator-testnet.reflector.network/config) | docs table |
 | RedStone price adapter | Stellar testnet | `CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3` | [github.com](https://github.com/redstone-finance/redstone-oracles-monorepo/blob/88bfc0b3a13239c38ec97405a70270dae3ac9961/packages/stellar-connector/stellar/redstone_adapter-id.testnet) | docs table |

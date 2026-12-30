@@ -18,7 +18,7 @@ One hundredth of a percent. 10000 basis points is 100%. Your [income rule](/docs
 
 ### Blend
 
-The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2.1 pool in your vault's name, and the vault borrows USDC from the same pool. On testnet the pool, `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`, was deployed by Blend's official v2.1 factory and is backed by Blend's official testnet backstop. Vaults made earlier on 28 Dec 2026 used Veltrin's own deployment of Blend v2.1's contracts, `CDTNXULE…`, and vaults made before that a Blend v2 pool, `CAPBMXIQ…`. Both are retired, and their vaults can still repay and withdraw there. See [Contracts](/docs/contracts#blend-v2-1-on-testnet) and [Prices and health](/docs/prices-and-health).
+The lending protocol on Stellar that your vault borrows from. Your XLM is pledged in a Blend v2.1 pool in your vault's name, and the vault borrows USDC from the same pool. On testnet the pool, `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`, was deployed by Blend's official v2.1 factory and is backed by Blend's official testnet backstop. Vaults made earlier on 28 Dec 2026 used Veltrin's own deployment of Blend v2.1's contracts, `CDTNXULE…`, and vaults made before that a Blend v2 pool, `CAPBMXIQ…`. Both are retired, v2 because of [an exploit in August 2026](/docs/official-sources#why-v2-was-retired), and their vaults can still repay and withdraw there. See [Contracts](/docs/contracts#blend-v2-1-on-testnet) and [Prices and health](/docs/prices-and-health).
 
 ### Burn
 

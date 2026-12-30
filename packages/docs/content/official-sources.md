@@ -1,4 +1,4 @@
-Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC and CCTP, Blend's pool factories and testnet backstop, the retired v2 pool, two price feeds, and Soroswap. Each address here was taken from its provider's own page, or worked out from something on that page, and this list is the one the code reads.
+Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC and CCTP, Blend's v2.1 pool factory and testnet backstop, two price feeds, and Soroswap. Each address here was taken from its provider's own page, or worked out from something on that page, and this list is the one the code reads. Blend's v2 factory and the v2 pool are here too, marked retired, because older vaults still hold a position there. Nothing new is lent against them.
 
 `pnpm check:sources` reads every address on chain and fails if any of them isn't what its source says. It needs no keys, since it only reads.
 
@@ -24,7 +24,7 @@ Veltrin trusts a handful of contracts and services it doesn't own: Circle's USDC
 | CCTP CctpForwarder | [`CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ) | [Circle, CCTP Stellar contracts](https://developers.circle.com/cctp/references/stellar-contracts) | Docs table |
 | Blend v2.1 backstop | [`CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI`](https://stellar.expert/explorer/testnet/contract/CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI) | [Blend, `.env.testnet` in blend-ui](https://github.com/blend-capital/blend-ui/blob/a10974f661ad646c701c10203739aca7ee03aa3a/.env.testnet) | Published config |
 | Blend v2.1 pool factory | [`CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS`](https://stellar.expert/explorer/testnet/contract/CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS) | [The v2.1 backstop's own storage, `PoolFact`](https://stellar.expert/explorer/testnet/contract/CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI) | Contract storage |
-| Blend v2 pool factory | [`CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6`](https://stellar.expert/explorer/testnet/contract/CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6) | [Blend, `testnet.contracts.json` in blend-utils](https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json) | Docs table |
+| Blend v2 pool factory, retired | [`CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6`](https://stellar.expert/explorer/testnet/contract/CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6) | [Blend, `testnet.contracts.json` in blend-utils](https://github.com/blend-capital/blend-utils/blob/3e719416a3c8c3ada8cc1e82ac088953c087205d/testnet.contracts.json) | Docs table |
 | Blend v2 pool lending Circle USDC, retired | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | [Its deploy transaction, `e0c6be31`](https://stellar.expert/explorer/testnet/tx/e0c6be314bcb13286c629223e90d8d5f29773ff397ae6db78750112f646535ae) | Deploy transaction |
 | Reflector external prices | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | [Reflector, testnet config](https://orchestrator-testnet.reflector.network/config) | Docs table |
 | RedStone price adapter | [`CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3) | [RedStone, `redstone_adapter-id.testnet`](https://github.com/redstone-finance/redstone-oracles-monorepo/blob/88bfc0b3a13239c38ec97405a70270dae3ac9961/packages/stellar-connector/stellar/redstone_adapter-id.testnet) | Docs table |
@@ -40,6 +40,14 @@ New vaults use a pool deployed by Blend's official v2.1 factory and backed by Bl
 The vaults before it used Veltrin's own deployment of Blend v2.1's contracts, CDTNXULE, from before the official backstop could be funded. Each of its contracts runs the same wasm as Blend's own v2.1 deployment. It's retired: its vaults repay and withdraw there and borrow nothing new.
 
 The retired v2 pool isn't the one Blend lists as its own testnet pool. Blend's official v2 factory, the one in Blend's contracts file, deployed it in transaction `e0c6be31` on 10 Mar 2026, for a third party who administers it and runs its oracle. Veltrin used it because it lends Circle's testnet USDC. Its operator can change its prices or freeze it, so while it lent to Veltrin's vaults the API compared its prices with Reflector and RedStone. See [Prices and health](/docs/prices-and-health).
+
+### Why v2 was retired
+
+On 25 Aug 2026 a bug in Comet v1.0 was used on mainnet to take about 717,000 USDC from the BLND:USDC pool behind Blend v2's backstop ([DefiLlama's list of exploits](https://defillama.com/hacks)). A pool could swap a token for itself, which left its recorded reserve below what it held ([Comet's fix](https://github.com/CometDEX/comet-contracts-v1/pull/12)). Blend's own contracts weren't at fault, but the damaged backstop put every v2 pool on ice, so none could take new borrowing ([Blend's v2.1 proposal](https://github.com/blend-capital/blend-contracts-v2/discussions/64)).
+
+Blend v2.1 runs the same v2 pool, factory and backstop code with a new backstop token on [Comet v1.1.0](https://github.com/CometDEX/comet-contracts-v1/releases/tag/v1.1.0), released on 11 Sep 2026, which refuses such swaps. Blend's app added it in [October](https://github.com/blend-capital/blend-ui/pull/238).
+
+Veltrin used the v2 pool above on testnet until 28 Dec 2026, four months after the exploit, and moved new vaults to v2.1 that day. The records of earlier runs are labelled v2.
 
 ## Circle's attestation service
 
@@ -76,7 +84,7 @@ Every EVM address here came from a docs table. The messenger and transmitter on 
 | Circle attestation API | Its fee endpoint for Stellar to Base Sepolia answers `200` |
 | Blend v2.1 backstop | It runs Blend's v2.1 backstop code, its `backstop_token()` is Blend's BLND:USDC comet, and the check reports the LP it holds for the pool new vaults use |
 | Blend v2.1 pool factory | The backstop stores it as `PoolFact`, it runs Blend's v2.1 factory code, and `is_pool` is `true` for the pool new vaults use and `false` for an address that isn't one |
-| Blend v2 pool factory | `is_pool` is `true` for the pool and `false` for an address that isn't one |
+| Blend v2 pool factory, retired | `is_pool` is `true` for the pool and `false` for an address that isn't one |
 | Blend v2 pool, retired | Its deploy transaction succeeded and called the factory's `deploy`, and the check reports the oracle that prices it |
 | Reflector | `decimals()` is 14, and it has a price for XLM |
 | RedStone | `read_price_data` returns a price for XLM |

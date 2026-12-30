@@ -195,6 +195,14 @@ factory for a third party who administers it and runs the mock oracle that price
 could change prices, freeze the pool, or change its parameters. The pool is retired: the API lends
 nothing new against it, and its vaults can still repay and withdraw there.
 
+Blend retired v2 after an exploit on mainnet on 25 Aug 2026. A bug in Comet v1.0 let someone swap a
+token for itself and take about 717,000 USDC from the BLND:USDC pool behind v2's backstop, which put
+every v2 pool on ice ([Blend's v2.1 proposal](https://github.com/blend-capital/blend-contracts-v2/discussions/64),
+[Comet's fix](https://github.com/CometDEX/comet-contracts-v1/pull/12)). v2.1 keeps v2's audited
+code and puts its backstop on [Comet v1.1.0](https://github.com/CometDEX/comet-contracts-v1/releases/tag/v1.1.0),
+which refuses such swaps. Veltrin left v2 only on 28 Dec 2026. The risk that remains is of the same kind:
+the pool Veltrin uses depends on a backstop whose token is a Comet pool, and a new fault there could stop it lending.
+
 ## The price feeds
 
 RedStone, and for the retired pool Reflector too, are read only by the API, to check the pool's
