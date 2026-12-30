@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { POOL_MIN_HEALTH, SCALAR_7, borrow, borrowRate, health, maxBorrow, utilization } from "./blend.ts";
+import { POOL_MIN_HEALTH, SCALAR_7, borrow, borrowRate, freeToLend, health, maxBorrow, utilization } from "./blend.ts";
 import { planFunding, type Constraints, type Situation } from "./planner.ts";
 import { POOL, POSITIONS, USDC, XLM } from "../test/fixtures.ts";
 import { amountOut } from "./swap.ts";
@@ -216,4 +216,16 @@ test("a market that can't be read stops only the sale, and says so", () => {
 
   // #then cash still pays, and the sale names the market
   assert.deepEqual([plan.recommended, kinds(plan).sell], ["cash", [saleBlocker]]);
+});
+
+test("the pool lends up to its maximum utilization and not a unit more", () => {
+  // #given what the pool says it can still lend
+  const free = freeToLend(POOL, USDC);
+  const rich = { collateral: { "0": 10n ** 18n }, liabilities: {} };
+
+  // #when a vault with more than enough collateral borrows exactly that, then ten units more
+  const [all, over] = [free, free + 10n].map((amount) => borrow(POOL, rich, USDC, amount).refusal);
+
+  // #then the pool accepts the first and is short for the second
+  assert.deepEqual([all, over], [null, "the pool has too little left to lend"]);
 });

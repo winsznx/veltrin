@@ -82,6 +82,10 @@ export interface Position {
   reserve: string;
   debt: string;
   credit: string;
+  /** What the Blend pool can still lend to everyone together. */
+  poolFree: string;
+  /** Which of the two stops `credit` being higher. */
+  creditLimitedBy: "pool" | "collateral";
   /** Cash and usable credit together. Circle's fee for the payment comes out of it. */
   payUpTo: string;
   /** Null with no debt, or while the pool's oracle has no price to measure a debt by. */

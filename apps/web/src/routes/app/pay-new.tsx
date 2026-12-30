@@ -373,7 +373,7 @@ function CanPay({ position }: { position: Position }): ReactNode {
           <dd>{healthText(position, "No debt")}</dd>
         </div>
       </dl>
-      <p className="hint">Credit counts the health floor of {money(position.minHealth)}. Circle's fee for the payment comes out of this total.</p>
+      <p className="hint">Credit counts the health floor of {money(position.minHealth)}. Circle's fee for the payment comes out of this total.{position.creditLimitedBy === "pool" && ` The Blend pool has ${money(position.poolFree)} left to lend, and that's what limits your credit now.`}</p>
     </>
   );
 }

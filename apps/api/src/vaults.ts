@@ -135,6 +135,8 @@ export async function readPosition(sql: Database, chain: VaultChain, vault: stri
     reserve: stellar(position.reserve),
     debt: stellar(position.debt),
     credit: stellar(position.credit),
+    poolFree: stellar(position.poolFree),
+    creditLimitedBy: position.creditLimitedBy,
     payUpTo: stellar(position.payUpTo),
     health: position.health === null ? null : formatUnits(position.health, HEALTH_DECIMALS),
     minHealth: formatUnits(position.minHealth, HEALTH_DECIMALS),

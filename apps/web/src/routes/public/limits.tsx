@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { DEMO_VAULT } from "../../../../../packages/chains/src/network.ts";
+import { money } from "../../lib/format.ts";
+import { usePosition } from "../../lib/queries.ts";
 import { InfoChapter, InfoPage } from "./info.tsx";
 
 const LIMITS: { name: string; value: string; detail: string }[] = [
@@ -30,6 +33,18 @@ const HELD_BACK = [
   { name: "Portfolio detail", detail: "Home shows the vault's totals, not a history of each position." },
 ];
 
+/** What the pool can lend now, read through the demo vault, which is on the pool every new vault uses. */
+function PoolLeft(): ReactNode {
+  const free = usePosition(DEMO_VAULT).data?.poolFree;
+  return (
+    <div className="limit-card">
+      <span>Left to borrow</span>
+      <b>{free === undefined ? "Read from the pool" : `${money(free)} USDC`}</b>
+      <p>What the Blend pool can lend now, shared by every vault on it. The pool stops lending at 95% of the USDC supplied. When it runs short, credit stops for everyone until someone repays or supplies more, and paying from cash still works.</p>
+    </div>
+  );
+}
+
 export function Limits(): ReactNode {
   return (
     <InfoPage label="Limits" title="What Veltrin does, and what it doesn't yet." line="The fixed limits of this build, and the features held back until the core is proven.">
@@ -41,6 +56,7 @@ export function Limits(): ReactNode {
             <p>{detail}</p>
           </div>
         ))}
+        <PoolLeft />
       </div>
 
       <InfoChapter id="held-back" title="Held back">

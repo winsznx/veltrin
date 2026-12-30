@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, Banknote, CirclePlus, Coins, Gauge, Landmark, PiggyBank, ShieldCheck, Vault } from "lucide-react";
+import { ArrowUpFromLine, Banknote, CirclePlus, Coins, Gauge, Info, Landmark, PiggyBank, ShieldCheck, Vault } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Position } from "../../lib/api.ts";
@@ -190,7 +190,9 @@ export function Credit(): ReactNode {
                 : "No rule repays it from income yet. You can repay from cash at any time, or set a rule under Rules."
               : p.creditBlockers.length > 0
                 ? "New credit is paused for now, as the notice below explains. Paying from cash still works."
-                : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
+                : p.creditLimitedBy === "pool"
+                  ? `You can borrow up to ${money(p.credit)} USDC now. That's all the Blend pool has left to lend, and what you hold would cover more.`
+                  : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
           </p>
         </div>
         <div className="actions">
@@ -242,6 +244,13 @@ export function Credit(): ReactNode {
           </dd>
         </div>
       </dl>
+      <p className="hint">
+        <Info className="i" aria-hidden="true" />
+        <span>
+          The Blend pool has {money(p.poolFree)} USDC left to lend, shared by every vault on it.
+          {pledged && p.health !== null && p.creditLimitedBy === "pool" && " That's what limits your credit now, before your collateral does. It grows when someone repays or supplies USDC."}
+        </span>
+      </p>
       <CreditPauseNotice prices={p.prices} className="credit-blockers" />
       <HealthGauge position={p} />
       {pledged && <Collateral position={p} />}

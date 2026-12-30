@@ -163,6 +163,33 @@ export function debtIn(pool: Pool, positions: Positions, asset: string): bigint 
   return assetFromD(reserve, positions.liabilities[String(reserve.config.index)] ?? 0n);
 }
 
+/** The pool refuses a borrow that leaves more of the reserve lent out than its maximum utilization. */
+function isOverlent(reserve: Reserve): boolean {
+  const util = utilization(reserve);
+  return util >= SCALAR_7 || util > BigInt(reserve.config.max_util);
+}
+
+/** The largest amount `fits` accepts, where everything under an accepted amount is accepted too. */
+function largest(fits: (amount: bigint) => boolean): bigint {
+  if (!fits(1n)) return 0n;
+  let low = 1n;
+  let high = 2n;
+  while (fits(high)) high *= 2n;
+  while (high - low > 1n) {
+    const middle = (low + high) / 2n;
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
+/** What the pool can still lend of `asset` to everyone together, up to its maximum utilization. */
+export function freeToLend(pool: Pool, asset: string): bigint {
+  const reserve = reserveOf(pool, asset);
+  const { data } = reserve;
+  return largest((amount) => !isOverlent({ ...reserve, data: { ...data, d_supply: data.d_supply + divCeil(amount, data.d_rate, SCALAR_12) } }));
+}
+
 export interface Borrowed {
   pool: Pool;
   positions: Positions;
@@ -185,8 +212,7 @@ export function borrow(pool: Pool, positions: Positions, asset: string, amount: 
 
   if (pool.status > LAST_BORROWING_STATUS) return refuse("the pool is not accepting new borrowing");
   if (!reserve.config.enabled) return refuse("the pool has disabled borrowing for this asset");
-  const util = utilization(after);
-  if (util >= SCALAR_7 || util > BigInt(reserve.config.max_util)) return refuse("the pool has too little left to lend");
+  if (isOverlent(after)) return refuse("the pool has too little left to lend");
   const measured = health(nextPool, nextPositions);
   if (!measured) return refuse("the pool has no price for the collateral right now, so it can't lend against it");
   const { collateral } = measured;
@@ -235,20 +261,10 @@ export function isBelow(pool: Pool, positions: Positions, minimum: bigint): bool
 
 /** The most that can be borrowed while staying at or above `minimum` health and inside the pool's limits. */
 export function maxBorrow(pool: Pool, positions: Positions, asset: string, minimum: bigint): bigint {
-  const fits = (amount: bigint) => {
+  return largest((amount) => {
     const result = borrow(pool, positions, asset, amount);
     return result.refusal === null && !isBelow(result.pool, result.positions, minimum);
-  };
-  if (!fits(1n)) return 0n;
-  let low = 1n;
-  let high = 2n;
-  while (fits(high)) high *= 2n;
-  while (high - low > 1n) {
-    const middle = (low + high) / 2n;
-    if (fits(middle)) low = middle;
-    else high = middle;
-  }
-  return low;
+  });
 }
 
 /** The pool as it will stand at `now`, once its debt rates have accrued. */

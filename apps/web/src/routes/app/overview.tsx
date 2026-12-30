@@ -425,7 +425,7 @@ function CreditPanel({ position, automatic }: { position: Position; automatic: R
         </div>
         <div>
           <dt>Can still borrow</dt>
-          <dd>{position.creditBlockers.length > 0 ? "Paused for now" : `${money(position.credit)} USDC`}</dd>
+          <dd>{position.creditBlockers.length > 0 ? "Paused for now" : `${money(position.credit)} USDC${position.creditLimitedBy === "pool" ? ", all the pool has left" : ""}`}</dd>
         </div>
         <div>
           <dt>Lent by</dt>
