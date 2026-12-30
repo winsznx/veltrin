@@ -1,4 +1,4 @@
-import { encodePacked, hexToBigInt, http, maxUint256, parseAbi, createClient, rpcSchema, BaseError, type Call, type Hex } from "viem";
+import { encodePacked, hexToBigInt, http, maxUint256, parseAbi, createClient, rpcSchema, BaseError, HttpRequestError, TimeoutError, type Call, type Hex } from "viem";
 import {
   createBundlerClient,
   formatUserOperationRequest,
@@ -24,7 +24,13 @@ const POST_OP_GAS = 40_000n;
 /** Ethereum Sepolia's twelve-second blocks and a busy public bundler can take minutes. */
 const RECEIPT_TIMEOUT_MS = 10 * 60_000;
 /** Pimlico's public bundler answers 20 requests a minute from one address, and sending the operation takes a few of them. */
-export const RECEIPT_POLL_MS = 5_000;
+const RECEIPT_POLL_MS = 5_000;
+
+/** The operation was sent, or may have been, and the chain hasn't shown it yet. It can still land, so it must not be treated as never sent. */
+export class OperationUnconfirmed extends Error {}
+
+/** Whether a failed request may still have reached the bundler: it got no answer, or the answer came from something in front of it. */
+export const mayHaveArrived = (error: unknown): boolean => error instanceof TimeoutError || (error instanceof HttpRequestError && (error.status === undefined || error.status >= 500));
 
 /** Pimlico's own gas price method, which viem's bundler schema doesn't list. */
 type PimlicoSchema = [
@@ -107,6 +113,7 @@ export interface GaslessOptions {
 
 /**
  * Sends `calls` on `chain` from the key's own address, paying gas in USDC. Returns the transaction hash.
+ * Throws OperationUnconfirmed once it may have been sent, and any other error only when it was refused or reverted.
  * Gas prices always come from Pimlico. `bundlerUrl` only changes who is asked to include the operation.
  */
 export async function sendPayingGasInUsdc(
@@ -167,6 +174,7 @@ export async function sendPayingGasInUsdc(
             { retryCount: 0 },
           );
         } catch (error) {
+          if (mayHaveArrived(error)) throw new OperationUnconfirmed("the bundler didn't answer, so the operation may have been sent", { cause: error });
           throw error instanceof BaseError ? getUserOperationError(error, { ...prepared, calls, signature }) : error;
         }
       },
@@ -174,7 +182,9 @@ export async function sendPayingGasInUsdc(
     chain.preVerificationGasBps,
     beforeSigning,
   );
-  const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, pollingInterval: RECEIPT_POLL_MS, timeout: RECEIPT_TIMEOUT_MS });
+  const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, pollingInterval: RECEIPT_POLL_MS, timeout: RECEIPT_TIMEOUT_MS }).catch((error: unknown) => {
+    throw new OperationUnconfirmed(`user operation ${operation} was sent and isn't confirmed yet`, { cause: error });
+  });
   if (!success) throw new Error(`user operation ${operation} reverted in ${receipt.transactionHash}`);
   return receipt.transactionHash;
 }

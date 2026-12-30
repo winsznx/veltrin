@@ -1,8 +1,8 @@
 import { encodeFunctionData, isAddressEqual, parseAbi, parseEventLogs, type Hex, type PublicClient } from "viem";
 import { evmClient, findReceipt, receiptReaders } from "@veltrin/chains/evm";
 import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
+import { oneAtATime } from "@veltrin/chains/one-at-a-time";
 import type { EvmChain } from "@veltrin/chains/registry";
-import { oneAtATime } from "./one-at-a-time.ts";
 import type { Chain } from "./ports.ts";
 
 const USED = 1n;

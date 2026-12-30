@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
+import { OperationUnconfirmed } from "@veltrin/chains/gasless";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
 import { findInvoice } from "@veltrin/store/invoices";
@@ -374,6 +375,21 @@ test("a demo payment that fails on Base gives its share of the day back", async 
   await refusal(demoPayment(sql, fake.chain, failing, invoice.id));
   assert.deepEqual(await demoAllowance(sql, failing), before);
   assert.equal((await refusal(demoPayment(sql, fake.chain, null, invoice.id)))[0], 503);
+});
+
+test("a demo payment that was sent but isn't confirmed is never called unsent, and keeps its share of the day", async () => {
+  // #given a demo payer whose operation went out and hasn't shown on Base
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake, "1", someVault());
+  fake.open.add(invoice.collection);
+  const slow: DemoPayer = { balance: async () => 1_000_000_000n, pay: () => Promise.reject(new OperationUnconfirmed("sent")) };
+  const before = Number((await demoAllowance(sql, slow)).leftToday);
+
+  // #when a visitor asks for it
+  const [status, message] = await refusal(demoPayment(sql, fake.chain, slow, invoice.id));
+
+  // #then they're told it was sent, and it still counts toward the day
+  assert.deepEqual([status, /Nothing was sent/.test(message), before - Number((await demoAllowance(sql, slow)).leftToday)], [504, false, 1]);
 });
 
 test("the demo payer says it is out of funds before trying to send", async () => {

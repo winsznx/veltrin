@@ -3,6 +3,7 @@ import { isHex, type Hex } from "viem";
 import { collectionOf, invoiceKey } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS, evmChain, inboundSpeed, incomeChains, type EvmChain } from "@veltrin/chains/registry";
+import { OperationUnconfirmed } from "@veltrin/chains/gasless";
 import type { BurnReading, CollectionPayment } from "@veltrin/chains/payment";
 import { toCctpUnits } from "@veltrin/chains/vault";
 import type { Speed } from "@veltrin/domain/finality";
@@ -48,7 +49,7 @@ export interface InvoiceChain {
   readBurn(source: EvmChain, tx: string, collection: string): Promise<BurnReading>;
 }
 
-/** The demo reserve on Base: what it holds, and a payment into a collection that returns the burn's hash. */
+/** The demo reserve on Base: what it holds, and a payment into a collection that returns the burn's hash. Payments go out one at a time. */
 export interface DemoPayer {
   balance(): Promise<bigint>;
   pay(amount: bigint, collection: string): Promise<Hex>;
@@ -295,6 +296,7 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
     sourceTx = await payer.pay(invoice.amount, invoice.collection);
   } catch (error) {
     console.error(error);
+    if (error instanceof OperationUnconfirmed) return refuse("the demo payer sent it, and Base hasn't confirmed it yet. Don't ask again: this page shows the payment within a minute or two of it landing", 504);
     await releaseDemoPayment(sql, reservation.reserved);
     return refuse("the demo payer couldn't send on Base just now. Nothing was sent. Try again", 502);
   }

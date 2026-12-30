@@ -5,6 +5,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
 import { evmClient, gasCurrency } from "@veltrin/chains/evm";
 import { STELLAR } from "@veltrin/chains/network";
+import { oneAtATime } from "@veltrin/chains/one-at-a-time";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { payInvoice } from "@veltrin/chains/payment";
 import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
@@ -61,10 +62,12 @@ const sql = connect(requireEnv("DATABASE_URL"));
 await migrate(sql);
 const prepared = new Prepared(sql);
 const demoKey = process.env.DEMO_PAYER_SECRET;
+/** Two payments signed at once would carry the same USDC permit nonce, so the second waits for the first. */
+const demoTurn = oneAtATime();
 const demoPayer: DemoPayer | null = demoKey
   ? {
       balance: () => baseUsdcBalance(privateKeyToAccount(demoKey as Hex).address),
-      pay: (amount, collection) => payInvoice(demoKey as Hex, amount, collection, "fast"),
+      pay: (amount, collection) => demoTurn(() => payInvoice(demoKey as Hex, amount, collection, "fast")),
     }
   : null;
 const feeKey = process.env.FEE_PAYER_SECRET;

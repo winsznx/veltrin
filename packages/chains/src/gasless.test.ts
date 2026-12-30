@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Hex } from "viem";
-import { sendWithMargin, withPreVerificationMargin, type OperationSteps } from "./gasless.ts";
+import { HttpRequestError, RpcRequestError, TimeoutError, type Hex } from "viem";
+import { mayHaveArrived, sendWithMargin, withPreVerificationMargin, type OperationSteps } from "./gasless.ts";
 import { EVM_CHAINS } from "./registry.ts";
 
 interface Operation {
@@ -74,4 +74,19 @@ test("the margin rounds up, so it never signs less than the percentage asked", (
 test("every chain signs the bundler's estimate unchanged, since no margin is proven", () => {
   const margins = Object.fromEntries(Object.values(EVM_CHAINS).map(({ key, preVerificationGasBps }) => [key, preVerificationGasBps]));
   assert.deepEqual(margins, { "base-sepolia": 10_000, "ethereum-sepolia": 10_000, "arbitrum-sepolia": 10_000, "polygon-amoy": 10_000 });
+});
+
+test("a send that got no answer may have arrived, and one the bundler refused didn't", () => {
+  // #given a timeout, a dropped connection, a gateway error, a rate limit and the bundler's own refusal
+  const url = "https://bundler";
+  const failures = [
+    new TimeoutError({ body: {}, url }),
+    new HttpRequestError({ url }),
+    new HttpRequestError({ url, status: 502 }),
+    new HttpRequestError({ url, status: 429 }),
+    new RpcRequestError({ body: {}, url, error: { code: -32500, message: "AA23 reverted" } }),
+  ];
+
+  // #then only the first three may still land
+  assert.deepEqual(failures.map(mayHaveArrived), [true, true, true, false, false]);
 });
