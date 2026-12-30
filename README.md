@@ -53,7 +53,7 @@ The owner deploys a vault on Stellar, a Soroban contract that holds its own Blen
 - Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
 - Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
 - Passkeys. An owner can start with a passkey instead of a wallet. `/start` makes a smart account the passkey signs for, its vault and a recovery key, Veltrin's fee relay pays the network fees, and Veltrin's fee account sends the new account 20 testnet XLM once, enough to deposit, borrow and pay without a wallet. On such a vault the owner can let Veltrin's scheduler key repay the debt from cash once a day, up to a cap they set, and pay a schedule without signing each run.
-- Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. Each run waits for the owner's signature, and a schedule only runs after the owner signs its terms.
+- Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. A schedule only runs after the owner signs its terms. On a wallet's vault each run then waits for the owner's signature, and on a passkey account's vault Veltrin's scheduler key pays it.
 
 Only chains with a committed proof are offered. [`packages/chains/src/registry.ts`](packages/chains/src/registry.ts) names each chain's proof file, and the planner, the pay screen, checkout, receipts and the landing all read from it.
 
@@ -138,7 +138,7 @@ The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separat
 defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
 `VITE_REPO_PUBLIC=true` turns on the links to this repository. Until then the site links to none
 and serves the evidence files itself, at `/records/`.
-The app works read-only with no wallet. The owner signs every vault change in Varial (formerly
+The app works read-only with no wallet. The owner signs each vault change in Varial (formerly
 Freighter) or another Stellar wallet: the app builds the transaction through the API, the wallet
 signs it, and the API checks the signer before it sends it.
 
@@ -366,8 +366,9 @@ activity that `/demo` renders lists both and shows the payout delivered
 For each Stellar transaction it sends, the worker saves the hash first. After a crash, the next
 worker looks that hash up and carries on. Its own EVM mint and the sweeper's `allocate` aren't saved
 first: the next worker finds the mint through Circle's attestation and the allocation through the
-invoice address's balance. If Circle never reports a mint, that transfer waits with no deadline. It never burns twice, because the owner signs the burn
-and the worker only follows it. It can't deliver twice, because CCTP accepts each message once.
+invoice address's balance. If Circle never reports a mint, that transfer waits with no deadline. It never burns twice, because a burn is signed once: by
+the owner, or for a passkey account's schedule by the scheduler key, whose rule allows one payment a
+period. It can't deliver twice, because CCTP accepts each message once.
 If somebody else delivers a payment or applies the rule first, the worker finds their transaction
 and records it.
 

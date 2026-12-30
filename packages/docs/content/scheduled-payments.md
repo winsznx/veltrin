@@ -1,13 +1,13 @@
-A schedule pays the same recipient the same amount of USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy every 1, 7, 14 or 30 days, up to a total you set. On a vault your Stellar account owns, it never pays on its own. Each run opens on its due date, you review its quote and sign it like any other payment, and a run you don't sign in time is skipped, never paid late or twice.
+A schedule pays the same recipient the same amount of USDC on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy every 1, 7, 14 or 30 days, up to a total you set. Who signs each run depends on who owns the vault. On a vault your Stellar account owns, each run opens on its due date and you review its quote and sign it like any other payment. On a vault your passkey account owns, you sign once, and Veltrin's scheduler key pays each run from cash [without asking you again](#on-a-vault-a-passkey-account-owns). Either way a run that isn't paid in time is skipped, never paid late or twice.
 
 Schedules live on **Scheduled payments**, at [/app/pay/scheduled](/app/pay/scheduled), under the heading "Pay on a schedule." Open it with **Scheduled payments** at the top of **Pay**.
 
 ## Before you start
 
-- Have a vault of your own with USDC cash in it, and connect the Stellar wallet that owns it. Each run pays from cash unless you let it borrow or sell. See [Add funds](/docs/add-funds) and [Fund a payment](/docs/fund-a-payment).
-- On the demo vault the screen says "Watch-only demo vault. Setting up a schedule and signing its runs takes the owner's wallet. Connect your own wallet to try it on your vault."
+- Have a vault of your own with USDC cash in it, and connect the Stellar wallet that owns it, or sign in with its passkey. On a wallet's vault, each run pays from cash unless you let it borrow or sell. On a passkey's vault it pays from cash only. See [Add funds](/docs/add-funds) and [Fund a payment](/docs/fund-a-payment).
+- On the demo vault the screen says "Watch-only demo vault. Setting up a schedule takes the vault owner's signature. Connect your own wallet to try it on your vault."
 
-Setting up and cancelling a schedule each need your wallet to sign a Stellar transaction with sequence number 0, which the network can never accept. It was first made with a key in a script ([run](/records/payments/scheduled-run-c8738cdd856c.json)), and a browser wallet, Varial (formerly Freighter), has since confirmed and cancelled a schedule on the deployed app ([record](/records/payments/schedule-wallet-consent-c8738cdd856c.json)). A wallet that refuses to sign such a transaction can't confirm a schedule.
+With a wallet, setting up and cancelling a schedule each need it to sign a Stellar transaction with sequence number 0, which the network can never accept. It was first made with a key in a script ([run](/records/payments/scheduled-run-c8738cdd856c.json)), and a browser wallet, Varial (formerly Freighter), has since confirmed and cancelled a schedule on the deployed app ([record](/records/payments/schedule-wallet-consent-c8738cdd856c.json)). A wallet that refuses to sign such a transaction can't confirm a schedule.
 
 ## Set up a schedule
 
@@ -18,7 +18,7 @@ Setting up and cancelling a schedule each need your wallet to sign a Stellar tra
 5. Enter what **Each run pays**, in USDC, and **Never more than, in total**, the limit across every run.
 6. Under **How often**, pick **Weekly**, **Every two weeks**, **Every 30 days** or **Daily**.
 7. Pick **First run, UTC**, which can be today or later, and a **Last run** if you want the schedule to end.
-8. Leave **Let a run borrow or sell when cash is short** off to pay every run from cash only. Turn it on to let a run use credit or sell XLM. The note under it says "Off, each run pays from cash only. You still review and sign every run."
+8. With a wallet, leave **Let a run borrow or sell when cash is short** off to pay every run from cash only. Turn it on to let a run use credit or sell XLM. The note under it says "Off, each run pays from cash only. You still review and sign every run."
 9. Tap **Sign and save**. The hint above the button says "Your wallet asks you to sign once to confirm the schedule is yours. Nothing is sent and nothing is paid."
 10. Sign in your wallet. The schedule appears in the list once Veltrin has checked your signature.
 
@@ -60,9 +60,10 @@ A schedule that was never confirmed does nothing and isn't listed.
 
 ## Your schedule card
 
-Each schedule's card shows the memo as its title and a line such as "1.00 USDC weekly to" the recipient's address "on Base Sepolia". Under it are four facts.
+Each schedule's card shows the memo as its title and a line such as "1.00 USDC weekly to" the recipient's address "on Base Sepolia". Under it are five facts.
 
 - **Funding** reads "cash only", or "cash, credit or a sale" if you let runs borrow or sell.
+- **Each run is signed by** reads "The vault's owner, run by run", or "Veltrin's scheduler key, under the rule the owner added" on a passkey account's vault.
 - **Paid so far** reads "X of Y USDC", what the recipient got from the runs paid or on their way, against the limit.
 - **A missed run** reads "skipped after 3 days, never paid late".
 - **Coming up** lists up to four due dates the limit still has room for. With none left it reads "Ends" and the last date, or "None".
@@ -71,14 +72,17 @@ Below that, each due date so far has a status, newest first, and a **Receipt** l
 
 | Status | What it means |
 | --- | --- |
-| **Ready to sign** | The run is open now and nothing has paid it yet. |
-| **On its way** | You signed it and the payment is moving. |
+| **Ready to sign** | The run is open now and waits for your signature. |
+| **Due now** | The run is open now, and Veltrin's scheduler key pays it. You don't sign it. |
+| **On its way** | It's signed and the payment is moving. |
 | **Paid** | The recipient got it. |
 | **Needs a look** | The payment stopped partway. Open its **Receipt**. See [What happens when something fails](/docs/when-something-fails). |
 | **Skipped** | The run closed before anyone paid it. It's never paid late. |
 | **Over the limit** | The run is open but would take the schedule past its total limit, so it can't be paid. |
 
 ## Pay a run
+
+This is for a vault your Stellar account owns. On a passkey account's vault the scheduler key pays, and the card has no button for a run.
 
 1. On the due date, in UTC, the card shows **Review and sign the 25 Dec 2026 run**, with that run's date. Tap it.
 2. The pay screen opens with the quote for that run and the line "Scheduled run due 2026-12-25:" followed by the memo. The schedule fixes the recipient, the amount and the chain, and you can't change them here. With credit off, only the cash plan can be used, and the other plans give "selling is off" and "borrowing is off" as their reasons.
@@ -138,7 +142,7 @@ A vault that a smart account owns, such as one you sign for with a passkey, can 
 
 On each due date, Veltrin's worker pays the run from the vault's cash with the scheduler key alone, and the API's fee relay pays the network fee. Such a schedule pays from cash only, so it never borrows or sells. To cancel it, you sign the removal of the whole rule, and nothing can pay under it after that. The schedule's total limit and last run are kept by the API, not by the rule, so removing the rule is what stops it for good.
 
-The app's screens for this aren't built yet. It runs through the API today: a recorded run set up a weekly 1 USDC schedule to Base Sepolia, the worker paid its first run on its own, 1.000000 arrived, and the owner cancelled it ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)). [Contracts](/docs/contracts#the-vault-policy) explains the rule's limits.
+Set it up on the same screen as above. Your passkey asks you to sign "Add this schedule to your account", and **Sign to cancel** removes the rule. Home and the schedule's card say the scheduler key pays each run. The app's screens have no recorded run from a phone yet. Through the API, a recorded run set up a weekly 1 USDC schedule to Base Sepolia, the worker paid its first run on its own, 1.000000 arrived, and the owner cancelled it ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)). [Contracts](/docs/contracts#the-vault-policy) explains the rule's limits.
 
 ## Related pages
 

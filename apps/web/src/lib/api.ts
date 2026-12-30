@@ -182,6 +182,8 @@ export interface Schedule {
   everyDays: number;
   startsOn: string;
   endsOn: string | null;
+  /** Who signs each run: the vault's owner, or Veltrin's scheduler key under the rule a passkey account added. */
+  signedBy: "owner" | "veltrin_scheduler";
   /** For a passkey account's schedule: the account rule Veltrin's scheduler key pays under. */
   rule?: { ruleId: number | null; maxBurn: string; maxFee: string; periodSeconds: number } | null;
   maxTotal: string;
@@ -190,7 +192,7 @@ export interface Schedule {
   allowCredit: boolean;
   memo: string;
   missedRuns: string;
-  /** The due date of the run the owner can sign now, if any. */
+  /** The due date of the run that can be paid now, if any. */
   open: string | null;
   runs: { dueOn: string; status: RunStatus; quote: string | null; transfer: string | null }[];
   upcoming: string[];

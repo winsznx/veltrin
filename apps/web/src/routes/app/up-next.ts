@@ -1,5 +1,6 @@
 import type { Invoice, Position, Schedule } from "../../lib/api.ts";
 import { repaysDebt } from "../../lib/split.ts";
+import { openRunLine } from "../../lib/schedule-words.ts";
 import { compare, day, fromUnits, money, short, toUnits } from "../../lib/format.ts";
 
 const BASIS_POINTS = 10_000;
@@ -35,7 +36,7 @@ function scheduled(schedules: readonly Schedule[]): NextLine | null {
   if (!due) return null;
   const { schedule, on, now } = due;
   const what = `${money(schedule.amount)} USDC to ${short(schedule.recipient)}`;
-  return { key: "scheduled", text: now ? `Scheduled: ${what} is due now and waits for your signature.` : `Scheduled: ${what} on ${day(on)}.` };
+  return { key: "scheduled", text: now ? `Scheduled: ${what} is due now. ${openRunLine(schedule.signedBy)}` : `Scheduled: ${what} on ${day(on)}.` };
 }
 
 function invoices(list: readonly Invoice[]): NextLine | null {

@@ -7,6 +7,7 @@ import { api, type Quote, type RunStatus, type Schedule } from "../../lib/api.ts
 import { chosenPayOut, ruleRemovalAsk } from "../../lib/asks.ts";
 import { compare, day, money, short } from "../../lib/format.ts";
 import { useChains, useSchedules } from "../../lib/queries.ts";
+import { RUN_SIGNER, runLabel } from "../../lib/schedule-words.ts";
 import { useSession } from "../../lib/session.tsx";
 import { ChainTag } from "../../ui/brand.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
@@ -23,13 +24,13 @@ const CADENCE: { days: number; label: string }[] = [
 ];
 const AMOUNT = /^\d+(\.\d{1,6})?$/;
 
-const RUN: Record<RunStatus, { label: string; tone: Tone }> = {
-  ready: { label: "Ready to sign", tone: "signal" },
-  paying: { label: "On its way", tone: "moving" },
-  paid: { label: "Paid", tone: "done" },
-  needs_attention: { label: "Needs a look", tone: "warn" },
-  skipped: { label: "Skipped", tone: "split" },
-  limit_reached: { label: "Over the limit", tone: "warn" },
+const RUN_TONE: Record<RunStatus, Tone> = {
+  ready: "signal",
+  paying: "moving",
+  paid: "done",
+  needs_attention: "warn",
+  skipped: "split",
+  limit_reached: "warn",
 };
 
 /** What the API hands back to sign: a consent transaction for a Stellar account, or the rule change for a passkey account. */
@@ -214,8 +215,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
             </p>
           </div>
           <p className="hint">
-            Your passkey signs once to add this schedule to your account as a rule. Veltrin's scheduler key can then pay each run from the vault's cash, up to that run's amount and this fee, and call nothing else. Removing the rule stops it. Veltrin pays the network
-            fee.
+            Your passkey signs once to add this schedule to your account as a rule. Veltrin's scheduler key then pays each run on its due date from the vault's cash, without asking you again. The rule lets that key pay this recipient on this chain, up to a run's amount plus this fee, at most once each interval, and call nothing else. The total limit and the last run are kept by Veltrin's API. Removing the rule stops it. Veltrin pays the network fee.
           </p>
         </>
       ) : (
@@ -330,7 +330,7 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
             {money(schedule.amount)} USDC {cadence(schedule.everyDays)} to <code>{short(schedule.recipient)}</code> on <ChainTag chain={schedule.destinationChain} label={schedule.destination} />
           </p>
         </div>
-        {schedule.open && canSign && (
+        {schedule.open && canSign && schedule.signedBy === "owner" && (
           <button type="button" className="btn btn-signal btn-sm" onClick={() => void review()} disabled={pending}>
             {pending ? <LoaderCircle className="i spin" aria-hidden="true" /> : <PenLine className="i" aria-hidden="true" />}
             Review and sign the {day(schedule.open)} run
@@ -342,6 +342,10 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
         <div>
           <dt>Funding</dt>
           <dd>{schedule.funding}</dd>
+        </div>
+        <div>
+          <dt>Each run is signed by</dt>
+          <dd>{RUN_SIGNER[schedule.signedBy]}</dd>
         </div>
         <div>
           <dt>Paid so far</dt>
@@ -363,7 +367,7 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
           {schedule.runs.map((run) => (
             <li key={run.dueOn}>
               <span>{day(run.dueOn)}</span>
-              <Pill tone={RUN[run.status].tone}>{RUN[run.status].label}</Pill>
+              <Pill tone={RUN_TONE[run.status]}>{runLabel(run.status, schedule.signedBy)}</Pill>
               {run.transfer && <Link to={`/app/pay/${run.transfer}`}>Receipt</Link>}
             </li>
           ))}
@@ -375,7 +379,8 @@ export function ScheduleCard({ schedule, canSign }: { schedule: Schedule; canSig
 }
 
 export function PayScheduled(): ReactNode {
-  const { vault, canSign } = useSession();
+  const { vault, canSign, viewer } = useSession();
+  const passkey = viewer.kind === "owner" && viewer.passkey !== null;
   const schedules = useSchedules(vault);
   const [composing, setComposing] = useState(false);
 
@@ -384,7 +389,11 @@ export function PayScheduled(): ReactNode {
       <section className="page-head">
         <div>
           <h1>Pay on a schedule.</h1>
-          <p>Each run is a quote you review and sign, paid from cash unless you allow more. A run you miss is skipped, so nothing is ever paid twice.</p>
+          <p>
+            {passkey
+              ? "You sign a schedule once. Veltrin's scheduler key then pays each run from the vault's cash, until you cancel the schedule or it reaches its limit. A missed run is skipped, never paid late or twice."
+              : "Each run is a quote you review and sign, paid from cash unless you allow more. A run you miss is skipped, never paid late or twice."}
+          </p>
         </div>
         <div className="actions">
           {canSign && vault && !composing && (
@@ -395,7 +404,7 @@ export function PayScheduled(): ReactNode {
           )}
         </div>
       </section>
-      {!canSign && <WatchOnly>Setting up a schedule and signing its runs takes the owner's wallet.</WatchOnly>}
+      {!canSign && <WatchOnly>Setting up a schedule takes the vault owner's signature.</WatchOnly>}
       {composing && vault && <NewSchedule vault={vault} onDone={() => setComposing(false)} />}
       {schedules.isPending && (
         <Loading label="Reading your schedules">
@@ -405,7 +414,7 @@ export function PayScheduled(): ReactNode {
       {schedules.isError && <ErrorState title="Your schedules didn't load" error={schedules.error} retry={() => void schedules.refetch()} />}
       {schedules.data && schedules.data.length === 0 && !composing && (
         <EmptyState icon={CalendarClock} title="No schedules yet">
-          Rent, a retainer or a contractor's monthly invoice: set it once, and each run waits for your signature on the day it falls due.
+          Rent, a retainer or a contractor's monthly invoice: set it once, and {passkey ? "Veltrin's scheduler key pays each run from cash on the day it falls due" : "each run waits for your signature on the day it falls due"}.
         </EmptyState>
       )}
       {schedules.data && schedules.data.length > 0 && (

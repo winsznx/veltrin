@@ -7,9 +7,10 @@ import { InfoChapter, InfoPage, TxProof } from "./info.tsx";
 const OWNER_ONLY = ["deposit", "withdraw", "borrow", "repay", "pay_out", "borrow_and_pay_out", "sell", "sell_and_pay_out", "withdraw_cash", "release_reserve", "set_rule", "set_paused", "open_collection", "recover"];
 
 const CHAPTERS = [
-  { id: "owner", title: "Only the owner moves money" },
+  { id: "owner", title: "What takes the owner's signature" },
   { id: "keys", title: "The API never holds your key" },
   { id: "passkeys", title: "A passkey account" },
+  { id: "scheduler", title: "What Veltrin's scheduler key does" },
   { id: "prices", title: "Prices are checked first" },
   { id: "testnet", title: "Testnet only" },
   { id: "limits", title: "Rate limits" },
@@ -17,9 +18,9 @@ const CHAPTERS = [
 
 export function Security(): ReactNode {
   return (
-    <InfoPage label="Security" title="What Veltrin can do with your money, and what it can't." line="Your vault is a contract that answers to you, through your Stellar account or your passkey. Veltrin prepares transactions and watches transfers. It never signs for you." chapters={CHAPTERS}>
-      <InfoChapter id="owner" title="Only the owner moves money">
-        <p>Every vault function that moves funds or changes a setting checks the owner's signature first. These are:</p>
+    <InfoPage label="Security" title="What Veltrin can do with your money, and what it can't." line="Your vault is a contract that answers to you, through your Stellar account or your passkey. Veltrin prepares transactions and watches transfers. It signs for your vault only if you start with a passkey and turn on automatic repayment or a schedule, with one key and within the limits you set." chapters={CHAPTERS}>
+      <InfoChapter id="owner" title="What takes the owner's signature">
+        <p>Every vault function that moves funds or changes a setting asks the vault's owner to authorize it first. A Stellar account does that by signing. A passkey account does it with your passkey, or with a key you gave a rule to, such as <a href="#scheduler">Veltrin's scheduler key</a>. These are:</p>
         <ul className="info-codes">
           {OWNER_ONLY.map((name) => (
             <li key={name}>
@@ -58,6 +59,15 @@ export function Security(): ReactNode {
         </p>
       </InfoChapter>
 
+      <InfoChapter id="scheduler" title="What Veltrin's scheduler key does">
+        <p>
+          On a passkey account you can turn on automatic repayment or add a payment schedule. Each one adds a rule to your account that names the scheduler key, which Veltrin's worker holds. From then on the worker signs with that key alone, and you aren't asked again: once a day it can call <code>repay</code> up to your cap, from the vault's cash to its own debt, and on each due date it can call <code>pay_out</code>, which burns the vault's USDC to pay the one recipient on the one chain you chose.
+        </p>
+        <p>
+          The key can't change those limits, call anything else, or act for a vault without such a rule. The rule holds each run's amount, fee and timing. A schedule's total limit and last run are kept by Veltrin's API. Turning off repayment or cancelling the schedule removes the rule, and the key can do nothing more for your vault. On a vault a Stellar account owns, no Veltrin key can move money, and you sign each scheduled run yourself.
+        </p>
+      </InfoChapter>
+
       <InfoChapter id="prices" title="Prices are checked first">
         <p>
           Credit depends on the price of XLM, so Veltrin checks the Blend pool's oracle before it quotes. The pool reads Reflector's price through Veltrin's deployment of Blend's oracle-aggregator, so Reflector can't check it, and RedStone does. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old. If RedStone's price is more than {PRICE_POLICY.maxGapBps} basis points away, or isn't fresh, the quote is refused and the app says which check failed.
@@ -69,7 +79,7 @@ export function Security(): ReactNode {
 
       <InfoChapter id="testnet" title="Testnet only">
         <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money.</p>
-        <p>The worker, the fee account and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. The fee account sends starter XLM on testnet only and never asks a faucet for it. See the <Link to="/limits">limits</Link> for the rest.</p>
+        <p>The worker, its scheduler key, the fee account and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. The fee account sends starter XLM on testnet only and never asks a faucet for it. See the <Link to="/limits">limits</Link> for the rest.</p>
       </InfoChapter>
 
       <InfoChapter id="limits" title="Rate limits">

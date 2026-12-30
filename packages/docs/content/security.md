@@ -1,10 +1,10 @@
-Your vault is a contract on Stellar testnet that answers to one owner, you: a Stellar account, or a smart account your passkey signs for. Every function that moves money or changes a setting checks the owner's signature first. The API prepares transactions and the worker follows transfers, but neither holds your key or signs for you.
+Your vault is a contract on Stellar testnet that answers to one owner, you: a Stellar account, or a smart account your passkey signs for. Every function that moves money or changes a setting checks the owner's signature first. The API prepares transactions and the worker follows transfers, and neither holds your key. If you start with a passkey and turn on automatic repayment or a schedule, the worker signs those runs with a scheduler key of its own, under a rule you add and within its limits.
 
 This page lists what only your signature can do, what the API and the worker can and can't do, and the risks Veltrin can't remove. Each claim links to the recorded testnet run behind it. Veltrin runs on testnets only, no real money moves, and nothing here has had a third-party audit.
 
 ## Only your signature moves money
 
-These vault functions all start by checking the owner's signature. A call signed by anyone else fails on chain.
+These vault functions all start by checking the owner's signature. A call signed by anyone else fails on chain. The one exception is one you make yourself: a passkey account can add a rule that lets Veltrin's scheduler key call `repay` or `pay_out` within set limits, as [The scheduler key](#the-scheduler-key) explains.
 
 | Function | What it does |
 | --- | --- |
@@ -89,13 +89,22 @@ The API's other key is the optional demo payer, a testnet Base key that pays che
 
 ## What the worker can and can't do
 
-The worker holds three testnet keys. A Stellar key submits CCTP mints and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither can move a vault's money. The third, the scheduler key, signs automatic repayments, and only for a vault whose smart account installed a rule naming it: once a day, up to the owner's cap, from the vault's cash to its own debt. It holds no XLM, since the API's fee relay pays its fees, and an owner who removes the rule takes away all it can do there ([record](/records/policy/automatic-repayment-674f0e440032.json)).
+The worker holds three testnet keys. A Stellar key submits CCTP mints and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither can move a vault's money. The third is the scheduler key, which can, within rules owners add.
 
 - CCTP accepts each message once and mints to the recipient the burn named, so the worker can't redirect a payment or deliver one twice.
-- It never burns. You sign every burn, and the worker only follows it.
+- On a vault a Stellar account owns, it never burns. You sign every burn, and the worker only follows it. On a passkey account's vault, it signs the burn of each scheduled run with the scheduler key.
 - `allocate` applies your rule, whoever calls it.
 
-A compromised worker could stop working, spend its own gas, or deliver messages early. It couldn't redirect a payment. If it stops, anyone holding Circle's attestation can finish a delivery, as [What happens when something fails](/docs/when-something-fails#circle-doesnt-deliver-the-mint) explains.
+A compromised worker could stop working, spend its own gas, or deliver messages early. It couldn't redirect a payment. With the scheduler key it could make the calls your rules allow, and no others. If it stops, anyone holding Circle's attestation can finish a delivery, as [What happens when something fails](/docs/when-something-fails#circle-doesnt-deliver-the-mint) explains.
+
+### The scheduler key
+
+The scheduler key acts only for a vault whose smart account installed a rule naming it, and signs alone, with nothing from you per run.
+
+- With automatic repayment on, it calls `repay` once a day, up to your cap, from the vault's cash to its own debt ([record](/records/policy/automatic-repayment-674f0e440032.json)).
+- With a schedule, it calls `pay_out` on each due date, which burns the vault's USDC for the one recipient on the one chain you chose, up to a run's amount plus a fee allowance ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)). The rule holds each run to those limits. The schedule's total limit and last run are kept by the API, not by the rule.
+
+It holds no XLM, since the API's fee relay pays its fees. Removing the rule takes away all it can do for your vault. No rule can name it on a vault a Stellar account owns, so there it can do nothing.
 
 Relaying a payout costs the worker gas, and anyone can sign a payout straight to their own vault. So for payouts made outside the app, the worker relays only those from 1 USDC, and at most 5 a vault in any 24 hours.
 

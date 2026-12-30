@@ -6,8 +6,8 @@ import { upNext } from "./up-next.ts";
 const QUIET = { inTransit: { out: "0", in: "0", count: 0 }, rule: null, paused: false };
 const RULE = { repayBps: 3000, reserveBps: 1000, maxRepay: "50" };
 
-const schedule = (amount: string, open: string | null, upcoming: string[]): Schedule =>
-  ({ amount, open, upcoming, recipient: "0x84ae5c09d4c9ba3e43af5e8f8bd5ad2c3d7c98c7" }) as Schedule;
+const schedule = (amount: string, open: string | null, upcoming: string[], signedBy: Schedule["signedBy"] = "owner"): Schedule =>
+  ({ signedBy, amount, open, upcoming, recipient: "0x84ae5c09d4c9ba3e43af5e8f8bd5ad2c3d7c98c7" }) as Schedule;
 const invoice = (amount: string, status: Invoice["status"]): Invoice => ({ amount, status }) as Invoice;
 
 test("a quiet vault with no rule says only where income waits", () => {
@@ -34,7 +34,16 @@ test("the soonest scheduled payment is named, and one that is due now asks for a
   // #when the next steps are read
   const line = upNext(QUIET, [later, now], []).find(({ key }) => key === "scheduled");
   // #then the one due now is named
-  assert.equal(line?.text, "Scheduled: 12.50 USDC to 0x84ae…98c7 is due now and waits for your signature.");
+  assert.equal(line?.text, "Scheduled: 12.50 USDC to 0x84ae…98c7 is due now. It waits for your signature.");
+});
+
+test("a run the scheduler key pays doesn't ask the owner to sign", () => {
+  // #given a passkey vault's schedule with a run due now, which Veltrin's scheduler key pays
+  const now = schedule("12.5", "2027-01-02", [], "veltrin_scheduler");
+  // #when the next steps are read
+  const line = upNext(QUIET, [now], []).find(({ key }) => key === "scheduled");
+  // #then the line names who pays it
+  assert.equal(line?.text, "Scheduled: 12.50 USDC to 0x84ae…98c7 is due now. Veltrin's scheduler key pays it from the vault's cash.");
 });
 
 test("a scheduled payment that isn't due yet names its day", () => {

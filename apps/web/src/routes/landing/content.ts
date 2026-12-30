@@ -176,7 +176,7 @@ export const schedules = {
   step: 4,
   label: "Repeat payments",
   title: "Repeat payments on a schedule.",
-  body: "Pay the same person every 1, 7, 14 or 30 days, up to a total you set. Each run is quoted from the schedule and waits for your signature. A run is paid once, or skipped, never twice or late.",
+  body: "Pay the same person every 1, 7, 14 or 30 days, up to a total you set. With a wallet, each run waits for your signature. With a passkey, you sign once and Veltrin's scheduler key pays each run from cash. A run is paid once, or skipped, never twice or late.",
   link: { label: "See the run on Basescan", href: scheduledPayment.mint.url },
   caption: `A weekly schedule of ${money(scheduledPayment.schedule.amount)} USDC to Base Sepolia, with its first run paid on ${day(run?.dueOn ?? scheduledPayment.schedule.startsOn)}.`,
   outcome: `${money(scheduledPayment.recipientGot, 6)} arrived on Base Sepolia${scheduledPayment.settledMs === null ? "" : `, settled in ${tenths(scheduledPayment.settledMs)}`}`,

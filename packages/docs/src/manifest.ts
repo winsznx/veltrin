@@ -45,7 +45,7 @@ export const DOC_SECTIONS: readonly DocGroup[] = [
       { slug: "fund-a-payment", title: "Fund a payment", description: "Pay from cash, sell XLM, borrow against it, or mix them, and how Veltrin picks the plans it offers." },
       { slug: "get-paid-with-an-invoice", title: "Get paid with an invoice", description: "Make an invoice, open its address, share the checkout, and see the payment land and split." },
       { slug: "your-income-rule", title: "Your income rule", description: "Choose how each payment you get splits between repaying debt, a reserve and your own wallet." },
-      { slug: "scheduled-payments", title: "Scheduled payments", description: "Set a payment that falls due on a cadence, sign each run when it opens, and cancel it when you're done." },
+      { slug: "scheduled-payments", title: "Scheduled payments", description: "Set a payment that falls due on a cadence, see who signs each run, and cancel it when you're done." },
       { slug: "receipts-and-activity", title: "Receipts and activity", description: "Read your activity, open a receipt, and check every hash on both chains yourself." },
       { slug: "repay-and-withdraw", title: "Repay and withdraw", description: "Pay back what you borrowed, release the reserve, take cash out, and withdraw your collateral." },
     ],

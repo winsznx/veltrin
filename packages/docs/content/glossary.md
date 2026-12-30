@@ -138,7 +138,11 @@ USDC your income rule sets aside from each payment, kept in the vault apart from
 
 ### Schedule
 
-A payout to the same recipient that falls due every 1, 7, 14 or 30 days, up to a total you set. Each run waits for your signature, and a run is paid once or skipped, never late or twice. See [Scheduled payments](/docs/scheduled-payments).
+A payout to the same recipient that falls due every 1, 7, 14 or 30 days, up to a total you set. On a vault your Stellar account owns, each run waits for your signature. On a passkey account's vault, you sign once and Veltrin's [scheduler key](/docs/glossary#scheduler-key) pays each run. A run is paid once or skipped, never late or twice. See [Scheduled payments](/docs/scheduled-payments).
+
+### Scheduler key
+
+A testnet key Veltrin's worker holds. On a passkey account that added a rule for it, it repays debt from the vault's cash once a day up to a cap, or pays a schedule's runs to one recipient, with no signature from the owner per run. It can do nothing for a vault without such a rule. See [Security](/docs/security#the-scheduler-key).
 
 ### Self-relay
 
@@ -180,13 +184,13 @@ Circle's dollar stablecoin. It's what your vault holds as cash, what it borrows,
 
 ### Vault
 
-Your Soroban contract on Stellar. It holds your XLM collateral and USDC cash, owns its position in the Blend pool, and pays out, gets paid and splits income by your rule. Only your Stellar account can move money out of it. Each account has one on the current code. See [Open a vault](/docs/open-a-vault).
+Your Soroban contract on Stellar. It holds your XLM collateral and USDC cash, owns its position in the Blend pool, and pays out, gets paid and splits income by your rule. Only its owner can move money out of it, your Stellar account or your passkey account, with any rules that account added. Each account has one on the current code. See [Open a vault](/docs/open-a-vault).
 
 ## W
 
 ### Worker
 
-Veltrin's settlement worker. It follows every transfer through its states, from the burn to the mint and, for income, the split. It submits a mint itself when Circle's forwarder doesn't, and it checks invoice addresses once a minute for USDC to split. It saves each Stellar hash before it sends, so a replacement carries on after a crash. It can't move a vault's money. See [Security](/docs/security).
+Veltrin's settlement worker. It follows every transfer through its states, from the burn to the mint and, for income, the split. It submits a mint itself when Circle's forwarder doesn't, and it checks invoice addresses once a minute for USDC to split. It saves each Stellar hash before it sends, so a replacement carries on after a crash. It can't move a vault's money, except where a passkey account's rule lets its [scheduler key](/docs/glossary#scheduler-key) repay debt or pay a schedule. See [Security](/docs/security#what-the-worker-can-and-cant-do).
 
 ## X
 

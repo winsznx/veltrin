@@ -78,7 +78,7 @@ CCTP accepts each message once, so a second delivery fails harmlessly. The worke
 
 The worker saves each Stellar transaction's hash before it sends it. After a crash, the next worker looks that hash up and carries on, so it never sends a second burn, mint or allocation. Each transfer is held under a short lease, so if a worker dies another picks the transfer up once the lease runs out.
 
-- It never burns twice, because you sign the burn and the worker only follows it.
+- It never burns twice, because a burn is signed once. You sign it, or on a passkey vault's schedule the scheduler key does, for a run it can pay only once a period.
 - It can't deliver twice, because CCTP accepts each message once.
 - Its own EVM mint isn't saved first. The next worker finds it through Circle's attestation.
 - If somebody else delivers a payment or divides it first, the worker finds their transaction and records it.

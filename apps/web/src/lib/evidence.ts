@@ -482,6 +482,7 @@ export const scheduledPayment = (() => {
     funding: schedule.funding,
     allowCredit: schedule.allowCredit,
     memo: schedule.memo,
+    signedBy: "owner",
     missedRuns: "skipped after 3 days, never paid late",
     open: null,
     runs: [{ dueOn: run.dueOn, status: "paid", quote: run.quote, transfer: run.transfer }],
