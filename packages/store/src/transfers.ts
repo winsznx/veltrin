@@ -165,7 +165,7 @@ export async function register(sql: Database, input: NewTransfer): Promise<Trans
       transfer.direction === input.direction &&
       transfer.vault === input.vault &&
       transfer.recipient === input.recipient &&
-      (input.amount === null || transfer.amount === input.amount);
+      (input.amount === null || transfer.amount === null || transfer.amount === input.amount);
     if (!same) throw new ConflictError(input.sourceTx);
     return transfer;
   });

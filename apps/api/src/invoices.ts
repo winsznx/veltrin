@@ -23,7 +23,7 @@ import {
   type Invoice,
 } from "@veltrin/store/invoices";
 import { receivedInto } from "@veltrin/store/received";
-import { listByInvoice } from "@veltrin/store/transfers";
+import { listByInvoice, type Transfer } from "@veltrin/store/transfers";
 import { RequestError, registerBurn } from "./payments.ts";
 import { prepareAction, requireVault, type Prepared, type VaultChain } from "./vaults.ts";
 
@@ -76,6 +76,13 @@ async function existing(sql: Database, id: string): Promise<Invoice> {
 }
 
 /**
+ * Whether what is on its way pays the rest of an invoice, so a payer should wait for it. A burn too
+ * small to is no reason to close the checkout. A payment whose amount isn't known yet may be the whole.
+ */
+const settlesWhenLanded = (moving: Transfer[], owed: bigint): boolean =>
+  moving.some(({ amount }) => amount === null) || (moving.length > 0 && moving.reduce((sum, { amount }) => sum + (amount ?? 0n), 0n) >= owed);
+
+/**
  * The invoice as a payer or its owner sees it. Paid means delivered and counted, never just sent:
  * a payment Veltrin followed in counts once it is delivered, and USDC sent straight to the address
  * counts once an allocation has applied the owner's rule to it.
@@ -89,7 +96,7 @@ async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
   if (open && !invoice.listedAt) await markListed(sql, invoice.id);
   const delivered = toCctpUnits(received);
   const moving = transfers.filter(({ state }) => ["in_transit", "unconfirmed"].includes(fundsState(state)));
-  const status = !open ? "not_open" : delivered >= invoice.amount ? "paid" : moving.length > 0 ? "paying" : delivered > 0n ? "partly_paid" : "open";
+  const status = !open ? "not_open" : delivered >= invoice.amount ? "paid" : settlesWhenLanded(moving, invoice.amount - delivered) ? "paying" : delivered > 0n ? "partly_paid" : "open";
   return {
     id: invoice.id,
     vault: invoice.vault,
@@ -233,12 +240,10 @@ export async function checkout(sql: Database, chain: InvoiceChain, id: string, f
   };
 }
 
-async function track(sql: Database, invoice: Invoice, source: EvmChain, sourceTx: string, speed: Speed) {
+async function track(sql: Database, invoice: Invoice, source: EvmChain, sourceTx: string, speed: Speed, amount: bigint | null) {
   const transfer = await registerBurn(sql, {
     direction: "in",
     speed,
-    // Polygon, which has no fast transfer, is final within seconds. The other chains take Ethereum's finality.
-    landsIn: speed === "standard" && source.offersFast ? "about 20 minutes" : "about half a minute",
     sourceDomain: source.domain,
     destinationDomain: STELLAR.domain,
     sourceTx,
@@ -246,7 +251,7 @@ async function track(sql: Database, invoice: Invoice, source: EvmChain, sourceTx
     vault: invoice.vault,
     recipient: invoice.collection,
     invoice: invoice.invoice,
-    amount: null,
+    amount,
   });
   return { transfer: transfer.id, state: transfer.state };
 }
@@ -266,7 +271,7 @@ export async function reportPayment(sql: Database, chain: InvoiceChain, id: stri
   if (burn.status === "failed") refuse(`that transaction failed on ${source.name}, so nothing was sent`, 422);
   if (burn.status === "not_a_payment") refuse("that transaction doesn't pay this invoice's address", 422);
   if (burn.status !== "burned") return refuse("that transaction can't be read", 422);
-  return track(sql, invoice, source, (sourceTx as string).toLowerCase(), burn.speed);
+  return track(sql, invoice, source, (sourceTx as string).toLowerCase(), burn.speed, burn.amount);
 }
 
 function vaultCapMessage(vaultLeft: bigint): string {
@@ -294,7 +299,7 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
     return refuse("the demo payer couldn't send on Base just now. Nothing was sent. Try again", 502);
   }
   await confirmDemoPayment(sql, reservation.reserved, sourceTx);
-  return track(sql, invoice, DEFAULT_SOURCE, sourceTx.toLowerCase(), inboundSpeed(DEFAULT_SOURCE));
+  return track(sql, invoice, DEFAULT_SOURCE, sourceTx.toLowerCase(), inboundSpeed(DEFAULT_SOURCE), null);
 }
 
 export async function demoAllowance(sql: Database, payer: DemoPayer | null) {

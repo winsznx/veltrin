@@ -170,6 +170,21 @@ test("a reported payment is tracked only once Base shows it pays this invoice's 
   assert.equal(shown.payments.length, 1);
 });
 
+test("a burn too small to pay the invoice leaves its checkout open", async () => {
+  // #given an open 4.50 USDC invoice someone reported a 0.000001 USDC burn to
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  const dust = `0x${"d5".repeat(32)}`;
+  fake.burns.set(dust, { status: "burned", amount: 1n, speed: "standard", depositor: "0x0000000000000000000000000000000000000001" });
+
+  // #when it is on its way
+  await reportPayment(sql, fake.chain, invoice.id, { sourceTx: dust });
+
+  // #then the invoice still asks to be paid
+  assert.equal((await getInvoice(sql, fake.chain, invoice.id)).status, "open");
+});
+
 test("a burn already recorded for a different payment is refused with a 409", async () => {
   // #given a burn hash the API already recorded as a payout from another vault
   const fake = fakeChain();
