@@ -48,8 +48,6 @@
 .home-next li[data-key="moving"]::before { background: var(--signal); }
 .home-next li[data-key="scheduled"]::before { background: var(--ink); }
 .home-next li[data-key="invoices"]::before { background: var(--done); }
-.home-qr { flex: 1; display: grid; place-items: center; padding: 18px; border-radius: var(--radius-row); background: var(--sunk); }
-.home-qr .qr { border-radius: 10px; box-shadow: 0 0 0 6px #FFFFFF; }
 .home-address { display: flex; align-items: center; gap: 10px; }
 .home-address code { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
 .home-loop .loop-box { margin: 0; }

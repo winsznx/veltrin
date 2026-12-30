@@ -14,10 +14,10 @@ import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
 import { LiquidationNotice } from "../../ui/liquidation-notice.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
-import { Qr } from "../../ui/qr.tsx";
 import { RouteLoop } from "../../ui/route-loop.tsx";
 import { ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
+import { VaultAddressNote } from "../../ui/vault-address-note.tsx";
 import { upNext } from "./up-next.ts";
 
 const BASIS_POINTS = 10_000;
@@ -204,16 +204,14 @@ function VaultCard({ vault }: { vault: string }): ReactNode {
   return (
     <section className="home-card home-vault" aria-labelledby="home-vault">
       <div className="home-card-head">
-        <h2 id="home-vault">Your vault on Stellar</h2>
+        <h2 id="home-vault">Your vault's contract</h2>
       </div>
       <p className="home-card-lede">Invoices you send pay into this vault, and each payment splits by your rule when it lands.</p>
-      <div className="home-qr">
-        <Qr value={vault} size={116} label={`QR code of the vault address ${vault}`} />
-      </div>
       <div className="home-address">
         <code>{vault}</code>
         <CopyButton value={vault} label="Copy vault address" />
       </div>
+      <VaultAddressNote />
       <div className="home-card-foot">
         <Link className="btn btn-quiet btn-sm" to="/app/invoices/new">
           <FilePlus className="i" aria-hidden="true" />

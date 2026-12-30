@@ -1,10 +1,10 @@
-import { CirclePlus, FilePlus, Info } from "lucide-react";
+import { CirclePlus, FilePlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useSession } from "../lib/session.tsx";
 import { CopyButton } from "../ui/copy.tsx";
-import { Qr } from "../ui/qr.tsx";
 import { Sheet } from "../ui/sheet.tsx";
+import { VaultAddressNote } from "../ui/vault-address-note.tsx";
 
 /** How to get USDC into the vault: an invoice for a payer on another chain, or funds from the owner's own wallet. */
 export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => void }): ReactNode {
@@ -30,17 +30,13 @@ export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => 
             </Link>
           </div>
           <div className="receive-address">
-            <Qr value={vault} size={132} label={`QR code of the vault address ${vault}`} />
             <div>
-              <span className="receive-label">Your vault on Stellar</span>
+              <span className="receive-label">Your vault's contract</span>
               <code>{vault}</code>
               <CopyButton value={vault} label="Copy vault address" />
             </div>
           </div>
-          <p className="hint">
-            <Info className="i" aria-hidden="true" />
-            <span>This is a contract address. Only a wallet that can send to contracts can pay it directly, so the two ways above are the ones that count right away.</span>
-          </p>
+          <VaultAddressNote />
         </div>
       ) : (
         <p className="hint">Connect a wallet or watch the demo vault to see where USDC can come in.</p>

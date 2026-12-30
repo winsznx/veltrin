@@ -1,6 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ChevronRight, CircleCheck, Coins, ExternalLink, Eye, Info, KeyRound, LoaderCircle, Wallet, type LucideIcon } from "lucide-react";
-import QRCode from "qrcode";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
@@ -11,9 +10,10 @@ import { refusedByLiquidation } from "../../lib/liquidation.ts";
 import { usePosition, useStarter } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { starterCopy, type StarterCopy } from "../../lib/starter.ts";
-import { useTheme } from "../../lib/theme.ts";
 import { Logo } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
+import { Qr } from "../../ui/qr.tsx";
+import { VaultAddressNote } from "../../ui/vault-address-note.tsx";
 import { ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/manage.css";
 
@@ -168,24 +168,11 @@ export function ActionForm({ vault, icon: Icon, title, children, unit, max, show
   );
 }
 
-/** The vault's own address, for anyone who wants to check it or send from a contract-aware wallet. */
-export function DepositAddress({ vault }: { vault: string }): ReactNode {
-  const theme = useTheme();
-  const qr = useQuery({
-    queryKey: ["qr", vault, theme],
-    queryFn: () =>
-      QRCode.toDataURL(vault, {
-        margin: 1,
-        width: 360,
-        errorCorrectionLevel: "M",
-        color: theme === "dark" ? { dark: "#F2F4F8", light: "#151922" } : { dark: "#0D1017", light: "#FFFFFF" },
-      }),
-    staleTime: Infinity,
-  });
+/** The vault's own address, to look it up. It has no QR code, so nobody scans it as somewhere to send XLM. */
+function VaultAddress({ vault }: { vault: string }): ReactNode {
   return (
     <aside className="aside-card deposit">
-      <h2>Your vault on Stellar</h2>
-      <div className="deposit-qr">{qr.data ? <img src={qr.data} alt={`QR code of the vault address ${vault}`} width={180} height={180} /> : <Skeleton width={180} height={180} radius={12} />}</div>
+      <h2>Your vault's contract</h2>
       <div className="deposit-address">
         <code>{vault}</code>
         <CopyButton value={vault} label="Copy vault address" />
@@ -194,10 +181,7 @@ export function DepositAddress({ vault }: { vault: string }): ReactNode {
         See it on stellar.expert
         <ExternalLink className="i" aria-hidden="true" />
       </a>
-      <p className="hint deposit-note">
-        <Info className="i" aria-hidden="true" />
-        <span>This is a contract address. Only a wallet that can send to contracts can pay it directly, so use the buttons here: they move funds through the vault and count them right away.</span>
-      </p>
+      <VaultAddressNote className="deposit-note" />
     </aside>
   );
 }
@@ -254,6 +238,8 @@ function PasskeyAccountFunds({ account }: { account: string }): ReactNode {
         </button>
       )}
       {error && <InlineError>{error}</InlineError>}
+      <Qr value={account} size={148} label={`QR code of your account address ${account}`} />
+      <p>This is your own account's address, the one to send testnet XLM to. The buttons below then move it into the vault.</p>
       <div className="deposit-address">
         <code>{account}</code>
         <CopyButton value={account} label="Copy account address" />
@@ -324,7 +310,7 @@ export function Fund(): ReactNode {
             <ChevronRight className="i" aria-hidden="true" />
           </Link>
         </div>
-        <DepositAddress vault={vault} />
+        <VaultAddress vault={vault} />
       </div>
     </div>
   );

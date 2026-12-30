@@ -58,8 +58,7 @@
 .receive-way span { display: grid; gap: 2px; }
 .receive-way b { font-size: 14.5px; }
 .receive-way small { font-size: 13px; color: var(--ink-3); line-height: 1.45; }
-.receive-address { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border-radius: var(--radius-row); background: var(--sunk); }
-.receive-address .qr { border-radius: 8px; }
+.receive-address { display: grid; padding: 12px; border-radius: var(--radius-row); background: var(--sunk); }
 .receive-address > div { display: grid; gap: 6px; justify-items: start; }
 .receive-label { font-size: 13px; font-weight: 600; }
 .receive-address code { font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
