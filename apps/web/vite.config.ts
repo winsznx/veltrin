@@ -1,9 +1,10 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { docsPlugin } from "./docs-plugin.ts";
+import { recordsPlugin } from "./records-plugin.ts";
 
 export default defineConfig({
-  plugins: [react(), docsPlugin()],
+  plugins: [react(), docsPlugin(), recordsPlugin()],
   server: { port: 5173, strictPort: true, fs: { allow: ["../.."] } },
   build: {
     target: "es2022",
