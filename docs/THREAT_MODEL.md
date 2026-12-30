@@ -162,6 +162,8 @@ delivery. Circle's forwarding service doesn't deliver to Stellar, so for income 
 mint each time with `mint_and_forward`. While it's down, income waits until it's back or until anyone
 holding the attestation makes that call. For a payout it relays, it pays
 EVM gas in USDC through Circle's paymaster, with user operations sent to Pimlico's public bundler.
+Gasless calls use EntryPoint v0.8, which has a disclosed griefing issue fixed in v0.9, because Circle's
+paymaster supports only up to v0.8.
 If all of those fail, anyone holding the attestation, including the recipient, can submit the
 mint. The demo payer uses the same paymaster and bundler on Base. A payer at checkout sends from
 their own wallet and pays gas in ETH, which is how the recorded payment from Ethereum Sepolia was
