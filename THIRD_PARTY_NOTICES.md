@@ -265,4 +265,6 @@ tslib's 0BSD licence asks for no notice, and tweetnacl and tweetnacl-util are in
 
 ## The API and the worker
 
-The Docker image installs their npm packages whole, each with its own licence file, at the versions `pnpm-lock.yaml` pins. `pnpm licenses list --prod --filter @veltrin/api --filter @veltrin/worker` lists them all.
+The Docker image installs their npm packages whole, with the licence files they ship, at the versions `pnpm-lock.yaml` pins. `@pdf-lib/fontkit` and `woff2sfnt-sfnt2woff` declare the MIT licence and ship no licence file. `pnpm licenses list --prod --filter @veltrin/api --filter @veltrin/worker` lists them all.
+
+Invoice PDFs embed the letters they use from Noto Sans, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic), under the SIL Open Font License 1.1. The font files come from `@expo-google-fonts/noto-sans`, whose `LICENSE_FONT` has the licence, and aren't in this repository.
