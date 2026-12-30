@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { buildConsent, contractCode, contractErrorCodes, contractWasm, EXTERNAL_CODE, server, submit, SubmissionRejected, transactionValidUntil, Unconfirmed, verifySigned } from "./stellar.ts";
+import { buildConsent, contractCode, contractErrorCodes, contractWasm, effectOf, EXTERNAL_CODE, server, submit, SubmissionRejected, transactionValidUntil, Unconfirmed, verifySigned } from "./stellar.ts";
 
 const owner = Keypair.random();
 const stranger = Keypair.random();
@@ -230,4 +230,22 @@ test("a contract with wasm of its own is named by that wasm's hash", async () =>
 
   // #then it's the hash
   assert.equal(code, WASM_HASH);
+});
+
+const entryOf = (address: string, key: xdr.ScVal, durability: xdr.ContractDataDurability) =>
+  xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(address).toScAddress(), key, durability }));
+const nonceOf = (address: string) => entryOf(address, xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce: 5n })), xdr.ContractDataDurability.temporary);
+
+test("a call that writes its vault and the owner's nonce changes something, on the owner's authority", () => {
+  // #given what a set_rule writes
+  const vault = entryOf(VAULT.contractId(), xdr.ScVal.scvLedgerKeyContractInstance(), xdr.ContractDataDurability.persistent);
+
+  // #then the owner authorized it and it changes something
+  assert.deepEqual(effectOf([vault, nonceOf(owner.publicKey())]), { authorizedBy: [owner.publicKey()], changes: true });
+});
+
+test("a call that writes nothing but a nonce changes nothing", () => {
+  // #given a call that only used up an auth entry
+  // #then it changes nothing
+  assert.deepEqual(effectOf([nonceOf(owner.publicKey())]), { authorizedBy: [owner.publicKey()], changes: false });
 });

@@ -5,6 +5,7 @@ import { Address, hash, Keypair, nativeToScVal, Operation, StrKey, xdr } from "@
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM, WEBAUTHN_VERIFIER } from "@veltrin/chains/network";
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { STELLAR_ASSET, SubmissionRejected, Unconfirmed } from "@veltrin/chains/stellar";
+import { entryAddress } from "@veltrin/chains/smart-account";
 import type { Database } from "@veltrin/store/database";
 import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
 import { KIT_DEPLOYER } from "@veltrin/chains/account-birth";
@@ -87,7 +88,15 @@ const signedBy = (signer: string, target = VAULT) =>
 const sourceAccountEntry = () =>
   new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: signedBy(OWNER).rootInvocation });
 
-const request = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [signedBy(OWNER)]) => ({
+/** The account a call acts for: a deployment's deployer, or the owner of the vault it calls. */
+function actsFor(func: xdr.HostFunction): string {
+  if (func.type === "hostFunctionTypeCreateContractV2" && func.createContractV2.contractIdPreimage.type === "contractIdPreimageFromAddress")
+    return Address.fromScAddress(func.createContractV2.contractIdPreimage.fromAddress.address).toString();
+  const onAccountVault = func.type === "hostFunctionTypeInvokeContract" && Address.fromScAddress(func.invokeContract.contractAddress).toString() === ACCOUNT_VAULT;
+  return onAccountVault ? ACCOUNT : OWNER;
+}
+
+const request = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [signedBy(actsFor(func))]) => ({
   func: func.toXdr("base64"),
   auth: auth.map((entry) => entry.toXdr("base64")),
 });
@@ -99,7 +108,7 @@ interface Fake {
   busiest(): number;
 }
 
-function fakeChain(options: { strangerWiring?: boolean; outcome?: Outcome; maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
+function fakeChain(options: { readOnly?: boolean; unverified?: boolean; strangerWiring?: boolean; outcome?: Outcome; maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
   const sent: string[] = [];
   let sending = 0;
   let busiest = 0;
@@ -110,9 +119,9 @@ function fakeChain(options: { strangerWiring?: boolean; outcome?: Outcome; maxFe
       if (options.strangerWiring) throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
       return vault === VAULT ? OWNER : ACCOUNT;
     },
-    assemble: async () => {
+    assemble: async (_func, auth) => {
       if (options.simulation) throw new Refused(options.simulation);
-      return { hash: randomBytes(32).toString("hex"), maxFee: options.maxFee ?? 300_000n, validUntil: new Date(Date.now() + 60_000), envelope: "" };
+      return { hash: randomBytes(32).toString("hex"), maxFee: options.maxFee ?? 300_000n, validUntil: new Date(Date.now() + 60_000), envelope: "", authorizedBy: options.unverified ? [] : auth.flatMap((entry) => entryAddress(entry) ?? []), changes: !options.readOnly };
     },
     send: async (assembled) => {
       sending += 1;
@@ -739,4 +748,49 @@ test("a call to a vault wired to a stranger's contracts is refused, though the v
 
   // #then it's refused, and nothing went out
   assert.deepEqual([refused.status, fake.sent.length], [422, 0]);
+});
+
+/** What a refused call got, and how many transactions its vault's hour counts. */
+async function bookedAfter(fake: Fake, auth: xdr.SorobanAuthorizationEntry[], method = "config") {
+  const { relay, own } = await isolated({}, fake);
+  const { status } = await refusal(relay.relay(request(call(VAULT, method), auth), CLIENT));
+  const { count } = await sponsoredToday(own.sql, new Date());
+  await own.drop();
+  return { status, count, sent: fake.sent.length };
+}
+
+test("a call nobody signed is refused before it's booked, so it can't use up a vault's hour", async () => {
+  // #given a read of someone's vault with no auth entries
+  // #when it's relayed
+  const outcome = await bookedAfter(fakeChain({ readOnly: true, unverified: true }), []);
+
+  // #then it's refused, unbooked and unsent
+  assert.deepEqual(outcome, { status: 403, count: 0, sent: 0 });
+});
+
+test("a vault call signed by someone other than its owner is refused before it's booked", async () => {
+  // #given a stranger's own valid signature on a call to someone's vault
+  // #when it's relayed
+  const outcome = await bookedAfter(fakeChain(), [signedBy(OTHER)], "allocate");
+
+  // #then it's refused, unbooked and unsent
+  assert.deepEqual(outcome, { status: 403, count: 0, sent: 0 });
+});
+
+test("a call that changes nothing is refused before it's booked, whoever signed it", async () => {
+  // #given a read carrying an entry in the owner's name
+  // #when it's relayed
+  const outcome = await bookedAfter(fakeChain({ readOnly: true }), [signedBy(OWNER)]);
+
+  // #then it's refused, unbooked and unsent
+  assert.deepEqual(outcome, { status: 403, count: 0, sent: 0 });
+});
+
+test("an entry in the owner's name that the network never checked doesn't count as the owner's signature", async () => {
+  // #given a call that changes the vault without asking its owner, with a forged entry beside it
+  // #when it's relayed
+  const outcome = await bookedAfter(fakeChain({ unverified: true }), [signedBy(OWNER)], "allocate");
+
+  // #then it's refused, unbooked and unsent
+  assert.deepEqual(outcome, { status: 403, count: 0, sent: 0 });
 });

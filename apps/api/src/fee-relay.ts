@@ -58,6 +58,14 @@ export interface Assembled {
   envelope: string;
 }
 
+/** A relayed call's transaction, with what its simulation showed. */
+export interface Rehearsed extends Assembled {
+  /** The addresses whose auth entries the network checked and the call used. */
+  authorizedBy: string[];
+  /** Whether it changes anything on the ledger beyond using up those entries. */
+  changes: boolean;
+}
+
 /** The network ran it but it failed. Its message is the simulation's or the ledger's own. */
 export class Refused extends Error {}
 
@@ -70,7 +78,7 @@ export interface FeeRelayChain {
   /** The owner in a vault's config. Refuses a vault wired to any contract Veltrin doesn't use. */
   vaultOwner(vault: string): Promise<string>;
   /** The payer's transaction for one host function and its auth entries, simulated with that auth enforced. Throws Refused. */
-  assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled>;
+  assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Rehearsed>;
   /** Signs and sends it, and waits for the ledger. Throws SubmissionRejected if the network refused it. After any other error it may still land. */
   send(assembled: Assembled): Promise<{ hash: string; status: string; ledger: number; charged: bigint }>;
   /** What became of a transaction sent after `sentAfter` that a ledger could include until `validUntil`. */
@@ -94,6 +102,8 @@ const refuse = (status: number, message: string): never => {
   throw new RequestError(status, message);
 };
 
+const notSignedBy = (account: string) => `this call is sponsored only when ${account}, the account it acts for, signed it`;
+
 const xlm = (stroops: bigint) => `${stroops / 10_000_000n}.${(stroops % 10_000_000n).toString().padStart(7, "0")}`.replace(/\.?0+$/, "");
 
 /** Reads the kit's relayer request: one host function and its auth entries, each base64 XDR. */
@@ -115,15 +125,17 @@ export function readRelayRequest(input: unknown): { func: xdr.HostFunction; auth
   }
 }
 
-/** Refuses any entry that isn't signed by an address of its own, so nothing runs on the fee account's authority. */
-export function checkCredentials(auth: xdr.SorobanAuthorizationEntry[], payer: string): void {
-  for (const entry of auth) {
+/** The addresses that signed the entries. Refuses a call nobody signed, and any entry that would run on the fee account's authority. */
+export function signersOf(auth: xdr.SorobanAuthorizationEntry[], payer: string): string[] {
+  if (auth.length === 0) refuse(403, "a call is sponsored only when the account it acts for signed it, and this one carries no signature");
+  return auth.map((entry) => {
     const { credentials } = entry;
     const signed =
       credentials.type === "sorobanCredentialsAddress" ? credentials.address : credentials.type === "sorobanCredentialsAddressV2" ? credentials.addressV2 : null;
     if (!signed) return refuse(403, "only address credentials are sponsored: an entry asked to run on the fee account's own authority");
-    if (Address.fromScAddress(signed.address).toString() === payer) refuse(403, "no auth entry may be signed by the fee account");
-  }
+    const signer = Address.fromScAddress(signed.address).toString();
+    return signer === payer ? refuse(403, "no auth entry may be signed by the fee account") : signer;
+  });
 }
 
 /** What a host function calls or deploys. Only those two kinds are sponsored. */
@@ -160,34 +172,36 @@ function cashTarget(method: string, args: xdr.ScVal[]): Target {
   }
 }
 
-/** Refuses anything but Veltrin's vault, the smart account code it supports, and a smart account's cash going into its own vault. */
-export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, target: Target): Promise<void> {
+/**
+ * Refuses anything but Veltrin's vault, the smart account code it supports, and a smart account's cash
+ * going into its own vault. Returns the account the call acts for: a vault's owner, a smart account
+ * changing itself, or the address a deployment is made from.
+ */
+export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, target: Target): Promise<string> {
   if (target.kind === "cash") {
     if (target.vault !== vaultOf(target.account)) refuse(403, CASH_ONLY);
     const [account, vault] = await Promise.all([chain.wasmOf(target.account), chain.wasmOf(target.vault)]);
     if (account !== SMART_ACCOUNT_WASM || vault !== VAULT_WASM) refuse(403, CASH_ONLY);
     await chain.vaultOwner(target.vault);
-    return;
+    return target.account;
   }
   if (target.kind === "deploy") {
     if (target.wasm === SMART_ACCOUNT_WASM) {
       const problem = func.type === "hostFunctionTypeCreateContractV2" ? accountBirthProblem(func.createContractV2) : "it isn't a deployment";
       if (problem) refuse(403, `only an account made the way /start makes it is sponsored, and this one isn't: ${problem}`);
-      return;
+      return target.deployer;
     }
     if (target.wasm !== VAULT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
     const { body } = deployVaultOperation(target.deployer);
     if (body.type !== "invokeHostFunction" || !body.invokeHostFunctionOp.hostFunction.equals(func)) refuse(403, "a vault is sponsored only with the address and config Veltrin deploys it with");
-    return;
+    return target.deployer;
   }
   const wasm = (await chain.wasmOf(target.contract)) ?? refuse(404, `there is no contract at ${target.contract}`);
-  if (wasm === VAULT_WASM) {
-    await chain.vaultOwner(target.contract);
-    return;
-  }
+  if (wasm === VAULT_WASM) return chain.vaultOwner(target.contract);
   if (wasm === STELLAR_ASSET) refuse(403, otherAsset(target.contract));
   if (wasm !== SMART_ACCOUNT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
   if (!ACCOUNT_METHODS.has(target.method)) refuse(403, `the smart account's ${target.method} isn't sponsored, only changes to its rules, signers and policies`);
+  return target.contract;
 }
 
 const FULL: Record<SponsorRefusal, string> = {
@@ -241,12 +255,13 @@ export class FeeRelay {
    * bound, so a caller can record it first. If it throws, nothing is sent.
    */
   async sponsor(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], now: () => Date = () => new Date(), beforeSend?: BeforeSend) {
-    checkCredentials(auth, this.#chain.payer);
+    const signers = signersOf(auth, this.#chain.payer);
     const target = targetOf(func);
-    await checkTarget(this.#chain, func, target);
+    const actsFor = await checkTarget(this.#chain, func, target);
+    if (!signers.includes(actsFor)) refuse(403, notSignedBy(actsFor));
     // A deployment counts against the contract it creates. Every /start shares the kit's one deployer, so counting it there would let one script stop account creation for everyone.
     const booking = target.kind === "deploy" ? { contract: target.creates, deployed: target.creates } : { contract: target.kind === "cash" ? target.vault : target.contract };
-    return this.serially(() => this.#send(func, auth, booking, now, beforeSend));
+    return this.serially(() => this.#send(func, auth, actsFor, booking, now, beforeSend));
   }
 
   /**
@@ -260,8 +275,18 @@ export class FeeRelay {
     return next;
   }
 
-  async #send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], booking: { contract: string; deployed?: string }, now: () => Date, beforeSend?: BeforeSend) {
+  async #send(
+    func: xdr.HostFunction,
+    auth: xdr.SorobanAuthorizationEntry[],
+    actsFor: string,
+    booking: { contract: string; deployed?: string },
+    now: () => Date,
+    beforeSend?: BeforeSend,
+  ) {
     const assembled = await this.#assemble(func, auth);
+    // Refused before it's booked, so no one but a vault's owner can use up what its hour allows.
+    if (!assembled.changes) refuse(403, "this call changes nothing on the ledger, so there's no fee to pay. Read it from the network instead");
+    if (!assembled.authorizedBy.includes(actsFor)) refuse(403, notSignedBy(actsFor));
     if (assembled.maxFee > this.#caps.perTransaction)
       refuse(422, `this would cost up to ${xlm(assembled.maxFee)} XLM in fees, past the ${xlm(this.#caps.perTransaction)} XLM Veltrin pays for one transaction`);
     const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, maxFee: assembled.maxFee, validUntil: assembled.validUntil, ...booking }, this.#caps, now());
@@ -305,7 +330,7 @@ export class FeeRelay {
     }
   }
 
-  async #assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled> {
+  async #assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Rehearsed> {
     try {
       return await this.#chain.assemble(func, auth);
     } catch (error) {

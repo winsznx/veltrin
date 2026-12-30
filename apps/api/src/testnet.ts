@@ -234,7 +234,8 @@ export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
     assemble: async (func, auth) => {
       const built = await buildWithAuth(feePayer.publicKey(), func, auth);
       if ("refused" in built) throw new Refused(built.refused);
-      return { hash: built.hash, maxFee: built.fee, validUntil: built.validUntil, envelope: built.transaction };
+      const { hash, fee, validUntil, transaction, authorizedBy, changes } = built;
+      return { hash, maxFee: fee, validUntil, envelope: transaction, authorizedBy, changes };
     },
     send: async ({ envelope }) => {
       const { hash, status, ledger, feeStroops } = await signAndSubmit(envelope, feePayer);

@@ -113,6 +113,16 @@ export function contractErrorCodes(events: readonly xdr.DiagnosticEvent[]): numb
 }
 
 /**
+ * What a simulated call does, from the entries it writes. Each address whose auth the network checked
+ * and used has a nonce there, so `authorizedBy` leaves out an entry nobody asked for or verified.
+ * `changes` is false when nonces are all it writes.
+ */
+export function effectOf(readWrite: readonly xdr.LedgerKey[]): { authorizedBy: string[]; changes: boolean } {
+  const nonces = readWrite.flatMap((key) => (key.type === "contractData" && key.contractData.key.type === "scvLedgerKeyNonce" ? [key.contractData.contract] : []));
+  return { authorizedBy: nonces.map((address) => Address.fromScAddress(address).toString()), changes: readWrite.length > nonces.length };
+}
+
+/**
  * `source`'s transaction for one host function and the auth entries its signers already signed,
  * simulated with exactly that auth enforced, so nothing is added on `source`'s authority. Returns
  * the simulation's error instead when the network would refuse it.
@@ -121,7 +131,7 @@ export async function buildWithAuth(
   source: string,
   func: xdr.HostFunction,
   auth: xdr.SorobanAuthorizationEntry[],
-): Promise<{ transaction: string; hash: string; fee: bigint; validUntil: Date } | { refused: string; codes: number[] }> {
+): Promise<{ transaction: string; hash: string; fee: bigint; validUntil: Date; authorizedBy: string[]; changes: boolean } | { refused: string; codes: number[] }> {
   const account = await server.getAccount(source);
   const unsimulated = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: STELLAR.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth }))
@@ -131,7 +141,13 @@ export async function buildWithAuth(
   if (rpc.Api.isSimulationError(simulation)) return { refused: simulation.error, codes: contractErrorCodes(simulation.events ?? []) };
   const assembled = rpc.assembleTransaction(unsimulated, simulation).build();
   const validUntil = new Date(Number(assembled.timeBounds?.maxTime ?? 0) * 1000);
-  return { transaction: assembled.toXDR(), hash: Buffer.from(assembled.hash()).toString("hex"), fee: BigInt(assembled.fee), validUntil };
+  return {
+    transaction: assembled.toXDR(),
+    hash: Buffer.from(assembled.hash()).toString("hex"),
+    fee: BigInt(assembled.fee),
+    validUntil,
+    ...effectOf(simulation.transactionData.getReadWrite()),
+  };
 }
 
 /**
