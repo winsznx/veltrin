@@ -67,7 +67,13 @@
 .docs-site .doc-code + .doc-code { margin-top: 12px; }
 .docs-site .doc-code code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 400; color: var(--ink); white-space: pre; overflow-wrap: normal; letter-spacing: 0; }
 
-.docs-site .doc-table { overflow-x: auto; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
+/* A shade on an edge a wide table runs past. The first two layers scroll with the table and cover the shade once its end shows. */
+.docs-site .doc-table { overflow-x: auto; border-radius: 14px; background:
+  linear-gradient(to right, var(--surface) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--surface) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--rule-strong), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--rule-strong), transparent) right / 16px 100% no-repeat scroll,
+  var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
 .docs-site .doc-table table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.5; }
 .docs-site .doc-table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-3); background: var(--sunk); padding: 10px 14px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 .docs-site .doc-table td { padding: 12px 14px; border-top: 1px solid var(--rule); vertical-align: top; color: var(--ink-2); min-width: 140px; }
