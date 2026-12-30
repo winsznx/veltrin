@@ -170,11 +170,11 @@ async function currentAttestation(transfer: Transfer, ports: Ports) {
   const held = { message: transfer.message!, attestation: transfer.attestation! };
   if (isCurrent(held.message)) return held;
 
-  const renewed = (await ports.messages(transfer)).find(
-    ({ message }) => decodeMessage(message).nonce === transfer.nonce && isCurrent(message),
-  );
-  if (renewed && isAttested(renewed)) return { message: renewed.message, attestation: renewed.attestation };
-  if (!renewed) await ports.reattest(transfer.nonce!);
+  const messages = await ports.messages(transfer);
+  const renewed = messages.filter(isAttested).find(({ message }) => decodeMessage(message).nonce === transfer.nonce && isCurrent(message));
+  if (renewed) return { message: renewed.message, attestation: renewed.attestation };
+  // While Circle signs again it answers with an empty message, so asking once more would change nothing.
+  if (messages.every(isAttested)) await ports.reattest(transfer.nonce!);
   return undefined;
 }
 

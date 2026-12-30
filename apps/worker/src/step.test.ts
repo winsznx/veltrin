@@ -296,6 +296,18 @@ test("an expired attestation is renewed for the same message", async () => {
   assert.deepEqual(renewed.reattested, []);
 });
 
+test("an expired attestation Circle is signing again is waited for, not asked for twice", async () => {
+  // #given an expired attestation, and Circle answering with the empty message it gives while it signs
+  const expired = incoming({ state: "ATTESTED", message: encode({ direction: "in", expires: 99n }) });
+  const signing = worldWith({ messages: [iris("0x", "pending_confirmations")] });
+
+  // #when the worker comes to deliver it
+  const outcome = await step(expired, signing.ports, NOW);
+
+  // #then it waits and asks for nothing
+  assert.deepEqual([outcome, signing.reattested], [{ waitMs: 15_000 }, []]);
+});
+
 test("an incoming payment finishes only when the rule has been applied", async () => {
   const landed = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint" });
   const allocation = { tx: "theirs", received: 10n, repaid: 5n, reserved: 2n, released: 3n };
