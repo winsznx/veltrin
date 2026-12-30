@@ -1,4 +1,7 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { readFile } from "node:fs/promises";
+import fontkit, { type Font } from "@pdf-lib/fontkit";
+import subsetFont from "subset-font";
+import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { InvoiceView } from "./invoices.ts";
 
 const STATUS: Record<string, string> = {
@@ -56,6 +59,46 @@ export function invoicesCsv(invoices: InvoiceView[], checkoutUrl: (id: string) =
   return [CSV_COLUMNS.join(","), ...rows.map((row) => row.join(","))].join("\r\n") + "\r\n";
 }
 
+/**
+ * Noto Sans, under the SIL Open Font License, which has the Latin letters and marks of Yoruba, Igbo
+ * and Hausa, Greek, Cyrillic and the naira sign. A PDF's built-in fonts stop at Western Europe.
+ */
+async function readFonts(): Promise<Fonts> {
+  const file = (path: string): Promise<Buffer> => readFile(new URL(import.meta.resolve(`@expo-google-fonts/noto-sans/${path}`)));
+  const [regular, bold] = await Promise.all([file("400Regular/NotoSans_400Regular.ttf"), file("700Bold/NotoSans_700Bold.ttf")]);
+  return { regular, bold, shapes: fontkit.create(bold), known: new Set(fontkit.create(regular).characterSet) };
+}
+
+interface Fonts {
+  regular: Buffer;
+  bold: Buffer;
+  /** The bold font read, for where it puts each accent. */
+  shapes: Font;
+  /** Every code point the font can draw. */
+  known: ReadonlySet<number>;
+}
+
+let fonts: Promise<Fonts> | undefined;
+
+/**
+ * A letter typed with its mark stays one glyph and no two letters join into one, since pdf-lib knows
+ * the width only of glyphs that stand for a character by themselves.
+ */
+const LETTER_BY_LETTER = { ccmp: false, liga: false };
+
+/** Everything the PDF prints besides the title is plain ASCII. */
+const ASCII = String.fromCharCode(...Array.from({ length: 0x7f - 0x20 }, (_, index) => 0x20 + index));
+
+/** Stands in for a character the font can't draw, such as an emoji. */
+const MISSING = "\ufffd";
+const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+/** `value` on one line, with each character the font lacks shown as the replacement mark instead of failing the whole PDF. */
+export function drawable(value: string, known: ReadonlySet<number>): string {
+  const line = value.normalize("NFC").replace(/[\p{Cc}\s]+/gu, " ");
+  return Array.from(graphemes.segment(line), ({ segment }) => (Array.from(segment).every((character) => known.has(character.codePointAt(0)!)) ? segment : MISSING)).join("");
+}
+
 /** Writes rows top down, keeping the cursor so callers don't track coordinates. */
 class Sheet {
   private y = A4.height - MARGIN;
@@ -83,6 +126,21 @@ class Sheet {
     this.y -= 9;
   }
 
+  /** The title, drawn glyph by glyph because pdf-lib ignores where the font puts an accent over its letter. */
+  title(value: string, shapes: Font, size: number, gap: number): void {
+    const { glyphs, positions } = shapes.layout(value, LETTER_BY_LETTER);
+    const units = positions.reduce((total, { xAdvance }) => total + xAdvance, 0) / shapes.unitsPerEm;
+    const scale = Math.min(size, (A4.width - 2 * MARGIN) / units) / shapes.unitsPerEm;
+    this.y -= size;
+    let x = MARGIN;
+    glyphs.forEach(({ codePoints }, index) => {
+      const { xAdvance, xOffset, yOffset } = positions[index]!;
+      this.page.drawText(String.fromCodePoint(...codePoints), { x: x + xOffset * scale, y: this.y + yOffset * scale, size: scale * shapes.unitsPerEm, font: this.bold, color: INK });
+      x += xAdvance * scale;
+    });
+    this.y -= gap;
+  }
+
   rule(): void {
     this.y -= 10;
     this.page.drawLine({ start: { x: MARGIN, y: this.y }, end: { x: A4.width - MARGIN, y: this.y }, thickness: 0.6, color: RULE });
@@ -105,11 +163,16 @@ export async function invoicePdf(invoice: InvoiceView, checkoutUrl: string): Pro
   document.setTitle(`Invoice: ${invoice.title}`);
   document.setProducer("Veltrin");
   document.setCreationDate(new Date(invoice.createdAt));
-  const sheet = new Sheet(document.addPage([A4.width, A4.height]), await document.embedFont(StandardFonts.Helvetica), await document.embedFont(StandardFonts.HelveticaBold));
+  document.registerFontkit(fontkit);
+  const { regular, bold, shapes, known } = await (fonts ??= readFonts());
+  const title = drawable(invoice.title, known);
+  // pdf-lib's own subsetting drops most of this font's letters, so each file is cut down before it's embedded.
+  const embed = async (font: Buffer): Promise<PDFFont> => document.embedFont(await subsetFont(font, ASCII + title, { targetFormat: "truetype" }), { features: LETTER_BY_LETTER });
+  const sheet = new Sheet(document.addPage([A4.width, A4.height]), await embed(regular), await embed(bold));
 
   sheet.text("Veltrin", 14, { bold: true, gap: 28 });
   sheet.text("Invoice", 10, { color: QUIET, gap: 6 });
-  sheet.text(invoice.title, 20, { bold: true, gap: 20 });
+  sheet.title(title, shapes, 20, 20);
   sheet.amount("USDC", usdc(invoice.amount));
   sheet.rule();
   sheet.pair("Status", STATUS[invoice.status] ?? invoice.status);
