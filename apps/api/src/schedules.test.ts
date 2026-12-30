@@ -33,6 +33,7 @@ function fakeChain({ owner = OWNER, refuseSends = false } = {}) {
   const sent: string[] = [];
   const consentWindows = new Map<string, Date>();
   const chain: PaymentChain = {
+    ownerOf: async () => owner,
     readVault: async () => ({
       owner,
       situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: CASH, forwardFee: 52_666n, creditBlockers: [], sale: null },

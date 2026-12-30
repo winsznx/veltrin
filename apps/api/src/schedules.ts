@@ -225,7 +225,7 @@ async function confirmScheduleRule(sql: Database, rules: ScheduleRules | null, s
 /** Lists and quotes the schedule from now on, once the transaction it came with is signed by the vault's owner. */
 export async function confirmSchedule(
   sql: Database,
-  chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil">,
+  chain: Pick<PaymentChain, "ownerOf" | "verify" | "validUntil">,
   id: string,
   input: unknown,
   now = Date.now(),
@@ -234,8 +234,7 @@ export async function confirmSchedule(
   const schedule = (await findSchedule(sql, id)) ?? refuse("no such schedule", 404);
   if (schedule.rule) return confirmScheduleRule(sql, rules, schedule, input, now);
   if (schedule.confirmedAt) refuse("this schedule is already confirmed", 409);
-  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
-  const { owner } = await chain.readVault(schedule.vault, destination);
+  const owner = await chain.ownerOf(schedule.vault);
   const signed = text(record(input), "transaction");
   const problem = chain.verify(signed, schedule.consentHash, owner);
   if (problem) refuse(problem, 422);
@@ -252,7 +251,7 @@ export async function confirmSchedule(
  */
 export async function askToCancelSchedule(
   sql: Database,
-  chain: Pick<PaymentChain, "readVault" | "buildConsent">,
+  chain: Pick<PaymentChain, "ownerOf" | "buildConsent">,
   id: string,
   now = Date.now(),
   rules: ScheduleRules | null = null,
@@ -272,8 +271,7 @@ export async function askToCancelSchedule(
     }
     return { ...(await show(sql, schedule, now)), func: built.func, auth: built.auth };
   }
-  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
-  const { owner } = await chain.readVault(schedule.vault, destination);
+  const owner = await chain.ownerOf(schedule.vault);
   const consent = await chain.buildConsent(owner, cancelDigest(schedule.id), new Date(now + CONSENT_VALID_MS));
   return { ...(await show(sql, schedule, now)), transaction: consent.transaction };
 }
@@ -285,7 +283,7 @@ export async function askToCancelSchedule(
  */
 export async function cancelSchedule(
   sql: Database,
-  chain: Pick<PaymentChain, "readVault" | "verify" | "validUntil" | "buildConsent">,
+  chain: Pick<PaymentChain, "ownerOf" | "verify" | "validUntil" | "buildConsent">,
   id: string,
   input: unknown,
   now = Date.now(),
@@ -300,8 +298,7 @@ export async function cancelSchedule(
     if (!(await markCancelled(sql, id))) refuse("this schedule is already cancelled", 409);
     return show(sql, (await findSchedule(sql, id))!, now);
   }
-  const destination = evmChain(schedule.destination) ?? refuse("this schedule's chain is no longer offered", 409);
-  const { owner } = await chain.readVault(schedule.vault, destination);
+  const owner = await chain.ownerOf(schedule.vault);
   const signed = text(record(input), "transaction");
   const passed = `the time to cancel has passed. Ask again and sign within ${CONSENT_VALID_MS / 60_000} minutes`;
   const validUntil = chain.validUntil(signed) ?? refuse(passed, 409);

@@ -49,6 +49,7 @@ function fakeChain(cash: bigint, { owner = OWNER, sale, blockersAtSubmit = [], s
   const built: VaultCall[] = [];
   const sent: string[] = [];
   const chain: PaymentChain = {
+    ownerOf: async () => owner,
     readVault: async () => ({
       owner,
       situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash, forwardFee: 52_666n, creditBlockers: [], sale: sale ?? null },

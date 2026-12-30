@@ -42,6 +42,8 @@ export type VaultHoldings = Omit<VaultReading, "situation"> & {
 
 /** Everything the payment routes need from the chains, so they can be tested without one. */
 export interface PaymentChain {
+  /** The vault's owner, read from its config alone. Refuses a contract that isn't a Veltrin vault. */
+  ownerOf(vault: string): Promise<string>;
   /** Reads the vault and what paying to `destination` costs. Refuses a contract that isn't a Veltrin vault. */
   readVault(vault: string, destination: EvmChain): Promise<VaultReading>;
   /** Why new credit for this vault should wait, read again now. Empty when it may go ahead. */
