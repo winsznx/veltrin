@@ -3,7 +3,7 @@ import { Circle, CircleAlert, CircleCheck, ExternalLink, FileX, LoaderCircle, Lo
 import { useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api, ApiError, type Chain, type Checkout as CheckoutCalls, type Invoice } from "../../lib/api.ts";
-import { balances, connectEvm, discoverWallets, EvmError, sendAndWait, switchTo, usdcUnits, type EvmWallet } from "../../lib/evm.ts";
+import { balances, connectEvm, discoverWallets, EvmError, sendAndWait, switchTo, usdcUnits, type EvmWallet, type HelpLink } from "../../lib/evm.ts";
 import { day, fromUnits, money, owed, short } from "../../lib/format.ts";
 import { useChains, useInvoice } from "../../lib/queries.ts";
 import { chainLogo, ChainTag, Logo } from "../../ui/brand.tsx";
@@ -27,6 +27,7 @@ interface Run {
   at: StepId | "done";
   failed: boolean;
   error: string | null;
+  help: HelpLink | null;
   account: string | null;
   approve: `0x${string}` | null;
   burn: `0x${string}` | null;
@@ -35,7 +36,7 @@ interface Run {
   landsIn: string | null;
 }
 
-const START: Run = { at: "connect", failed: false, error: null, account: null, approve: null, burn: null, transfer: null, landsIn: null };
+const START: Run = { at: "connect", failed: false, error: null, help: null, account: null, approve: null, burn: null, transfer: null, landsIn: null };
 const REPORT_TRIES = 6;
 const REPORT_GAP_MS = 3_000;
 
@@ -109,10 +110,10 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
   const blocker = blockerFor(invoice);
   const running = run !== null && !run.failed && run.at !== "done";
 
-  const fail = (state: Run, error: unknown) => setRun({ ...state, failed: true, error: error instanceof Error ? error.message : String(error) });
+  const fail = (state: Run, error: unknown) => setRun({ ...state, failed: true, error: error instanceof Error ? error.message : String(error), help: error instanceof EvmError ? error.help : null });
 
   const finish = async (state: Run, burn: `0x${string}`) => {
-    let current: Run = { ...state, at: "report", failed: false, error: null, burn };
+    let current: Run = { ...state, at: "report", failed: false, error: null, help: null, burn };
     setRun(current);
     try {
       const transfer = await report(invoice.id, source, burn);
@@ -138,8 +139,8 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
       state = { ...state, landsIn: calls.landsIn };
       const held = await balances(provider, calls.usdc, account);
       if (held.usdc < usdcUnits(calls.send))
-        throw new EvmError(`This wallet holds ${money(fromUnits(held.usdc.toString(), 6))} USDC on ${source.name} and the payment needs ${owed(calls.send, 4)} with Circle's fee. Get test USDC from faucet.circle.com, then try again.`);
-      if (held.gas === 0n) throw new EvmError(`This wallet has no ${source.gas.symbol} on ${source.name} to pay for gas. Get some from a ${source.name} faucet, then try again.`);
+        throw new EvmError(`This wallet holds ${money(fromUnits(held.usdc.toString(), 6))} USDC on ${source.name} and the payment needs ${owed(calls.send, 4)} with Circle's fee. Get test USDC from Circle's faucet, then try again.`, { label: "Open Circle's faucet", href: "https://faucet.circle.com" });
+      if (held.gas === 0n) throw new EvmError(`This wallet has no ${source.gas.symbol} on ${source.name} to pay for gas. Get some for free from a faucet, then try again.`, { label: `Find test ${source.gas.symbol} for ${source.name}`, href: source.gasFaucet });
       const [approveCall, burnCall] = calls.calls;
       if (!approveCall || !burnCall) throw new EvmError("The checkout came back without its two calls. Reload the page and try again.");
       state = { ...state, at: "approve" };
@@ -201,6 +202,14 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
           <div>
             <b>{burnSent ? `Your payment left ${source.name}. Don't pay again.` : "Nothing was paid."}</b>
             <p>{run.error}</p>
+            {run.help && (
+              <div className="actions">
+                <a className="btn btn-quiet btn-sm" href={run.help.href} target="_blank" rel="noreferrer">
+                  <ExternalLink className="i" aria-hidden="true" />
+                  {run.help.label}
+                </a>
+              </div>
+            )}
             {burnSent && run.burn && (
               <div className="actions">
                 <button type="button" className="btn btn-signal btn-sm" onClick={() => void finish(run, run.burn!)}>

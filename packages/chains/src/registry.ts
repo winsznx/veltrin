@@ -22,6 +22,8 @@ export interface EvmChain {
   messenger: `0x${string}`;
   transmitter: `0x${string}`;
   explorer: string;
+  /** Where the chain's own project, or ethereum.org for Arbitrum, which has no list of its own, says to get test gas. */
+  gasFaucet: string;
   /** Whether Circle offers Fast Transfer from here. A chain without it attests at its own finality, whatever a burn asks for. */
   offersFast: boolean;
   /** The committed evidence for each direction, or null while it is unproven and not offered. */
@@ -48,6 +50,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.basescan.org",
+    gasFaucet: "https://docs.base.org/get-started/get-funds",
     offersFast: true,
     proof: { payout: "evidence/gate-zero/G0.3.json", income: "evidence/gate-zero/G0.4-fast.json" },
     preVerificationGasBps: 10_000,
@@ -63,6 +66,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.etherscan.io",
+    gasFaucet: "https://ethereum.org/developers/docs/networks/#sepolia",
     offersFast: true,
     proof: { payout: "evidence/chains/ethereum-sepolia-payout.json", income: "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json" },
     // No margin got a gasless operation included here, so it signs the estimate. Pimlico's state-gas check
@@ -82,6 +86,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.arbiscan.io",
+    gasFaucet: "https://ethereum.org/developers/docs/networks/#arbitrum-sepolia",
     offersFast: true,
     proof: { payout: "evidence/chains/arbitrum-sepolia-payout.json", income: "evidence/chains/arbitrum-sepolia-income.json" },
     preVerificationGasBps: 10_000,
@@ -97,6 +102,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://amoy.polygonscan.com",
+    gasFaucet: "https://faucet.polygon.technology",
     offersFast: false,
     proof: { payout: "evidence/chains/polygon-amoy-payout-c8738cdd856c.json", income: "evidence/chains/polygon-amoy-income-c8738cdd856c.json" },
     preVerificationGasBps: 10_000,

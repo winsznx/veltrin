@@ -147,6 +147,8 @@ export interface Chain {
   explorer: string;
   /** What the chain's gas is paid in: ETH on the Sepolias, POL on Polygon PoS Amoy. */
   gas: { name: string; symbol: string; decimals: number };
+  /** Where to get test gas for free. */
+  gasFaucet: string;
   payout: boolean;
   income: boolean;
   evidence: { payout: string | null; income: string | null };

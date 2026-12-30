@@ -33,8 +33,20 @@ export interface EvmNetwork {
 const RECEIPT_POLL_MS = 2_000;
 const RECEIPT_WAIT_MS = 5 * 60_000;
 
-/** A wallet's refusal or a chain failure, worded for the payer. */
-export class EvmError extends Error {}
+/** A page that helps the payer fix what went wrong. */
+export interface HelpLink {
+  label: string;
+  href: string;
+}
+
+/** A wallet's refusal or a chain failure, worded for the payer, with where to go when a page can fix it. */
+export class EvmError extends Error {
+  readonly help: HelpLink | null;
+  constructor(message: string, help: HelpLink | null = null) {
+    super(message);
+    this.help = help;
+  }
+}
 
 function codeOf(error: unknown): number | null {
   return typeof error === "object" && error !== null && "code" in error && typeof error.code === "number" ? error.code : null;

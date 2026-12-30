@@ -208,6 +208,7 @@ const GET: [RegExp, Handler][] = [
           usdc: chain.usdc,
           explorer: chain.explorer,
           gas: gasCurrency(chain),
+          gasFaucet: chain.gasFaucet,
           payout: chain.proof.payout !== null,
           income: chain.proof.income !== null,
           evidence: chain.proof,
