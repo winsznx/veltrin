@@ -22,7 +22,11 @@ export interface RepayRule extends NewRepayRule {
 export type RepaymentStatus = "sent" | "landed" | "failed";
 
 export interface Repayment {
-  tx: string;
+  id: string;
+  /** The hash it was sent under, once the fee relay's answer or its booking gave it. */
+  tx: string | null;
+  /** The digest of the signed request the fee relay got. Null for one saved before requests were. */
+  request: string | null;
   rule: string;
   /** USDC in Stellar's seven decimals. */
   amount: bigint;
@@ -49,7 +53,9 @@ function toRule(row: Row): RepayRule {
 }
 
 const toRepayment = (row: Row): Repayment => ({
-  tx: row.tx as string,
+  id: row.id as string,
+  tx: (row.tx as string | null) ?? null,
+  request: (row.request as string | null) ?? null,
   rule: row.rule as string,
   amount: BigInt(row.amount as string),
   sentAt: row.sent_at as Date,
@@ -107,19 +113,32 @@ export async function markRepayRuleRemoved(sql: Database, id: string): Promise<b
   return rows.length === 1;
 }
 
-/** Saved before the repayment is sent, under the hash it will land with. */
-export async function saveRepayment(sql: Database, repayment: { tx: string; rule: string; amount: bigint }, now = new Date()): Promise<void> {
-  await sql`INSERT INTO repayments ${sql({ tx: repayment.tx, rule: repayment.rule, amount: repayment.amount.toString(), sent_at: now })}`;
+/** Saves a repayment before it's sent, under the digest of its signed request. Returns its id. */
+export async function saveRepayment(sql: Database, repayment: { request: string; rule: string; amount: bigint }, now = new Date()): Promise<string> {
+  const [row] = await sql<{ id: string }[]>`
+    INSERT INTO repayments ${sql({ request: repayment.request, rule: repayment.rule, amount: repayment.amount.toString(), sent_at: now })}
+    RETURNING id`;
+  return row!.id;
 }
 
-export async function settleRepayment(sql: Database, tx: string, status: Exclude<RepaymentStatus, "sent">, ledger: number | null): Promise<void> {
-  await sql`UPDATE repayments SET status = ${status}, ledger = ${ledger} WHERE tx = ${tx}`;
+/** Records the hash the fee relay sent a repayment under. */
+export async function nameRepayment(sql: Database, id: string, tx: string): Promise<void> {
+  await sql`UPDATE repayments SET tx = ${tx} WHERE id = ${id}`;
 }
 
-/** The rule's repayments, latest first. */
-export async function repaymentsOf(sql: Database, rule: string, limit = 20): Promise<Repayment[]> {
-  const rows = await sql<Row[]>`SELECT * FROM repayments WHERE rule = ${rule} ORDER BY sent_at DESC LIMIT ${limit}`;
-  return rows.map(toRepayment);
+export async function settleRepayment(sql: Database, id: string, status: Exclude<RepaymentStatus, "sent">, ledger: number | null): Promise<void> {
+  await sql`UPDATE repayments SET status = ${status}, ledger = ${ledger} WHERE id = ${id}`;
+}
+
+/** Forgets a repayment the fee relay never sent. */
+export async function forgetRepayment(sql: Database, id: string): Promise<void> {
+  await sql`DELETE FROM repayments WHERE id = ${id} AND tx IS NULL`;
+}
+
+/** The rule's repayments that went out, latest first. */
+export async function repaymentsOf(sql: Database, rule: string, limit = 20): Promise<(Repayment & { tx: string })[]> {
+  const rows = await sql<Row[]>`SELECT * FROM repayments WHERE rule = ${rule} AND tx IS NOT NULL ORDER BY sent_at DESC LIMIT ${limit}`;
+  return rows.map((row) => ({ ...toRepayment(row), tx: row.tx as string }));
 }
 
 /** Repayments still waiting to be seen on the ledger, oldest first. */

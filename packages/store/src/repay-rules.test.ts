@@ -8,6 +8,7 @@ import {
   liveRepayRule,
   liveRepayRules,
   markRepayRuleRemoved,
+  nameRepayment,
   repaymentsOf,
   saveRepayment,
   settleRepayment,
@@ -69,11 +70,11 @@ test("a repayment is saved as sent and settled once the ledger shows it", async 
   // #given
   const rule = await ask();
   await confirmRepayRule(sql, rule.id, 1);
-  const tx = randomUUID();
-  await saveRepayment(sql, { tx, rule: rule.id, amount: 3_000_000n });
-  const waiting = (await unsettledRepayments(sql)).some((repayment) => repayment.tx === tx);
+  const id = await saveRepayment(sql, { request: randomUUID(), rule: rule.id, amount: 3_000_000n });
+  const waiting = (await unsettledRepayments(sql)).some((repayment) => repayment.id === id);
+  await nameRepayment(sql, id, randomUUID());
   // #when
-  await settleRepayment(sql, tx, "landed", 6_500_000);
+  await settleRepayment(sql, id, "landed", 6_500_000);
   // #then
   const [repayment] = await repaymentsOf(sql, rule.id);
   assert.deepEqual([waiting, repayment?.status, repayment?.ledger, repayment?.amount], [true, "landed", 6_500_000, 3_000_000n]);

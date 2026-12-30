@@ -7,14 +7,25 @@
  */
 import { nextDue, type PolicySchedule } from "@veltrin/chains/policy";
 import type { Database } from "@veltrin/store/database";
-import { liveRepayRules, markRepayRuleRemoved, saveRepayment, settleRepayment, unsettledRepayments, type RepayRule } from "@veltrin/store/repay-rules";
+import {
+  forgetRepayment,
+  liveRepayRules,
+  markRepayRuleRemoved,
+  nameRepayment,
+  saveRepayment,
+  settleRepayment,
+  unsettledRepayments,
+  type Repayment,
+  type RepayRule,
+} from "@veltrin/store/repay-rules";
+import { transactionFor } from "@veltrin/store/sponsored";
 import type { Log } from "./worker.ts";
 
 /** How often the worker looks at the rules. A repayment is due once a day, so a minute late is nothing. */
 export const REPAY_MS = 60_000;
 /** Seconds past due before trying, so a ledger clock a little behind this one doesn't refuse it. */
 const DUE_MARGIN_SECONDS = 30;
-/** A relayed transaction is valid for a minute. Not found well after that, it never landed. */
+/** The scheduler's signature lasts about five minutes, and a relayed transaction one. Not found well after that, it never landed. */
 const LOST_AFTER_MS = 10 * 60_000;
 
 export interface RepayPorts {
@@ -23,10 +34,17 @@ export interface RepayPorts {
   schedule(wallet: string, ruleId: number): Promise<PolicySchedule | null>;
   /** The vault's USDC cash and its USDC debt to the pool, in Stellar units. */
   owed(vault: string): Promise<{ cash: bigint; debt: bigint }>;
-  /** Sends the vault's `repay(amount)`, signed by the scheduler under `ruleId`. `ledger` is null while it's still pending. */
-  repay(wallet: string, vault: string, ruleId: number, amount: bigint): Promise<{ hash: string; ledger: number | null }>;
+  /** The vault's `repay(amount)`, signed by the scheduler under `ruleId` and not yet sent, so it can be saved first. */
+  prepare(wallet: string, vault: string, ruleId: number, amount: bigint): Promise<PreparedRepayment>;
   /** What became of a sent repayment, or null while the network hasn't decided. */
   outcome(hash: string, sentAt: Date, now: Date): Promise<{ status: "landed" | "failed"; ledger: number | null } | null>;
+}
+
+export interface PreparedRepayment {
+  /** The digest the fee relay books this request under. */
+  request: string;
+  /** Sends it through the fee relay. `ledger` is null while it's still pending. An error doesn't mean it wasn't sent. */
+  send(): Promise<{ hash: string; ledger: number | null }>;
 }
 
 /** Why a live rule wasn't repaid this time, or what was sent. */
@@ -58,23 +76,38 @@ export async function repayRule(sql: Database, ports: RepayPorts, rule: RepayRul
   const { cash, debt } = await ports.owed(rule.vault);
   const amount = [cash, debt, schedule.maxAmount].reduce((least, next) => (next < least ? next : least));
   if (amount <= 0n) return { kind: "nothing owed" };
-  const sent = await ports.repay(rule.wallet, rule.vault, rule.ruleId!, amount);
-  await saveRepayment(sql, { tx: sent.hash, rule: rule.id, amount }, now);
-  if (sent.ledger !== null) await settleRepayment(sql, sent.hash, "landed", sent.ledger);
+  const prepared = await ports.prepare(rule.wallet, rule.vault, rule.ruleId!, amount);
+  const id = await saveRepayment(sql, { request: prepared.request, rule: rule.id, amount }, now);
+  const sent = await prepared.send();
+  await nameRepayment(sql, id, sent.hash);
+  if (sent.ledger !== null) await settleRepayment(sql, id, "landed", sent.ledger);
   return { kind: "sent", hash: sent.hash, amount, landed: sent.ledger !== null };
+}
+
+/** The hash an unsettled repayment was sent under. One whose answer never came is found by the relay's booking. */
+async function hashOf(sql: Database, repayment: Repayment): Promise<string | null> {
+  if (repayment.tx !== null || repayment.request === null) return repayment.tx;
+  const booked = await transactionFor(sql, repayment.request);
+  if (booked !== null) await nameRepayment(sql, repayment.id, booked);
+  return booked;
 }
 
 /** Settles what earlier rounds sent and left pending, then takes every live rule one step. One rule failing doesn't hold up the rest. */
 export async function repayOnce(sql: Database, ports: RepayPorts, log: Log, now = new Date()): Promise<void> {
   const pending = new Set<string>();
   for (const repayment of await unsettledRepayments(sql)) {
-    const outcome = await ports.outcome(repayment.tx, repayment.sentAt, now);
+    const tx = await hashOf(sql, repayment);
+    if (tx === null && lostAfter(repayment.sentAt, now)) {
+      await forgetRepayment(sql, repayment.id);
+      continue;
+    }
+    const outcome = tx === null ? null : await ports.outcome(tx, repayment.sentAt, now);
     if (outcome === null) {
       pending.add(repayment.rule);
       continue;
     }
-    await settleRepayment(sql, repayment.tx, outcome.status, outcome.ledger);
-    log("repayment settled", { tx: repayment.tx, status: outcome.status, ledger: outcome.ledger });
+    await settleRepayment(sql, repayment.id, outcome.status, outcome.ledger);
+    log("repayment settled", { tx, status: outcome.status, ledger: outcome.ledger });
   }
   for (const rule of await liveRepayRules(sql)) {
     try {

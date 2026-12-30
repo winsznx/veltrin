@@ -5,7 +5,7 @@ import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { STELLAR_ASSET, SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
-import { releaseSponsorship, reserveSponsorship, settleSponsorship, unresolvedSponsorships, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
+import { releaseSponsorship, requestDigest, reserveSponsorship, settleSponsorship, unresolvedSponsorships, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
 import { RequestError } from "./payments.ts";
 import { DailyAllowance } from "./rate-limit.ts";
 
@@ -289,7 +289,8 @@ export class FeeRelay {
     if (!assembled.authorizedBy.includes(actsFor)) refuse(403, notSignedBy(actsFor));
     if (assembled.maxFee > this.#caps.perTransaction)
       refuse(422, `this would cost up to ${xlm(assembled.maxFee)} XLM in fees, past the ${xlm(this.#caps.perTransaction)} XLM Veltrin pays for one transaction`);
-    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, maxFee: assembled.maxFee, validUntil: assembled.validUntil, ...booking }, this.#caps, now());
+    const request = requestDigest(func.toXdr("base64"), auth.map((entry) => entry.toXdr("base64")));
+    const full = await reserveSponsorship(this.#sql, { hash: assembled.hash, maxFee: assembled.maxFee, validUntil: assembled.validUntil, request, ...booking }, this.#caps, now());
     if (full) refuse(429, FULL[full]);
     if (beforeSend) {
       try {

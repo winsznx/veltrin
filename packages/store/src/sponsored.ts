@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Database } from "./database.ts";
 
 /** What the fee account may spend and how often, over rolling windows. Fees are in stroops. */
@@ -19,7 +20,7 @@ const DAY_MS = 24 * HOUR_MS;
  */
 export async function reserveSponsorship(
   sql: Database,
-  entry: { hash: string; contract: string; maxFee: bigint; validUntil: Date; deployed?: string },
+  entry: { hash: string; contract: string; maxFee: bigint; validUntil: Date; deployed?: string; request?: string },
   caps: SponsorCaps,
   now: Date,
 ): Promise<SponsorRefusal | null> {
@@ -35,8 +36,8 @@ export async function reserveSponsorship(
     if (Number(row?.hour ?? 0) >= caps.perHour) return "hour";
     if (Number(row?.contract ?? 0) >= caps.perContractPerHour) return "contract";
     await tx`
-      INSERT INTO sponsored (hash, contract, max_fee, sent_at, valid_until, deployed)
-      VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now}, ${entry.validUntil}, ${entry.deployed ?? null})`;
+      INSERT INTO sponsored (hash, contract, max_fee, sent_at, valid_until, deployed, request)
+      VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now}, ${entry.validUntil}, ${entry.deployed ?? null}, ${entry.request ?? null})`;
     return null;
   });
 }
@@ -75,6 +76,15 @@ export async function sponsoredToday(sql: Database, now: Date): Promise<{ stroop
     SELECT sum(coalesce(charged, max_fee)) AS spent, count(*) AS count
     FROM sponsored WHERE sent_at > ${new Date(now.getTime() - DAY_MS)}`;
   return { stroops: BigInt(row?.spent ?? "0"), count: Number(row?.count ?? 0) };
+}
+
+/** What a relayed request is booked under: a digest of its host function and signed auth entries, each base64 XDR. */
+export const requestDigest = (func: string, auth: readonly string[]): string => createHash("sha256").update([func, ...auth].join("\n")).digest("hex");
+
+/** The hash of the transaction the fee relay last booked for a request, or null if it never got as far as sending one. */
+export async function transactionFor(sql: Database, request: string): Promise<string | null> {
+  const [row] = await sql<{ hash: string }[]>`SELECT hash FROM sponsored WHERE request = ${request} ORDER BY sent_at DESC LIMIT 1`;
+  return row?.hash ?? null;
 }
 
 /**

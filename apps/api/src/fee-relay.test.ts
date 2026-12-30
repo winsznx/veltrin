@@ -7,7 +7,7 @@ import { deployVaultOperation } from "@veltrin/chains/owner";
 import { STELLAR_ASSET, SubmissionRejected, Unconfirmed } from "@veltrin/chains/stellar";
 import { entryAddress } from "@veltrin/chains/smart-account";
 import type { Database } from "@veltrin/store/database";
-import { deployedBySponsor, sponsoredToday } from "@veltrin/store/sponsored";
+import { deployedBySponsor, requestDigest, sponsoredToday, transactionFor } from "@veltrin/store/sponsored";
 import { KIT_DEPLOYER } from "@veltrin/chains/account-birth";
 import { contractAddress, vaultOf } from "@veltrin/chains/addresses";
 import { temporaryDatabase } from "@veltrin/store/testing";
@@ -805,4 +805,17 @@ test("an account someone else deployed first, so the relay's own deployment fail
 
   // #then that account can't ask for starter XLM as one made on /start
   assert.equal(await deployedBySponsor(sql, creates), false);
+});
+
+test("a relayed request can be found again by its digest, so a sender that lost the answer learns the hash", async () => {
+  // #given a request the relay sent
+  const fake = fakeChain();
+  const asked = request(call(VAULT, "repay"));
+  await new FeeRelay(sql, fake.chain).relay(asked, CLIENT);
+
+  // #when its sender looks it up by what it posted
+  const hash = await transactionFor(sql, requestDigest(asked.func, asked.auth));
+
+  // #then it's the transaction that went out
+  assert.equal(hash, fake.sent[0]);
 });

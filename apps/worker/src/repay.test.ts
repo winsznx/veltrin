@@ -4,7 +4,8 @@ import { after, before, test } from "node:test";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Database } from "@veltrin/store/database";
-import { askForRepayRule, confirmRepayRule, findRepayRule, repaymentsOf, type RepayRule } from "@veltrin/store/repay-rules";
+import { askForRepayRule, confirmRepayRule, findRepayRule, repaymentsOf, unsettledRepayments, type RepayRule } from "@veltrin/store/repay-rules";
+import { reserveSponsorship } from "@veltrin/store/sponsored";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { repayOnce, type RepayPorts } from "./repay.ts";
 
@@ -45,11 +46,14 @@ function fakePorts(rule: RepayRule, { schedule = scheduleFor(rule) as PolicySche
     scheduler: SCHEDULER,
     schedule: async (wallet) => (wallet === rule.wallet ? schedule : scheduleFor(rule, { lastPaid: SECONDS })),
     owed: async () => ({ cash, debt }),
-    repay: async (_wallet, vault, ruleId, amount) => {
-      if (refuse) throw new Error("the relay refused the repayment with 422");
-      repaid.push({ vault, ruleId, amount });
-      return { hash: randomUUID(), ledger };
-    },
+    prepare: async (_wallet, vault, ruleId, amount) => ({
+      request: randomUUID(),
+      send: async () => {
+        if (refuse) throw new Error("the relay refused the repayment with 422");
+        repaid.push({ vault, ruleId, amount });
+        return { hash: randomUUID(), ledger };
+      },
+    }),
     outcome: async () => null,
   };
   return { ports, repaid };
@@ -180,4 +184,65 @@ test("a refused repayment is logged and records nothing", async () => {
   await repayOnce(sql, ports, (event, detail) => detail.rule === rule.id && events.push(event), NOW);
   // #then
   assert.deepEqual([events, (await repaymentsOf(sql, rule.id)).length], [["repayment failed"], 0]);
+});
+
+/** A due rule whose relay request goes out and whose answer never comes back, as `requests` counts them. */
+async function unansweredRepayment() {
+  const rule = await liveRule();
+  const { ports } = fakePorts(rule);
+  const requests: string[] = [];
+  const savedFirst: boolean[] = [];
+  ports.prepare = async () => {
+    const request = randomUUID();
+    return {
+      request,
+      send: async () => {
+        savedFirst.push((await unsettledRepayments(sql)).some((repayment) => repayment.request === request));
+        requests.push(request);
+        throw new Error("The operation was aborted due to timeout");
+      },
+    };
+  };
+  await repayOnce(sql, ports, quiet, NOW);
+  return { rule, ports, requests, savedFirst };
+}
+const minutesLater = (minutes: number): Date => new Date(NOW.getTime() + minutes * 60_000);
+
+test("a repayment is saved before it's sent", async () => {
+  // #given a due rule
+  // #when its repayment goes to the relay
+  const { savedFirst } = await unansweredRepayment();
+  // #then it was already saved
+  assert.deepEqual(savedFirst, [true]);
+});
+
+test("a repayment the relay never answered for holds its rule, so it isn't sent twice", async () => {
+  // #given a repayment whose answer was lost
+  const { ports, requests } = await unansweredRepayment();
+  // #when the worker looks again a minute later
+  await repayOnce(sql, ports, quiet, minutesLater(1));
+  // #then nothing new is sent
+  assert.equal(requests.length, 1);
+});
+
+test("a repayment whose answer was lost is settled under the hash the relay booked", async () => {
+  // #given a repayment whose answer was lost, and the relay's booking of it
+  const { rule, ports, requests } = await unansweredRepayment();
+  const hash = randomUUID();
+  await reserveSponsorship(sql, { hash, contract: rule.vault, maxFee: 1n, validUntil: minutesLater(1), request: requests[0]! }, { perDay: 100n, perHour: 100, perContractPerHour: 100 }, NOW);
+  ports.outcome = async (tx) => (tx === hash ? { status: "landed", ledger: 6_500_300 } : null);
+  // #when the worker looks again
+  await repayOnce(sql, ports, quiet, minutesLater(1));
+  // #then it's recorded as landed
+  const [repayment] = await repaymentsOf(sql, rule.id);
+  assert.deepEqual([repayment?.tx, repayment?.status, repayment?.ledger], [hash, "landed", 6_500_300]);
+});
+
+test("a repayment the relay never sent is tried again once its signature can no longer be used", async () => {
+  // #given a repayment the relay has no booking for
+  const { ports, requests } = await unansweredRepayment();
+  // #when the worker looks eleven minutes later
+  await repayOnce(sql, ports, quiet, minutesLater(11));
+  // #then it signs and sends a new one
+  assert.equal(requests.length, 2);
 });
