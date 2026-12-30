@@ -209,7 +209,7 @@ What ran on testnet, with a link to each run's evidence file. The newest vault c
 
 ### The demo vault
 
-The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 and 29 Dec 2026.
+The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds on a Mac with Apple silicon, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 and 29 Dec 2026.
 
 | Run | Result | Evidence |
 |---|---|---|
@@ -518,7 +518,9 @@ Scheduled page. Those screens have no recorded run from a phone yet. A schedule 
 account owns still needs the owner's signature run by run.
 
 `pnpm check:wasm` builds the contracts and checks the demo vault, its invoice address and the vault
-policy run the code this tree builds, byte for byte. CI runs it too. [`evidence/deploy/`](evidence/deploy) records each deploy:
+policy run the code this tree builds, byte for byte, on a Mac with Apple silicon, where the deployed code
+was built. Rust gives the vault and the policy other bytes of the same size on Linux x64, so there the
+check holds the build to those. CI runs it on both. [`evidence/deploy/`](evidence/deploy) records each deploy:
 the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
 
 The evidence index, [`evidence/README.md`](evidence/README.md), names the vault code each file ran

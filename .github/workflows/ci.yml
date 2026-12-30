@@ -63,7 +63,33 @@ jobs:
       - run: pnpm verify
       - name: Print the wasm hashes
         run: sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
-      # The built code against network.ts and against what the live vault, its invoice address and the policy run.
+      # The built code against the hashes Linux gives, and what the live vault, its invoice address and the policy run against network.ts.
+      - run: pnpm check:wasm
+
+  # The deployed code came from a Mac with Apple silicon, and only that platform gives its exact bytes.
+  deployed-code:
+    runs-on: macos-15
+    env:
+      STELLAR_CLI_VERSION: 30.0.1
+      # The hash GitHub publishes for this release's Apple silicon archive.
+      STELLAR_CLI_SHA256: 53e126c7be4ec096809a44cececdc7dee5131f261f3c8b85bdafb98053556d55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Install Stellar CLI
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/stellar-cli.tar.gz" "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-aarch64-apple-darwin.tar.gz"
+          echo "$STELLAR_CLI_SHA256  $RUNNER_TEMP/stellar-cli.tar.gz" | shasum -a 256 --check
+          tar -xzf "$RUNNER_TEMP/stellar-cli.tar.gz" -C "$RUNNER_TEMP" stellar
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/stellar" --version
+      - run: pnpm install --frozen-lockfile
       - run: pnpm check:wasm
 
   # Reads testnets and other projects' services, so a node that's down fails this job alone.
