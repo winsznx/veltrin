@@ -193,11 +193,17 @@ export async function relay(func: string, auth: readonly string[]): Promise<Sent
   return { hash: data.hash, ledger: landed?.ledger ?? null, confirmed: landed !== null };
 }
 
+/** The transaction once a ledger shows it succeeded, or null if that isn't known yet. A look-up that fails says nothing about it, so the wait goes on. */
 async function landedTransaction(hash: string): Promise<rpc.Api.GetSuccessfulTransactionResponse | null> {
   for (let attempt = 0; attempt < LOOKUPS; attempt += 1) {
-    const found = await chain().getTransaction(hash);
-    if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return found;
-    if (found.status === rpc.Api.GetTransactionStatus.FAILED) throw new PasskeyError(`The network ran it and it failed, so nothing changed. Transaction ${hash}`);
+    const found = await chain()
+      .getTransaction(hash)
+      .catch((error: unknown) => {
+        console.warn(`looking up ${hash} failed`, error);
+        return null;
+      });
+    if (found?.status === rpc.Api.GetTransactionStatus.SUCCESS) return found;
+    if (found?.status === rpc.Api.GetTransactionStatus.FAILED) throw new PasskeyError(`The network ran it and it failed, so nothing changed. Transaction ${hash}`);
     await wait(LOOKUP_GAP_MS);
   }
   return null;
