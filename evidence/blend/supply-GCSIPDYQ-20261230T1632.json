@@ -1,0 +1,36 @@
+{
+  "gate": "supply-GCSIPDYQ-20261230T1632",
+  "network": "testnet",
+  "recordedAt": "2026-12-30T16:32:34.793Z",
+  "commit": "7fbba18496a2bcf27fb08ab3be0fe22853e4108a",
+  "uncommittedChanges": false,
+  "meaning": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT, one of Veltrin's own testnet accounts, lent 70 Circle testnet USDC to the Blend v2.1 official pool new vaults use, so its vaults have USDC to borrow.",
+  "pool": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
+  "lender": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
+  "amount": "70.0000000",
+  "transaction": {
+    "hash": "6f3ae93d20394042412afc35224d983ff82babc28b1eb1024542bd54cb21e060",
+    "status": "SUCCESS",
+    "ledger": 6524937,
+    "feeStroops": "835497",
+    "instructions": 1861786,
+    "confirmMs": 4735
+  },
+  "before": {
+    "usdc": "102.0743260",
+    "supplyShares": "0",
+    "pool": {
+      "bSupply": "620000000",
+      "dSupply": "86051455"
+    }
+  },
+  "after": {
+    "usdc": "32.0743260",
+    "supplyShares": "699997500",
+    "pool": {
+      "bSupply": "1319997500",
+      "dSupply": "86051455"
+    }
+  },
+  "unit": "USDC in seven decimals, shares as the pool counts them"
+}
