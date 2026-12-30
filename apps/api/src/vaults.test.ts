@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { vaultOf, vaultsOf } from "@veltrin/chains/addresses";
+import { EVM_CHAINS } from "@veltrin/chains/registry";
+import { USDC } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
@@ -209,4 +211,18 @@ test("a send that ends in an RPC error is reported as unconfirmed, since the net
 
   // #then nothing claims it didn't happen
   assert.equal(result.confirmed, false);
+});
+
+test("a vault holding XLM reads while the pool's oracle has no XLM price", async () => {
+  // #given a pool whose oracle returned a price for USDC only
+  const { chain } = fakeChain();
+  const reading = await chain.readVault(VAULT, EVM_CHAINS["base-sepolia"]);
+  const priced = { ...reading.situation.pool, prices: { [USDC]: 10_000_000n } };
+  chain.readVault = async () => ({ ...reading, situation: { ...reading.situation, pool: priced } });
+
+  // #when the position is read
+  const position = await readPosition(sql, chain, VAULT);
+
+  // #then it answers, with the XLM and its value unpriced
+  assert.deepEqual([position.cash, position.health, position.collateral[0]!.value], ["0.6000000", null, null]);
 });

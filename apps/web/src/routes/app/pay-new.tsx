@@ -25,6 +25,7 @@ import { api, ApiError, type Chain, type Plan, type PlanKind, type Position, typ
 import { paymentAsk } from "../../lib/asks.ts";
 import { rememberTyped, typedFor } from "../../lib/typed-payment.ts";
 import { compare, money, owed, saleTerms, short } from "../../lib/format.ts";
+import { healthText } from "../../lib/health.ts";
 import { useChains, usePosition, useQuote } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Avatar } from "../../ui/avatar.tsx";
@@ -369,7 +370,7 @@ function CanPay({ position }: { position: Position }): ReactNode {
             <TrendingUp className="i" aria-hidden="true" />
             Health now
           </dt>
-          <dd>{position.health ? money(position.health) : "No debt"}</dd>
+          <dd>{healthText(position, "No debt")}</dd>
         </div>
       </dl>
       <p className="hint">Credit counts the health floor of {money(position.minHealth)} and keeps room for Circle's fee.</p>
@@ -422,7 +423,7 @@ export function PlanChoice({ plan, checked, recommended, locked, onPick }: { pla
         </span>
         <br />
         <span>
-          Health <b>{plan.healthAfter ? money(plan.healthAfter) : "no debt"}</b>
+          Health <b>{healthText({ health: plan.healthAfter, debt: plan.debtAfter }, "no debt")}</b>
         </span>
       </span>
     </button>
@@ -444,7 +445,7 @@ export function CreditGauge({ plan, position }: { plan: Plan; position: Position
             ? `Health ${money(plan.healthBefore)} to ${money(plan.healthAfter)}${times ? `, still ${times.toFixed(1)} times your floor` : ""}`
             : plan.healthAfter
               ? `Health after ${money(plan.healthAfter)}`
-              : "No debt before or after"}
+              : healthText({ health: plan.healthAfter, debt: plan.debtAfter }, "No debt before or after")}
         </span>
       </div>
       <div

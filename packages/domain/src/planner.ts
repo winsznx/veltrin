@@ -83,7 +83,7 @@ export interface Plan {
   cashAfter: bigint;
   debtBefore: bigint;
   debtAfter: bigint;
-  /** 7 decimals. Null when there is no debt. */
+  /** 7 decimals. Null when there is no debt, or when there is and the oracle has no price to measure it by. */
   healthBefore: bigint | null;
   healthAfter: bigint | null;
   /** The pool's variable rate after this borrow, a yearly fraction with 7 decimals. Not fixed. */
@@ -93,9 +93,10 @@ export interface Plan {
   sold: PlannedSale | null;
   /**
    * What the sale gives up against the pool's own oracle price: the collateral's oracle value
-   * less the USDC expected. Negative when the pair pays more than the oracle. Stellar units.
+   * less the USDC expected. Negative when the pair pays more than the oracle. Null while the
+   * oracle has no price to compare with. Stellar units.
    */
-  saleCost: bigint;
+  saleCost: bigint | null;
   /** Collateral of the sale's asset held before and after, in its smallest unit. */
   collateralBefore: bigint;
   collateralAfter: bigint;
@@ -145,11 +146,11 @@ function sizeSale({ asset, market, slippageBps }: SaleMarket, needed: bigint): P
   return { asset, amount, expected: amountOut(market, amount), minimum: needed };
 }
 
-/** The sold collateral's value at the pool's oracle price, in Stellar USDC units. */
-function oracleValue(pool: Pool, sale: PlannedSale, usdc: string): bigint {
+/** The sold collateral's value at the pool's oracle price, in Stellar USDC units, or null without a price. */
+function oracleValue(pool: Pool, sale: PlannedSale, usdc: string): bigint | null {
   const assetPrice = pool.prices[sale.asset];
   const usdcPrice = pool.prices[usdc];
-  if (!assetPrice || !usdcPrice) return 0n;
+  if (!assetPrice || !usdcPrice) return null;
   const decimals = BigInt(reserveOf(pool, sale.asset).config.decimals);
   const usdcDecimals = BigInt(reserveOf(pool, usdc).config.decimals);
   return (sale.amount * assetPrice * 10n ** usdcDecimals) / (usdcPrice * 10n ** decimals);
@@ -159,7 +160,7 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, fromSale: bigint, 
   const { pool, positions, usdc, cash } = situation;
   const cashUsed = burn - borrowed - fromSale;
   const debtBefore = debtIn(pool, positions, usdc);
-  const healthBefore = health(pool, positions).factor;
+  const healthBefore = health(pool, positions)?.factor ?? null;
   const saleAsset = situation.sale?.asset;
   const collateralBefore = saleAsset ? collateralIn(pool, positions, saleAsset) : 0n;
   const reasons: string[] = [];
@@ -194,7 +195,7 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, fromSale: bigint, 
   }
 
   const debtAfter = debtIn(after.pool, after.positions, usdc);
-  const healthAfter = health(after.pool, after.positions).factor;
+  const healthAfter = health(after.pool, after.positions)?.factor ?? null;
   if ((borrowed > 0n || sold) && healthAfter !== null && healthAfter < constraints.minHealth) {
     reasons.push("health would fall below your minimum");
   }
@@ -202,6 +203,7 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, fromSale: bigint, 
     reasons.push("debt would pass your limit");
   }
 
+  const soldValue = sold && oracleValue(pool, sold, usdc);
   const reserve = reserveOf(after.pool, usdc);
   const rate = borrowRate(reserve, utilization(reserve));
   return {
@@ -218,7 +220,7 @@ function plan(kind: PlanKind, burn: bigint, borrowed: bigint, fromSale: bigint, 
     borrowRate: rate,
     dailyInterest: ceilDiv(borrowed * rate, SCALAR_7 * DAYS_PER_YEAR),
     sold,
-    saleCost: sold ? oracleValue(pool, sold, usdc) - sold.expected : 0n,
+    saleCost: !sold ? 0n : soldValue === null ? null : soldValue - sold.expected,
     collateralBefore,
     collateralAfter: saleAsset ? collateralIn(after.pool, after.positions, saleAsset) : 0n,
     call: sold

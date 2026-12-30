@@ -155,7 +155,7 @@ function showPlan(plan: Plan) {
     borrowRateYearly: ratio(plan.borrowRate),
     estimatedDailyInterest: stellar(plan.dailyInterest),
     sold: sold(plan),
-    saleCost: stellar(plan.saleCost),
+    saleCost: plan.saleCost === null ? null : stellar(plan.saleCost),
     collateralBefore: stellar(plan.collateralBefore),
     collateralAfter: stellar(plan.collateralAfter),
     signatures: 1,

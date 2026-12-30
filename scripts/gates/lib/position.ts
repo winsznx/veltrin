@@ -22,7 +22,7 @@ export async function position(owner: Keypair, vault: string) {
     cash,
     reserve,
     debt: debtIn(pool, positions, STELLAR.usdc),
-    health: health(pool, positions).factor,
+    health: health(pool, positions)?.factor ?? null,
     credit: maxBorrow(pool, positions, STELLAR.usdc, DEFAULT_FLOOR),
     collateral: positions.collateral,
   };

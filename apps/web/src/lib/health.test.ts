@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fallToFloor } from "./health.ts";
+import { fallToFloor, healthText } from "./health.ts";
 
 test("the fall to the floor is one less the floor over health", () => {
   // #given health 4 with a floor of 1
@@ -22,4 +22,13 @@ test("no debt or no floor gives no fall to show", () => {
   // #when the fall is worked out
   // #then there is nothing to show for either
   assert.deepEqual([fallToFloor(null, "1.25"), fallToFloor("3", "0")], [null, null]);
+});
+
+test("health says it's unknown for a debt with no price, and never calls that no debt", () => {
+  // #given a vault that owes 8 USDC and one that owes nothing, both with no health figure
+  // #when each is put in words
+  const read = ["8", "0"].map((debt) => healthText({ health: null, debt }, "No debt"));
+
+  // #then only the second has no debt
+  assert.deepEqual(read, ["Unknown, no XLM price", "No debt"]);
 });

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { isTransfer, type ActivityItem, type Invoice, type Position, type RepayRule, type Rule, type Schedule, type TransferActivity } from "../../lib/api.ts";
 import { amount, clock, fromUnits, isPositive, money, owed, toUnits, yearly } from "../../lib/format.ts";
-import { fallToFloor } from "../../lib/health.ts";
+import { fallToFloor, healthText } from "../../lib/health.ts";
 import { useActivity, useInvoices, usePosition, useRepayRule, useSchedules } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { splitOf } from "../../lib/split.ts";
@@ -46,7 +46,7 @@ function Collateral({ position }: { position: Position }): ReactNode {
     <p className="home-held">
       <Logo name="xlm" size={18} decorative />
       <span>
-        {amount(held.amount)} {held.symbol} held as collateral, worth {money(held.value)} USD at {money(held.price, 4)}.
+        {amount(held.amount)} {held.symbol} held as collateral{held.value !== null && held.price !== null ? `, worth ${money(held.value)} USD at ${money(held.price, 4)}` : ". The pool has no XLM price right now"}.
       </span>
     </p>
   );
@@ -417,7 +417,7 @@ function CreditPanel({ position, automatic }: { position: Position; automatic: R
       <dl className="home-facts">
         <div>
           <dt>Health</dt>
-          <dd>{position.health ? `${money(position.health)}, floor ${money(position.minHealth)}` : "No debt to measure"}</dd>
+          <dd>{position.health ? `${money(position.health)}, floor ${money(position.minHealth)}` : healthText(position, "No debt to measure")}</dd>
         </div>
         <div>
           <dt>Rate</dt>

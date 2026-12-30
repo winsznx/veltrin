@@ -8,10 +8,10 @@ export interface Holding {
   /** Token units, at the asset's own decimals. */
   amount: bigint;
   decimals: number;
-  /** The pool oracle's price, at `priceDecimals`. */
-  price: bigint;
+  /** The pool oracle's price, at `priceDecimals`. Null while the oracle has none. */
+  price: bigint | null;
   /** What the pool counts it as worth before collateral factors, at `priceDecimals`. */
-  value: bigint;
+  value: bigint | null;
 }
 
 export interface Position {
@@ -23,13 +23,14 @@ export interface Position {
   credit: bigint;
   /** Cash plus usable credit, less the forwarding fee, rounded down to what CCTP can carry. */
   payUpTo: bigint;
-  /** Seven decimals. Null when there is no debt. */
+  /** Seven decimals. Null when there is no debt, or when there is and the oracle has no price to measure it by. */
   health: bigint | null;
   minHealth: bigint;
   /** Yearly, seven decimals. */
   borrowRate: bigint;
   collateral: Holding[];
-  collateralValue: bigint;
+  /** Null while the oracle has no price for one of the holdings. */
+  collateralValue: bigint | null;
   priceDecimals: number;
   creditBlockers: string[];
 }
@@ -53,8 +54,8 @@ export function summarize(reading: Reading, minHealth: bigint): Position {
     const bTokens = positions.collateral[String(entry.config.index)] ?? 0n;
     if (bTokens === 0n) continue;
     const amount = assetFromB(entry, bTokens);
-    const price = pool.prices[entry.asset] ?? 0n;
-    const value = (amount * price) / 10n ** BigInt(entry.config.decimals);
+    const price = pool.prices[entry.asset] ?? null;
+    const value = price === null ? null : (amount * price) / 10n ** BigInt(entry.config.decimals);
     collateral.push({ asset: entry.asset, amount, decimals: entry.config.decimals, price, value });
   }
   const credit = collateral.length === 0 ? 0n : maxBorrow(pool, positions, usdc, minHealth);
@@ -68,11 +69,11 @@ export function summarize(reading: Reading, minHealth: bigint): Position {
     debt: debtIn(pool, positions, usdc),
     credit,
     payUpTo,
-    health: health(pool, positions).factor,
+    health: health(pool, positions)?.factor ?? null,
     minHealth,
     borrowRate: borrowRate(usdcReserve, utilization(usdcReserve)),
     collateral,
-    collateralValue: collateral.reduce((sum, holding) => sum + holding.value, 0n),
+    collateralValue: collateral.reduce<bigint | null>((sum, { value }) => (sum === null || value === null ? null : sum + value), 0n),
     priceDecimals: pool.priceDecimals,
     creditBlockers,
   };

@@ -42,8 +42,9 @@ test("the rate follows the pool's curve on both sides of its target", () => {
 
 test("a vault with no debt has no health factor and any borrow is measured", () => {
   const clear = { collateral: POSITIONS.collateral, liabilities: {} };
-  assert.equal(health(POOL, clear).factor, null);
-  assert.ok(health(borrow(POOL, clear, USDC, ONE_USDC).pool, borrow(POOL, clear, USDC, ONE_USDC).positions).factor! > SCALAR_7);
+  const borrowed = borrow(POOL, clear, USDC, ONE_USDC);
+  assert.equal(health(POOL, clear)?.factor, null);
+  assert.ok(health(borrowed.pool, borrowed.positions)!.factor! > SCALAR_7);
 });
 
 test("the burn covers the fee so the recipient gets at least the amount, in CCTP precision", () => {
@@ -159,5 +160,49 @@ test("a sale's cost is measured against the pool's own oracle price", () => {
   // #given the testnet pair, which pays far more per XLM than the oracle's price
   const sell = planFunding(ONE_USDC, situation({ cash: 0n, sale: SALE }), allowing).plans.find(({ kind }) => kind === "sell")!;
   // #then the cost is negative, a gain, and says so rather than hiding it
-  assert.ok(sell.saleCost < 0n, `${sell.saleCost}`);
+  assert.ok(sell.saleCost! < 0n, `${sell.saleCost}`);
+});
+
+/** The pool while its oracle has no XLM price. */
+const UNPRICED = { ...POOL, prices: { [USDC]: POOL.prices[USDC]! } };
+
+test("with no XLM price a payment still goes out from cash", () => {
+  // #given a vault with debt, enough cash, and a pool whose oracle has no XLM price
+  // #when the payment is planned
+  const plan = planFunding(ONE_USDC, situation({ pool: UNPRICED, cash: 20_000_000n }), allowing);
+
+  // #then cash pays it
+  assert.equal(plan.recommended, "cash");
+});
+
+test("with no XLM price credit is refused for that reason", () => {
+  // #given the same pool and a vault short of cash
+  // #when the payment is planned
+  const plan = planFunding(ONE_USDC, situation({ pool: UNPRICED }), allowing);
+
+  // #then the credit plan names the missing price
+  assert.deepEqual(kinds(plan).credit, ["the pool has no price for the collateral right now, so it can't lend against it"]);
+});
+
+test("with no XLM price a vault in debt can't sell collateral, and one with no debt can", () => {
+  // #given the same pool, once with debt and once without
+  const sale = { pool: UNPRICED, cash: 0n, sale: SALE };
+  const clear = { collateral: POSITIONS.collateral, liabilities: {} };
+
+  // #when a sale is planned for each
+  const [owing, free] = [situation(sale), situation({ ...sale, positions: clear })].map((each) => kinds(planFunding(ONE_USDC, each, allowing)).sell);
+
+  // #then the pool would refuse the first and allow the second, as its own health check does
+  assert.deepEqual([owing, free], [["the pool has no price for the collateral right now, so it can't release any while there's debt"], true]);
+});
+
+test("a sale with no oracle price to compare with reports no cost rather than a gain", () => {
+  // #given a vault with no debt and no XLM price
+  const clear = { collateral: POSITIONS.collateral, liabilities: {} };
+
+  // #when a sale is planned
+  const plan = planFunding(ONE_USDC, situation({ pool: UNPRICED, positions: clear, cash: 0n, sale: SALE }), allowing);
+
+  // #then its cost is unknown
+  assert.equal(plan.plans.find(({ kind }) => kind === "sell")!.saleCost, null);
 });

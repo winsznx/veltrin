@@ -83,11 +83,13 @@ export interface Position {
   debt: string;
   credit: string;
   payUpTo: string;
+  /** Null with no debt, or while the pool's oracle has no price to measure a debt by. */
   health: string | null;
   minHealth: string;
   borrowRateYearly: string;
-  collateral: { asset: string; symbol: string; amount: string; price: string; value: string }[];
-  collateralValue: string;
+  /** A price or value is null while the pool's oracle has no price for the asset. */
+  collateral: { asset: string; symbol: string; amount: string; price: string | null; value: string | null }[];
+  collateralValue: string | null;
   inTransit: { out: string; in: string; count: number };
   creditBlockers: string[];
   prices: PriceCheck;
@@ -328,8 +330,8 @@ export interface Plan {
   estimatedDailyInterest: string;
   /** What a sale plan sells from the vault's collateral, Stellar units with seven decimals. */
   sold: { asset: string; symbol: string; amount: string; expected: string; minimum: string } | null;
-  /** USDC the sale gives up against the oracle price: the pair's fee and price impact. */
-  saleCost: string;
+  /** USDC the sale gives up against the oracle price: the pair's fee and price impact. Null while the oracle has no price. */
+  saleCost: string | null;
   collateralBefore: string;
   collateralAfter: string;
   signatures: number;

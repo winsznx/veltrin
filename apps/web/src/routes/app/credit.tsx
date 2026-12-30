@@ -32,7 +32,7 @@ function HealthGauge({ position }: { position: Position }): ReactNode {
       <div className="health-top">
         <div>
           <h2>Health</h2>
-          <p>{health === null ? "No debt, so nothing can be liquidated." : `${money(position.health ?? "0")}, with your floor at ${money(position.minHealth)}. The pool's own limit is 1.00.`}</p>
+          <p>{health === null ? (isPositive(position.debt) ? "The pool has no XLM price right now, so health can't be measured. Repaying, adding XLM and withdrawing cash still work." : "No debt, so nothing can be liquidated.") : `${money(position.health ?? "0")}, with your floor at ${money(position.minHealth)}. The pool's own limit is 1.00.`}</p>
         </div>
         {health !== null && (tone === "done" ? <Pill tone="done">Well above your floor</Pill> : health >= floor ? <Pill tone="warn">Close to your floor</Pill> : <Pill tone="warn">Under your floor</Pill>)}
       </div>
@@ -98,8 +98,8 @@ function Collateral({ position }: { position: Position }): ReactNode {
                     </span>
                   </td>
                   <td className="r" data-label="Amount">{amount(holding.amount)}</td>
-                  <td className="r" data-label="Price">{money(holding.price, 4)}</td>
-                  <td className="r" data-label="Value">{money(holding.value)} USD</td>
+                  <td className="r" data-label="Price">{holding.price === null ? "No price" : money(holding.price, 4)}</td>
+                  <td className="r" data-label="Value">{holding.value === null ? "Unknown" : `${money(holding.value)} USD`}</td>
                   <td data-label="Price checks">
                     <ul className="feeds">
                       <li>Blend pool, {minutes(check?.poolAgeSeconds ?? null)}</li>
@@ -117,7 +117,7 @@ function Collateral({ position }: { position: Position }): ReactNode {
           </tbody>
         </table>
       </div>
-      <p className="hint collateral-note">Total {money(position.collateralValue)} USD. Credit is set by the pool's price, and every quote checks it against RedStone first.</p>
+      <p className="hint collateral-note">{position.collateralValue !== null && `Total ${money(position.collateralValue)} USD. `}Credit is set by the pool's price, and every quote checks it against RedStone first.</p>
     </section>
   );
 }
@@ -268,7 +268,7 @@ export function Credit(): ReactNode {
           max={pledged ? xlm.amount : null}
           submit="Withdraw XLM"
           body={(value) => ({ action: "withdraw", asset: "XLM", amount: value })}
-          unavailable={pledged ? null : "No XLM is pledged."}
+          unavailable={!pledged ? "No XLM is pledged." : inDebt && p.health === null ? "The pool has no XLM price right now, so it won't release any while you owe. Repaying in full or waiting for a price opens this again." : null}
           warn={(value) => {
             const after = healthAfterWithdraw(p, value);
             if (after === null) return null;

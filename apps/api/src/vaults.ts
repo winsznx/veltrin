@@ -125,7 +125,7 @@ export async function readPosition(sql: Database, chain: VaultChain, vault: stri
   ]);
   const position = summarize({ ...reading.situation, reserve: state.reserve, creditBlockers: reading.prices.blockers }, MIN_HEALTH);
   const symbols = new Map(reading.prices.assets.map(({ asset, symbol }) => [asset, symbol]));
-  const priced = (units: bigint) => formatUnits(units, position.priceDecimals);
+  const priced = (units: bigint | null) => (units === null ? null : formatUnits(units, position.priceDecimals));
   return {
     vault,
     owner: reading.owner,

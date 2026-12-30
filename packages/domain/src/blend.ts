@@ -128,7 +128,8 @@ export interface Health {
   factor: bigint | null;
 }
 
-export function health(pool: Pool, positions: Positions): Health {
+/** Null when the oracle has no price for something the position holds or owes, so nothing can be measured. */
+export function health(pool: Pool, positions: Positions): Health | null {
   let collateral = 0n;
   let liabilities = 0n;
   for (const reserve of pool.reserves) {
@@ -137,7 +138,7 @@ export function health(pool: Pool, positions: Positions): Health {
     const dTokens = positions.liabilities[key] ?? 0n;
     if (bTokens === 0n && dTokens === 0n) continue;
     const price = pool.prices[reserve.asset];
-    if (price === undefined || price <= 0n) throw new Error(`no usable price for ${reserve.asset}`);
+    if (price === undefined || price <= 0n) return null;
     const scalar = 10n ** BigInt(reserve.config.decimals);
     if (bTokens > 0n) {
       const effective = mulFloor(assetFromB(reserve, bTokens), BigInt(reserve.config.c_factor), SCALAR_7);
@@ -153,6 +154,8 @@ export function health(pool: Pool, positions: Positions): Health {
   const factor = liabilities === 0n ? null : (divFloor(collateral, liabilities, oracleScalar) * SCALAR_7) / oracleScalar;
   return { collateral, liabilities, factor };
 }
+
+const owes = ({ liabilities }: Positions): boolean => Object.values(liabilities).some((dTokens) => dTokens > 0n);
 
 /** What the vault owes in `asset`, rounded up as the pool rounds it. */
 export function debtIn(pool: Pool, positions: Positions, asset: string): bigint {
@@ -184,8 +187,10 @@ export function borrow(pool: Pool, positions: Positions, asset: string, amount: 
   if (!reserve.config.enabled) return refuse("the pool has disabled borrowing for this asset");
   const util = utilization(after);
   if (util >= SCALAR_7 || util > BigInt(reserve.config.max_util)) return refuse("the pool has too little left to lend");
-  const { collateral, factor } = health(nextPool, nextPositions);
-  if (factor !== null && isBelow(nextPool, nextPositions, POOL_MIN_HEALTH)) return refuse("the collateral is too small");
+  const measured = health(nextPool, nextPositions);
+  if (!measured) return refuse("the pool has no price for the collateral right now, so it can't lend against it");
+  const { collateral } = measured;
+  if (isBelow(nextPool, nextPositions, POOL_MIN_HEALTH)) return refuse("the collateral is too small");
   if (collateral < pool.minCollateral) return refuse("the collateral is below the pool's minimum");
   return { pool: nextPool, positions: nextPositions, refusal: null };
 }
@@ -210,14 +215,20 @@ export function withdraw(pool: Pool, positions: Positions, asset: string, amount
 
   if (bTokens > held) return refuse("the vault holds less collateral than that");
   if (utilization(after) >= SCALAR_7) return refuse("the pool has too little left to pay out that collateral");
+  if (owes(nextPositions) && !health(nextPool, nextPositions)) return refuse("the pool has no price for the collateral right now, so it can't release any while there's debt");
   if (isBelow(nextPool, nextPositions, POOL_MIN_HEALTH)) return refuse("the remaining collateral would not cover the debt");
   return { pool: nextPool, positions: nextPositions, refusal: null };
 }
 
-/** The pool's own test, done at the oracle's precision rather than on the rounded factor. */
+/**
+ * The pool's own test, done at the oracle's precision rather than on the rounded factor. A position
+ * with no debt passes without a price, and one with debt never does.
+ */
 export function isBelow(pool: Pool, positions: Positions, minimum: bigint): boolean {
-  const { collateral, liabilities } = health(pool, positions);
-  if (liabilities === 0n) return false;
+  if (!owes(positions)) return false;
+  const measured = health(pool, positions);
+  if (!measured) return true;
+  const { collateral, liabilities } = measured;
   const oracleScalar = 10n ** BigInt(pool.priceDecimals);
   return divFloor(collateral, liabilities, oracleScalar) < mulFloor(oracleScalar, minimum, SCALAR_7);
 }

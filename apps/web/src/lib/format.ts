@@ -69,7 +69,8 @@ export function compare(left: string, right: string): number {
 export const isPositive = (value: string): boolean => compare(value, "0") > 0;
 
 /** A sale's cost against the oracle price. A negative cost means the sale beat the oracle, which is said as such. */
-export function saleTerms(saleCost: string, costs: string): string {
+export function saleTerms(saleCost: string | null, costs: string): string {
+  if (saleCost === null) return "with no oracle price to compare it with right now";
   if (compare(saleCost, "0") < 0) return `${money(saleCost.replace(/^-/, ""))} better than the oracle price`;
   return `costs ${money(saleCost)} in ${costs}`;
 }

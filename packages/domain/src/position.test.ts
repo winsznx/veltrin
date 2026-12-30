@@ -49,3 +49,17 @@ test("a vault with no collateral has no credit and never a negative amount to pa
   assert.equal(position.health, null);
   assert.equal(position.debt, 0n);
 });
+
+test("with no XLM price the position still reads, with cash to pay from and no made-up health or value", () => {
+  // #given a vault with debt and a pool whose oracle has no XLM price
+  const pool = { ...POOL, prices: { [USDC]: POOL.prices[USDC]! } };
+
+  // #when it is summarized
+  const position = summarize(reading({ pool, creditBlockers: ["XLM: the pool's oracle has no price"] }), FLOOR);
+
+  // #then cash pays, and everything that needs the price is unknown or zero
+  assert.deepEqual(
+    [position.payUpTo, position.credit, position.health, position.collateral[0]!.price, position.collateralValue],
+    [6_000_000n - 526_660n, 0n, null, null, null],
+  );
+});
