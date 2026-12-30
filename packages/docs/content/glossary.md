@@ -68,7 +68,7 @@ A vault funded on testnet that anyone can watch at [/demo](/demo), with no walle
 
 ### Forwarder
 
-Circle's service that mints a CCTP transfer on the destination chain for you. Every payout and every checkout payment asks it to deliver the mint. On Stellar, it calls Circle's CctpForwarder contract. If it hasn't delivered a payout within two minutes, Veltrin's worker does it instead. See [Self-relay](/docs/glossary#self-relay).
+Circle's service that mints a CCTP transfer on the destination chain for you. Every payout asks it to deliver the mint, and if it hasn't within two minutes, Veltrin's worker does it instead. It doesn't deliver to Stellar, so an invoice payment is minted by Veltrin's worker, which calls `mint_and_forward` on Circle's CctpForwarder contract there. Anyone holding Circle's attestation can make the same call. See [Self-relay](/docs/glossary#self-relay).
 
 ## H
 
@@ -190,7 +190,7 @@ Your Soroban contract on Stellar. It holds your XLM collateral and USDC cash, ow
 
 ### Worker
 
-Veltrin's settlement worker. It follows every transfer through its states, from the burn to the mint and, for income, the split. It submits a mint itself when Circle's forwarder doesn't, and it checks invoice addresses once a minute for USDC to split. It saves each Stellar hash before it sends, so a replacement carries on after a crash. It can't move a vault's money, except where a passkey account's rule lets its [scheduler key](/docs/glossary#scheduler-key) repay debt or pay a schedule. See [Security](/docs/security#what-the-worker-can-and-cant-do).
+Veltrin's settlement worker. It follows every transfer through its states, from the burn to the mint and, for income, the split. It mints each invoice payment on Stellar, mints a payout itself when Circle's forwarder doesn't, and it checks invoice addresses once a minute for USDC to split. It saves each Stellar hash before it sends, so a replacement carries on after a crash. It can't move a vault's money, except where a passkey account's rule lets its [scheduler key](/docs/glossary#scheduler-key) repay debt or pay a schedule. See [Security](/docs/security#what-the-worker-can-and-cant-do).
 
 ## X
 

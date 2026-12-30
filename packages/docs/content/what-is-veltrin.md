@@ -26,7 +26,7 @@ On 28 Dec 2026 the earlier demo vault paid 3.000000 USDC to Arbitrum Sepolia by 
 
 ### Getting paid
 
-Each invoice gets its own collection address on Stellar. Your client pays from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, Circle carries the USDC across, and it lands at that invoice's address. Then the vault applies your income rule. Any account can trigger the split, and the split can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)).
+Each invoice gets its own collection address on Stellar. Your client pays from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, Circle signs the burn, and Veltrin's worker mints the USDC on Stellar at that invoice's address. Then the vault applies your income rule. Any account can trigger the split, and the split can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)).
 
 The demo vault's rule repays debt with 50% of each payment, keeps 20% as reserve and releases 30% to the owner. Its 2 USDC invoice paid from Base on 29 Dec 2026 split 1.000131 USDC to the debt, 0.4000524 to the reserve and 0.6000786 to the owner in transaction [`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466), without the owner signing the split ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)).
 
@@ -34,7 +34,7 @@ The demo vault's rule repays debt with 50% of each payment, keeps 20% as reserve
 
 ### Following every transfer
 
-A settlement worker follows each payment through its states until it's delivered and, for income, split. Circle's forwarder usually mints the USDC on the other chain. If no mint shows up within two minutes, the worker submits it itself. The worker's own late mint has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), and [/limits](/limits) has its status on each chain. Every payment ends in a receipt with the hashes on both chains, what was sent, what arrived and Circle's fee.
+A settlement worker follows each payment through its states until it's delivered and, for income, split. For a payout, Circle's forwarder usually mints the USDC on the other chain, and if no mint shows up within two minutes, the worker submits it itself. For income, the worker always submits the mint on Stellar, since Circle's forwarder doesn't deliver there. The worker's own late mint has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), and [/limits](/limits) has its status on each chain. Every payment ends in a receipt with the hashes on both chains, what was sent, what arrived and Circle's fee.
 
 The worker saves each Stellar hash before it sends anything, so a new worker can carry on after a crash. In a run where the worker was killed while delivering a payout itself, the replacement retried the same message and the payout landed once, 56.8 seconds after it was recorded ([record](/records/settlement/out-own-relay-crash.json)). [Receipts and activity](/docs/receipts-and-activity) shows how to read them.
 

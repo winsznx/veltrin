@@ -51,7 +51,7 @@ To see which commit the live API runs, `curl -s $API/version` gives the commit a
 The owner deploys a vault on Stellar, a Soroban contract that holds its own Blend position.
 
 - Pay out. The owner picks a plan and signs one transaction. The vault sells XLM on Soroswap, borrows USDC from Blend, or both, and burns the USDC through Circle CCTP in the same invocation. If any step fails, nothing is sold, borrowed or sent. Circle mints it on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
-- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from any wallet, and anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
+- Get paid. Each invoice has its own collection address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, from any wallet. Once Circle signs the burn, Veltrin's worker mints the USDC on Stellar, where Circle's forwarding service doesn't deliver. Anyone can then call `allocate`, which applies the owner's rule: repay the debt, keep a reserve, send the rest to the owner. The rule is set in basis points, with a cap on how much one invoice may repay.
 - Passkeys. An owner can start with a passkey instead of a wallet. `/start` makes a smart account the passkey signs for, its vault and a recovery key, Veltrin's fee relay pays the network fees, and Veltrin's fee account sends the new account 20 testnet XLM once, enough to deposit, borrow and pay without a wallet. On such a vault the owner can let Veltrin's scheduler key repay the debt from cash once a day, up to a cap they set, and pay a schedule without signing each run.
 - Invoices and schedules. Invoices export as PDF and CSV. A schedule pays the same recipient every 1, 7, 14 or 30 days, up to a total limit, from the same quote and receipt path. A schedule only runs after the owner signs its terms. On a wallet's vault each run then waits for the owner's signature, and on a passkey account's vault Veltrin's scheduler key pays it.
 
@@ -372,7 +372,9 @@ period. It can't deliver twice, because CCTP accepts each message once.
 If somebody else delivers a payment or applies the rule first, the worker finds their transaction
 and records it.
 
-Payout burns ask Circle's forwarding service to mint on the destination chain. If no mint lands
+Circle's forwarding service doesn't deliver to Stellar, so the worker mints every payment coming in by
+calling `mint_and_forward` on Circle's CctpForwarder contract, as anyone holding the attestation can.
+Payout burns ask that service to mint on the destination chain. If no mint lands
 within two minutes, the worker mints it with an EIP-7702 gasless call: Circle's paymaster takes the
 gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. The worker's own
 late mint has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))

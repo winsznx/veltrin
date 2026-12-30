@@ -68,7 +68,7 @@ export function Receive(): ReactNode {
       <section className="page-head">
         <div>
           <h1>Get paid in USDC from Base, Arbitrum, Ethereum or Polygon. Your rule repays the debt as it lands.</h1>
-          <p>Each invoice has its own address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy and Circle delivers it to your vault.</p>
+          <p>Each invoice has its own address on Stellar. A payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy and Veltrin mints it on Stellar once Circle signs the transfer.</p>
         </div>
         <div className="actions">
           {vault && invoices.data && invoices.data.length > 0 && (

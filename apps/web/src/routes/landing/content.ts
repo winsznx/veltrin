@@ -138,7 +138,7 @@ export const getPaid = {
   step: 2,
   label: "Get paid",
   title: "Every invoice gets its own address.",
-  body: "Each invoice opens its own collection address on Stellar. Your client pays from their wallet on Base, Arbitrum, Ethereum or Polygon, Circle carries it across, and it lands tied to that invoice. Export one as PDF or all of them as CSV.",
+  body: "Each invoice opens its own collection address on Stellar. Your client pays from their wallet on Base, Arbitrum, Ethereum or Polygon, Circle signs the transfer, and Veltrin's worker mints it to that invoice's address. Export one as PDF or all of them as CSV.",
   link: { label: "Download the invoice PDF", path: `/invoices/${invoice.id}.pdf` },
   invoiceMade: `Made ${day(invoice.createdAt)}`,
   landedHead: `Another invoice, paid from ${arbIncome.chain?.name ?? "Arbitrum Sepolia"} on ${day(arbitrumIncome.recordedAt)}`,

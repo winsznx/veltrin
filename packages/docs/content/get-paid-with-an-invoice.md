@@ -85,7 +85,7 @@ The checkout page at `/checkout/<id>` reads "Pay X USDC for" and the invoice's t
 3. Tap **Pay with** and the wallet's name, such as **Pay with MetaMask**. The page lists every wallet your browser announces.
 4. Follow the steps on the page as they tick off: "Connect your wallet", "Switch to Base Sepolia", "Check your USDC and gas", "Allow Circle to move the USDC", "Send it to the vault" and "Tell Veltrin to track it".
 5. Approve two transactions in your wallet. The first allows Circle to move exactly this amount. The second sends it. Each step shows its transaction hash, linked to the chain's explorer, once it's included. You pay a little gas on that chain, in Sepolia ETH or in POL on Polygon PoS Amoy.
-6. The page says "Sent from Base Sepolia. Circle is delivering it." and "It usually lands in the vault in about half a minute. This page follows it." Tap **Follow the receipt** to watch it arrive. See [Receipts and activity](/docs/receipts-and-activity).
+6. The page says "Sent from Base Sepolia. Once Circle signs it, Veltrin delivers it." and "It usually lands in the vault in about half a minute. This page follows it." Tap **Follow the receipt** to watch it arrive. See [Receipts and activity](/docs/receipts-and-activity).
 
 If the wallet asks to add the network, approve it. The page adds the chain for you when the wallet doesn't know it.
 
@@ -169,7 +169,7 @@ On **Get paid**, invoices still waiting sit under **Waiting for payment** and th
 
 1. The payer's burn confirms on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy.
 2. Circle signs the burn.
-3. The USDC is minted to the invoice's address on Stellar.
+3. Veltrin's worker calls `mint_and_forward` on Circle's CctpForwarder contract, which mints the USDC to the invoice's address on Stellar. Circle's own forwarding service doesn't deliver to Stellar. Anyone holding Circle's attestation can make the same call.
 4. The worker calls `allocate`. The vault sweeps the address and splits what it received by your rule.
 
 In the demo vault's run, a 2 USDC invoice the demo payer paid from Base split 1.000131 to repay debt, 0.4000524 to the reserve and 0.6000786 to the owner. The burn was [`0x9ce2a7c5`](https://sepolia.basescan.org/tx/0x9ce2a7c5041abe59a3a8280a6d255b260f73a306beccb74eb00ba0be370f99d4) on Base Sepolia, the mint [`ba4c6604`](https://stellar.expert/explorer/testnet/tx/ba4c66043f71097a727ed25d1a6e36625c341e9a7dc9aef6d7af3e245f6c9890) and the split [`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466) on Stellar ([run](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)). Its receipt is at [/receipt/823f1501-5c3b-4ec9-a719-b85aef5eae76](/receipt/823f1501-5c3b-4ec9-a719-b85aef5eae76). On the earlier demo vault, a 1.5 USDC invoice paid from Arbitrum split the same way, burned in [`0x80a274f3`](https://sepolia.arbiscan.io/tx/0x80a274f3e32215813a01232c5b6515cd51f53e4edbda171ce61d294a4ef99fe4) ([run](/records/demo/fund-vault-c8738cdd856c.json)).

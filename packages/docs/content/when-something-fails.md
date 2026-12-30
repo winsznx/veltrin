@@ -12,7 +12,7 @@ The worker moves each transfer through these states, one step at a time, and eve
 | `SOURCE_UNKNOWN` | It was signed but isn't on the ledger yet | Not confirmed yet | The worker keeps looking until the transaction's time limit passes |
 | `SOURCE_REJECTED` | It failed on chain, or expired without landing | Not sent, nothing left the vault | Nothing was burned, sold or borrowed. Pay again with a new quote. |
 | `ATTESTATION_PENDING` | The burn is confirmed and Circle hasn't signed it yet | On its way | The worker waits for Circle's attestation |
-| `ATTESTED` | Circle signed the message | On its way | Circle's forwarder delivers it, or the worker does after two minutes |
+| `ATTESTED` | Circle signed the message | On its way | For a payout, Circle's forwarder delivers it, or the worker does after two minutes. For income, the worker mints it on Stellar |
 | `DESTINATION_SUBMITTING` | The worker sent the mint itself | On its way | If that mint fails or expires, the same message is sent again |
 | `DELIVERY_CONFIRMED` | The mint is on the destination chain, to the right recipient, for the right amount | Delivered | A payout is done. Income goes on to be divided by your rule. |
 | `ALLOCATING` | `allocate` was sent for an incoming payment | Delivered | The worker confirms what it repaid, reserved and released |
@@ -96,7 +96,7 @@ These runs used the real worker as its own process and real testnet transfers. A
 | An incoming payment at fast finality | Received and divided by the rule | [in-fast.json](/records/settlement/in-fast.json) |
 | An incoming payment at standard finality | Received and divided by the rule, with no Circle fee | [in-standard.json](/records/settlement/in-standard.json) |
 
-If the worker is down for a long time, transfers wait for it. Circle's forwarder usually delivers mints without it, and any account can call `allocate`. The **Status** page shows when the worker last moved a transfer.
+If the worker is down for a long time, transfers wait for it. Circle's forwarder usually delivers payouts without it. It doesn't deliver to Stellar, so income waits until the worker is back, or until anyone holding Circle's attestation calls `mint_and_forward` on Circle's CctpForwarder contract. Any account can then call `allocate`. The **Status** page shows when the worker last moved a transfer.
 
 ## The vault refuses a call
 

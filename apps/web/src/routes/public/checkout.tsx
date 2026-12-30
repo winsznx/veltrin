@@ -180,7 +180,7 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
         <div className="notice notice-done">
           <CircleCheck className="i" aria-hidden="true" />
           <div>
-            <b>Sent from {source.name}. Circle is delivering it.</b>
+            <b>Sent from {source.name}. Once Circle signs it, Veltrin delivers it.</b>
             <p>It usually lands in the vault in about half a minute. This page follows it.</p>
             <div className="actions">
               <Link className="btn btn-quiet btn-sm" to={`/receipt/${run.transfer}`}>

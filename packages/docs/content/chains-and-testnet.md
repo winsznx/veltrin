@@ -59,7 +59,7 @@ Each of those ran on one of the earlier demo vaults, since retired and emptied. 
 
 ## Getting paid
 
-Every invoice has its own collection address on Stellar. A client pays it from Base Sepolia, Ethereum Sepolia, Arbitrum Sepolia or Polygon PoS Amoy on the checkout page, and Circle delivers the USDC to that address. Then your income rule splits it.
+Every invoice has its own collection address on Stellar. A client pays it from Base Sepolia, Ethereum Sepolia, Arbitrum Sepolia or Polygon PoS Amoy on the checkout page. Circle signs the burn, and Veltrin's worker mints the USDC to that address on Stellar. Then your income rule splits it.
 
 ### Paying from Base, Arbitrum, Ethereum or Polygon
 

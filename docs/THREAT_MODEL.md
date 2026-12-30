@@ -149,8 +149,11 @@ early. It couldn't redirect a payment. The third is the scheduler key, which sig
 scheduled payouts within the rules smart accounts gave it, covered under the vault policy's
 scheduler below.
 
-Every burn names any caller and asks Circle to forward the mint, so Circle's forwarder usually
-delivers it. The worker submits it itself only after two minutes without a delivery. Then it pays
+Every burn lets any caller deliver the mint. A payout also asks Circle to forward it, so Circle's
+forwarder usually delivers it, and the worker submits it itself only after two minutes without a
+delivery. Circle's forwarding service doesn't deliver to Stellar, so for income the worker submits the
+mint each time with `mint_and_forward`. While it's down, income waits until it's back or until anyone
+holding the attestation makes that call. For a payout it relays, it pays
 EVM gas in USDC through Circle's paymaster, with user operations sent to Pimlico's public bundler.
 If all of those fail, anyone holding the attestation, including the recipient, can submit the
 mint. The demo payer uses the same paymaster and bundler on Base. A payer at checkout sends from

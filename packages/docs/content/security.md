@@ -89,7 +89,7 @@ The API's other key is the optional demo payer, a testnet Base key that pays che
 
 ## What the worker can and can't do
 
-The worker holds three testnet keys. A Stellar key submits CCTP mints and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither can move a vault's money. The third is the scheduler key, which can, within rules owners add.
+The worker holds three testnet keys. A Stellar key submits the CCTP mints of invoice payments, which Circle's forwarding service doesn't deliver to Stellar, and `allocate`, and an EVM key submits `receiveMessage` on the destination chain. Neither can move a vault's money. The third is the scheduler key, which can, within rules owners add.
 
 - CCTP accepts each message once and mints to the recipient the burn named, so the worker can't redirect a payment or deliver one twice.
 - On a vault a Stellar account owns, it never burns. You sign every burn, and the worker only follows it. On a passkey account's vault, it signs the burn of each scheduled run with the scheduler key.
