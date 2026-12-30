@@ -794,3 +794,15 @@ test("an entry in the owner's name that the network never checked doesn't count 
   // #then it's refused, unbooked and unsent
   assert.deepEqual(outcome, { status: 403, count: 0, sent: 0 });
 });
+
+test("an account someone else deployed first, so the relay's own deployment failed, isn't one the relay made", async () => {
+  // #given a relayed deployment that lands and fails, because its address was already taken
+  const { deployment, creates } = deployAccount();
+  const relay = new FeeRelay(sql, fakeChain({ send: async () => ({ status: "FAILED", charged: 100n }) }).chain);
+
+  // #when it's relayed
+  await refusal(relay.relay(request(deployment), "198.51.100.16"));
+
+  // #then that account can't ask for starter XLM as one made on /start
+  assert.equal(await deployedBySponsor(sql, creates), false);
+});

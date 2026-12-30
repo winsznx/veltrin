@@ -35,7 +35,7 @@ test("a settled fee counts in place of the most it could have cost", async () =>
   const fresh = await temporaryDatabase();
   const first = booking(undefined, 300n);
   await reserveSponsorship(fresh.sql, first, caps, at("2026-12-28T10:00:00Z"));
-  await settleSponsorship(fresh.sql, first.hash, 50n, at("2026-12-28T10:00:05Z"));
+  await settleSponsorship(fresh.sql, first.hash, { charged: 50n, succeeded: true }, at("2026-12-28T10:00:05Z"));
 
   // #when the day's spending is read
   const today = await sponsoredToday(fresh.sql, at("2026-12-28T12:00:00Z"));
@@ -114,7 +114,7 @@ test("a booking the network never accepted is forgotten, and a settled one is ke
   const landed = booking();
   await reserveSponsorship(fresh.sql, dropped, caps, at("2026-12-28T10:00:00Z"));
   await reserveSponsorship(fresh.sql, landed, caps, at("2026-12-28T10:00:00Z"));
-  await settleSponsorship(fresh.sql, landed.hash, 40n, at("2026-12-28T10:00:05Z"));
+  await settleSponsorship(fresh.sql, landed.hash, { charged: 40n, succeeded: true }, at("2026-12-28T10:00:05Z"));
 
   // #when both are released
   await releaseSponsorship(fresh.sql, dropped.hash);
@@ -125,14 +125,30 @@ test("a booking the network never accepted is forgotten, and a settled one is ke
   await fresh.drop();
 });
 
-test("a booked deployment names the contract it creates", async () => {
-  // #given a deployment booked with the contract it creates
+test("a deployment that landed names the contract it creates", async () => {
+  // #given a deployment booked with the contract it creates, and settled
   const deployment = { ...booking(), deployed: `C${randomUUID()}` };
   await reserveSponsorship(sql, deployment, caps, at("2026-12-28T10:00:00Z"));
+  await settleSponsorship(sql, deployment.hash, { charged: 40n, succeeded: true }, at("2026-12-28T10:00:05Z"));
 
   // #when the relay is asked whether it deployed that contract and another
   const found = [await deployedBySponsor(sql, deployment.deployed), await deployedBySponsor(sql, `C${randomUUID()}`)];
 
   // #then only the one it booked is its own
   assert.deepEqual(found, [true, false]);
+});
+
+test("a deployment that failed on the ledger, or one nobody has answered for, isn't the relay's", async () => {
+  // #given one deployment that landed and failed, and one still unanswered
+  const failed = { ...booking(), deployed: `C${randomUUID()}` };
+  const unanswered = { ...booking(), deployed: `C${randomUUID()}` };
+  await reserveSponsorship(sql, failed, caps, at("2026-12-28T10:00:00Z"));
+  await reserveSponsorship(sql, unanswered, caps, at("2026-12-28T10:00:00Z"));
+  await settleSponsorship(sql, failed.hash, { charged: 40n, succeeded: false }, at("2026-12-28T10:00:05Z"));
+
+  // #when the relay is asked whether it deployed them
+  const found = [await deployedBySponsor(sql, failed.deployed), await deployedBySponsor(sql, unanswered.deployed)];
+
+  // #then neither counts
+  assert.deepEqual(found, [false, false]);
 });

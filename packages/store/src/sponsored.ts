@@ -41,9 +41,14 @@ export async function reserveSponsorship(
   });
 }
 
-/** Records what the ledger charged a sponsored transaction, which then counts in place of its most. */
-export async function settleSponsorship(sql: Database, hash: string, charged: bigint, now: Date): Promise<void> {
-  await sql`UPDATE sponsored SET charged = ${charged.toString()}, settled_at = ${now} WHERE hash = ${hash}`;
+/**
+ * Records what the ledger charged a sponsored transaction, which then counts in place of its most. A
+ * deployment that landed and failed created nothing, so its contract is no longer named as the relay's.
+ */
+export async function settleSponsorship(sql: Database, hash: string, { charged, succeeded }: { charged: bigint; succeeded: boolean }, now: Date): Promise<void> {
+  await sql`
+    UPDATE sponsored SET charged = ${charged.toString()}, settled_at = ${now}, deployed = CASE WHEN ${succeeded} THEN deployed END
+    WHERE hash = ${hash}`;
 }
 
 /** Forgets a booking the network never accepted, since it cost nothing. */
@@ -73,7 +78,7 @@ export async function sponsoredToday(sql: Database, now: Date): Promise<{ stroop
 }
 
 /**
- * The transactions Veltrin's fee relay sent to deploy `contract`, oldest first. At most one of them
+ * The transactions Veltrin's fee relay sent to deploy `contract` and hasn't seen fail, oldest first. At most one of them
  * created it, and only the network can say which.
  */
 export async function deploymentsOf(sql: Database, contract: string): Promise<string[]> {
@@ -81,8 +86,8 @@ export async function deploymentsOf(sql: Database, contract: string): Promise<st
   return rows.map(({ hash }) => hash);
 }
 
-/** Whether Veltrin's fee relay booked the deployment that creates `contract`. A booking the network never accepted is deleted. */
+/** Whether Veltrin's fee relay deployed `contract`: a booked deployment the ledger ran and charged for. One still unanswered doesn't count yet. */
 export async function deployedBySponsor(sql: Database, contract: string): Promise<boolean> {
-  const [row] = await sql<{ found: boolean }[]>`SELECT EXISTS (SELECT 1 FROM sponsored WHERE deployed = ${contract}) AS found`;
+  const [row] = await sql<{ found: boolean }[]>`SELECT EXISTS (SELECT 1 FROM sponsored WHERE deployed = ${contract} AND charged IS NOT NULL) AS found`;
   return row?.found ?? false;
 }

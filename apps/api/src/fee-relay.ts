@@ -309,7 +309,7 @@ export class FeeRelay {
       await releaseSponsorship(this.#sql, assembled.hash);
       return refuse(502, "the network did not accept it. Nothing changed and no fee was paid. Try again");
     }
-    await settleSponsorship(this.#sql, sent.hash, sent.charged, now());
+    await settleSponsorship(this.#sql, sent.hash, { charged: sent.charged, succeeded: sent.status === "SUCCESS" }, now());
     if (sent.status !== "SUCCESS") refuse(422, `the network ran it and it failed, so nothing changed. Transaction ${sent.hash}`);
     return { success: true, data: { hash: sent.hash, status: sent.status, ledger: sent.ledger } };
   }
@@ -323,7 +323,7 @@ export class FeeRelay {
       try {
         const found = await this.#chain.outcome(hash, sentAt, validUntil);
         if (found.status === "expired") await releaseSponsorship(this.#sql, hash);
-        if (found.status === "landed" || found.status === "failed") await settleSponsorship(this.#sql, hash, found.charged, now);
+        if (found.status === "landed" || found.status === "failed") await settleSponsorship(this.#sql, hash, { charged: found.charged, succeeded: found.status === "landed" }, now);
       } catch (error) {
         console.error(error);
       }

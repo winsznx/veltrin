@@ -263,9 +263,11 @@ const POST: [RegExp, Handler][] = [
   [
     new RegExp(`^/accounts/(${CONTRACT})/starter$`),
     async ([account], request) => {
-      if (!starter) throw new RequestError(503, "Veltrin isn't sending starter XLM on this server. Send testnet XLM to your account from any wallet instead");
+      if (!starter || !feeRelay) throw new RequestError(503, "Veltrin isn't sending starter XLM on this server. Send testnet XLM to your account from any wallet instead");
       const wait = relays.take(clientOf(request, TRUST_PROXY));
       if (wait > 0) throw new RequestError(429, `too many requests for Veltrin's fee account. Try again in ${wait} seconds`);
+      // An account whose deployment the network answered late counts as the relay's once that's settled.
+      await feeRelay.resolve();
       return ok(await starter.send(account!));
     },
   ],
