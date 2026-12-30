@@ -60,7 +60,7 @@ const SOURCES: [RegExp, string][] = [
   [/^blend\/withdraw-[A-Z2-7]{8}-[0-9T]{13}\.json$/, "scripts/blend-withdraw.ts"],
   [/^payments\/schedule-wallet-consent-[0-9a-f]{12}\.json$/, "by hand, in a browser wallet on the deployed app, read back from the API. No script writes it"],
   [/^chains\/ethereum-sepolia-income-gasless-refused-[0-9a-f]{12}\.json$/, "by hand, from the bundler errors that runs of scripts/gates/new-chain.ts printed. No script writes it"],
-  [/^chains\/[a-z-]+-fallback-mint-[0-9a-f]{12}\.json$/, "scripts/gates/fallback-mint.ts"],
+  [/^chains\/[a-z-]+-(fallback|late)-mint-[0-9a-f]{12}\.json$/, "scripts/gates/fallback-mint.ts"],
   [/^chains\//, "scripts/gates/new-chain.ts"],
   [/^demo\/fund-vault(-[0-9a-f]{12})?\.json$/, "scripts/demo/fund-vault.ts"],
   [/^demo\/leave-retired-pool-[A-Z2-7]{8}\.json$/, "scripts/demo/leave-retired-pool.ts"],

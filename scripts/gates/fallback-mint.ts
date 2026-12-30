@@ -10,6 +10,10 @@
  * show the vault paid once and the payee received what the receipt says.
  *
  *   VELTRIN_API=https://api.veltrin.xyz pnpm gate scripts/gates/fallback-mint.ts arbitrum-sepolia
+ *
+ * With `late` after the chain, the payout asks Circle's forwarder but allows it no fee, so it has no
+ * reason to deliver. The worker then has to wait out the forwarder's two minutes before it mints,
+ * and the run is recorded only if it did. If Circle mints it anyway, the gate fails and records nothing.
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { isAddressEqual, keccak256, parseEventLogs, parseUnits, type Hex } from "viem";
@@ -24,7 +28,7 @@ import { invoke, summarize } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import { payoutArg, toCctpUnits, toStellarUnits, vaultRead } from "@veltrin/chains/vault";
 import { record } from "./lib/evidence.ts";
-import { ownMintProblem } from "./lib/own-mint.ts";
+import { ownMintProblem, workerWaitedMs, type OwnMintRun } from "./lib/own-mint.ts";
 import { deployedVault, RUN } from "./lib/vault.ts";
 
 /** The smallest payout made outside the app that the worker relays itself, six decimals. */
@@ -45,8 +49,15 @@ interface Receipt {
   timeline: { state: string; at: string }[];
 }
 
+const MEANING: Record<OwnMintRun, string> = {
+  direct: "The owner paid out straight to the vault with forwarding off, so Circle's forwarding service was never asked to mint it. The deployed worker found the payout and minted it itself with a gasless user operation from its relayer through EntryPoint v0.8, gas paid in USDC through Circle's paymaster.",
+  late: "The owner paid out straight to the vault asking Circle's forwarder to mint it, with no fee allowed for that. The forwarder didn't deliver it in two minutes, so the deployed worker minted it itself with a gasless user operation from its relayer through EntryPoint v0.8, gas paid in USDC through Circle's paymaster.",
+};
+
 const chain = evmChain(process.argv[2] ?? "");
 assert(chain !== undefined, "name the chain the payout goes to, such as arbitrum-sepolia");
+const run: OwnMintRun = process.argv[3] === "late" ? "late" : "direct";
+assert(process.argv[3] === undefined || run === "late", "the only word after the chain is late");
 const api = requireEnv("VELTRIN_API").replace(/\/$/, "");
 const owner = Keypair.fromSecret(requireEnv("OWNER_SECRET"));
 /** The deployed worker relays with the demo payer's key. */
@@ -63,11 +74,11 @@ assert(cashBefore >= burned, `the vault holds ${cashBefore} in cash and the payo
 const payout = await invoke(owner, {
   contract: vault,
   method: "pay_out",
-  args: [payoutArg({ amount: burned, maxFee: 0n, domain: chain.domain, recipient: payee, forward: false })],
+  args: [payoutArg({ amount: burned, maxFee: 0n, domain: chain.domain, recipient: payee, forward: run === "late" })],
 });
 assert(payout.status === "SUCCESS", `pay_out ${payout.hash} failed`);
 const paidAt = performance.now();
-console.error(`payout ${payout.hash}, forwarding off, to ${payee} on ${chain.name}`);
+console.error(`payout ${payout.hash}, ${run === "late" ? "forwarding on with no fee for it" : "forwarding off"}, to ${payee} on ${chain.name}`);
 
 const listed = async (): Promise<Receipt | undefined> => {
   const response = await fetch(`${api}/vaults/${vault}/activity`);
@@ -101,6 +112,7 @@ const problem = ownMintProblem(
     madeOutsideApp: receipt.madeOutsideApp,
   },
   relayer,
+  run,
 );
 assert(problem === undefined, `${mintHash} is not the worker's own mint: ${problem}`);
 const operation = operations.find(({ args }) => isAddressEqual(args.sender, relayer))!;
@@ -113,10 +125,9 @@ assert(payeeReceived === parseUnits(receipt.delivered, 6), `the payee received $
 const start = new Date(receipt.timeline[0]!.at).getTime();
 
 await record(
-  `${chain.key}-fallback-mint-${RUN}`,
+  `${chain.key}-${run === "late" ? "late" : "fallback"}-mint-${RUN}`,
   {
-    meaning:
-      "The owner paid out straight to the vault with forwarding off, so Circle's forwarding service was never asked to mint it. The deployed worker found the payout and minted it itself with a gasless user operation from its relayer through EntryPoint v0.8, gas paid in USDC through Circle's paymaster.",
+    meaning: MEANING[run],
     unit: "USDC, six decimals",
     chain: { key: chain.key, name: chain.name, chainId: chain.chainId, domain: chain.domain },
     vault,
@@ -128,7 +139,7 @@ await record(
     burned: AMOUNT,
     delivered: receipt.delivered,
     fee: receipt.fee,
-    payout: { ...summarize(payout), maxFee: 0n, forward: false, recipient: payee },
+    payout: { ...summarize(payout), maxFee: 0n, forward: run === "late", recipient: payee },
     attestation: { nonce: decodeMessage(attested.message).nonce, hookData: decodeMessage(attested.message).hookData },
     mintTransaction: {
       url: `${chain.explorer}/tx/${mintHash}`,
@@ -148,6 +159,7 @@ await record(
     vaultPaid,
     payeeReceived,
     deliveredAfterMs,
+    workerWaitedMs: workerWaitedMs(receipt.timeline),
     timeline: receipt.timeline.map(({ state, at }) => ({ state, atMs: new Date(at).getTime() - start })),
   },
   "chains",
