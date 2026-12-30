@@ -1,5 +1,6 @@
 import { day, fromUnits, money, owed, toUnits } from "../lib/format.ts";
 import type { Position, RepayRule } from "../lib/api.ts";
+import { repaysDebt } from "../lib/split.ts";
 
 const PLACES = 7;
 
@@ -40,7 +41,7 @@ export function creditLine(
   if (automatic?.status === "live") return { ...line, next: nextAutomatic(automatic, now, timeZone) };
   if (!position.rule || position.rule.repayBps === 0) return { ...line, next: "No rule repays it yet. Set one in Rules." };
   if (position.paused) return { ...line, next: "Your rule is paused, so income repays nothing for now." };
+  if (!repaysDebt(position.rule)) return { ...line, next: "Your rule's repay cap is 0, so income repays nothing. Raise it in Rules." };
   const share = `${position.rule.repayBps / 100}%`;
-  const cap = toUnits(position.rule.maxRepay, PLACES) > 0n ? `, up to ${money(position.rule.maxRepay)} USDC` : "";
-  return { ...line, next: `The next payment in repays ${share} of it${cap}.` };
+  return { ...line, next: `The next payment in repays ${share} of it, up to ${money(position.rule.maxRepay)} USDC.` };
 }

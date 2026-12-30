@@ -6,6 +6,7 @@ import { amount, compare, isPositive, money, owed, yearly } from "../../lib/form
 import { fallToFloor } from "../../lib/health.ts";
 import { refusedByLiquidation } from "../../lib/liquidation.ts";
 import { usePosition } from "../../lib/queries.ts";
+import { repaysDebt } from "../../lib/split.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
 import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
@@ -180,7 +181,7 @@ export function Credit(): ReactNode {
   }
 
   const repayMax = compare(p.cash, p.debt) < 0 ? p.cash : p.debt;
-  const repaysFromIncome = (p.rule?.repayBps ?? 0) > 0;
+  const repaysFromIncome = repaysDebt(p.rule);
   return (
     <div className="manage">
       <section className="page-head">

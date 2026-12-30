@@ -1,4 +1,5 @@
 import type { Invoice, Position, Schedule } from "../../lib/api.ts";
+import { repaysDebt } from "../../lib/split.ts";
 import { compare, day, fromUnits, money, short, toUnits } from "../../lib/format.ts";
 
 const BASIS_POINTS = 10_000;
@@ -47,6 +48,8 @@ function invoices(list: readonly Invoice[]): NextLine | null {
 function income({ rule, paused }: Pick<Position, "rule" | "paused">): NextLine {
   if (!rule) return { key: "income", text: "No rule yet. Income waits at its invoice address until you set how it splits." };
   if (paused) return { key: "income", text: "Your rule is paused. Income waits at its invoice address until you resume it." };
+  const capped = rule.repayBps > 0 && !repaysDebt(rule);
+  if (capped) return { key: "income", text: `Your rule's repay cap is 0, so each payment in repays nothing: ${percent(rule.reserveBps)} goes to reserve and ${percent(BASIS_POINTS - rule.reserveBps)} comes to you.` };
   const rest = BASIS_POINTS - rule.repayBps - rule.reserveBps;
   return { key: "income", text: `Each payment in splits by your rule: ${percent(rule.repayBps)} repays debt, ${percent(rule.reserveBps)} goes to reserve, ${percent(rest)} comes to you.` };
 }

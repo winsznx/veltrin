@@ -12,6 +12,9 @@ export interface Split {
   released: bigint;
 }
 
+/** Whether the rule can repay anything. A cap of zero stops every repayment, whatever the share. */
+export const repaysDebt = (rule: Rule | null): boolean => rule !== null && rule.repayBps > 0 && toUnits(rule.maxRepay, PLACES) > 0n;
+
 function minimum(...values: bigint[]): bigint {
   return values.reduce((low, value) => (value < low ? value : low));
 }

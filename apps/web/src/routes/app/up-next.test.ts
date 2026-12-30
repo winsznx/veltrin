@@ -4,7 +4,7 @@ import type { Invoice, Schedule } from "../../lib/api.ts";
 import { upNext } from "./up-next.ts";
 
 const QUIET = { inTransit: { out: "0", in: "0", count: 0 }, rule: null, paused: false };
-const RULE = { repayBps: 3000, reserveBps: 1000, maxRepay: "0" };
+const RULE = { repayBps: 3000, reserveBps: 1000, maxRepay: "50" };
 
 const schedule = (amount: string, open: string | null, upcoming: string[]): Schedule =>
   ({ amount, open, upcoming, recipient: "0x84ae5c09d4c9ba3e43af5e8f8bd5ad2c3d7c98c7" }) as Schedule;
@@ -76,4 +76,12 @@ test("a paused rule says income waits", () => {
   const line = upNext({ ...QUIET, rule: RULE, paused: true }, [], []).at(-1);
   // #then it says income waits until the rule resumes
   assert.equal(line?.text, "Your rule is paused. Income waits at its invoice address until you resume it.");
+});
+
+test("a rule whose repay cap is zero says nothing is repaid and where that share goes", () => {
+  // #given a rule that repays 30% up to nothing and reserves 10%
+  // #when the next steps are read
+  const line = upNext({ ...QUIET, rule: { ...RULE, maxRepay: "0" } }, [], []).at(-1);
+  // #then the repay share is counted as the owner's, as the contract pays it
+  assert.equal(line?.text, "Your rule's repay cap is 0, so each payment in repays nothing: 10% goes to reserve and 90% comes to you.");
 });

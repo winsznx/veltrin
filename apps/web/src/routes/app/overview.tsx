@@ -6,7 +6,7 @@ import { amount, clock, fromUnits, isPositive, money, owed, toUnits, yearly } fr
 import { fallToFloor, healthText } from "../../lib/health.ts";
 import { useActivity, useInvoices, usePosition, useRepayRule, useSchedules } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
-import { splitOf } from "../../lib/split.ts";
+import { repaysDebt, splitOf } from "../../lib/split.ts";
 import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 import { creditLine } from "../../shell/credit-line.ts";
 import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
@@ -105,7 +105,7 @@ function Stats({ position }: { position: Position }): ReactNode {
           {isPositive(position.debt) ? (
             <span>
               {yearly(position.borrowRateYearly)} a year
-              {(position.rule?.repayBps ?? 0) > 0 && <span className="hide-s">, repaid from income</span>}
+              {repaysDebt(position.rule) && <span className="hide-s">, repaid from income</span>}
             </span>
           ) : (
             "Nothing borrowed"
@@ -262,7 +262,7 @@ function RuleCard({ position, automatic }: { position: Position; automatic: Repa
           <RuleShares repayBps={rule.repayBps} reserveBps={rule.reserveBps} />
           <Sample rule={rule} debt={position.debt} />
           <p className="hint">
-            {isPositive(rule.maxRepay) ? `Repays at most ${money(rule.maxRepay)} USDC from each payment. ` : ""}Once the debt is paid, that share comes to you too.
+            {rule.repayBps > 0 && !repaysDebt(rule) ? "The repay cap is 0, so nothing is repaid and that share comes to you." : `Repays at most ${money(rule.maxRepay)} USDC from each payment. Once the debt is paid, that share comes to you too.`}
           </p>
         </>
       ) : (

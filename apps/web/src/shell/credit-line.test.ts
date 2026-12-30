@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { creditLine, type AutomaticRepayment } from "./credit-line.ts";
 
 const NOW = Date.parse("2026-12-29T09:00:00Z");
-const RULE = { repayBps: 3000, reserveBps: 1000, maxRepay: "0" };
+const RULE = { repayBps: 3000, reserveBps: 1000, maxRepay: "50" };
 
 test("the limit is what's owed plus what can still be borrowed", () => {
   // #given a vault that owes 8.0000056 and can borrow 50.89 more
@@ -50,13 +50,13 @@ test("the vault's rule names the share of the next payment in that repays", () =
   assert.equal(next, "The next payment in repays 30% of it, up to 5.00 USDC.");
 });
 
-test("a rule with no cap leaves the cap out", () => {
-  // #given a vault that repays 30% of each payment in, with no cap
-  const position = { debt: "8", credit: "50", rule: RULE, paused: false, creditBlockers: [] };
+test("a rule with a cap of zero says income repays nothing, as the contract has it", () => {
+  // #given a vault whose rule repays 30% of each payment in, up to nothing
+  const position = { debt: "8", credit: "50", rule: { ...RULE, maxRepay: "0" }, paused: false, creditBlockers: [] };
   // #when the rail reads its credit line
   const { next } = creditLine(position, null, NOW, "UTC");
-  // #then only the share is named
-  assert.equal(next, "The next payment in repays 30% of it.");
+  // #then it says so
+  assert.equal(next, "Your rule's repay cap is 0, so income repays nothing. Raise it in Rules.");
 });
 
 test("a debt with no rule to repay it points to Rules", () => {
@@ -117,5 +117,5 @@ test("an automatic repayment that isn't live yet leaves the vault's own rule in 
   // #when the rail reads its credit line
   const { next } = creditLine(position, automatic, NOW, "UTC");
   // #then the vault's rule is what's named
-  assert.equal(next, "The next payment in repays 30% of it.");
+  assert.equal(next, "The next payment in repays 30% of it, up to 50.00 USDC.");
 });
