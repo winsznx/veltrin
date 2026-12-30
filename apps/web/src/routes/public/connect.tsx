@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { listWallets } from "../../lib/wallet.ts";
 import { evidenceUrl } from "../../lib/repo.ts";
+import { reachOf, TESTED_WALLETS } from "../../lib/wallet-list.ts";
 import { listedWalletName } from "../../lib/wallet-name.ts";
 import { ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
@@ -12,17 +13,14 @@ import "../../styles/entry.css";
 
 const USES = [
   { used: true, title: "Your address", body: "To find your vault, which follows from your account." },
-  { used: true, title: "Signing a transaction", body: "Only ones Veltrin built and showed you first. It relays exactly what you signed and nothing else." },
+  { used: true, title: "Signing a transaction", body: "Only ones Veltrin built and showed you first, for testnet. It relays exactly what you signed and nothing else." },
   { used: false, title: "Signing auth entries", body: "Not used. Nothing is authorised to run later on your behalf." },
   { used: false, title: "Signing messages", body: "Not used. Connecting isn't a login and keeps no session on a server." },
   { used: false, title: "Your seed phrase or keys", body: "Never asked for, never stored." },
 ] as const;
 
-/** Wallets Veltrin has signed with on the deployed app, keyed by the kit's id, with the record of each run. */
-const TESTED: Partial<Record<string, string>> = { varial: "payments/schedule-wallet-consent-c8738cdd856c.json" };
-
 function Checked({ walletId }: { walletId: string }): ReactNode {
-  const record = TESTED[walletId];
+  const record = TESTED_WALLETS[walletId];
   if (!record)
     return (
       <Pill tone="split" icon={Ban}>
@@ -76,9 +74,9 @@ function Matrix(): ReactNode {
                 </span>
               </th>
               <td data-label="In this browser">
-                {wallet.isAvailable ? (
-                  <Pill tone="done">Detected</Pill>
-                ) : (
+                {reachOf(wallet) === "detected" && <Pill tone="done">Detected</Pill>}
+                {reachOf(wallet) === "web" && <Pill tone="split">Opens its own site</Pill>}
+                {reachOf(wallet) === "missing" && (
                   <a className="link" href={wallet.url} target="_blank" rel="noreferrer">
                     Install
                     <ArrowUpRight className="i" aria-hidden="true" />
@@ -104,7 +102,7 @@ export function Connect(): ReactNode {
       <section className="public-head">
         <p className="label">Wallets</p>
         <h1>Connect a Stellar wallet.</h1>
-        <p>Veltrin lists every wallet Stellar Wallets Kit supports and looks for them in this browser. A wallet marked not tested may well work. It just hasn't been run through Veltrin's checks yet.</p>
+        <p>Veltrin lists 14 of the 19 wallets Stellar Wallets Kit has and looks for them in this browser. MetaMask is left out because it signs only on Stellar's mainnet, and HOT Wallet, Ledger, Trezor and WalletConnect because they need setup this build doesn't have. A wallet marked not tested may well work. It just hasn't been run through Veltrin's checks yet.</p>
         <div className="entry-head-actions">
           <button type="button" className="btn btn-signal btn-lg" onClick={() => setPicker(true)}>
             <WalletIcon className="i" aria-hidden="true" />

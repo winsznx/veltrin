@@ -10,7 +10,7 @@ Yes. Open [/demo](/demo) to watch the funded demo vault, read-only. You can see 
 
 ## Which wallets work?
 
-Any Stellar wallet that Stellar Wallets Kit supports shows up in the wallet sheet, with the ones in your browser first. None has been run through Veltrin's own checks yet, so each is marked "Not tested here". Your wallet has to be set to Testnet. See [Getting started](/docs/getting-started#before-you-connect).
+The wallet sheet lists 14 of the 19 Stellar wallets that Stellar Wallets Kit has, with the ones in your browser first. MetaMask isn't there, because its Stellar support signs only on mainnet. HOT Wallet, Ledger, Trezor and WalletConnect need setup this build doesn't have, so a phone wallet that connects only through WalletConnect can't be used. Varial (formerly Freighter) is the one Veltrin has signed with on the deployed app ([record](/records/payments/schedule-wallet-consent-c8738cdd856c.json)), and the rest are marked "Not tested here". Your wallet has to be set to Testnet. See [Getting started](/docs/getting-started#before-you-connect).
 
 ## Do I need an account or an email?
 

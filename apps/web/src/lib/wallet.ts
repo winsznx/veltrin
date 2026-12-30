@@ -1,4 +1,5 @@
 import type { ISupportedWallet } from "@creit.tech/stellar-wallets-kit/types";
+import { listed } from "./wallet-list.ts";
 
 export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
@@ -33,9 +34,7 @@ function explain(error: unknown): WalletError {
 
 export async function listWallets(): Promise<Wallet[]> {
   const wallets = await (await kit()).refreshSupportedWallets();
-  return wallets
-    .map(({ id, name, icon, url, isAvailable }) => ({ id, name, icon, url, isAvailable }))
-    .sort((left, right) => Number(right.isAvailable) - Number(left.isAvailable) || left.name.localeCompare(right.name));
+  return listed(wallets.map(({ id, name, icon, url, isAvailable }) => ({ id, name, icon, url, isAvailable })));
 }
 
 export async function connectWallet(id: string): Promise<string> {
@@ -49,7 +48,10 @@ export async function connectWallet(id: string): Promise<string> {
   }
 }
 
-/** Signs on testnet only: a wallet set to another network is asked to switch, never used as it is. */
+/**
+ * Signs for testnet only. A wallet that says it's on another network is asked to switch. Albedo, Hana, LOBSTR,
+ * OneKey, Rabet and xBull never say, so for them the API's check that the signature is for testnet is what refuses it.
+ */
 export async function signTransaction(walletId: string, transaction: string, address: string): Promise<string> {
   const stellar = await kit();
   try {

@@ -6,8 +6,8 @@ Each account has one vault. Its address is worked out from your account, so the 
 
 You need three things.
 
-- A Stellar wallet in your browser, such as Varial (formerly Freighter). The app connects through Stellar Wallets Kit, so the list shows every wallet the kit supports. One that isn't installed shows **Install** and opens its site.
-- The wallet set to Testnet. Veltrin signs on testnet only. If your wallet is on another network, the app stops before signing and asks you to switch.
+- A Stellar wallet in your browser, such as Varial (formerly Freighter). The app connects through Stellar Wallets Kit, so the list shows the wallets it has that can sign on testnet with no extra setup. One that isn't installed shows **Install** and opens its site.
+- The wallet set to Testnet. Veltrin signs on testnet only. If your wallet says it's on another network, the app stops before signing and asks you to switch. [Some wallets don't say](/docs/getting-started#before-you-connect), so check it yourself.
 - A testnet account with some XLM in it. The screen says it plainly: "Your account pays the network fee in XLM." [Getting started](/docs/getting-started) covers funding a testnet account.
 
 ## Create your vault
