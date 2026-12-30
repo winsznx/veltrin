@@ -24,7 +24,7 @@
  *   pnpm gate scripts/gates/passkey-starter.ts
  */
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { chromium, type Browser, type CDPSession, type Locator, type Page } from "playwright-core";
+import type { Browser, CDPSession, Locator, Page } from "playwright-core";
 import { formatUnits, isHex, keccak256, parseUnits } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { vaultOf } from "@veltrin/chains/addresses";
@@ -41,9 +41,9 @@ import { callOf, feePayer, recoverHeld, retried, sent, vaultPosition } from "./l
 import { keepRunKeys } from "./lib/run-keys.ts";
 import { authSigners, type AuthSigner } from "./lib/smart-account.ts";
 import { RUN } from "./lib/vault.ts";
+import { launchChrome } from "../phone-widths/browser.ts";
 
 const APP = process.env.VELTRIN_APP || "https://veltrin.xyz";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 /** XLM the throwaway fee key gets for the cleanup's few transactions. It merges back after. */
 const FEE_KEY_XLM = "10";
 /** The payment to Base, in USDC as the pay form takes it. */
@@ -575,7 +575,7 @@ const spare = await balanceOf(owner, STELLAR.usdc, owner.publicKey());
 assert(spare >= TOP_UP_ROOM, `${owner.publicKey()} holds ${spare} USDC, less than the ${TOP_UP_ROOM} the cleanup may need to repay the debt`);
 
 const keys = keepRunKeys("scripts/gates/passkey-starter.ts", owner.publicKey(), feeKey, {});
-const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+const browser = await launchChrome();
 const relayed: Relayed[] = [];
 let observed: Awaited<ReturnType<typeof demo>> | undefined;
 let failure: unknown;

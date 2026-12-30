@@ -19,7 +19,7 @@
 import type { IncomingMessage } from "node:http";
 import { fileURLToPath } from "node:url";
 import { Contract, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { chromium, type CDPSession } from "playwright-core";
+import type { CDPSession } from "playwright-core";
 import { createServer } from "vite";
 import { keccak256, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -38,10 +38,10 @@ import { keepRunKeys } from "./lib/run-keys.ts";
 import { authSigners } from "./lib/smart-account.ts";
 import { isTransient, retrying, routeThrough, steadyRelay, type JsonRpcRequest, type NetworkEvent } from "./lib/steady.ts";
 import { RUN } from "./lib/vault.ts";
+import { launchChrome } from "../phone-widths/browser.ts";
 
 /** stellar-accounts v0.8.0, the account build smart-account-kit 0.11.1 deploys new wallets on. */
 const ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FEE_KEY_XLM = "50";
 const COLLATERAL = 20_0000000n;
 const ACCOUNT_XLM = 25_0000000n;
@@ -152,7 +152,7 @@ const vite = await createServer({
   ],
 });
 await vite.listen();
-const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+const browser = await launchChrome();
 try {
   const page = await browser.newPage();
   page.on("console", (message) => console.error(`page: ${message.text()}`));
