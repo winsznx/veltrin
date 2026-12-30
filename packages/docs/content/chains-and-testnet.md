@@ -55,7 +55,7 @@ These are recorded payouts from Stellar testnet. "Sent" is what the vault burned
 | Ethereum Sepolia | 3.096741 | 3.000000 | 0.096741 | Attested 7.9 seconds after the burn, minted 11.2 seconds later in [`0x917f5437`](https://sepolia.etherscan.io/tx/0x917f54374ee50889b7e5eb157a49927b948c9348dfe9eea28b46476dd21a8227) | [25 Dec 2026](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
 | Polygon PoS Amoy | 3.051539 | 3.000000 | 0.051539 | Attested 5.5 seconds after the burn, minted 4.2 seconds later in [`0xcda63023`](https://amoy.polygonscan.com/tx/0xcda630231e5e84cbf24069aca3a1843bed0ee89b885810c3bd0adc141645874c) | [28 Dec 2026](/records/chains/polygon-amoy-payout-c8738cdd856c.json) |
 
-Each of those ran on the demo vault. The first payouts ever made to Base Sepolia, on 20 Dec 2026, took 11.2 to 13.3 seconds from burn to mint ([record](/records/gate-zero/G0.3.json)). [Pay someone](/docs/pay-someone) walks through a payout, and [Fees](/docs/fees) explains Circle's fee.
+Each of those ran on one of the earlier demo vaults, since retired and emptied. The current demo vault paid 1 USDC to Base on 29 Dec 2026 ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)). The first payouts ever made to Base Sepolia, on 20 Dec 2026, took 11.2 to 13.3 seconds from burn to mint ([record](/records/gate-zero/G0.3.json)). [Pay someone](/docs/pay-someone) walks through a payout, and [Fees](/docs/fees) explains Circle's fee.
 
 ## Getting paid
 

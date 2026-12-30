@@ -18,7 +18,7 @@ Every plan covers the same total, which is what the recipient gets plus Circle's
 
 ## A real quote, five ways
 
-On 28 Dec 2026, the demo vault was asked for one payment of 2 USDC to Arbitrum Sepolia. With Circle's fee at most of 0.0789660, every plan had to cover 2.0789660 USDC. The vault held 6.0000000 USDC of cash, 1,990.0000000 XLM and 4.0001321 USDC of debt, at a health of 46.6100448 ([record](/records/payments/three-plans-c8738cdd856c.json)).
+On 28 Dec 2026, the earlier demo vault was asked for one payment of 2 USDC to Arbitrum Sepolia. With Circle's fee at most of 0.0789660, every plan had to cover 2.0789660 USDC. The vault held 6.0000000 USDC of cash, 1,990.0000000 XLM and 4.0001321 USDC of debt, at a health of 46.6100448 ([record](/records/payments/three-plans-c8738cdd856c.json)).
 
 | Plan | Could it be used | What it would do | Health after |
 | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ Each plan becomes one call on your vault.
 
 Your wallet shows that one call before you sign. The vault sells, borrows and burns the USDC through Circle in the same invocation. If any step fails, the transaction fails as a whole, so nothing is sold, borrowed or sent.
 
-The payment to Arbitrum on 28 Dec 2026 sold 4.1263255 XLM, borrowed 1.5394305 USDC and burned 3.0788610 USDC in one transaction, [`dd49f3a8`](https://stellar.expert/explorer/testnet/tx/dd49f3a8a87fa037dfa008cdd529ebdd5154b1da9836e69e62dc0f64e5f9d954) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). In a gate run where the burn failed, [`0a996a6b`](https://stellar.expert/explorer/testnet/tx/0a996a6b9fc7d7b59a2486c95bd00f0378177eb2d7ae2a4b634a92435ea01c8e), the vault's debt and cash were the same afterwards as before ([record](/records/gate-zero/G0.6.json)).
+The payment to Arbitrum on 28 Dec 2026 sold 4.1263255 XLM, borrowed 1.5394305 USDC and burned 3.0788610 USDC in one transaction, [`dd49f3a8`](https://stellar.expert/explorer/testnet/tx/dd49f3a8a87fa037dfa008cdd529ebdd5154b1da9836e69e62dc0f64e5f9d954) ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)). In a gate run where the burn failed, [`3bd0ef21`](https://stellar.expert/explorer/testnet/tx/3bd0ef21abe5f005cfb5aee9cf7c292bf90daf58d0d9de0670fd6a3f2dd18ba1), the vault's debt and cash were the same afterwards as before ([record](/records/gate-zero/G0.6.json)).
 
 After you sign, the API checks that what comes back is exactly the transaction it built and that your vault's owner account signed it. Then it sends it. [Pay someone](/docs/pay-someone#follow-the-payment) follows the payment from there.
 

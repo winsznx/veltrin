@@ -72,7 +72,7 @@ Three numbers matter:
 
 Your credit is the most the pool would lend now while keeping health at your floor. The planner's borrow limit matched the pool's to the unit: on a passkey-owned vault the pool accepted a borrow of 1.8682722 USDC, 0.01 under the limit the planner worked out, and refused 1.8882722, 0.01 over, with `InvalidHf` ([record](/records/payments/credit-limit.json)).
 
-Each plan on the review shows health before and after, and the **Credit** screen shows how far XLM can fall before health reaches your floor, if the debt stays the same. A 0.5 USDC payment from credit took health from 33.29 to 30.30, as reviewed ([record](/records/payments/payment-from-credit.json)).
+Each plan on the review shows health before and after, and the **Credit** screen shows how far XLM can fall before health reaches your floor, if the debt stays the same. A 0.5 USDC payment from credit took health from 23.72 to 22.19, as reviewed ([record](/records/payments/payment-from-credit.json)).
 
 A floor at or below the pool's minimum is refused with "minHealth must be above the pool's own minimum of 1.0000100".
 

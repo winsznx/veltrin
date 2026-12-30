@@ -26,7 +26,7 @@ Only in ways you turn on yourself. Every other change to your vault needs your s
 
 ## What can anyone else do to my vault?
 
-Any account can apply your income rule to an invoice's address, so income gets split even if Veltrin's worker is down. That call can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)). A [stranger account](/docs/glossary#stranger-account) that tried to withdraw the demo vault's cash had its call refused on chain, in [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82) ([record](/records/refusals/vault-c8738cdd856c.json)). See [Security](/docs/security).
+Any account can apply your income rule to an invoice's address, so income gets split even if Veltrin's worker is down. That call can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)). A [stranger account](/docs/glossary#stranger-account) that tried to withdraw an earlier demo vault's cash had its call refused on chain, in [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82) ([record](/records/refusals/vault-c8738cdd856c.json)). See [Security](/docs/security).
 
 ## What happens if I lose my wallet?
 
@@ -42,7 +42,7 @@ An EVM wallet in their browser, such as MetaMask or Coinbase Wallet, with test U
 
 ## Can my client pay from Ethereum or Polygon?
 
-Yes. A 1 USDC payment from Ethereum Sepolia landed in the demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A 1 USDC payment from Polygon PoS Amoy landed on 28 Dec 2026 and arrived in full, with no fee taken by Circle ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
+Yes. A 1 USDC payment from Ethereum Sepolia landed in an earlier demo vault on 26 Dec 2026, sent from a plain wallet that paid its own gas ([record](/records/chains/ethereum-sepolia-income-c8738cdd856c.json)). A 1 USDC payment from Polygon PoS Amoy landed on 28 Dec 2026 and arrived in full, with no fee taken by Circle ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)). A chain is offered for a direction only once a real transfer on it is on record. See [Chains and testnet](/docs/chains-and-testnet).
 
 ## Should I sell XLM or borrow against it?
 
@@ -50,7 +50,7 @@ The quote shows you every plan side by side, with what each sells and borrows, w
 
 ## How long does a payment take?
 
-A payout to Arbitrum on 28 Dec 2026 was attested by Circle 5.5 seconds after the burn on Stellar and minted 3.5 seconds after that ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)), and one to Ethereum on 25 Dec 2026 was attested after 7.9 seconds and minted 11.2 seconds later ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). A payout to Polygon PoS Amoy on 28 Dec 2026 was attested 5.5 seconds after the burn and minted 4.2 seconds later ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 17.1 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
+A payout to Arbitrum on 28 Dec 2026 was attested by Circle 5.5 seconds after the burn on Stellar and minted 3.5 seconds after that ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)), and one to Ethereum on 25 Dec 2026 was attested after 7.9 seconds and minted 11.2 seconds later ([record](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json)). A payout to Polygon PoS Amoy on 28 Dec 2026 was attested 5.5 seconds after the burn and minted 4.2 seconds later ([record](/records/chains/polygon-amoy-payout-c8738cdd856c.json)). An invoice paid from Base was received and split by the rule 16.6 seconds after it was sent ([record](/records/settlement/in-fast.json)). See [Receipts and activity](/docs/receipts-and-activity).
 
 ## Why did my quote expire?
 

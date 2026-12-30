@@ -69,7 +69,7 @@ Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired.
 
 | Run | What it proves | Vault code |
 |---|---|---|
-| [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) | The demo vault's code upload and deploy, and its first invoice address | `c8738cdd856c` |
+| [deploy/vault-c8738cdd856c.json](/records/deploy/vault-c8738cdd856c.json) | The current vault code's upload, and the first demo vault on it, `CDAXBRMA...`, on Blend v2 and since emptied | `c8738cdd856c` |
 | [deploy/vault-c8738cdd856c-CD557YTM.json](/records/deploy/vault-c8738cdd856c-CD557YTM.json) | A fresh vault on the same code, `CD557YTM...`, deployed for the settlement reruns | `c8738cdd856c` |
 | [deploy/vault-15cc1aa8b5f4.json](/records/deploy/vault-15cc1aa8b5f4.json) | The selling vault's code upload and deploy | `15cc1aa8b5f4` |
 | [deploy/vault-d5286a90cc60.json](/records/deploy/vault-d5286a90cc60.json) | The deploy of the vault whose sales fail on chain | `d5286a90cc60` |

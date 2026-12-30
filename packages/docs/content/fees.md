@@ -27,7 +27,7 @@ The recorded payouts against the demo vault paid:
 
 A call that creates new ledger entries costs more. The demo vault's first deposit into the pool paid 0.1011588 XLM in [`a51eea69`](https://stellar.expert/explorer/testnet/tx/a51eea69bff819c097006fb0582d93a3ffea68b484dc187f71615a4c36f7557b) ([record](/records/gate-zero/G0.2.json)).
 
-A transaction that fails on chain still pays its network fee. The failed burn in [`0a996a6b`](https://stellar.expert/explorer/testnet/tx/0a996a6b9fc7d7b59a2486c95bd00f0378177eb2d7ae2a4b634a92435ea01c8e) paid 0.0019741 XLM and changed nothing else ([record](/records/gate-zero/G0.6.json)).
+A transaction that fails on chain still pays its network fee. The failed burn in [`3bd0ef21`](https://stellar.expert/explorer/testnet/tx/3bd0ef21abe5f005cfb5aee9cf7c292bf90daf58d0d9de0670fd6a3f2dd18ba1) paid 0.0019744 XLM and changed nothing else ([record](/records/gate-zero/G0.6.json)).
 
 The review screen doesn't list the network fee. It's part of the transaction your wallet shows you.
 

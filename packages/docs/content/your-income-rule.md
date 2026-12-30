@@ -12,7 +12,7 @@ When a payment lands at an invoice's address, the vault's `allocate` call sweeps
 
 Each share is cut down to whole units of USDC on Stellar, which has seven decimals, and the three always add up to exactly what arrived. If you owe nothing, the repay share comes to you. If the transfer to your account fails, for example because your account has no USDC trustline, that part stays in the vault as cash and the contract's event records it as kept. See [Repay and withdraw](/docs/repay-and-withdraw) for moving the reserve and cash out.
 
-The demo vault's rule is 50% to repay, 20% to the reserve, and at most 100 USDC repaid per invoice ([run](/records/refusals/vault-c8738cdd856c.json)). A 10 USDC invoice paid from Base delivered 10.001302 USDC, and the vault split it 5.000651 to repay debt, 2.0002604 to the reserve and 3.0003906 to the owner in [`a99230f8`](https://stellar.expert/explorer/testnet/tx/a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb) ([run](/records/demo/fund-vault-c8738cdd856c.json)).
+The demo vault's rule is 50% to repay, 20% to the reserve, and at most 50 USDC repaid per invoice ([run](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)). On the earlier demo vault, with the same shares, a 10 USDC invoice paid from Base delivered 10.001302 USDC, and the vault split it 5.000651 to repay debt, 2.0002604 to the reserve and 3.0003906 to the owner in [`a99230f8`](https://stellar.expert/explorer/testnet/tx/a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb) ([run](/records/demo/fund-vault-c8738cdd856c.json)).
 
 ### The repay cap counts each invoice
 

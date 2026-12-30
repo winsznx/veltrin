@@ -14,13 +14,13 @@ Only you need a vault. The person you pay gets USDC at their own address on Base
 
 Your vault is a Soroban contract on Stellar that your account creates in one transaction. Its address follows from your account, so each account has one vault on the current code, and only that account can move money out of it. The vault holds its own position in a Blend pool, which is where your XLM is pledged and where it borrows USDC. A gate run checked that the vault owns its Blend collateral and debt ([record](/records/gate-zero/G0.2.json)).
 
-The demo vault, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, was created in transaction [`9dffd124`](https://stellar.expert/explorer/testnet/tx/9dffd1240e1194bf9573b10f115d2726af5bd8d360ae3f6884d149c03daee045) on 25 Dec 2026 ([record](/records/deploy/vault-c8738cdd856c.json)). You can watch it at [/demo](/demo) without a wallet.
+The demo vault, `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`, was created in transaction [`7cfb298e`](https://stellar.expert/explorer/testnet/tx/7cfb298e69f5c486c7041c93785204102654e22041aca2feb0ae4da4e9f7edfa) on 28 Dec 2026, on a pool from Blend's official v2.1 factory ([record](/records/deploy/vault-c8738cdd856c-CAIETK7V.json)). You can watch it at [/demo](/demo) without a wallet.
 
 ### Paying someone
 
 You enter who gets paid, how much and on which chain. Veltrin quotes every way the vault could pay it and shows what each plan sells, borrows and costs, and your debt and health before and after. You pick a plan and sign one transaction. The vault sells, borrows and burns the USDC through Circle CCTP in that same call, so if any step fails, nothing is sold, borrowed or sent. A gate run showed a failed burn rolling back the borrow with it ([record](/records/gate-zero/G0.6.json)). Circle then mints the USDC on the destination chain.
 
-On 28 Dec 2026 the demo vault paid 3.000000 USDC to Arbitrum Sepolia by selling 4.1263255 XLM and borrowing 1.5394305 USDC in one Stellar transaction, [`dd49f3a8`](https://stellar.expert/explorer/testnet/tx/dd49f3a8a87fa037dfa008cdd529ebdd5154b1da9836e69e62dc0f64e5f9d954). Circle attested it 5.5 seconds after the burn, and the mint, [`0xb808bd7d`](https://sepolia.arbiscan.io/tx/0xb808bd7d6b4a4a1e9f3386de5f5e269bcedf19e379f5e840d0700d914ea13ba2), landed 3.5 seconds after that ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
+On 28 Dec 2026 the earlier demo vault paid 3.000000 USDC to Arbitrum Sepolia by selling 4.1263255 XLM and borrowing 1.5394305 USDC in one Stellar transaction, [`dd49f3a8`](https://stellar.expert/explorer/testnet/tx/dd49f3a8a87fa037dfa008cdd529ebdd5154b1da9836e69e62dc0f64e5f9d954). Circle attested it 5.5 seconds after the burn, and the mint, [`0xb808bd7d`](https://sepolia.arbiscan.io/tx/0xb808bd7d6b4a4a1e9f3386de5f5e269bcedf19e379f5e840d0700d914ea13ba2), landed 3.5 seconds after that ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
 
 [Pay someone](/docs/pay-someone) walks through the screens, and [Fund a payment](/docs/fund-a-payment) explains the plans.
 
@@ -28,7 +28,7 @@ On 28 Dec 2026 the demo vault paid 3.000000 USDC to Arbitrum Sepolia by selling 
 
 Each invoice gets its own collection address on Stellar. Your client pays from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, Circle carries the USDC across, and it lands at that invoice's address. Then the vault applies your income rule. Any account can trigger the split, and the split can only send money to your debt, your reserve or you ([record](/records/gate-zero/G0.7.json)).
 
-The demo vault's rule repays debt with 50% of each payment, keeps 20% as reserve and releases 30% to the owner. Its 10 USDC invoice paid from Base on 28 Dec 2026 split 5.000651 USDC to the debt, 2.0002604 to the reserve and 3.0003906 to the owner in transaction [`a99230f8`](https://stellar.expert/explorer/testnet/tx/a99230f8a14752aa1a8a039e1055ae202c71b90d5ba0dd41283ac66ba5a6bfeb). After that invoice and a second one paid from Arbitrum, the vault's debt had gone from 31.1974847 to 25.4467366 USDC without the owner signing the split ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+The demo vault's rule repays debt with 50% of each payment, keeps 20% as reserve and releases 30% to the owner. Its 2 USDC invoice paid from Base on 29 Dec 2026 split 1.000131 USDC to the debt, 0.4000524 to the reserve and 0.6000786 to the owner in transaction [`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466), without the owner signing the split ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)).
 
 [Get paid with an invoice](/docs/get-paid-with-an-invoice) and [Your income rule](/docs/your-income-rule) cover the steps.
 

@@ -22,7 +22,7 @@ The card explains it as "Pays the pool from the vault's cash. Health goes up and
 
 The vault never repays more than it owes at the moment the transaction runs, even if a transaction asks for more. In the demo vault's first gate run, a repayment of 4 USDC in [`08c6a2a0`](https://stellar.expert/explorer/testnet/tx/08c6a2a0ed00b782c9f77e4c54e8b6d8dea962b66b040830378cafabad6c1829) cut the vault's debt shares in the pool from 100,000,000 to 60,000,001 ([record](/records/gate-zero/G0.2.json)).
 
-Income repays the same way without you signing anything. After two invoices paid into the demo vault on 28 Dec 2026, its debt had gone from 31.1974847 to 25.4467366 USDC ([record](/records/demo/fund-vault-c8738cdd856c.json)).
+Income repays the same way without you signing anything. After two invoices paid into the earlier demo vault on 28 Dec 2026, its debt had gone from 31.1974847 to 25.4467366 USDC ([record](/records/demo/fund-vault-c8738cdd856c.json)).
 
 ## Move the reserve to cash
 
@@ -53,7 +53,7 @@ Your account has to be able to hold USDC. If it can't, for example because it ha
 
 The card says "Takes XLM out of the pool to your wallet. Less collateral means less credit and lower health." With nothing pledged, it says "No XLM is pledged."
 
-In a recorded run, the demo vault's owner withdrew 10 XLM through the same API calls the card makes, in [`4c2fe481`](https://stellar.expert/explorer/testnet/tx/4c2fe48168604cb584048b93d3b183db7cb7471558185d88becb1b962730821d). Pledged XLM went from 2,000.00 to 1,990.00, health from 46.84 to 46.61 with the debt unchanged, and the 10 XLM reached the owner's wallet ([record](/records/payments/withdraw-collateral-c8738cdd856c.json)).
+In a recorded run, the earlier demo vault's owner withdrew 10 XLM through the same API calls the card makes, in [`4c2fe481`](https://stellar.expert/explorer/testnet/tx/4c2fe48168604cb584048b93d3b183db7cb7471558185d88becb1b962730821d). Pledged XLM went from 2,000.00 to 1,990.00, health from 46.84 to 46.61 with the debt unchanged, and the 10 XLM reached the owner's wallet ([record](/records/payments/withdraw-collateral-c8738cdd856c.json)).
 
 The line under the amount changes with what you type.
 
@@ -93,7 +93,7 @@ The app checks the amount before anything is built, and Veltrin's API simulates 
 | "The demo vault is watch-only. Connect your own wallet to sign." | You're watching the demo vault. | Connect your own wallet. |
 | "Your credit didn't load" | The app couldn't read your vault. | Tap **Try again**. |
 
-The vault contract refuses these calls on its own too, so even a transaction built outside Veltrin can't take more than is there. Each refusal below was sent to testnet as a real transaction against the demo vault, and its cash, reserve and rule were the same afterwards ([record](/records/refusals/vault-c8738cdd856c.json)).
+The vault contract refuses these calls on its own too, so even a transaction built outside Veltrin can't take more than is there. Each refusal below was sent to testnet as a real transaction against the earlier demo vault, which runs the same code, and its cash, reserve and rule were the same afterwards ([record](/records/refusals/vault-c8738cdd856c.json)).
 
 | Contract error | When the vault raises it | On testnet |
 | --- | --- | --- |
@@ -102,4 +102,4 @@ The vault contract refuses these calls on its own too, so even a transaction bui
 | `InsufficientReserve` (7) | Moving more than the reserve to cash. | [`6b3027b7`](https://stellar.expert/explorer/testnet/tx/6b3027b709a3f40b878e3d526c9cffb5e5f717d327ddc04d8266cd3b1448df5c), releasing one unit more than the reserve |
 | Not the owner | Anyone but the owner calling any of these. | [`1dfd9202`](https://stellar.expert/explorer/testnet/tx/1dfd9202fb963aca2194ec9f4fb5079cf958b0c91ce4b3ee8f054fffd4b10f82), a stranger withdrawing cash |
 
-A stranger's attempts to withdraw collateral, withdraw cash and borrow from the demo vault failed on testnet the same way ([record](/records/gate-zero/G0.7.json)). [Contracts](/docs/contracts) lists every error the vault can raise.
+A stranger's attempts to withdraw collateral, withdraw cash and borrow from the earlier demo vault failed on testnet the same way ([record](/records/gate-zero/G0.7.json)). [Contracts](/docs/contracts) lists every error the vault can raise.

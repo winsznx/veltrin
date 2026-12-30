@@ -41,18 +41,18 @@ Each deploy record holds the wasm hashes, the commit and CLI they were built wit
 
 ## How a vault is deployed
 
-The owner's own account deploys the vault, with a fixed salt, `sha256("veltrin vault 4")`. A Stellar contract's address follows from its deployer and salt, so every account has exactly one vault address on the current code, and anyone can work it out without a registry. `GET /accounts/:account/vault` returns it. The salt changed with each code an owner may already hold a vault of, so an owner of an older vault can still open one on the current code.
+The owner's own account deploys the vault, with a fixed salt, `sha256("veltrin vault 6")`, which is `3d8fc2d1810f857afcb70d361ce81f91b74ed87fde994dafcb9a7e969b6b212d`. A Stellar contract's address follows from its deployer and salt, so every account has exactly one vault address on the current code, and anyone can work it out without a registry. `GET /accounts/:account/vault` returns it. The salt changed with each code an owner may already hold a vault of, and with each pool new vaults moved to, so an owner of an older vault can still open one on the current code and pool.
 
 The constructor stores the vault's config once:
 
 | Field | Value on the demo vault |
 |---|---|
-| `owner` | The account that signs for the vault |
-| `pool` | The Blend pool, `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW` |
+| `owner` | The account that signs for the vault, `GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT` |
+| `pool` | The Blend v2.1 pool, `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM` |
 | `usdc` | Circle's USDC, `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | `messenger` | Circle's CCTP token messenger, `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP` |
 | `router` | Soroswap's router, `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` |
-| `collection_wasm` | The collection code it opens invoice addresses with, `dba4f5e1...` |
+| `collection_wasm` | The collection code it opens invoice addresses with, `dba4f5e1cbac9d4dd36f06abafd29f4cc485f6e078ae2dc004aa90b74afb8ad6` |
 
 No function changes the config afterwards, and the vault has no upgrade function. There's no admin. The API refuses to serve a vault that runs code it doesn't know or names another pool, USDC or messenger.
 
@@ -136,7 +136,7 @@ Each event's first topic is its name. The remaining topics are listed in order.
 
 ## Errors
 
-A refused call fails the whole transaction, so nothing changes. Each error has a test that hits it. The ones a call can reach without changing the vault were also sent to testnet as real transactions against the demo vault, recorded in [refusals/vault-c8738cdd856c.json](/records/refusals/vault-c8738cdd856c.json).
+A refused call fails the whole transaction, so nothing changes. Each error has a test that hits it. The ones a call can reach without changing the vault were also sent to testnet as real transactions against the earlier demo vault, which runs the same code, recorded in [refusals/vault-c8738cdd856c.json](/records/refusals/vault-c8738cdd856c.json).
 
 | Code | Error | When | Failed on testnet |
 |---|---|---|---|
@@ -326,4 +326,4 @@ Compare the code a vault runs with the hash on this page. stellar.expert shows i
 stellar contract fetch --id CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X --network testnet | shasum -a 256
 ```
 
-It should print `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724`. Then open the deploy transaction from [deploy/vault-c8738cdd856c-CAIETK7V.json](/records/deploy/vault-c8738cdd856c-CAIETK7V.json), [`7cfb298e`](https://stellar.expert/explorer/testnet/tx/7cfb298e69f5c486c7041c93785204102654e22041aca2feb0ae4da4e9f7edfa), and check the config it passed matches the table above. [Evidence](/docs/evidence) covers the rest of the recorded runs.
+It should print `c8738cdd856c2b05e114edad99ed656c81bf1d7ff415dfdb5ee6866f7b585724`. Then open the deploy transaction from [deploy/vault-c8738cdd856c-CAIETK7V.json](/records/deploy/vault-c8738cdd856c-CAIETK7V.json), [`7cfb298e`](https://stellar.expert/explorer/testnet/tx/7cfb298e69f5c486c7041c93785204102654e22041aca2feb0ae4da4e9f7edfa), and check the config it passed matches the table above. The vault's own `config()` returns the same values, and its address follows from the owner's account and the salt above. All of this was checked against testnet on 30 Dec 2026. [Evidence](/docs/evidence) covers the rest of the recorded runs.

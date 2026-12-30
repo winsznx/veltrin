@@ -8,7 +8,7 @@ The name of Polygon's test network, which Veltrin uses as Polygon PoS Amoy. Gas 
 
 ### Attestation
 
-Circle's signature on a CCTP message, saying the USDC was burned on one chain and can be minted on the other. Nothing can be minted without it. A receipt shows the moment it arrives as "Signed by Circle", and while it's on its way the state reads "Waiting for Circle". On the demo vault's payout to Arbitrum on 25 Dec 2026, it arrived 8.0 seconds after the burn ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
+Circle's signature on a CCTP message, saying the USDC was burned on one chain and can be minted on the other. Nothing can be minted without it. A receipt shows the moment it arrives as "Signed by Circle", and while it's on its way the state reads "Waiting for Circle". On an earlier demo vault's payout to Arbitrum on 28 Dec 2026, it arrived 5.5 seconds after the burn ([record](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json)).
 
 ## B
 
@@ -90,7 +90,7 @@ A request for a fixed amount of USDC, with a title and an optional due date. Eac
 
 ### Made outside the app
 
-A label on activity the app didn't make: a payout the owner signed some other way, straight to the vault, or a call the vault refused. The worker follows those payouts to their mint like any other. The demo vault's activity lists one of each, and the deployed API showed both 11.4 seconds after the refusal landed ([record](/records/activity/outside-app-c8738cdd856c.json)). See [Receipts and activity](/docs/receipts-and-activity).
+A label on activity the app didn't make: a payout the owner signed some other way, straight to the vault, or a call the vault refused. The worker follows those payouts to their mint like any other. An earlier demo vault's activity lists one of each, and the deployed API showed both 11.4 seconds after the refusal landed ([record](/records/activity/outside-app-c8738cdd856c.json)). See [Receipts and activity](/docs/receipts-and-activity).
 
 ### Mint
 
@@ -166,7 +166,7 @@ The blockchain your vault lives on. Veltrin uses Stellar testnet. Your vault and
 
 ### Stranger account
 
-A Stellar account that isn't a vault's owner, used in Veltrin's test runs to show what the vault refuses. When it tried `withdraw_cash` on the demo vault, the call failed on chain in [`2f7993f5`](https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07) ([record](/records/activity/outside-app-c8738cdd856c.json)).
+A Stellar account that isn't a vault's owner, used in Veltrin's test runs to show what the vault refuses. When it tried `withdraw_cash` on an earlier demo vault, the call failed on chain in [`2f7993f5`](https://stellar.expert/explorer/testnet/tx/2f7993f523e4f398e4aca6e18a273b6f5c2a49594641dfb43a86ac83af519a07) ([record](/records/activity/outside-app-c8738cdd856c.json)).
 
 ## T
 

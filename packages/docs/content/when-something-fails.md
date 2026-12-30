@@ -100,7 +100,7 @@ If the worker is down for a long time, transfers wait for it. Circle's forwarder
 
 ## The vault refuses a call
 
-The vault contract checks every call. A refused call fails on chain and changes nothing, though it still pays its network fee. Each error below was sent to testnet as a real transaction against the demo vault, and its cash, reserve and rule were the same afterwards ([record](/records/refusals/vault-c8738cdd856c.json)).
+The vault contract checks every call. A refused call fails on chain and changes nothing, though it still pays its network fee. Each error below was sent to testnet as a real transaction against the earlier demo vault, which runs the same code, and its cash, reserve and rule were the same afterwards ([record](/records/refusals/vault-c8738cdd856c.json)).
 
 | Error | When | Failed on testnet |
 | --- | --- | --- |

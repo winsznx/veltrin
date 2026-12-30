@@ -321,7 +321,7 @@ The smart account code is OpenZeppelin's stellar-accounts v0.8.0, wasm `c514d35e
 
 ### A quote's plans
 
-This is one plan from a real quote for a 2 USDC payment from the demo vault to Arbitrum Sepolia. The owner chose it, and 2.000000 USDC arrived. The full quote, with all five plans, is in [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json).
+This is one plan from a real quote for a 2 USDC payment from the earlier demo vault to Arbitrum Sepolia. The owner chose it, and 2.000000 USDC arrived. The full quote, with all five plans, is in [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json).
 
 ```json
 {
