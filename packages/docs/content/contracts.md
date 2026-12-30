@@ -175,7 +175,7 @@ Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler sh
 
 The payments and repayments below were sent. Each refusal is the network's answer to a simulation of the signed call, with its own checks on, and was never sent.
 
-Every run here was on 28 Dec 2026, with a vault on the Blend pool from Blend's official v2.1 factory. The first used a fresh smart account with an Ed25519 owner key standing in for a passkey, and a vault that account owns. The owner key added one rule with the policy, a 1 USDC cap and a two-minute period, for payments to Base Sepolia, in [`66044c76`](https://stellar.expert/explorer/testnet/tx/66044c76c0232eae4154d1471ba719cec8ee854a7e3a3e949b0a4074640a3c75) ([record](/records/policy/vault-policy-674f0e440032.json)).
+Each run here used a vault on the Blend pool from Blend's official v2.1 factory. The first two were on 28 Dec 2026, and the third and fourth on 30 Dec 2026. The first used a fresh smart account with an Ed25519 owner key standing in for a passkey, and a vault that account owns. The owner key added one rule with the policy, a 1 USDC cap and a two-minute period, for payments to Base Sepolia, in [`66044c76`](https://stellar.expert/explorer/testnet/tx/66044c76c0232eae4154d1471ba719cec8ee854a7e3a3e949b0a4074640a3c75) ([record](/records/policy/vault-policy-674f0e440032.json)).
 
 | Step | Result |
 |---|---|
@@ -200,24 +200,24 @@ A second run installed the `Repay` schedule, the scoped signer automatic repayme
 
 In both runs the refusals were simulated with the signatures they would carry and never sent. The account reports only that authorization failed, and the policy's code is in the simulation's diagnostic events. A throwaway key paid every fee, with no relayer.
 
-A third run went through what's deployed: the API built the rule, and Veltrin's worker repaid on its own with its scheduler key. A fresh smart account's vault borrowed 1 USDC against 30 XLM. The owner key asked the API for a 0.3 USDC daily cap, signed the `add_context_rule` call the API returned, and sent it through the API's fee relay in [`8a4ff08a`](https://stellar.expert/explorer/testnet/tx/8a4ff08aecbca9a0b1baf2f59695c1e02bb92eedc6696e788795e7816908e5f1) ([record](/records/policy/automatic-repayment-674f0e440032.json)).
+A third run went through what's deployed: the API built the rule, and Veltrin's worker repaid on its own with its scheduler key. A fresh smart account's vault borrowed 1 USDC against 30 XLM. The owner key asked the API for a 0.3 USDC daily cap, signed the `add_context_rule` call the API returned, and sent it through the API's fee relay in [`8772730d`](https://stellar.expert/explorer/testnet/tx/8772730dabb3283a0df6deacc403528d391913afcd3bcf6f0b44688c100f9790) ([record](/records/policy/automatic-repayment-674f0e440032.json)).
 
 | Step | Result |
 |---|---|
 | The API turns the rule on | Only once the chain showed the cap, a one-day period, the vault and the worker's scheduler key |
-| The worker repays, with no signature from the owner | Repaid 0.3 USDC in [`4dd22170`](https://stellar.expert/explorer/testnet/tx/4dd22170876d4186330f7e7377d0a6fb47f10aa8c7c315b1f8db50b7adbc6458), signed by the scheduler key alone and paid for by the fee relay. The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,998 shares to 6,999,999 |
-| The owner revokes the rule | `remove_context_rule` through the relay in [`4f7d4f99`](https://stellar.expert/explorer/testnet/tx/4f7d4f9963d790a438a0006de600d6db352a41068835a6fa6cfd1bcb61584885), and the API dropped the rule |
+| The worker repays, with no signature from the owner | Repaid 0.3 USDC in [`f7ab6ee3`](https://stellar.expert/explorer/testnet/tx/f7ab6ee3fd4b60cb0acfc7f3fb1fb2bb9c542c83dd1935f76c8dc1e1dca6cd09), signed by the scheduler key alone and paid for by the fee relay. The vault's cash went from 1.1 to 0.8 USDC, and its debt in the pool from 9,999,702 shares to 6,999,792 |
+| The owner revokes the rule | `remove_context_rule` through the relay in [`b766ef77`](https://stellar.expert/explorer/testnet/tx/b766ef77246c17c4872866e36b649deefa2d1ae70726972392abe564bee9c2f2), and the API dropped the rule |
 
 A fourth run put a weekly payout schedule on a smart account's vault through what's deployed, paying 1 USDC to Base Sepolia from the vault's cash ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)).
 
 | Step | Result |
 |---|---|
 | A schedule that could borrow or sell | Refused by the API with 422: a passkey account's schedule pays from the vault's cash only |
-| The owner signs the schedule's rule | `add_context_rule` through the relay in [`964e0c3f`](https://stellar.expert/explorer/testnet/tx/964e0c3f6458922d77ce6c8ced628ca3953933694f84e74af5ec739dc1d1879a). The API listed the schedule only once the chain showed the recipient, chain, amount, fee, period, vault and scheduler key it asked for |
-| The worker pays the first run, with no signature from the owner | Burned 1.052652 USDC in [`1904e44a`](https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43), signed by the scheduler key alone and paid for by the fee relay. 1.000000 arrived on Base in [`0x22dc936d`](https://sepolia.basescan.org/tx/0x22dc936d74b59a47a13d994e16eec952abb7f9090ceb9d0493430947c4a4c231), and the receipt names the schedule and the run's date |
-| The owner cancels it | `remove_context_rule` through the relay in [`48f4b3ce`](https://stellar.expert/explorer/testnet/tx/48f4b3ce3bcb46577114d16f6dba18164cfaa52fe780eec12f26ebc78adc2421), and the API showed it cancelled with no runs to come |
+| The owner signs the schedule's rule | `add_context_rule` through the relay in [`88e6e395`](https://stellar.expert/explorer/testnet/tx/88e6e395c57d718a12a1181c9ac3094cab1210913cdc9efbcfeff85a5867f9fc). The API listed the schedule only once the chain showed the recipient, chain, amount, fee, period, vault and scheduler key it asked for |
+| The worker pays the first run, with no signature from the owner | Burned 1.05265 USDC in [`328429cf`](https://stellar.expert/explorer/testnet/tx/328429cf7e9f1ca430713712c5b626df4c81369566d3c2a193dd2a74f6859f66), signed by the scheduler key alone and paid for by the fee relay. 1.000000 arrived on Base in [`0x90991827`](https://sepolia.basescan.org/tx/0x909918279a3429965c6595ddc83996a401332cb8bf33eb34d886995fb6e8fca8), and the receipt names the schedule and the run's date |
+| The owner cancels it | `remove_context_rule` through the relay in [`52cc89c0`](https://stellar.expert/explorer/testnet/tx/52cc89c006a6e04e278a9467f0b8889de4b6645b76648411812f17492ce54bc4), and the API showed it cancelled with no runs to come |
 
-The web app has no screens for either rule yet. Both run today through the API, as the third and fourth runs did.
+The third and fourth runs called the API directly. In the web app, a passkey owner sets the repayment cap on `/app/rules` and adds a schedule's rule on the [Scheduled](/docs/scheduled-payments) page.
 
 ### Policy errors
 

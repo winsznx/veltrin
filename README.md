@@ -225,6 +225,7 @@ The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It
 | A smart account's scheduler repays on its own | The scheduler key alone repaid 0.3 USDC, and the policy refused a repayment over the cap, another function, an early one and, after the rule was removed, the next | [run](evidence/policy/vault-policy-repay-674f0e440032.json) |
 | Automatic repayment through the deployed API and worker | The owner set a 0.3 USDC daily cap, the worker repaid 0.3 USDC with no signature from the owner, and the owner revoked the rule | [run](evidence/policy/automatic-repayment-674f0e440032.json) |
 | A smart account's weekly payout schedule through the deployed API and worker | The owner signed the schedule's rule once, the worker paid its first run with no signature from the owner, and 1.000000 arrived on Base. The owner cancelled it | [run](evidence/policy/scheduled-payout-rule-674f0e440032.json) |
+| A payout Circle's forwarder left for two minutes | A 1 USDC payout to Arbitrum Sepolia asked the forwarder with no fee allowed. The deployed worker waited 120.9 seconds, minted it itself ([`0x679c62`](https://sepolia.arbiscan.io/tx/0x679c62e95b9dd9c26bba58ae79b1374aa1e1f61eca8349aa4a32cca96f01e24d)), and 1.000000 arrived | [run](evidence/chains/arbitrum-sepolia-late-mint-c8738cdd856c.json) |
 | A passkey account with nothing but Veltrin's starter XLM, on veltrin.xyz | A passkey made its account on `/start` ([`bb6e325d`](https://stellar.expert/explorer/testnet/tx/bb6e325d89bb5c633f7a403dcd579df9591ac92ef8f34a99729cecd8fb8f3db1)) and Veltrin's fee account sent it 20 testnet XLM ([`cee7c610`](https://stellar.expert/explorer/testnet/tx/cee7c610c48bded78a94482bdf8f6b47d3212fbf5d668d9a1cd4459da387b566)). With its session cleared, the passkey signed in again on `/recover`, which checked its signature against the account's signer and the account's deployment against how `/start` makes one. It pledged that XLM ([`8a741b36`](https://stellar.expert/explorer/testnet/tx/8a741b365c2d1ced7fbcf214bd382070f619138805573ed9798d653836036a15)), paid 1 USDC to Base from credit ([`19e3c09c`](https://stellar.expert/explorer/testnet/tx/19e3c09cc8c63ab15147cd9fb30d9492c77b43016df09a6c4f15e224c89ef98a)) and 1.000000 arrived ([`0xbe02ed`](https://sepolia.basescan.org/tx/0xbe02ed63a4639ec7bd3c571d410a21f812f25b329d8815381a8a8a30b288673b)), then added a 0.5 USDC invoice's income as cash ([`effed5f2`](https://stellar.expert/explorer/testnet/tx/effed5f2c5e752161cccc4a533e5ef7cc29aa997fa3404bd48ed6269ab502883)). The scheduler key alone repaid the 0.3 USDC daily cap ([`93e1b465`](https://stellar.expert/explorer/testnet/tx/93e1b4650ad411cf11a5211a59d559c0719caa092900661f09c4e227a424110c)), and the passkey turned it off. Then a second device used the recovery key to add a passkey of its own ([`4b88118b`](https://stellar.expert/explorer/testnet/tx/4b88118b745da5d34ab6bb9b66a021a8e945a2d403a68c305951c10e325c374e)), and that passkey alone paid 0.1 USDC from the vault's cash ([`79189d99`](https://stellar.expert/explorer/testnet/tx/79189d9979f122f94573c518091f0aa1a02623157f0b07ba2c100a79fdcf06b0)), after which the first passkey removed it ([`70a90748`](https://stellar.expert/explorer/testnet/tx/70a90748c324edfafa1f53b062c0d86dd8a7866dac9291909f97d992a2dbce4d)). The passkeys are held by Chrome's virtual authenticator, so this run has no phone in it. The fee relay paid every fee | [run](evidence/passkeys/passkey-starter-c8738cdd856c.json), [every hash](evidence/README.md#the-passkey-starter-run) |
 
 ### The vault before it, on a pool since retired
@@ -394,11 +395,11 @@ Circle's forwarding service doesn't deliver to Stellar, so the worker mints ever
 calling `mint_and_forward` on Circle's CctpForwarder contract, as anyone holding the attestation can.
 Payout burns ask that service to mint on the destination chain. If no mint lands
 within two minutes, the worker mints it with an EIP-7702 gasless call: Circle's paymaster takes the
-gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. The worker's own
-mint has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
-and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), each for a
-payout sent with Circle's forwarding off, so the worker minted it straight away. No recorded run has
-Circle's forwarder asked and then missing the two minutes. The app's `/limits` page and [Limits](#limits) give its status on each chain. A worker also polls
+gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. On Arbitrum
+Sepolia, a payout asked the forwarder but allowed it no fee, so it had no reason to deliver. The deployed
+worker waited out the two minutes and minted it itself, 121 seconds after the payout was recorded
+([run](evidence/chains/arbitrum-sepolia-late-mint-c8738cdd856c.json)). The run on Base Sepolia had
+Circle's forwarding off, so the worker minted with no wait ([run](evidence/settlement/out-own-relay-crash.json)). The app's `/limits` page and [Limits](#limits) give its status on each chain. A worker also polls
 every invoice address once a minute and allocates any USDC that no transfer is following. In the same
 minute it reads the burns Circle's messenger logged on all four chains, and follows any of 0.10 USDC or
 more into an invoice that nobody reported, so a payer who closes the page still pays.
@@ -507,14 +508,14 @@ the API, which builds the rule, and turns it on only once the chain shows that c
 then repays the vault's debt from its cash once a day, up to the cap, signed by a scheduler key of
 its own. That key holds no XLM, since the API's fee relay pays its fees. Through the deployed API and
 worker, an owner key set a 0.3 USDC cap, the worker repaid 0.3 USDC on its own in
-[`4dd22170`](https://stellar.expert/explorer/testnet/tx/4dd22170876d4186330f7e7377d0a6fb47f10aa8c7c315b1f8db50b7adbc6458),
+[`f7ab6ee3`](https://stellar.expert/explorer/testnet/tx/f7ab6ee3fd4b60cb0acfc7f3fb1fb2bb9c542c83dd1935f76c8dc1e1dca6cd09),
 and the owner revoked the rule in one step
 ([run](evidence/policy/automatic-repayment-674f0e440032.json)).
 
 A payout schedule on such a vault runs the same way. The owner signs its rule once, and the worker
 pays each run with the scheduler key alone, from the vault's cash only. Through the deployed API and
 worker, the first run of a weekly 1 USDC schedule paid in
-[`1904e44a`](https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43),
+[`328429cf`](https://stellar.expert/explorer/testnet/tx/328429cf7e9f1ca430713712c5b626df4c81369566d3c2a193dd2a74f6859f66),
 1.000000 arrived on Base, and the owner cancelled it in one step
 ([run](evidence/policy/scheduled-payout-rule-674f0e440032.json)). In the app, a passkey owner sets
 and turns off the repayment cap on `/app/rules` and adds or cancels a schedule's rule on the
@@ -725,9 +726,9 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   in any 24 hours. A smaller or later one waits with the reason on its receipt, and anyone holding
   Circle's attestation can still finish it, which the worker then records. Payouts made in the app have no such limit.
 - The worker's gasless fallback mint, for a payout Circle's forwarder hasn't delivered in two
-  minutes, has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
-  and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), both
-  with Circle's forwarding off, so neither shows the two-minute wait, and none on Polygon PoS Amoy.
+  minutes, has a recorded run on Arbitrum Sepolia, where the payout allowed the forwarder no fee
+  ([run](evidence/chains/arbitrum-sepolia-late-mint-c8738cdd856c.json)). The run on Base Sepolia had
+  forwarding off, so it doesn't show the wait ([run](evidence/settlement/out-own-relay-crash.json)). Polygon PoS Amoy has none.
   Pimlico refuses it on Ethereum Sepolia
   ([errors](evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json)), so payouts
   there rely on Circle's forwarder.

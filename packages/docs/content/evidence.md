@@ -52,6 +52,8 @@ These are the main ones. [The index](/records/README.md) has every file, with th
 
 | Run | What it proves | Vault code |
 |---|---|---|
+| [chains/arbitrum-sepolia-late-mint-c8738cdd856c.json](/records/chains/arbitrum-sepolia-late-mint-c8738cdd856c.json) | A payout to Arbitrum Sepolia that Circle's forwarder left for two minutes, then minted by the deployed worker itself, 1.000000 arrived | `c8738cdd856c` |
+| [chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json) | A payout to Arbitrum Sepolia sent with Circle's forwarding off, which the deployed worker minted itself with no wait | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-payout-c8738cdd856c.json](/records/chains/arbitrum-sepolia-payout-c8738cdd856c.json) | A payout to Arbitrum Sepolia, half sold and half borrowed in one transaction: 4.1263255 XLM sold, 1.5394305 USDC borrowed, 3.000000 arrived | `c8738cdd856c` |
 | [chains/ethereum-sepolia-payout-c8738cdd856c.json](/records/chains/ethereum-sepolia-payout-c8738cdd856c.json) | A payout to Ethereum Sepolia paid by selling XLM: 6.9974992 XLM sold for 3.1277085 USDC, 3.000000 arrived | `c8738cdd856c` |
 | [chains/polygon-amoy-payout-c8738cdd856c.json](/records/chains/polygon-amoy-payout-c8738cdd856c.json) | A payout to Polygon PoS Amoy paid by selling XLM: 8.1794637 XLM sold for 3.0820544 USDC, 3.000000 arrived | `c8738cdd856c` |
