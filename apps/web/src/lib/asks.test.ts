@@ -44,7 +44,7 @@ for (const [what, quote, plan, problem] of [
   ["a fee over 1 USDC", { ...QUOTE, burn: "1000005", maxFee: "1000000" }, CASH, /fee over 1 USDC/],
   ["a loan under a plan that pays from cash", QUOTE, { ...CASH, borrowed: "40" }, /borrows more/],
   ["a loan bigger than the payment", QUOTE, { ...CASH, kind: "credit" as const, borrowed: "40" }, /borrows more/],
-  ["a sale under a plan that pays from cash", QUOTE, { ...CASH, sold: { asset: STELLAR.xlm, symbol: "XLM", amount: "2000", minimum: "1", cost: "0" } }, /sells what you hold/],
+  ["a sale under a plan that pays from cash", QUOTE, { ...CASH, sold: { asset: STELLAR.xlm, symbol: "XLM", amount: "2000", expected: "200", minimum: "1" } }, /sells what you hold/],
 ] as const)
   test(`a quote with ${what} is never signed for`, () => {
     // #then asking for it throws, naming the difference
