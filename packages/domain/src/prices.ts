@@ -41,14 +41,18 @@ export interface AssetPrices {
 }
 
 export interface PricePolicy {
-  /** Stricter than the pool's own 24 hours. */
+  /** Older than this, the pool's own price is too old to lend on. */
   poolMaxAgeSeconds: number;
   /** The widest gap allowed between the pool's price and any fresh independent price. */
   maxGapBps: number;
 }
 
-/** The testnet pool oracle has published at least hourly in every reading so far, so two hours means it has missed one. */
-export const PRICE_POLICY: PricePolicy = { poolMaxAgeSeconds: 2 * 60 * 60, maxGapBps: 200 };
+/**
+ * The oracle-aggregator that prices the pool gives no price at all once Reflector's is over 900 seconds
+ * old, so there the missing price is what stops credit. The same limit here holds for a pool whose
+ * oracle keeps answering with an old one.
+ */
+export const PRICE_POLICY: PricePolicy = { poolMaxAgeSeconds: 15 * 60, maxGapBps: 200 };
 
 export interface FeedComparison {
   source: string;

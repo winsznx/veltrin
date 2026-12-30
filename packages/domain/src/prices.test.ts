@@ -3,12 +3,12 @@ import { test } from "node:test";
 import { checkPrices, gapBps, type AssetPrices, type IndependentFeed } from "./prices.ts";
 
 const NOW = 1_798_073_151;
-/** XLM as the pool, Reflector and RedStone reported it on 24 Dec 2026. */
+/** XLM as the pool, Reflector and RedStone priced it on 24 Dec 2026, with the pool's price ten minutes old. */
 const xlm = (changes: Partial<AssetPrices> = {}): AssetPrices => ({
   asset: "xlm",
   symbol: "XLM",
   needed: 2,
-  pool: { price: 1_152_490n, decimals: 7, timestamp: 1_798_070_700 },
+  pool: { price: 1_152_490n, decimals: 7, timestamp: NOW - 600 },
   independent: [
     { source: "Reflector", quote: { price: 11_468_202_602_728n, decimals: 14, timestamp: 1_798_073_100 }, maxAgeSeconds: 900 },
     { source: "RedStone", quote: { price: 11_495_880n, decimals: 8, timestamp: 1_798_067_730 }, maxAgeSeconds: 7_200 },
@@ -25,6 +25,15 @@ test("compares prices published with different decimals", () => {
 
 test("today's prices pass", () => {
   assert.deepEqual(checkPrices([xlm()], NOW).blockers, []);
+});
+
+test("a pool price past fifteen minutes blocks credit, as the aggregator would refuse it", () => {
+  // #given pool prices 900 and 901 seconds old
+  const aged = (seconds: number) => checkPrices([xlm({ pool: { price: 1_152_490n, decimals: 7, timestamp: NOW - seconds } })], NOW);
+
+  // #when each is checked
+  // #then only the older one stops credit
+  assert.deepEqual([aged(900).blockers, aged(901).blockers], [[], ["XLM: the pool's price is out of date"]]);
 });
 
 test("an old pool price blocks credit", () => {
