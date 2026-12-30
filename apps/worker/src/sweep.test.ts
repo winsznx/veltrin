@@ -132,9 +132,10 @@ test("one address the vault refuses doesn't stop the sweep reaching the next", a
 });
 
 test("an invoice past the first page is reached on a later sweep, and the sweep then starts over", async () => {
-  // #given three invoices, the newest of them paid, and sweeps that read two at a time
+  // #given three invoices made at different times, the newest of them paid, and sweeps that read two at a time
   await invoiceFor();
   await invoiceFor();
+  await sql`UPDATE invoices SET created_at = created_at - interval '1 minute'`;
   const newest = await invoiceFor();
   const { allocator, sent } = allocatorFor((collection) => collection === newest.collection);
 
