@@ -142,7 +142,7 @@ fieldset.field > legend { font-weight: 600; font-size: 14px; margin-bottom: 7px;
 .choice-figs b { color: var(--ink); font-weight: 600; }
 
 /* Skeletons keep the final layout's boxes so nothing shifts when data lands. */
-.sk { display: block; border-radius: 7px; background: linear-gradient(90deg, var(--sunk) 0%, var(--track) 50%, var(--sunk) 100%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; color: transparent !important; }
+.sk { display: block; max-width: 100%; border-radius: 7px; background: linear-gradient(90deg, var(--sunk) 0%, var(--track) 50%, var(--sunk) 100%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; color: transparent !important; }
 .sk-text { height: 0.9em; margin: 0.2em 0; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
