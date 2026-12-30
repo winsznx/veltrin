@@ -175,7 +175,7 @@ team sent for this pool's backstop. It could queue them for withdrawal, and once
 Blend's `update_status` takes the pool off active and it stops lending.
 
 The pool's oracle is Veltrin's deployment of Blend's oracle-aggregator, `CC3HDO7L…`, which reads Reflector's external USD
-feed. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
+feed. Blend publishes that contract as an example that hasn't been audited. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
 publishers set the price the pool uses. Before lending, the API checks that the pool's price is
 under two hours old and within 200 basis points of RedStone, the one feed that reads nothing the
 pool's oracle reads. That check runs only in the API, not in the contract.

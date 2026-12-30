@@ -19,6 +19,8 @@ Some features are also held back on purpose, so the payment path could be finish
 | Signing | Stellar wallet or passkey | Owners sign with a Stellar wallet, or with a passkey for a smart account. There are no API keys or webhooks. |
 | Fee relay | 1 XLM a call | Veltrin's fee account pays a passkey account's fees, at most 1 XLM for one call and 100 XLM a day in all, and at most 30 calls an hour for one contract. Each client may send a burst of 4 calls, then 6 a minute. |
 | Starter XLM | 20 XLM, once | Veltrin's fee account sends 20 testnet XLM once to each passkey account made on /start, at most 400 XLM a day in all, and none while it holds less than 1,000 XLM. On testnet only. Past either, send testnet XLM to the account from any wallet that can pay a contract address. |
+| Automatic runs | Passkey accounts only | Veltrin's [scheduler key](/docs/security#the-scheduler-key) can repay debt once a day or pay a schedule from cash, under a rule the owner adds and can remove. Vaults a Stellar account owns have neither. |
+| Audits | None yet | No third party has audited any of Veltrin's contracts. The newest is the [vault policy](/docs/security#the-vault-policy-is-new-and-not-audited), which enforces the limits on automatic repayment and passkey schedules. |
 | Commerce | Invoices only | No carts, products or refunds. |
 
 ### Chains

@@ -636,8 +636,9 @@ transaction that created the contract.
 ## What's unfinished or mocked
 
 Veltrin runs only on testnets, with Circle's testnet USDC and testnet XLM, so no real money moves,
-and none of it has run on mainnet. The vault policy that lets the scheduler key repay and pay
-schedules is new Veltrin code and has not been audited (see [Testnet contracts](#testnet-contracts)).
+and none of it has run on mainnet. None of Veltrin's contracts has had a third-party audit. The
+newest is the vault policy that lets the scheduler key repay and pay schedules (see [Testnet contracts](#testnet-contracts)).
+The oracle-aggregator that prices the pool is Blend's code, and Blend publishes it as an unaudited example.
 The demo payer, which pays a checkout invoice of up to 5 USDC from Base when asked, is Veltrin's own
 testnet Base key standing in for a client.
 
@@ -678,6 +679,7 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   owner's cap. Payout schedules that pay without the owner signing each run are only for such a
   vault too, and pay from cash only. A passkey owner sets the cap on `/app/rules` and a schedule's
   rule on the Scheduled page.
+- No third party has audited any of Veltrin's contracts. The newest is the vault policy.
 - Invoices only: no carts, products or refunds.
 
 ### Outside user

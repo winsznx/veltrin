@@ -10,6 +10,7 @@ import { useChains, useSchedules } from "../../lib/queries.ts";
 import { RUN_SIGNER, runLabel } from "../../lib/schedule-words.ts";
 import { useSession } from "../../lib/session.tsx";
 import { ChainTag } from "../../ui/brand.tsx";
+import { PolicyNote } from "../../ui/policy-note.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill, type Tone } from "../../ui/status.tsx";
 import { WatchOnly } from "../../ui/invoice-parts.tsx";
@@ -217,6 +218,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
           <p className="hint">
             Your passkey signs once to add this schedule to your account as a rule. Veltrin's scheduler key then pays each run on its due date from the vault's cash, without asking you again. The rule lets that key pay this recipient on this chain, up to a run's amount plus this fee, at most once each interval, and call nothing else. The total limit and the last run are kept by Veltrin's API. Removing the rule stops it. Veltrin pays the network fee.
           </p>
+          <PolicyNote />
         </>
       ) : (
         <>

@@ -64,7 +64,7 @@ export function Security(): ReactNode {
           On a passkey account you can turn on automatic repayment or add a payment schedule. Each one adds a rule to your account that names the scheduler key, which Veltrin's worker holds. From then on the worker signs with that key alone, and you aren't asked again: once a day it can call <code>repay</code> up to your cap, from the vault's cash to its own debt, and on each due date it can call <code>pay_out</code>, which burns the vault's USDC to pay the one recipient on the one chain you chose.
         </p>
         <p>
-          The key can't change those limits, call anything else, or act for a vault without such a rule. The rule holds each run's amount, fee and timing. A schedule's total limit and last run are kept by Veltrin's API. Turning off repayment or cancelling the schedule removes the rule, and the key can do nothing more for your vault. On a vault a Stellar account owns, no Veltrin key can move money, and you sign each scheduled run yourself.
+          The key can't change those limits, call anything else, or act for a vault without such a rule. The rule holds each run's amount, fee and timing. A schedule's total limit and last run are kept by Veltrin's API. Turning off repayment or cancelling the schedule removes the rule, and the key can do nothing more for your vault. The contract that enforces the rules, the vault policy, is Veltrin's own new code, and no one outside Veltrin has audited it. On a vault a Stellar account owns, no Veltrin key can move money, and you sign each scheduled run yourself.
         </p>
       </InfoChapter>
 
@@ -78,7 +78,7 @@ export function Security(): ReactNode {
       </InfoChapter>
 
       <InfoChapter id="testnet" title="Testnet only">
-        <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money.</p>
+        <p>Veltrin runs on Stellar testnet and pays out on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. Nothing in it holds real money, and none of Veltrin's contracts has had a third-party audit.</p>
         <p>The worker, its scheduler key, the fee account and the demo payer sign with disposable testnet keys, funded from testnet faucets, that live only in the server's environment and never in the repository. The demo payer sends at most 5 USDC a payment, 5 USDC a day to any one vault and 30 USDC a day in total. The fee account sends starter XLM on testnet only and never asks a faucet for it. See the <Link to="/limits">limits</Link> for the rest.</p>
       </InfoChapter>
 

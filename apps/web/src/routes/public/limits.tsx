@@ -18,6 +18,8 @@ const LIMITS: { name: string; value: string; detail: string }[] = [
   { name: "Writes", value: "12 a minute", detail: "Requests that write are limited to a burst of 6, then 12 a minute per client." },
   { name: "Signing", value: "Stellar wallet or passkey", detail: "Owners sign with a Stellar wallet, or with a passkey for a smart account." },
   { name: "Fee relay", value: "1 XLM a call", detail: "Veltrin's fee account pays a passkey account's fees, at most 1 XLM for one call and 100 XLM a day in all, and at most 30 calls an hour for one contract." },
+  { name: "Automatic runs", value: "Passkey accounts only", detail: "Veltrin's scheduler key can repay debt once a day or pay a schedule from cash, under a rule the owner adds and can remove. Vaults a Stellar account owns have neither." },
+  { name: "Audits", value: "None yet", detail: "No third party has audited any of Veltrin's contracts. The newest is the vault policy, which enforces the limits on automatic repayment and passkey schedules." },
   {
     name: "Starter XLM",
     value: "20 XLM, once",

@@ -142,6 +142,8 @@ A vault that a smart account owns, such as one you sign for with a passkey, can 
 
 On each due date, Veltrin's worker pays the run from the vault's cash with the scheduler key alone, and the API's fee relay pays the network fee. Such a schedule pays from cash only, so it never borrows or sells. To cancel it, you sign the removal of the whole rule, and nothing can pay under it after that. The schedule's total limit and last run are kept by the API, not by the rule, so removing the rule is what stops it for good.
 
+The contract that holds the scheduler key to those limits is Veltrin's own vault policy. It's new and [no one outside Veltrin has audited it](/docs/security#the-vault-policy-is-new-and-not-audited), and the screen says so before you sign.
+
 Set it up on the same screen as above. Your passkey asks you to sign "Add this schedule to your account", and **Sign to cancel** removes the rule. Home and the schedule's card say the scheduler key pays each run. The app's screens have no recorded run from a phone yet. Through the API, a recorded run set up a weekly 1 USDC schedule to Base Sepolia, the worker paid its first run on its own, 1.000000 arrived, and the owner cancelled it ([record](/records/policy/scheduled-payout-rule-674f0e440032.json)). [Contracts](/docs/contracts#the-vault-policy) explains the rule's limits.
 
 ## Related pages
