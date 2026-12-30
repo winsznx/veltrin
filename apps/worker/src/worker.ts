@@ -9,6 +9,7 @@ import { DISCOVER_MS, discoverOnce, type BurnSource } from "./discover.ts";
 import { followOnce, type Following } from "./follow.ts";
 import { REPAY_MS, repayOnce, type RepayPorts } from "./repay.ts";
 import { payScheduledOnce, type ScheduledPorts } from "./scheduled.ts";
+import { KEEP_ALIVE_MS, keepAliveOnce, type Rent } from "./keep-alive.ts";
 import type { Ports } from "./ports.ts";
 import { step } from "./step.ts";
 import { SWEEP_MS, sweepOnce } from "./sweep.ts";
@@ -91,6 +92,8 @@ export interface RunOptions {
   following?: Following;
   /** The chains payers burn on, searched for payments nobody reported. Left out, only reported ones are followed. */
   discovering?: readonly BurnSource[];
+  /** Pays the rent that keeps open invoices' addresses alive. Left out, nobody renews them. */
+  renewing?: Rent;
   /** Repays smart accounts' vaults under their rules. Left out, with no scheduler key, nothing repays automatically. */
   repaying?: RepayPorts;
   /** Pays smart accounts' schedules under their rules. Left out, with no scheduler key, those schedules wait. */
@@ -102,7 +105,7 @@ export interface RunOptions {
  * takes one step at a time, because a lane only works on a transfer while it holds the lease.
  * The sweeper keeps its own clock beside them.
  */
-export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following, discovering, repaying, paying }: RunOptions = {}): Promise<void> {
+export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following, discovering, renewing, repaying, paying }: RunOptions = {}): Promise<void> {
   async function work(): Promise<void> {
     while (!signal.aborted) {
       let worked = false;
@@ -152,6 +155,17 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(DISCOVER_MS, undefined, { signal }).catch(() => undefined);
     }
   }
+  async function keepAlive(rent: Rent): Promise<void> {
+    let from: InvoiceCursor | null = null;
+    while (!signal.aborted) {
+      try {
+        from = await keepAliveOnce(sql, rent, ports.allocator, log, from);
+      } catch (error) {
+        log("addresses not renewed", { problem: String(error) });
+      }
+      await delay(KEEP_ALIVE_MS, undefined, { signal }).catch(() => undefined);
+    }
+  }
   async function repay(ports: RepayPorts): Promise<void> {
     while (!signal.aborted) {
       try {
@@ -172,5 +186,5 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(REPAY_MS, undefined, { signal }).catch(() => undefined);
     }
   }
-  await Promise.all([checkIn(), sweep(), ...(following ? [follow(following)] : []), ...(discovering ? [discover(discovering)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
+  await Promise.all([checkIn(), sweep(), ...(following ? [follow(following)] : []), ...(discovering ? [discover(discovering)] : []), ...(renewing ? [keepAlive(renewing)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
 }

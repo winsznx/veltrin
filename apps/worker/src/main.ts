@@ -6,6 +6,7 @@ import { relaysOutsideApp } from "@veltrin/store/transfers";
 import type { Hex } from "viem";
 import { testnetRepayPorts } from "./repay-chain.ts";
 import { testnetScheduledPorts } from "./scheduled-chain.ts";
+import { keeperRent } from "./stellar.ts";
 import { testnetBurns, testnetPorts } from "./testnet.ts";
 import { run, type Log } from "./worker.ts";
 
@@ -32,6 +33,6 @@ const stop = new AbortController();
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => stop.abort());
 
 log("started", { repaying: Boolean(repaying), paying: Boolean(paying) });
-await run(sql, ports, log, stop.signal, { following: { history: testnetHistory(keeper), accounts }, discovering: testnetBurns(), repaying, paying });
+await run(sql, ports, log, stop.signal, { following: { history: testnetHistory(keeper), accounts }, discovering: testnetBurns(), renewing: keeperRent(keeper), repaying, paying });
 await sql.end();
 log("stopped", {});

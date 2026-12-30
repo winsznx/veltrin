@@ -2,9 +2,11 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
 import { hexToBytes, type Hex } from "viem";
 import { STELLAR } from "@veltrin/chains/network";
+import { extendTo, instanceEntry, liveUntil, restore, type RentPayer } from "@veltrin/chains/rent";
 import { arg, lookUp, prepare, read, server, transactionEvents, transactionPosition, type ContractEvent } from "@veltrin/chains/stellar";
 import { balanceOf, toCctpUnits } from "@veltrin/chains/vault";
 import { SPLIT_BLOCKED } from "@veltrin/domain/transfer";
+import type { Rent } from "./keep-alive.ts";
 import { RuleBlocked, type Allocation, type Allocator, type Chain } from "./ports.ts";
 
 const EVENT_PAGE = 100;
@@ -121,5 +123,23 @@ export function vaultAllocator(keeper: Keypair): Allocator {
         if (page.events.length === 0 && page.cursor === cursor) return undefined;
       }
     },
+  };
+}
+
+/** The most one rent transaction may cost the keeper, in stroops: 2 XLM. An instance costs about 0.1 XLM for its longest renewal. */
+const MAX_RENT_FEE = 20_000_000n;
+
+export function keeperRent(keeper: Keypair): Rent {
+  const payer: RentPayer = { signer: keeper, maxFee: MAX_RENT_FEE };
+  const instances = (contracts: string[]) => contracts.map((contract) => instanceEntry(contract, contract));
+  const landed = async (paying: ReturnType<typeof restore>): Promise<void> => {
+    const { hash, status } = await paying;
+    if (status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`rent transaction ${hash} failed`);
+  };
+  return {
+    ledger: async () => (await server.getLatestLedger()).sequence,
+    liveUntil: (contracts) => liveUntil(instances(contracts)),
+    restore: (contracts) => landed(restore(payer, instances(contracts))),
+    extend: (contracts, ledgers) => landed(extendTo(payer, instances(contracts), ledgers)),
   };
 }

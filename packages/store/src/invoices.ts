@@ -107,6 +107,18 @@ export interface InvoiceCursor {
   id: string;
 }
 
+const startingAfter = (sql: Database, after: InvoiceCursor | null) =>
+  after ? sql`AND (date_trunc('milliseconds', created_at), id) > (${after.createdAt}::timestamptz, ${after.id}::uuid)` : sql``;
+
+/** Every listed invoice, oldest first, starting after `after`. Ordered as `untrackedInvoices` is. */
+export async function listedInvoices(sql: Database, limit: number, after: InvoiceCursor | null = null): Promise<Invoice[]> {
+  const rows = await sql<Row[]>`
+    SELECT * FROM invoices WHERE listed_at IS NOT NULL ${startingAfter(sql, after)}
+    ORDER BY date_trunc('milliseconds', created_at), id
+    LIMIT ${limit}`;
+  return rows.map(toInvoice);
+}
+
 /**
  * Listed invoices whose address no unsettled transfer is paying, oldest first, starting after `after`.
  * Ordering uses milliseconds, the precision a cursor's Date carries back, so no row is read twice.
@@ -120,7 +132,7 @@ export async function untrackedInvoices(sql: Database, limit: number, after: Inv
       SELECT 1 FROM transfers
       WHERE transfers.recipient = invoices.collection AND transfers.state <> ALL (${[...SETTLED]})
     )
-    ${after ? sql`AND (date_trunc('milliseconds', created_at), id) > (${after.createdAt}::timestamptz, ${after.id}::uuid)` : sql``}
+    ${startingAfter(sql, after)}
     ORDER BY date_trunc('milliseconds', created_at), id
     LIMIT ${limit}`;
   return rows.map(toInvoice);
