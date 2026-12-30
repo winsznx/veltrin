@@ -14,7 +14,6 @@ import {
   buildUnsignedOperation,
   contractExists,
   contractCode,
-  contractWasm,
   landedCall,
   read,
   sendSigned,
@@ -61,7 +60,7 @@ export interface VaultConfig {
 
 /** What `knownVault` reads about a contract, so it can be checked without a chain. */
 export interface ContractReads {
-  /** The sha256 of the wasm `contract` runs. The RPC rejects with code 404 when there's no contract. */
+  /** What `contract` runs, as contractCode names it. The RPC rejects with code 404 when there's no contract. */
   wasm(contract: string): Promise<string>;
   config(vault: string): Promise<VaultConfig>;
 }
@@ -117,7 +116,7 @@ export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck
 /** Reads go through `reader`, any funded account. Nothing here signs. */
 export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain & ScheduleRuleReads & AccountChain {
   const reads: ContractReads = {
-    wasm: contractWasm,
+    wasm: contractCode,
     config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
   };
 
@@ -204,7 +203,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
   };
 }
 
-/** The sha256 of the wasm `contract` runs, STELLAR_ASSET for an asset's contract, or null if there's no contract. */
+/** What `contract` runs, as contractCode names it, or null if there's no contract. */
 async function wasmOf(contract: string): Promise<string | null> {
   try {
     return await contractCode(contract);

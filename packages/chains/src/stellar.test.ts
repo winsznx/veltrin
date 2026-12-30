@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "./network.ts";
-import { buildConsent, contractErrorCodes, server, submit, SubmissionRejected, transactionValidUntil, Unconfirmed, verifySigned } from "./stellar.ts";
+import { buildConsent, contractCode, contractErrorCodes, contractWasm, EXTERNAL_CODE, server, submit, SubmissionRejected, transactionValidUntil, Unconfirmed, verifySigned } from "./stellar.ts";
 
 const owner = Keypair.random();
 const stranger = Keypair.random();
@@ -187,4 +187,47 @@ test("a transaction the network answers it won't take is rejected at once", asyn
 
   // #then that's final
   await assert.rejects(refused, SubmissionRejected);
+});
+
+const WASM_HASH = "c5".repeat(32);
+
+/** Runs `check` against an RPC whose contract instance has `executable`, and whose external references resolve to WASM_HASH. */
+async function whileRunning<T>(executable: unknown, check: () => Promise<T>): Promise<T> {
+  const mocked = [
+    mock.method(server, "getContractInstance", async () => ({ executable })),
+    mock.method(server, "getExternalRefWasmHash", async () => WASM_HASH),
+    mock.method(server, "getContractWasmByHash", async () => new Uint8Array([0])),
+  ];
+  try {
+    return await check();
+  } finally {
+    mocked.forEach((each) => each.mock.restore());
+  }
+}
+
+test("a contract that borrows its code through an external reference is never named by the wasm behind it", async () => {
+  // #given a contract whose executable points at an entry another contract can change
+  // #when its code is read
+  const code = await whileRunning({ type: "contractExecutableExternalRef", externalRef: {} }, () => contractCode("C"));
+
+  // #then it's called a reference, which matches no code Veltrin knows
+  assert.equal(code, EXTERNAL_CODE);
+});
+
+test("a wasm hash is refused for a contract that borrows its code", async () => {
+  // #given the same contract
+  // #when its wasm hash is asked for
+  const reading = whileRunning({ type: "contractExecutableExternalRef", externalRef: {} }, () => contractWasm("C"));
+
+  // #then there's none to give
+  await assert.rejects(reading, /runs no wasm of its own/);
+});
+
+test("a contract with wasm of its own is named by that wasm's hash", async () => {
+  // #given a contract that runs uploaded wasm
+  // #when its code is read
+  const code = await whileRunning(xdr.ContractExecutable.contractExecutableWasm(Buffer.from(WASM_HASH, "hex")), () => contractCode("C"));
+
+  // #then it's the hash
+  assert.equal(code, WASM_HASH);
 });

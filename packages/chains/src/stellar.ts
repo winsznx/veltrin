@@ -7,12 +7,11 @@ import {
   Operation,
   StrKey,
   TransactionBuilder,
-  hash,
   rpc,
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { arg, hexOf, type Call } from "./call.ts";
+import { arg, type Call } from "./call.ts";
 import { sleep, whileAccountMissing, whilePreflightBusy } from "./util.ts";
 import { STELLAR } from "./network.ts";
 
@@ -254,18 +253,33 @@ export async function persistentKeys(contract: string, keys: readonly xdr.ScVal[
   return ledgerKeys.map((key) => found.has(key.toXdr("base64")));
 }
 
-/** The sha256 of the wasm a contract instance runs, as the network serves it. */
-export async function contractWasm(contract: string): Promise<string> {
-  return hexOf(hash(await server.getContractWasmByContractId(contract)));
-}
-
 /** What an asset's contract runs, as contractCode names it: the network's own asset code, which has no wasm. */
 export const STELLAR_ASSET = "stellar-asset";
 
-/** What a contract runs: the sha256 of its wasm, or STELLAR_ASSET for a Stellar asset's contract. */
+/**
+ * What contractCode answers for a contract whose code is a CAP-85 reference to an entry another contract
+ * holds. That contract can point the entry at other code at any time, so the wasm behind it is never named.
+ */
+export const EXTERNAL_CODE = "external-reference";
+
+/** What a contract runs, for good: the sha256 of its own wasm, STELLAR_ASSET for a Stellar asset's contract, or EXTERNAL_CODE. */
 export async function contractCode(contract: string): Promise<string> {
   const { executable } = await server.getContractInstance(contract);
-  return executable.type === "contractExecutableStellarAsset" ? STELLAR_ASSET : contractWasm(contract);
+  switch (executable.type) {
+    case "contractExecutableWasm":
+      return executable.wasmHash.toString();
+    case "contractExecutableStellarAsset":
+      return STELLAR_ASSET;
+    case "contractExecutableExternalRef":
+      return EXTERNAL_CODE;
+  }
+}
+
+/** The sha256 of the wasm a contract runs. Throws for a contract that has no wasm of its own. */
+export async function contractWasm(contract: string): Promise<string> {
+  const code = await contractCode(contract);
+  if (code === STELLAR_ASSET || code === EXTERNAL_CODE) throw new Error(`${contract} runs no wasm of its own (${code})`);
+  return code;
 }
 
 /** Why a signed transaction is not the one that was reviewed, or null if it is. */
