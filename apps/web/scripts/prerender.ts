@@ -73,11 +73,11 @@ write(
   ["User-agent: *", "Allow: /", "Disallow: /app", "Disallow: /checkout/", "Disallow: /receipt/", "Disallow: /connect", "", `Sitemap: ${SITE_URL}/sitemap.xml`, ""].join("\n"),
 );
 
-const rendered = await writeShareImages(
+const { rendered, plain } = await writeShareImages(
   docs.map(({ slug, section, title, description }) => ({ slug, section, title, description })),
   `${dist}share/`,
 );
 
 rmSync(server, { recursive: true, force: true });
 console.log(`Prerendered ${pages.length} pages: ${pages.map(({ path, kb }) => `${path} (${kb} KB)`).join(", ")}`);
-console.log(`Wrote ${docs.length} Markdown pages, llms.txt, llms-full.txt, sitemap.xml, robots.txt and ${docs.length} share images (${rendered} rendered fresh)`);
+console.log(`Wrote ${docs.length} Markdown pages, llms.txt, llms-full.txt, sitemap.xml, robots.txt and ${docs.length} share images (${rendered} rendered fresh, ${plain} the site's own)`);

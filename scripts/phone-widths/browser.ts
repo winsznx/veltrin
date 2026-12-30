@@ -3,11 +3,12 @@
  * and a page that has settled, in its own font, before anything is measured.
  */
 import { chromium, type Browser, type BrowserContext, type Page, type Route } from "playwright-core";
+import { findChrome } from "../../apps/web/scripts/chrome.ts";
 
-/** Chrome from its usual install place, as GitHub's Ubuntu runners and a Mac have it, or CHROME_PATH. */
 export async function launchChrome(): Promise<Browser> {
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch(executablePath ? { executablePath } : { channel: "chrome" });
+  const executablePath = findChrome();
+  if (!executablePath) throw new Error("this check needs Chrome or Chromium. Install one, or set CHROME_PATH to its executable");
+  return chromium.launch({ executablePath });
 }
 
 export async function phoneContext(browser: Browser, width: number, colorScheme: "light" | "dark" = "light"): Promise<BrowserContext> {
