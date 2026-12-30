@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { isHex, type Hex } from "viem";
 import { collectionOf, invoiceKey } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
-import { EVM_CHAINS, evmChain, incomeChains, type EvmChain } from "@veltrin/chains/registry";
+import { EVM_CHAINS, evmChain, inboundSpeed, incomeChains, type EvmChain } from "@veltrin/chains/registry";
 import type { BurnReading, CollectionPayment } from "@veltrin/chains/payment";
 import { toCctpUnits } from "@veltrin/chains/vault";
-import { DEFAULT_INBOUND_SPEED, type Speed } from "@veltrin/domain/finality";
+import type { Speed } from "@veltrin/domain/finality";
 import { fundsState, splitWarning } from "@veltrin/domain/transfer";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
@@ -206,7 +206,8 @@ export async function checkout(sql: Database, chain: InvoiceChain, id: string, f
   const source = payingChain(from);
   const invoice = await existing(sql, id);
   if (!(await chain.exists(invoice.collection))) refuse("the owner hasn't opened this invoice yet", 409);
-  const { calls, burn, maxFee } = await chain.paymentCalls(source, invoice.amount, invoice.collection, DEFAULT_INBOUND_SPEED);
+  const speed = inboundSpeed(source);
+  const { calls, burn, maxFee } = await chain.paymentCalls(source, invoice.amount, invoice.collection, speed);
   return {
     chain: source.key,
     chainName: source.name,
@@ -215,7 +216,7 @@ export async function checkout(sql: Database, chain: InvoiceChain, id: string, f
     amount: cctp(invoice.amount),
     send: cctp(burn),
     maxFee: cctp(maxFee),
-    speed: DEFAULT_INBOUND_SPEED,
+    speed,
     calls,
   };
 }
@@ -279,7 +280,7 @@ export async function demoPayment(sql: Database, chain: InvoiceChain, payer: Dem
     return refuse("the demo payer couldn't send on Base just now. Nothing was sent. Try again", 502);
   }
   await confirmDemoPayment(sql, reservation.reserved, sourceTx);
-  return track(sql, invoice, DEFAULT_SOURCE, sourceTx.toLowerCase(), DEFAULT_INBOUND_SPEED);
+  return track(sql, invoice, DEFAULT_SOURCE, sourceTx.toLowerCase(), inboundSpeed(DEFAULT_SOURCE));
 }
 
 export async function demoAllowance(sql: Database, payer: DemoPayer | null) {

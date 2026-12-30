@@ -110,6 +110,6 @@ export async function readCollectionBurn(tx: Hex, collection: string, source: Ev
       args.hookData.toLowerCase() === hook,
   );
   if (!burn) return { status: "not_a_payment" };
-  const speed = burn.args.minFinalityThreshold <= FINALITY.fast.threshold ? "fast" : "standard";
+  const speed = source.offersFast && burn.args.minFinalityThreshold <= FINALITY.fast.threshold ? "fast" : "standard";
   return { status: "burned", amount: burn.args.amount, speed, depositor: burn.args.depositor };
 }

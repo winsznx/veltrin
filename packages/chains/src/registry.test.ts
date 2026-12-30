@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { EVM_CHAINS, incomeChains, payoutChains } from "./registry.ts";
+import { EVM_CHAINS, inboundSpeed, incomeChains, payoutChains } from "./registry.ts";
 
 const REPO = new URL("../../../", import.meta.url);
 
@@ -25,4 +25,14 @@ test("a chain without proof for a direction isn't offered for it", () => {
   // #then the offered lists are exactly the chains with proof
   assert.deepEqual(payoutChains().map(({ key }) => key), Object.values(EVM_CHAINS).filter(({ proof }) => proof.payout).map(({ key }) => key));
   assert.deepEqual(incomeChains().map(({ key }) => key), Object.values(EVM_CHAINS).filter(({ proof }) => proof.income).map(({ key }) => key));
+});
+
+test("payments ask for Fast Transfer only from the chains Circle offers it from", () => {
+  // #then Polygon alone goes the standard way, as Circle's supported chains list has it
+  assert.deepEqual(Object.fromEntries(Object.values(EVM_CHAINS).map((chain) => [chain.key, inboundSpeed(chain)])), {
+    "base-sepolia": "fast",
+    "ethereum-sepolia": "fast",
+    "arbitrum-sepolia": "fast",
+    "polygon-amoy": "standard",
+  });
 });

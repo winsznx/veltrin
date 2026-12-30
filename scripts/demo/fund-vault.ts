@@ -14,7 +14,7 @@ import { baseUsdcBalance } from "@veltrin/chains/base";
 import { sendPayingGasInUsdc } from "@veltrin/chains/gasless";
 import { BASE_SEPOLIA, STELLAR } from "@veltrin/chains/network";
 import { payInvoice } from "@veltrin/chains/payment";
-import { EVM_CHAINS, type EvmChain } from "@veltrin/chains/registry";
+import { EVM_CHAINS, inboundSpeed, type EvmChain } from "@veltrin/chains/registry";
 import { arg, invoke } from "@veltrin/chains/stellar";
 import { assert, requireEnv, sleep } from "@veltrin/chains/util";
 import type { State } from "@veltrin/domain/transfer";
@@ -77,7 +77,7 @@ async function paidInvoice(source: EvmChain, title: string, amount: string) {
   const { invoice, open } = made.body;
   const opened = await server.call<{ hash: string; confirmed: boolean }>("POST", "/transactions", { transaction: sign(open.transaction, owner) });
   assert(opened.status === 200, `open: ${JSON.stringify(opened.body)}`);
-  const sourceTx = await payInvoice(baseKey, parseUnits(amount, 6), invoice.collection, "fast", source);
+  const sourceTx = await payInvoice(baseKey, parseUnits(amount, 6), invoice.collection, inboundSpeed(source), source);
   for (let attempt = 0; ; attempt += 1) {
     const reported = await server.call<{ transfer: string }>("POST", `/invoices/${invoice.id}/payments`, { chain: source.key, sourceTx });
     if (reported.status === 202) return { invoice: invoice.id, title, amount, chain: source.key, opened: opened.body.hash, ...(await settled(reported.body.transfer)) };

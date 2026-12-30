@@ -39,7 +39,8 @@ export function receiptFor(transfer: Transfer, events: TransferEvent[], payments
     followedAt: transfer.followedAt?.toISOString() ?? null,
     /** The EVM side of the payment: where a payout landed, or where income came from. */
     chain: evm ? { key: evm.key, name: evm.name } : null,
-    speed: transfer.speed,
+    /** Circle has no Fast Transfer from some chains, so a burn there that asked for it still went the standard way. */
+    speed: evmChainByDomain(sourceDomain)?.offersFast === false ? "standard" : transfer.speed,
     state: transfer.state,
     funds,
     problem: transfer.problem,

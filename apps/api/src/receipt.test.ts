@@ -53,3 +53,11 @@ test("amounts stay exact at any size", () => {
   assert.equal(formatUsdc(1n), "0.000001");
   assert.equal(formatUsdc(9_007_199_254_740_993_000_001n), "9007199254740993.000001");
 });
+
+test("income from Polygon reads as a standard transfer even if its burn asked for a fast one", () => {
+  // #given a payment recorded before payments from Polygon asked for the standard speed
+  const receipt = receiptFor(payout({ direction: "in", speed: "fast", sourceDomain: 7, destinationDomain: 27 }), []);
+
+  // #then the receipt says how Circle moved it
+  assert.equal(receipt.speed, "standard");
+});

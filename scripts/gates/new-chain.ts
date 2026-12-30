@@ -41,12 +41,12 @@ import { ownerCall } from "@veltrin/chains/owner";
 import { sendPayingGasInUsdc, type PreVerificationGas } from "@veltrin/chains/gasless";
 import { sendPayingOwnGas } from "@veltrin/chains/own-gas";
 import { collectionPayment } from "@veltrin/chains/payment";
-import { evmChain, type EvmChain } from "@veltrin/chains/registry";
+import { evmChain, inboundSpeed, type EvmChain } from "@veltrin/chains/registry";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import { arg, invoke, read, summarize, transactionEvents, type ContractEvent } from "@veltrin/chains/stellar";
 import { assert, requireEnv } from "@veltrin/chains/util";
 import { balanceOf, payoutArg, saleArg, toCctpUnits, toStellarUnits } from "@veltrin/chains/vault";
-import { DEFAULT_INBOUND_SPEED, FINALITY } from "@veltrin/domain/finality";
+import { FINALITY } from "@veltrin/domain/finality";
 import { amountInFor, amountOut } from "@veltrin/domain/swap";
 import { record } from "./lib/evidence.ts";
 import { deployedVault, RUN } from "./lib/vault.ts";
@@ -247,7 +247,7 @@ function requirementLine(known: { signed: bigint; required: bigint }[]): (signed
 const invoice = invoiceId(`new-chain ${chain.key} ${Date.now()}`);
 const collectionAddress = await read<string>(owner.publicKey(), { contract: vault, method: "collection", args: [arg.bytes(invoice)] });
 const payerBefore = await usdcBalance(chain, payer);
-const { calls } = await collectionPayment(INCOME, collectionAddress, DEFAULT_INBOUND_SPEED, chain);
+const { calls } = await collectionPayment(INCOME, collectionAddress, inboundSpeed(chain), chain);
 const predictRequirement = requirementLine(await refusals());
 let preVerificationGas: (PreVerificationGas & { predictedRequired: bigint | null }) | null = null;
 const sentOwn = ownGas ? await sendPayingOwnGas(payerKey, calls, chain) : null;
@@ -297,7 +297,7 @@ await record(
       invoice: Buffer.from(invoice).toString("hex"),
       collection: collection.address,
       opened: summarize(collection.receipt),
-      burn: { hash: inBurn, amount: INCOME, url: `${chain.explorer}/tx/${inBurn}`, finalityThreshold: FINALITY[DEFAULT_INBOUND_SPEED].threshold },
+      burn: { hash: inBurn, amount: INCOME, url: `${chain.explorer}/tx/${inBurn}`, finalityThreshold: FINALITY[inboundSpeed(chain)].threshold },
       payer,
       gas,
       attestation: { nonce: decodeMessage(inAttested.message).nonce, status: inAttested.status },

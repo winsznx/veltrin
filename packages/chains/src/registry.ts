@@ -1,3 +1,5 @@
+import { DEFAULT_INBOUND_SPEED, type Speed } from "@veltrin/domain/finality";
+
 /**
  * Every chain a Veltrin vault pays to or is paid from, with Circle's official testnet addresses.
  * A direction is offered only once a real transfer on it is committed under `evidence/`: the
@@ -18,6 +20,8 @@ export interface EvmChain {
   messenger: `0x${string}`;
   transmitter: `0x${string}`;
   explorer: string;
+  /** Whether Circle offers Fast Transfer from here. A chain without it attests at its own finality, whatever a burn asks for. */
+  offersFast: boolean;
   /** The committed evidence for each direction, or null while it is unproven and not offered. */
   proof: { payout: string | null; income: string | null };
   /**
@@ -41,6 +45,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.basescan.org",
+    offersFast: true,
     proof: { payout: "evidence/gate-zero/G0.3.json", income: "evidence/gate-zero/G0.4-fast.json" },
     preVerificationGasBps: 10_000,
   },
@@ -54,6 +59,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.etherscan.io",
+    offersFast: true,
     proof: { payout: "evidence/chains/ethereum-sepolia-payout.json", income: "evidence/chains/ethereum-sepolia-income-c8738cdd856c.json" },
     // No margin got a gasless operation included here, so it signs the estimate. Pimlico's state-gas check
     // refused 110,876 and 127,508, its requirement rising about 0.95 for each unit signed, and at 277,190
@@ -71,6 +77,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://sepolia.arbiscan.io",
+    offersFast: true,
     proof: { payout: "evidence/chains/arbitrum-sepolia-payout.json", income: "evidence/chains/arbitrum-sepolia-income.json" },
     preVerificationGasBps: 10_000,
   },
@@ -84,6 +91,7 @@ export const EVM_CHAINS: Record<EvmChainKey, EvmChain> = {
     messenger: MESSENGER,
     transmitter: TRANSMITTER,
     explorer: "https://amoy.polygonscan.com",
+    offersFast: false,
     proof: { payout: "evidence/chains/polygon-amoy-payout-c8738cdd856c.json", income: "evidence/chains/polygon-amoy-income-c8738cdd856c.json" },
     preVerificationGasBps: 10_000,
   },
@@ -96,6 +104,9 @@ export const payoutChains = (): EvmChain[] => ALL.filter(({ proof }) => proof.pa
 
 /** Chains an invoice may be paid from. */
 export const incomeChains = (): EvmChain[] => ALL.filter(({ proof }) => proof.income !== null);
+
+/** The speed a payment from `chain` asks Circle for. Polygon has no Fast Transfer, and finishes in seconds without it. */
+export const inboundSpeed = ({ offersFast }: EvmChain): Speed => (offersFast ? DEFAULT_INBOUND_SPEED : "standard");
 
 export function evmChainByDomain(domain: number): EvmChain | undefined {
   return ALL.find((chain) => chain.domain === domain);

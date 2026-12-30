@@ -85,6 +85,14 @@ test("the saved G0.4 burn reads as a fast payment of 1 USDC into its collection"
   assert.deepEqual(reading, { status: "burned", amount: 1_000_000n, speed: "fast", depositor: "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7" });
 });
 
+test("a burn from a chain Circle offers no Fast Transfer from reads as standard whatever it asked for", async () => {
+  // #given the real burn, on a chain without Fast Transfer
+  const reading = await readCollectionBurn(TX, COLLECTION, { ...BASE, offersFast: false }, reader(LOGS));
+
+  // #then it went the standard way
+  assert.equal(reading.status === "burned" ? reading.speed : null, "standard");
+});
+
 test("a burn whose hook names another collection doesn't pay this one", async () => {
   // #when the real receipt is read for a different collection
   const reading = await readCollectionBurn(TX, OTHER_COLLECTION, BASE, reader(LOGS));
