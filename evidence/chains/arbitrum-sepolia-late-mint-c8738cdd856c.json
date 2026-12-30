@@ -1,0 +1,84 @@
+{
+  "gate": "arbitrum-sepolia-late-mint-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-30T19:19:16.120Z",
+  "commit": "e573d7f172c8e019af14b30aa4b86422f34b2ce5",
+  "uncommittedChanges": false,
+  "meaning": "The owner paid out straight to the vault asking Circle's forwarder to mint it, with no fee allowed for that. The forwarder didn't deliver it in two minutes, so the deployed worker minted it itself with a gasless user operation from its relayer through EntryPoint v0.8, gas paid in USDC through Circle's paymaster.",
+  "unit": "USDC, six decimals",
+  "chain": {
+    "key": "arbitrum-sepolia",
+    "name": "Arbitrum Sepolia",
+    "chainId": 421614,
+    "domain": 3
+  },
+  "vault": "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X",
+  "api": "https://api.veltrin.xyz",
+  "state": "RECONCILED",
+  "speed": "standard",
+  "burn": "7f5eab9713ef13ca68468349e9351400c0aad086c47a748f40df8e4219dbb3bd",
+  "mint": "0x679c62e95b9dd9c26bba58ae79b1374aa1e1f61eca8349aa4a32cca96f01e24d",
+  "burned": "1000000",
+  "delivered": "1.000000",
+  "fee": "0.000000",
+  "payout": {
+    "hash": "7f5eab9713ef13ca68468349e9351400c0aad086c47a748f40df8e4219dbb3bd",
+    "status": "SUCCESS",
+    "ledger": 6526912,
+    "feeStroops": "29056",
+    "instructions": 3841757,
+    "confirmMs": 1999,
+    "maxFee": "0",
+    "forward": true,
+    "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96"
+  },
+  "attestation": {
+    "nonce": "0xc55f3af63762f546b4d2da51d9f418a35f23760c3313c98091e8816dc35672b0",
+    "hookData": "0x636374702d666f72776172640000000000000000000000000000000000000000"
+  },
+  "mintTransaction": {
+    "url": "https://sepolia.arbiscan.io/tx/0x679c62e95b9dd9c26bba58ae79b1374aa1e1f61eca8349aa4a32cca96f01e24d",
+    "to": "0x4337084d9e255ff0702461cf8895ce9e3b5ff108",
+    "bundler": "0x4337e954596491e4d63799d5cf654b7f420b192e",
+    "block": "342577347",
+    "userOperation": {
+      "hash": "0x474166f471883beee113c77478c76c80d21554bd1d43f2106f31cd3066e29743",
+      "sender": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+      "paymaster": "0x3BA9A96eE3eFf3A69E2B18886AcF52027EFF8966",
+      "success": true,
+      "actualGasUsed": "332109",
+      "actualGasCostWei": "7293113640000"
+    }
+  },
+  "relayer": "0x9d1422E3cC4Ff32d34b703Be6C0D0B15539352E7",
+  "vaultPaid": "1000000",
+  "payeeReceived": "1000000",
+  "deliveredAfterMs": 129467,
+  "workerWaitedMs": 120884,
+  "timeline": [
+    {
+      "state": "SOURCE_SUBMITTING",
+      "atMs": 0
+    },
+    {
+      "state": "ATTESTATION_PENDING",
+      "atMs": 8635
+    },
+    {
+      "state": "ATTESTED",
+      "atMs": 8855
+    },
+    {
+      "state": "DESTINATION_SUBMITTING",
+      "atMs": 120884
+    },
+    {
+      "state": "DELIVERY_CONFIRMED",
+      "atMs": 129807
+    },
+    {
+      "state": "RECONCILED",
+      "atMs": 129821
+    }
+  ]
+}
