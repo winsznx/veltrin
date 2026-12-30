@@ -143,7 +143,8 @@ VITE_API_URL=http://localhost:4000 pnpm --filter web dev
 ```
 
 The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separated list that
-defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
+defaults to `http://localhost:5173`. Invoice PDFs link to `APP_URL`, which a local stack can leave unset.
+[`.env.example`](.env.example) lists every variable. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
 `VITE_REPO_PUBLIC=true` turns on the links to this repository. Until then the site links to none
 and serves the evidence files itself, at `/records/`, as `dev` and `preview` do from `evidence/`.
 The app works read-only with no wallet. The owner signs each vault change in Varial (formerly

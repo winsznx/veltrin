@@ -47,8 +47,10 @@ const WEB_ORIGINS = new Set((process.env.WEB_ORIGINS ?? "http://localhost:5173")
 /** A position takes several reads. Several tabs polling one vault share one reading for this long. */
 const POSITION_CACHE_MS = 5_000;
 
+const SITE = "https://veltrin.xyz";
+/** The web app that invoice PDFs and CSVs link to: APP_URL, else the deployed site when its origin may call this API, else the first origin that may. */
+const APP_URL = process.env.APP_URL || (WEB_ORIGINS.has(SITE) ? SITE : ([...WEB_ORIGINS][0] ?? SITE));
 /** Where a payer opens an invoice, printed on its PDF and in the CSV. */
-const APP_URL = process.env.APP_URL ?? "https://veltrin.xyz";
 const checkoutUrl = (id: string) => `${APP_URL}/checkout/${id}`;
 
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
