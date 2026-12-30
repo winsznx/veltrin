@@ -7,13 +7,25 @@ Pay with cash or credit. Every payment back splits three ways.
 
 I'm paid in stablecoins on one chain and asked to pay on another, and the only fast way to cover a bill has been selling something I wanted to keep. Veltrin lets me pay from credit against what I hold, and lets my next payment clear the debt.
 
-Pay anyone in USDC on Base, Arbitrum, Ethereum or Polygon from cash, a sale, or credit against what you hold, and your next payment in repays it by your rule.
+Veltrin is for freelancers and small studios who hold XLM, get paid in USDC, and owe someone USDC before their own client pays. Say a designer holds 2,000 XLM. A client owes them 2 USDC on Base, and a contractor needs 1 USDC on Base today. Selling XLM pays the contractor and gives up the XLM. Waiting makes the contractor wait too.
 
-Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 5 crash and race runs paid nothing twice.
+With Veltrin the designer pays now from credit against the XLM, and the client's payment pays the credit back. That's what the demo vault did on 29 Dec 2026, in testnet amounts. It borrowed 1.05 USDC against 2,000 XLM and paid 1.00 on Base. A 2.00 USDC invoice paid from Base then landed, and the vault's rule put 1.00 toward the debt, 0.40 in reserve and 0.60 in the owner's account, with no signature from the owner. Veltrin's own test keys played the client and the contractor.
 
-## See it work in a minute
+What it does: a vault you own on Stellar pays anyone in USDC on Base, Arbitrum, Ethereum or Polygon from cash, a sale or credit, and splits each payment that comes back by a rule you set.
 
-Open [veltrin.xyz/demo](https://veltrin.xyz/demo) for the funded demo vault, read-only, with no wallet. Or ask the live API, with no key:
+Why Stellar: borrowing from Blend and burning USDC through Circle's CCTP happen in one contract call. If the burn fails, the loan never happened. The vault holds its own loan and collateral, has no admin and can't be upgraded.
+
+- Try it in a minute: open [veltrin.xyz/demo](https://veltrin.xyz/demo), read-only, with no wallet. Or make your own with Face ID at [veltrin.xyz/start](https://veltrin.xyz/start).
+- Check it with no network: `pnpm --filter @veltrin/domain test` runs 49 tests of the payment planner, position maths and price checks from a bare clone, with nothing installed but Node 22.18 or newer and pnpm.
+- When it was written: all code here was written from 20 Dec 2026, inside the event. The first commit is `eca6b2b`, at 11:52 UTC that day.
+
+It runs on testnets only, and nobody outside the team has used it yet. [What's unfinished or mocked](#whats-unfinished-or-mocked) has the rest.
+
+Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 5 crash and race runs paid nothing twice. [Run records](#run-records) has every run.
+
+## Ask the live API
+
+No key needed:
 
 ```sh
 API=https://api.veltrin.xyz
@@ -33,48 +45,6 @@ The quote prices one 2 USDC payment to Arbitrum every way the vault could pay it
 Quotes never move money. Paying needs the vault owner's signature, in their own wallet or with their passkey.
 
 To see which commit the live API runs, `curl -s $API/version` gives the commit and tree it was built from. The deploy ships a `git archive` of that commit, which writes both hashes into `apps/api/build-commit.txt`. In a clone, `git rev-parse <commit>^{tree}` prints the same tree.
-
-### The demo vault's history
-
-The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 and 29 Dec 2026.
-
-| Run | Result | Evidence |
-|---|---|---|
-| The vault holds its Blend position | It pledged 2,000 XLM, borrowed 10 USDC and repaid 4, and the pool records the collateral and debt in the vault's name, none in the owner's | [run](evidence/gate-zero/G0.2.json) |
-| A failed burn rolls back the borrow | A 2 USDC borrow and burn with a fee limit equal to the amount, which Circle's messenger refuses after the borrow has run, failed on chain and left the debt and cash exactly as they were. The retry borrowed 2 USDC and burned it in one transaction | [run](evidence/gate-zero/G0.6.json) |
-| On the official v2.1 pool, income split by the rule | Through the deployed API, the owner set the rule to 50% repay and 20% reserve with a 50 USDC cap ([`a07585f8`](https://stellar.expert/explorer/testnet/tx/a07585f83acad3ee4c1a4c6e76f4fc540ce6a9896c0f3ad7fddeb6592ea89385)), then paid 1 USDC to Base from credit ([`ab2e9ea2`](https://stellar.expert/explorer/testnet/tx/ab2e9ea21fe0a07f6140b1cb45d3c5027edfa9fdf972d2bdd4e633d39cca65cf)), and debt went from 8.5528 to 9.6054. The payout went to the demo payer's own Base address, which then paid the invoice, to keep the demo funded. A 2 USDC invoice the demo payer paid from Base arrived as 2.000262, and the production worker's `allocate` split it 1.000131 repaid, 0.4000524 reserved and 0.6000786 to the owner ([`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466)). Debt fell to 8.6053 with no signature from the owner | [run](evidence/demo/round-trip-c8738cdd856c-CAIETK7V.json) |
-| 0.5 USDC to Base from credit, through the API and worker | Borrowed 0.55267 USDC and burned it in one transaction, and 0.500000 arrived. Debt went from 8.0000056 to 8.5526756, as reviewed, and a stranger's signature and a second payment of the quote were refused | [run](evidence/payments/payment-from-credit.json) |
-| A smart account's scheduler pays out on its own | The scheduler key alone paid 1 USDC to Base twice, a period apart. The policy refused six other calls, and the next payment after the owner removed the rule | [run](evidence/policy/vault-policy-674f0e440032.json) |
-| A smart account's scheduler repays on its own | The scheduler key alone repaid 0.3 USDC, and the policy refused a repayment over the cap, another function, an early one and, after the rule was removed, the next | [run](evidence/policy/vault-policy-repay-674f0e440032.json) |
-| Automatic repayment through the deployed API and worker | The owner set a 0.3 USDC daily cap, the worker repaid 0.3 USDC with no signature from the owner, and the owner revoked the rule | [run](evidence/policy/automatic-repayment-674f0e440032.json) |
-| A smart account's weekly payout schedule through the deployed API and worker | The owner signed the schedule's rule once, the worker paid its first run with no signature from the owner, and 1.000000 arrived on Base. The owner cancelled it | [run](evidence/policy/scheduled-payout-rule-674f0e440032.json) |
-| A passkey account with nothing but Veltrin's starter XLM, on veltrin.xyz | A passkey made its account on `/start` ([`fe349815`](https://stellar.expert/explorer/testnet/tx/fe3498151dd501902fd8e540891ad102c9e416fe3f84866bf42e0ab80c04ce16)) and Veltrin's fee account sent it 20 testnet XLM ([`023d2a62`](https://stellar.expert/explorer/testnet/tx/023d2a628f6aa0d05348abed48f7c9a6486758b79ec93a06df96ed722fbbd530)). With its session cleared, the passkey signed in again on `/recover`, which checked its signature against the account's signer and the account's deployment against how `/start` makes one. It pledged that XLM ([`851acef7`](https://stellar.expert/explorer/testnet/tx/851acef73d37089ba01658997c8da9375707e1a01ecd04ae1d7c6f426d34bc92)), paid 1 USDC to Base from credit ([`c4bcee42`](https://stellar.expert/explorer/testnet/tx/c4bcee422d807af9bbfe10658ec163641ebbe9486e8b1133660ebbe43dfebe79)) and 1.000000 arrived ([`0x5d5417`](https://sepolia.basescan.org/tx/0x5d5417be091e7bfda43184cb63c326c142a720c1f2c15dc637a4e5be694574e2)), then added a 0.5 USDC invoice's income as cash ([`bf78be3e`](https://stellar.expert/explorer/testnet/tx/bf78be3e92fcac848e1e545a7c4cb6d9e3f677cd991440a57ea9e33fe6123676)). The scheduler key alone repaid the 0.3 USDC daily cap ([`f2781c54`](https://stellar.expert/explorer/testnet/tx/f2781c546e9650e25872fa213b95fd842d975d44460a893dbc239859307aad8e)), and the passkey turned it off. The fee relay paid every fee | [run](evidence/passkeys/passkey-starter-c8738cdd856c.json), [every hash](evidence/README.md#the-passkey-starter-run) |
-
-These runs used the earlier demo vault, `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`, with the same code on Veltrin's own deployment of Blend v2.1, on 28 Dec 2026. That pool is retired, the vault repaid and withdrew everything there ([record](evidence/demo/leave-retired-pool-CBQNWCZU.json)), and its runs stay on record as they were. Each evidence file is named after that code.
-
-| Run | Result | Evidence |
-|---|---|---|
-| Payout to Arbitrum Sepolia, half sold and half borrowed | Sold 4.1263255 XLM and borrowed 1.5394305 USDC in one transaction. 3.000000 arrived, attested 5.5 seconds after the burn and minted 3.5 seconds later | [run](evidence/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
-| Payout to Polygon PoS Amoy, paid by selling XLM | Sold 8.1794637 XLM for 3.0820544 USDC. 3.000000 arrived, attested 5.5 seconds after the burn and minted 4.2 seconds later | [run](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) |
-| 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 6.1449 to 31.1975 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 25.4467 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
-| One 2 USDC payment to Arbitrum, every plan quoted | Pay 2.0789660 from cash, sell 5.5722887 XLM, borrow 2.0789660 USDC, or sell 2.7861409 XLM and borrow 1.0394830. The planner recommended cash, the owner paid the mix, and 2.000000 arrived, reconciled in 13.2 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
-| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 6.7 seconds after the burn, it was minted on Stellar 3.6 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
-| 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 2,000.00 to 1,990.00 and health from 46.84 to 46.61 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
-| The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
-
-The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, so that vault's activity lists them. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so its activity lists them too, each marked as made outside the app.
-
-These runs used the demo vault before that, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, with the same code on the retired Blend v2 pool, from 25 to 27 Dec 2026. That vault has been emptied, and its runs stay on record as they were.
-
-| Run | Result | Evidence |
-|---|---|---|
-| Payout to Ethereum Sepolia, paid by selling XLM | Sold 6.9974992 XLM for 3.1277085 USDC. 3.000000 arrived, attested 7.9 seconds after the burn and minted 11.2 seconds later | [run](evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
-| A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
-| Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
-| A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 11.4 seconds after the refusal landed, and the worker followed the payout to its mint: 1.000000 arrived, with a 0.052733 fee, 17.3 seconds after | [run](evidence/activity/outside-app-c8738cdd856c.json) |
-
-The schedule went through the deployed API. Its first try hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, and the earlier vault's activity still shows both 1 USDC runs to Base.
 
 ## What it does
 
@@ -220,6 +190,56 @@ The demo payer is the API's testnet Base key. It pays checkout invoices, at most
 and 30 USDC a day. It is off unless `DEMO_PAYER_SECRET` is set. `compose.yaml` sets it to the
 worker's own `BASE_SECRET`, so a demo payment and a mint the worker relays itself can collide on
 that account's nonce, and then one of them fails.
+
+## Run records
+
+What ran on testnet, with a link to each run's evidence file. The newest vault comes first.
+
+### The demo vault
+
+The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 and 29 Dec 2026.
+
+| Run | Result | Evidence |
+|---|---|---|
+| The vault holds its Blend position | It pledged 2,000 XLM, borrowed 10 USDC and repaid 4, and the pool records the collateral and debt in the vault's name, none in the owner's | [run](evidence/gate-zero/G0.2.json) |
+| A failed burn rolls back the borrow | A 2 USDC borrow and burn with a fee limit equal to the amount, which Circle's messenger refuses after the borrow has run, failed on chain and left the debt and cash exactly as they were. The retry borrowed 2 USDC and burned it in one transaction | [run](evidence/gate-zero/G0.6.json) |
+| On the official v2.1 pool, income split by the rule | Through the deployed API, the owner set the rule to 50% repay and 20% reserve with a 50 USDC cap ([`a07585f8`](https://stellar.expert/explorer/testnet/tx/a07585f83acad3ee4c1a4c6e76f4fc540ce6a9896c0f3ad7fddeb6592ea89385)), then paid 1 USDC to Base from credit ([`ab2e9ea2`](https://stellar.expert/explorer/testnet/tx/ab2e9ea21fe0a07f6140b1cb45d3c5027edfa9fdf972d2bdd4e633d39cca65cf)), and debt went from 8.5528 to 9.6054. The payout went to the demo payer's own Base address, which then paid the invoice, to keep the demo funded. A 2 USDC invoice the demo payer paid from Base arrived as 2.000262, and the production worker's `allocate` split it 1.000131 repaid, 0.4000524 reserved and 0.6000786 to the owner ([`14108f46`](https://stellar.expert/explorer/testnet/tx/14108f46aa4dc59a59671263ffd73c8c6f0e89c3b42a8e99d159c5c30bcb2466)). Debt fell to 8.6053 with no signature from the owner | [run](evidence/demo/round-trip-c8738cdd856c-CAIETK7V.json) |
+| 0.5 USDC to Base from credit, through the API and worker | Borrowed 0.55267 USDC and burned it in one transaction, and 0.500000 arrived. Debt went from 8.0000056 to 8.5526756, as reviewed, and a stranger's signature and a second payment of the quote were refused | [run](evidence/payments/payment-from-credit.json) |
+| A smart account's scheduler pays out on its own | The scheduler key alone paid 1 USDC to Base twice, a period apart. The policy refused six other calls, and the next payment after the owner removed the rule | [run](evidence/policy/vault-policy-674f0e440032.json) |
+| A smart account's scheduler repays on its own | The scheduler key alone repaid 0.3 USDC, and the policy refused a repayment over the cap, another function, an early one and, after the rule was removed, the next | [run](evidence/policy/vault-policy-repay-674f0e440032.json) |
+| Automatic repayment through the deployed API and worker | The owner set a 0.3 USDC daily cap, the worker repaid 0.3 USDC with no signature from the owner, and the owner revoked the rule | [run](evidence/policy/automatic-repayment-674f0e440032.json) |
+| A smart account's weekly payout schedule through the deployed API and worker | The owner signed the schedule's rule once, the worker paid its first run with no signature from the owner, and 1.000000 arrived on Base. The owner cancelled it | [run](evidence/policy/scheduled-payout-rule-674f0e440032.json) |
+| A passkey account with nothing but Veltrin's starter XLM, on veltrin.xyz | A passkey made its account on `/start` ([`fe349815`](https://stellar.expert/explorer/testnet/tx/fe3498151dd501902fd8e540891ad102c9e416fe3f84866bf42e0ab80c04ce16)) and Veltrin's fee account sent it 20 testnet XLM ([`023d2a62`](https://stellar.expert/explorer/testnet/tx/023d2a628f6aa0d05348abed48f7c9a6486758b79ec93a06df96ed722fbbd530)). With its session cleared, the passkey signed in again on `/recover`, which checked its signature against the account's signer and the account's deployment against how `/start` makes one. It pledged that XLM ([`851acef7`](https://stellar.expert/explorer/testnet/tx/851acef73d37089ba01658997c8da9375707e1a01ecd04ae1d7c6f426d34bc92)), paid 1 USDC to Base from credit ([`c4bcee42`](https://stellar.expert/explorer/testnet/tx/c4bcee422d807af9bbfe10658ec163641ebbe9486e8b1133660ebbe43dfebe79)) and 1.000000 arrived ([`0x5d5417`](https://sepolia.basescan.org/tx/0x5d5417be091e7bfda43184cb63c326c142a720c1f2c15dc637a4e5be694574e2)), then added a 0.5 USDC invoice's income as cash ([`bf78be3e`](https://stellar.expert/explorer/testnet/tx/bf78be3e92fcac848e1e545a7c4cb6d9e3f677cd991440a57ea9e33fe6123676)). The scheduler key alone repaid the 0.3 USDC daily cap ([`f2781c54`](https://stellar.expert/explorer/testnet/tx/f2781c546e9650e25872fa213b95fd842d975d44460a893dbc239859307aad8e)), and the passkey turned it off. The fee relay paid every fee | [run](evidence/passkeys/passkey-starter-c8738cdd856c.json), [every hash](evidence/README.md#the-passkey-starter-run) |
+
+### The vault before it, on a pool since retired
+
+These runs used the earlier demo vault, `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6WOGQOFM6X4KOYKEJVX`, with the same code on Veltrin's own deployment of Blend v2.1, on 28 Dec 2026. That pool is retired, the vault repaid and withdrew everything there ([record](evidence/demo/leave-retired-pool-CBQNWCZU.json)), and its runs stay on record as they were. Each evidence file is named after that code.
+
+| Run | Result | Evidence |
+|---|---|---|
+| Payout to Arbitrum Sepolia, half sold and half borrowed | Sold 4.1263255 XLM and borrowed 1.5394305 USDC in one transaction. 3.000000 arrived, attested 5.5 seconds after the burn and minted 3.5 seconds later | [run](evidence/chains/arbitrum-sepolia-payout-c8738cdd856c.json) |
+| Payout to Polygon PoS Amoy, paid by selling XLM | Sold 8.1794637 XLM for 3.0820544 USDC. 3.000000 arrived, attested 5.5 seconds after the burn and minted 4.2 seconds later | [run](evidence/chains/polygon-amoy-payout-c8738cdd856c.json) |
+| 25 USDC to Base from credit, then invoices paid from Base and from Arbitrum | Debt went from 6.1449 to 31.1975 after the payout. The 10 USDC invoice from Base split 5.000651 repaid, 2.0002604 reserved and 3.0003906 to the owner, and the 1.5 USDC invoice from Arbitrum split the same way. Debt ended at 25.4467 | [run](evidence/demo/fund-vault-c8738cdd856c.json) |
+| One 2 USDC payment to Arbitrum, every plan quoted | Pay 2.0789660 from cash, sell 5.5722887 XLM, borrow 2.0789660 USDC, or sell 2.7861409 XLM and borrow 1.0394830. The planner recommended cash, the owner paid the mix, and 2.000000 arrived, reconciled in 13.2 seconds | [run](evidence/payments/three-plans-c8738cdd856c.json) |
+| Income from Polygon PoS Amoy | The payer burned 1 USDC on Amoy, and 1.0000000 arrived on Stellar with no Circle fee. Circle attested 6.7 seconds after the burn, it was minted on Stellar 3.6 seconds later, and it split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner | [run](evidence/chains/polygon-amoy-income-c8738cdd856c.json) |
+| 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 2,000.00 to 1,990.00 and health from 46.84 to 46.61 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
+| The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
+
+The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, so that vault's activity lists them. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so its activity lists them too, each marked as made outside the app.
+
+### The first demo vault, on Blend v2, since retired
+
+These runs used the demo vault before that, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6`, with the same code on the retired Blend v2 pool, from 25 to 27 Dec 2026. That vault has been emptied, and its runs stay on record as they were.
+
+| Run | Result | Evidence |
+|---|---|---|
+| Payout to Ethereum Sepolia, paid by selling XLM | Sold 6.9974992 XLM for 3.1277085 USDC. 3.000000 arrived, attested 7.9 seconds after the burn and minted 11.2 seconds later | [run](evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
+| A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
+| Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
+| An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
+| A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 11.4 seconds after the refusal landed, and the worker followed the payout to its mint: 1.000000 arrived, with a 0.052733 fee, 17.3 seconds after | [run](evidence/activity/outside-app-c8738cdd856c.json) |
+
+The schedule went through the deployed API. Its first try hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, and the earlier vault's activity still shows both 1 USDC runs to Base.
 
 ## What was measured
 
