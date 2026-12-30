@@ -294,7 +294,7 @@ export function Fund(): ReactNode {
         <div className="stack">
           {passkey && viewer.kind === "owner" && <PasskeyAccountFunds account={viewer.account} />}
           <ActionForm vault={vault} icon={Coins} title="Add XLM as collateral" unit="XLM" max={null} submit="Add XLM" unavailable={refusedByLiquidation(position.data)} body={(amount) => ({ action: "deposit", asset: "XLM", amount })}>
-            It goes into the Blend pool in your vault's name and raises what you can borrow. It stays yours, and you can take it back while health allows.
+            It goes into the Blend pool in your vault's name and raises what you can borrow. You can take it back while your debt leaves room and the pool has enough XLM left, since the pool can lend it to others.
           </ActionForm>
           <ActionForm vault={vault} icon={Wallet} title="Add USDC as cash" unit="USDC" max={null} submit="Add USDC" body={(amount) => ({ action: "add_cash", amount })}>
             It moves from your {passkey ? "account" : "wallet"} into the vault. Payments use cash before credit, so you borrow less.
