@@ -8,6 +8,7 @@ import type { Call } from "@veltrin/chains/stellar";
 import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
 import { hostFunctionOf, SubmissionRejected } from "@veltrin/chains/stellar";
+import { claimRun } from "@veltrin/store/schedules";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain } from "./payments.ts";
 import { schedulerSigner } from "./repay-rules.ts";
@@ -557,4 +558,37 @@ test("confirming a schedule again with the rule it already has answers as confir
 
   // #then it's still the same confirmed schedule
   assert.deepEqual([again.confirmed, again.rule?.ruleId], [true, 15]);
+});
+
+/** A schedule due today whose run an API claimed and then stopped, before it recorded the payment. */
+async function claimedThenStopped() {
+  const { chain } = fakeChain();
+  const now = Date.now();
+  const asked = await createSchedule(sql, chain, terms({ startsOn: new Date(now).toISOString().slice(0, 10) }), now);
+  await confirmSchedule(sql, chain, asked.id, { transaction: signedBy(OWNER, consentOf(asked)) }, now);
+  const quote = await createQuote(sql, chain, { schedule: asked.id }, now);
+  await claimRun(sql, asked.id, quote.run!.dueOn, quote.id);
+  return { id: asked.id, now };
+}
+
+test("a run claimed by an API that stopped before recording its payment opens again once that payment could no longer land", async () => {
+  // #given a claimed run with no transfer
+  const { id, now } = await claimedThenStopped();
+
+  // #when the schedule is read six minutes later
+  const later = await getSchedule(sql, id, now + 6 * 60_000);
+
+  // #then the run is open again and nothing counts toward the limit
+  assert.deepEqual([later.runs[0]?.status, later.claimedTotal], ["ready", "0.000000"]);
+});
+
+test("a run claimed a moment ago stays held while its payment is being recorded", async () => {
+  // #given a claimed run with no transfer yet
+  const { id, now } = await claimedThenStopped();
+
+  // #when the schedule is read a minute later
+  const soon = await getSchedule(sql, id, now + 60_000);
+
+  // #then it's still paying
+  assert.equal(soon.runs[0]?.status, "paying");
 });

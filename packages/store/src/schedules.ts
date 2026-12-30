@@ -50,6 +50,7 @@ export interface ClaimedRun {
   quote: string;
   /** CCTP units the quote promised. */
   net: bigint;
+  claimedAt: Date;
   transfer: string | null;
   state: State | null;
 }
@@ -161,7 +162,7 @@ export async function listSchedules(sql: Database, vault: string, limit: number)
 /** Every run of the schedule that has a claimed quote, with the transfer it became. */
 export async function claimedRuns(sql: Database, schedule: string): Promise<ClaimedRun[]> {
   const rows = await sql<Row[]>`
-    SELECT runs.due_on, runs.quote_id, quotes.net, quotes.transfer_id, transfers.state
+    SELECT runs.due_on, runs.quote_id, runs.claimed_at, quotes.net, quotes.transfer_id, transfers.state
     FROM schedule_runs runs
     JOIN quotes ON quotes.id = runs.quote_id
     LEFT JOIN transfers ON transfers.id = quotes.transfer_id
@@ -171,6 +172,7 @@ export async function claimedRuns(sql: Database, schedule: string): Promise<Clai
     dueOn: day(row.due_on),
     quote: row.quote_id as string,
     net: BigInt(row.net as string),
+    claimedAt: row.claimed_at as Date,
     transfer: (row.transfer_id as string | null) ?? null,
     state: (row.state as State | null) ?? null,
   }));
