@@ -3,6 +3,8 @@ import type { State } from "@veltrin/domain/transfer";
 import type { Database } from "./database.ts";
 
 export interface NewSchedule {
+  /** Chosen by the caller when something signed must name the schedule before it's saved. */
+  id?: string;
   vault: string;
   destination: string;
   recipient: string;
@@ -90,6 +92,7 @@ function toSchedule(row: Row): Schedule {
 export async function createSchedule(sql: Database, input: NewSchedule): Promise<Schedule> {
   const [row] = await sql<Row[]>`
     INSERT INTO schedules ${sql({
+      ...(input.id ? { id: input.id } : {}),
       vault: input.vault,
       destination: input.destination,
       recipient: input.recipient,
@@ -117,11 +120,15 @@ export async function confirmSchedule(sql: Database, id: string): Promise<boolea
   return rows.length === 1;
 }
 
-/** Confirms a schedule that runs under a rule, once the chain shows the rule `ruleId` with its limits. Returns false if it already was. */
+/**
+ * Confirms a schedule that runs under a rule, once the chain shows the transaction that added the rule
+ * `ruleId` for it. Returns false if it already was, or if any other schedule, even a cancelled one, had that rule.
+ */
 export async function confirmRuleSchedule(sql: Database, id: string, ruleId: number): Promise<boolean> {
   const rows = await sql`
     UPDATE schedules SET confirmed_at = now(), rule_id = ${ruleId}
     WHERE id = ${id} AND wallet IS NOT NULL AND confirmed_at IS NULL AND cancelled_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM schedules other WHERE other.wallet = schedules.wallet AND other.rule_id = ${ruleId})
     RETURNING id`;
   return rows.length === 1;
 }

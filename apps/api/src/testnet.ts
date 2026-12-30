@@ -15,6 +15,7 @@ import {
   contractExists,
   contractCode,
   contractWasm,
+  landedCall,
   read,
   sendSigned,
   sendSignedAndWait,
@@ -39,6 +40,7 @@ import { Unconfirmed, type VaultChain } from "./vaults.ts";
 import { Refused, type FeeRelayChain } from "./fee-relay.ts";
 import type { InvoiceChain } from "./invoices.ts";
 import type { RepayRuleChain } from "./repay-rules.ts";
+import type { ScheduleRuleReads } from "./schedules.ts";
 import type { AccountChain } from "./accounts.ts";
 import type { StarterChain } from "./starter-funds.ts";
 
@@ -113,7 +115,7 @@ export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck
 }
 
 /** Reads go through `reader`, any funded account. Nothing here signs. */
-export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain & AccountChain {
+export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain & ScheduleRuleReads & AccountChain {
   const reads: ContractReads = {
     wasm: contractWasm,
     config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
@@ -198,6 +200,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     ownerOf: async (vault) => (await knownVault(vault, reads)).config.owner,
     wasmOf,
     schedule: (wallet, ruleId) => policySchedule(reader, wallet, ruleId),
+    landedCall,
     rulesOf: (account) => contextRules(reader, account),
     limitsOf: (account, ruleId) => policySchedule(reader, account, ruleId),
     buildForSigners: (call) => buildForSigners(reader, call),

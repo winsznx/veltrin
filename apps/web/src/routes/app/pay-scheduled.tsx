@@ -89,12 +89,12 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   /** A passkey account's rule that landed but wasn't confirmed yet, so a retry confirms it instead of adding another. */
-  const [landed, setLanded] = useState<{ id: string; ruleId: number } | null>(null);
+  const [landed, setLanded] = useState<{ id: string; ruleId: number; hash: string } | null>(null);
   const change = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
 
-  const confirm = async (id: string, ruleId: number) => {
-    setLanded({ id, ruleId });
-    await api.post<Schedule>(`/schedules/${id}/confirm`, { ruleId });
+  const confirm = async (added: { id: string; ruleId: number; hash: string }) => {
+    setLanded(added);
+    await api.post<Schedule>(`/schedules/${added.id}/confirm`, { ruleId: added.ruleId, hash: added.hash });
     setLanded(null);
   };
 
@@ -106,7 +106,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
     setPending(true);
     try {
       if (landed) {
-        await confirm(landed.id, landed.ruleId);
+        await confirm(landed);
         await client.invalidateQueries({ queryKey: ["vault", vault, "schedules"] });
         return onDone();
       }
@@ -124,7 +124,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
       });
       if ("func" in asked) {
         const sent = await relayRule(asked.func, await signAuth(asked.auth, "Add this schedule to your account", [{ kind: "payout_rule", vault, chosen: chosenPayOut(draft) }]));
-        await confirm(asked.id, await sent.ruleId());
+        await confirm({ id: asked.id, ruleId: await sent.ruleId(), hash: sent.hash });
       } else {
         await api.post<Schedule>(`/schedules/${asked.id}/confirm`, { transaction: await sign(asked.transaction) });
       }

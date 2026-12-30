@@ -165,3 +165,16 @@ test("the worker sees only confirmed, uncancelled schedules under a rule", async
   // #then only the live one is there
   assert.deepEqual([ids.includes(live.id), ids.includes(asked.id), ids.includes(cancelled.id), ids.includes(signed.id)], [true, false, false, false]);
 });
+
+test("a rule a cancelled schedule had can't confirm another one", async () => {
+  // #given a cancelled schedule that ran under rule 6
+  const first = await createSchedule(sql, underRule());
+  await confirmRuleSchedule(sql, first.id, 6);
+  await cancelSchedule(sql, first.id);
+
+  // #when another schedule on the same account is confirmed under rule 6
+  const second = await createSchedule(sql, underRule());
+
+  // #then it's refused
+  assert.equal(await confirmRuleSchedule(sql, second.id, 6), false);
+});

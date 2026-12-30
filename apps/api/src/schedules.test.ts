@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { Keypair, scValToNative, StrKey } from "@stellar/stellar-sdk";
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
@@ -7,7 +7,7 @@ import type { PolicySchedule } from "@veltrin/chains/policy";
 import type { Call } from "@veltrin/chains/stellar";
 import { POOL, POSITIONS, USDC } from "@veltrin/domain/testing";
 import type { Database } from "@veltrin/store/database";
-import { SubmissionRejected } from "@veltrin/chains/stellar";
+import { hostFunctionOf, SubmissionRejected } from "@veltrin/chains/stellar";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { RequestError, createQuote, prepareTransaction, submitPayment, type PaymentChain } from "./payments.ts";
 import { schedulerSigner } from "./repay-rules.ts";
@@ -353,6 +353,7 @@ function ruleChains() {
   const { chain } = fakeChain({ owner: WALLET });
   const policy = new Map<number, PolicySchedule>();
   const built: Call[] = [];
+  const landed = new Map<string, { func: string; returned: unknown }>();
   const rules: ScheduleRules = {
     scheduler: schedulerSigner(SCHEDULER.publicKey()),
     chain: {
@@ -362,9 +363,17 @@ function ruleChains() {
         built.push(call);
         return { func: `func:${call.method}`, auth: [`auth:${call.contract}`] };
       },
+      landedCall: async (hash) => landed.get(hash) ?? null,
     },
   };
-  return { chain, rules, policy, built };
+  /** The owner signs and lands `call`, which the account adds as `ruleId`, holding `held`. */
+  const land = (call: Call, ruleId: number, held: PolicySchedule) => {
+    const hash = randomBytes(32).toString("hex");
+    landed.set(hash, { func: hostFunctionOf(call), returned: { id: ruleId } });
+    policy.set(ruleId, held);
+    return { ruleId, hash };
+  };
+  return { chain, rules, policy, built, land };
 }
 
 /** The `PayOut` schedule the account holds once its owner signs the rule a schedule asked for. */
@@ -407,12 +416,12 @@ test("a smart account's schedule can't use credit, since its rule only allows pa
 
 test("a smart account's schedule is listed once the chain holds exactly the rule it asked for", async () => {
   // #given the owner signed the rule, and the account holds it as rule 5
-  const { chain, rules, policy } = ruleChains();
+  const { chain, rules, built, land } = ruleChains();
   const asked = await createSchedule(sql, chain, terms(), START, rules);
-  policy.set(5, payOutFor(asked));
+  const added = land(built[0]!, 5, payOutFor(asked));
 
   // #when the schedule is confirmed with that rule id
-  const confirmed = await confirmSchedule(sql, chain, asked.id, { ruleId: 5 }, START, rules);
+  const confirmed = await confirmSchedule(sql, chain, asked.id, added, START, rules);
 
   // #then it's confirmed under rule 5
   assert.deepEqual([confirmed.confirmed, confirmed.rule?.ruleId], [true, 5]);
@@ -420,13 +429,13 @@ test("a smart account's schedule is listed once the chain holds exactly the rule
 
 test("a rule that pays another recipient never confirms a schedule", async () => {
   // #given the account's rule names another recipient
-  const { chain, rules, policy } = ruleChains();
+  const { chain, rules, built, land } = ruleChains();
   const asked = await createSchedule(sql, chain, terms(), START, rules);
   const base = payOutFor(asked);
-  policy.set(1, { ...base, payout: { ...base.payout!, recipient: "00".repeat(12) + "dead".repeat(5) } });
+  const added = land(built[0]!, 1, { ...base, payout: { ...base.payout!, recipient: "00".repeat(12) + "dead".repeat(5) } });
 
   // #when the schedule is confirmed with it
-  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { ruleId: 1 }, START, rules));
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, added, START, rules));
 
   // #then nothing is turned on
   assert.equal(status, 422);
@@ -434,13 +443,13 @@ test("a rule that pays another recipient never confirms a schedule", async () =>
 
 test("a rule with a higher fee cap than asked never confirms a schedule", async () => {
   // #given the account's rule allows more in fees
-  const { chain, rules, policy } = ruleChains();
+  const { chain, rules, built, land } = ruleChains();
   const asked = await createSchedule(sql, chain, terms(), START, rules);
   const base = payOutFor(asked);
-  policy.set(1, { ...base, payout: { ...base.payout!, maxFee: base.payout!.maxFee + 1n } });
+  const added = land(built[0]!, 1, { ...base, payout: { ...base.payout!, maxFee: base.payout!.maxFee + 1n } });
 
   // #when the schedule is confirmed with it
-  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { ruleId: 1 }, START, rules));
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, added, START, rules));
 
   // #then nothing is turned on
   assert.equal(status, 422);
@@ -448,10 +457,9 @@ test("a rule with a higher fee cap than asked never confirms a schedule", async 
 
 test("a confirmed smart account's schedule quotes its runs from cash", async () => {
   // #given a confirmed schedule under rule 2
-  const { chain, rules, policy } = ruleChains();
+  const { chain, rules, built, land } = ruleChains();
   const asked = await createSchedule(sql, chain, terms({ memo: "Rule schedule quote" }), START, rules);
-  policy.set(2, payOutFor(asked));
-  await confirmSchedule(sql, chain, asked.id, { ruleId: 2 }, START, rules);
+  await confirmSchedule(sql, chain, asked.id, land(built[0]!, 2, payOutFor(asked)), START, rules);
 
   // #when its open run is quoted on a server whose fee relay can send a contract owner's payment
   const relaying: PaymentChain = { ...chain, sponsor: async () => ({ data: { hash: randomUUID(), status: "SUCCESS" } }) };
@@ -463,10 +471,9 @@ test("a confirmed smart account's schedule quotes its runs from cash", async () 
 
 test("cancelling a smart account's schedule asks the owner to remove its rule, and waits until the account has", async () => {
   // #given a confirmed schedule under rule 3
-  const { chain, rules, policy, built } = ruleChains();
+  const { chain, rules, policy, built, land } = ruleChains();
   const asked = await createSchedule(sql, chain, terms({ memo: "Rule schedule cancel" }), START, rules);
-  policy.set(3, payOutFor(asked));
-  await confirmSchedule(sql, chain, asked.id, { ruleId: 3 }, START, rules);
+  await confirmSchedule(sql, chain, asked.id, land(built[0]!, 3, payOutFor(asked)), START, rules);
 
   // #when the owner asks to cancel, then confirms before and after removing the rule
   const asking = await askToCancelSchedule(sql, chain, asked.id, START, rules);
@@ -479,4 +486,75 @@ test("cancelling a smart account's schedule asks the owner to remove its rule, a
     ["func" in asking ? asking.func : null, scValToNative(built.at(-1)!.args![0]!), early, cancelled.cancelled],
     ["func:remove_context_rule", 3, 409, true],
   );
+});
+
+test("a fresh schedule with an owner's own terms can't be confirmed against the rule they already signed, so nobody re-arms its payouts", async () => {
+  // #given a confirmed schedule under rule 10, and a stranger's copy of its terms with a higher total
+  const { chain, rules, built, land } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms({ maxTotal: "25" }), START, rules);
+  const added = land(built[0]!, 10, payOutFor(asked));
+  await confirmSchedule(sql, chain, asked.id, added, START, rules);
+  const copy = await createSchedule(sql, chain, terms({ maxTotal: "1000000" }), START, rules);
+
+  // #when the stranger confirms the copy with the owner's rule and transaction
+  const [status] = await refusal(confirmSchedule(sql, chain, copy.id, added, START, rules));
+
+  // #then it's refused
+  assert.equal(status, 422);
+});
+
+test("a stranger's copy confirmed first neither takes the rule nor blocks the owner's own schedule", async () => {
+  // #given the owner's schedule, a stranger's copy with the same terms, and the owner's rule landed as rule 11
+  const { chain, rules, built, land } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  const copy = await createSchedule(sql, chain, terms(), START, rules);
+  const added = land(built[0]!, 11, payOutFor(asked));
+
+  // #when the stranger confirms the copy before the owner confirms theirs
+  await refusal(confirmSchedule(sql, chain, copy.id, added, START, rules));
+  const confirmed = await confirmSchedule(sql, chain, asked.id, added, START, rules);
+
+  // #then the owner's is the one on
+  assert.deepEqual([confirmed.confirmed, (await getSchedule(sql, copy.id, START)).confirmed], [true, false]);
+});
+
+test("a rule id the transaction didn't return never confirms a schedule", async () => {
+  // #given the owner's rule landed as rule 12, and another rule 13 with the same limits
+  const { chain, rules, policy, built, land } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  const { hash } = land(built[0]!, 12, payOutFor(asked));
+  policy.set(13, payOutFor(asked));
+
+  // #when it's confirmed as rule 13
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { ruleId: 13, hash }, START, rules));
+
+  // #then it's refused
+  assert.equal(status, 422);
+});
+
+test("a schedule waits while the network doesn't show its rule's transaction", async () => {
+  // #given a schedule whose rule is on the account
+  const { chain, rules, policy } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  policy.set(14, payOutFor(asked));
+
+  // #when it's confirmed with a transaction the network doesn't show
+  const [status] = await refusal(confirmSchedule(sql, chain, asked.id, { ruleId: 14, hash: "ab".repeat(32) }, START, rules));
+
+  // #then it's told to try again
+  assert.equal(status, 409);
+});
+
+test("confirming a schedule again with the rule it already has answers as confirmed, whoever confirmed it first", async () => {
+  // #given a schedule already confirmed under rule 15
+  const { chain, rules, built, land } = ruleChains();
+  const asked = await createSchedule(sql, chain, terms(), START, rules);
+  const added = land(built[0]!, 15, payOutFor(asked));
+  await confirmSchedule(sql, chain, asked.id, added, START, rules);
+
+  // #when the owner's page confirms it again
+  const again = await confirmSchedule(sql, chain, asked.id, added, START, rules);
+
+  // #then it's still the same confirmed schedule
+  assert.deepEqual([again.confirmed, again.rule?.ruleId], [true, 15]);
 });

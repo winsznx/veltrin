@@ -358,6 +358,19 @@ export function failureCode(transaction: xdr.TransactionResult): string {
   return operation.tr.type === "invokeHostFunction" ? operation.tr.invokeHostFunctionResult.type : operation.tr.type;
 }
 
+/** `call` as the host function a transaction carries, in base64 XDR. */
+export const hostFunctionOf = ({ contract, method, args = [] }: Call): string =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: method, args })).toXdr("base64");
+
+/** The one host function a transaction ran, and what it returned, or null if the network doesn't show it succeeding. */
+export async function landedCall(hash: string): Promise<{ func: string; returned: unknown } | null> {
+  const found = await server.getTransaction(hash);
+  if (found.status !== rpc.Api.GetTransactionStatus.SUCCESS || found.envelopeXdr.type !== "envelopeTypeTx") return null;
+  const body = found.envelopeXdr.v1.tx.operations[0]?.body;
+  if (body?.type !== "invokeHostFunction") return null;
+  return { func: body.invokeHostFunctionOp.hostFunction.toXdr("base64"), returned: found.returnValue ? scValToNative(found.returnValue) : null };
+}
+
 export interface ContractEvent {
   contract: string;
   topics: unknown[];

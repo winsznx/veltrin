@@ -166,7 +166,7 @@ try {
     `the policy holds ${JSON.stringify(onChain, (_, v: unknown) => (typeof v === "bigint" ? String(v) : v))} for rule ${ruleId}`,
   );
 
-  const confirmed = await liveApi<ScheduleView>("POST", `/schedules/${asked.id}/confirm`, { ruleId });
+  const confirmed = await liveApi<ScheduleView>("POST", `/schedules/${asked.id}/confirm`, { ruleId, hash: added.hash });
   assert(confirmed.confirmed && confirmed.open === today, `the API's schedule after confirming: ${JSON.stringify({ confirmed: confirmed.confirmed, open: confirmed.open })}`);
   console.error(`the API listed schedule ${asked.id}; waiting for the worker to pay today's run`);
   const cashBefore = await vaultRead<bigint>(owner, vault, "cash");
@@ -243,7 +243,7 @@ try {
             maxFee: onChain.payout.maxFee,
           },
           scheduler: { kind: "Ed25519, through smart-account-kit's Ed25519 verifier", verifier: onChain.scheduler.verifier, publicKey: onChain.scheduler.publicKey, address: schedulerAddress },
-          confirmedBy: "the API, once the chain showed the recipient, chain, amount, fee, period, vault and scheduler key it asked for",
+          confirmedBy: "the API, once the chain showed that transaction adding the rule this schedule asked for, with its recipient, chain, amount, fee, period, vault and scheduler key",
         },
       },
       run: {
