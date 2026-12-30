@@ -48,7 +48,7 @@ The receipt above is the demo vault's 1 USDC payment to Base Sepolia paid from c
 
 ## Build, sign, relay
 
-The API can't sign for a vault, so every change goes through the same three steps.
+The API can't sign for a vault, so every change goes through the same three steps. The runs of a passkey account's schedules and its automatic repayments are the exception: the owner signs a rule once, and Veltrin's worker signs each run after that with its [scheduler key](/docs/security#the-scheduler-key).
 
 1. The API prepares the transaction. It reads the vault as it is now, simulates the call as the owner, and returns the unsigned envelope with its hash and a `validUntil` time.
 2. The owner's wallet signs it. Nothing leaves the vault until this happens.
@@ -98,7 +98,7 @@ The plans a quote can offer are `cash`, `cash_and_credit`, `credit`, `sell` and 
 
 ### Schedule consent
 
-A schedule isn't a Stellar transaction the vault runs. To confirm or cancel one, the owner signs a transaction that can never land: it has sequence number 0 and one data entry that names what they agreed to. The API checks the signature and throws the transaction away. Each run is still a normal payment the owner signs when it opens. See [Scheduled payments](/docs/scheduled-payments).
+A schedule isn't a Stellar transaction the vault runs. To confirm or cancel one, the owner signs a transaction that can never land: it has sequence number 0 and one data entry that names what they agreed to. The API checks the signature and throws the transaction away. Each run is still a normal payment the owner signs when it opens. A smart account signs a real rule instead, as [Schedules](#schedules) describes. See [Scheduled payments](/docs/scheduled-payments).
 
 ## Rate limits
 
@@ -181,7 +181,8 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /vaults/:vault/activity` | Up to 50 newest entries: payments through the app as receipts, payouts the owner made outside the app, and calls the vault refused |
 | `GET /vaults/:vault/invoices` | Up to 50 of the vault's invoices, each with its status and payments |
 | `GET /vaults/:vault/invoices.csv` | The same invoices as a CSV download |
-| `GET /vaults/:vault/schedules` | Up to 50 of the vault's schedules, each with its runs |
+| `GET /vaults/:vault/schedules` | Up to 50 of the vault's schedules, each with its runs and `signedBy`, who signs each one: `owner`, or `veltrin_scheduler` on a passkey account's vault |
+| `GET /vaults/:vault/repay-rule` | Automatic repayment: `offered`, whether this server has a scheduler key, and `rule`, the live rule with its `cap` in USDC, `periodSeconds`, `ruleId`, `status` and recent `repayments`, or `null` |
 | `GET /accounts/:account/vault` | The vault address of a Stellar account or a smart account, and whether it's deployed. It finds a vault on older code too |
 | `GET /accounts/:account/rules` | A passkey smart account's context rules as the chain holds them now: each rule's id, name, what it covers, when it ends, its signers and its policies. A passkey signer shows its credential id and public key, an Ed25519 key its G address. A rule Veltrin's vault policy guards also has `limits`, read from the policy contract: its kind (`repay` or `pay_out`), vault, `cap` in USDC per period, `periodSeconds`, `notBefore`, the scheduler key allowed to call, and `lastPaid`. Other rules have `limits: null` |
 | `GET /accounts/:account/birth` | Where to read how a passkey account was born: `hashes`, the transactions Veltrin's fee relay sent to deploy it, oldest first. At most one of them created it. The page reads each from the network and checks the deployer, code, signer and policies there, so the API only points. `404` for an account the relay didn't deploy |
@@ -209,13 +210,17 @@ An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and 
 | `POST /accounts/:account/passkeys/separate` | 201 | For an account whose passkeys share a rule, builds the next call that separates them, as `next`, for the recovery key to sign. `next` is `null` once each passkey signs alone |
 | `POST /accounts/:account/rules/:id/remove` | 201 | Builds the call that removes a passkey's own rule, a recovery key, or a rule the scheduler key signs under, for a passkey that stays to sign. `409` for the only passkey |
 | `POST /accounts/:account/starter` | 200 | Sends a passkey account made on /start its 20 testnet XLM, once, and answers like the `GET`. Asking again returns the first transfer. `403` for an account Veltrin's relay didn't deploy, `429` past the day's cap, `503` below the floor or off testnet. Limited like `POST /relay` |
+| `POST /vaults/:vault/repay-rule` | 201 | Takes `{ "cap": "5" }`, in USDC a day, and builds the smart account's call that lets the scheduler key repay up to it. Only for a vault a smart account owns. See [Automatic repayment](#automatic-repayment) |
+| `POST /vaults/:vault/repay-rule/:id/confirm` | 200 | Takes `{ "ruleId": 1 }` and turns the rule on once the chain shows exactly what was asked for |
+| `POST /vaults/:vault/repay-rule/remove` | 201 | Builds the account's call that removes the rule |
+| `POST /vaults/:vault/repay-rule/:id/removed` | 200 | Drops the rule once the chain no longer has it |
 | `POST /transactions` | 200 | Relays a signed transaction this API prepared and waits for the ledger |
 | `POST /relay` | 200 | Veltrin paying network fees on testnet. Sends a contract call or deployment, with auth entries its signers already signed, from Veltrin's fee account. See [Fee relay](#fee-relay) |
 | `POST /invoices` | 201 | Saves an invoice and returns it with the transaction that opens its address, as `invoice` and `open` |
 | `POST /invoices/:id/open` | 201 | Builds a fresh transaction to open an invoice's address, for an owner who didn't sign the first |
 | `POST /invoices/:id/payments` | 202 | Reports a payer's burn on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy. The API reads it on chain first and records nothing on the payer's word |
 | `POST /invoices/:id/demo-payment` | 202 | Has the demo payer pay the invoice from Base Sepolia |
-| `POST /schedules` | 201 | Saves a schedule and returns it with the consent transaction to sign |
+| `POST /schedules` | 201 | Saves a schedule and returns it with the consent transaction to sign, or for a vault a smart account owns, the account rule to sign |
 | `POST /schedules/:id/confirm` | 200 | Confirms a schedule once the owner signed its consent |
 | `POST /schedules/:id/cancel` | 201 | Returns the schedule with a transaction the owner signs to cancel it |
 | `POST /schedules/:id/cancel/confirm` | 200 | Cancels the schedule once the owner signed. Paid runs stay paid |
@@ -239,7 +244,7 @@ Anyone may call the write routes. A schedule or an invoice someone else creates 
 | `maxDebt` | No | The most debt a plan may leave |
 | `schedule` | No | A schedule's ID. The quote then pays that schedule's open run, and the schedule sets the vault, recipient, amount and chain |
 
-The vault's owner must be a Stellar account. A vault owned by a contract can't be quoted, because no wallet can sign for it.
+The vault's owner must be a Stellar account, or a smart account when this server runs the [fee relay](#fee-relay). [Payments](#payments) shows what each one signs. With the relay off, a vault a contract owns can't be quoted, and the API answers `422`.
 
 ### POST /vaults/:vault/transactions
 
@@ -280,10 +285,16 @@ The `action` field picks what to build. Amounts are decimal strings with up to s
 | `startsOn` | Yes | The first run's date, today or later, such as `2027-01-05` |
 | `endsOn` | No | The last date a run may fall on |
 | `allowCredit` | No | Whether a run may borrow or sell. Defaults to `false`, cash only |
-| `memo` | Yes | What the payments are for, 1 to 120 characters |
+| `memo` | Yes | What the payments are for, 1 to 120 characters. Anyone who knows the vault's address can read it |
 | `destination` | No | The chain key. Defaults to `base-sepolia` |
 
 `POST /schedules/:id/confirm` and `POST /schedules/:id/cancel/confirm` take `{ "transaction": "<signed envelope>" }`.
+
+When a smart account owns the vault, `POST /schedules` and `POST /schedules/:id/cancel` return `func` and `auth` instead of `transaction`: the account's call that adds the schedule's rule, or removes it, and its unsigned auth entries. Sign each entry with the account's passkey and send both to `POST /relay`. Then `POST /schedules/:id/confirm` takes `{ "ruleId": 1 }`, the id the account gave the rule, and checks the chain shows the same recipient, chain, amount, period, start and fee limit. `POST /schedules/:id/cancel/confirm` takes `{}`, and answers `409` while the account still has the rule. `allowCredit` has to be `false` or left out.
+
+### Automatic repayment
+
+The four `repay-rule` writes work the same way. Ask with `cap`, sign the `func` and `auth` that come back, send them to `POST /relay`, then confirm with the rule's id. To turn it off, ask with `POST /vaults/:vault/repay-rule/remove`, sign, relay, then `POST /vaults/:vault/repay-rule/:id/removed`. The limits are Veltrin's [vault policy](/docs/security#the-vault-policy-is-new-and-not-audited)'s to enforce, a new contract no one outside Veltrin has audited.
 
 ### Fee relay
 
