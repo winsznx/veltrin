@@ -1,3 +1,23 @@
 packages:
   - apps/*
   - packages/*
+
+# Advisories `pnpm audit --prod` finds that nothing Veltrin runs can reach, checked on 30 Dec 2026. CI fails on
+# any other. Take each off once the package that brings it in moves to a fixed version.
+auditConfig:
+  ignoreGhsas:
+    # axios 1.20.0, a dependency of @stellar/stellar-sdk, whose default client uses fetch. Nothing imports the axios one.
+    - GHSA-6746-99mh-37fc
+    - GHSA-26pv-57r2-4g6r
+    # Stellar Wallets Kit's WalletConnect module, by way of @reown/appkit. The app doesn't load that module, so none of
+    # zod 3.22.4, es-toolkit 1.44.0 or semver 7.7.2 is in the web build.
+    - GHSA-mrhx-c7xc-m3w5
+    - GHSA-mc5p-3gj7-h877
+    - GHSA-rfgr-cjwv-66j6
+    # Stellar Wallets Kit's HOT Wallet module, by way of @hot-wallet/sdk. The app doesn't load it either, so neither
+    # uuid 8.3.2, stream-json 1.9.1 nor elliptic 6.6.1 is in the web build.
+    - GHSA-w5hq-g745-h8pq
+    - GHSA-528h-pc64-c93x
+    - GHSA-hqr4-qq8f-hg3x
+    - GHSA-mjw6-4jj6-33hc
+    - GHSA-848j-6mx2-7j84

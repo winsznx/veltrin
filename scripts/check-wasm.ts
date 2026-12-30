@@ -1,12 +1,12 @@
 /**
  * Builds the contracts from this tree and checks that the code new vaults are deployed with, and the code the demo
- * vault `scripts/deploy.ts` recorded and that vault's invoice address run on testnet, is exactly what this tree
- * builds. Needs no keys.
+ * vault `scripts/deploy.ts` recorded, that vault's invoice address and the vault policy run on testnet, is exactly
+ * what this tree builds. Needs no keys.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { COLLECTION_WASM, DEMO_VAULT, VAULT_WASM } from "@veltrin/chains/network";
+import { COLLECTION_WASM, DEMO_VAULT, VAULT_POLICY, VAULT_POLICY_WASM, VAULT_WASM } from "@veltrin/chains/network";
 import { contractWasm } from "@veltrin/chains/stellar";
 
 const BUILT = new URL("../target/wasm32v1-none/release/", import.meta.url);
@@ -25,8 +25,10 @@ const dirty = execFileSync("git", ["status", "--porcelain", "--", "contracts", "
 const rows: { what: string; expected: string; found: string }[] = [
   { what: "vault built from this tree", expected: VAULT_WASM, found: await sha256("veltrin_vault.wasm") },
   { what: "collection built from this tree", expected: COLLECTION_WASM, found: await sha256("veltrin_collection.wasm") },
+  { what: "vault policy built from this tree", expected: VAULT_POLICY_WASM, found: await sha256("veltrin_vault_policy.wasm") },
   { what: `live vault ${LIVE_VAULT}`, expected: VAULT_WASM, found: await contractWasm(LIVE_VAULT) },
   { what: `its invoice address ${LIVE_COLLECTION}`, expected: COLLECTION_WASM, found: await contractWasm(LIVE_COLLECTION) },
+  { what: `live vault policy ${VAULT_POLICY}`, expected: VAULT_POLICY_WASM, found: await contractWasm(VAULT_POLICY) },
 ];
 
 for (const { what, expected, found } of rows) console.log(`${found === expected ? "ok  " : "DIFF"} ${found} ${what}`);

@@ -105,7 +105,7 @@ None of this needs a `.env`. `READ_ACCOUNT` is the funded testnet account the AP
 Three checks need no keys:
 
 ```sh
-pnpm check:wasm      # builds the contracts and checks the live vault runs exactly that code
+pnpm check:wasm      # builds the contracts and checks the live vault and the vault policy run exactly that code
 pnpm check:sources   # reads every third-party address below, and the code Circle's and the verifiers' contracts run
 pnpm --filter @veltrin/web build && pnpm check:widths   # every page at six phone widths, in Chrome
 ```
@@ -117,7 +117,8 @@ otherwise. Each wasm records what built it in its metadata: `rsver` 1.94.1 from 
 match the code on chain, and bumping one would mean deploying new contracts. Install that CLI with
 `cargo install --locked stellar-cli@30.0.1`, or take the binary for your platform from the
 [v30.0.1 release](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1) and put it ahead of any
-other `stellar` on your `PATH`. CI installs 30.0.1 and prints the hashes it builds.
+other `stellar` on your `PATH`. CI installs 30.0.1, checked against its published hash, and runs `pnpm check:wasm`, `pnpm check:sources` and
+a vulnerability scan on every push to main and every pull request.
 
 `pnpm check:widths` loads every page of the built app at 320, 360, 375, 390, 414 and 430 px, the
 app's pages both watching the demo vault and signed in with a passkey, and fails if any page is wider
@@ -511,8 +512,8 @@ and turns off the repayment cap on `/app/rules` and adds or cancels a schedule's
 Scheduled page. Those screens have no recorded run from a phone yet. A schedule on a vault an
 account owns still needs the owner's signature run by run.
 
-`pnpm check:wasm` builds the contracts and checks the demo vault and its invoice address run the
-code this tree builds, byte for byte. [`evidence/deploy/`](evidence/deploy) records each deploy:
+`pnpm check:wasm` builds the contracts and checks the demo vault, its invoice address and the vault
+policy run the code this tree builds, byte for byte. CI runs it too. [`evidence/deploy/`](evidence/deploy) records each deploy:
 the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
 
 The evidence index, [`evidence/README.md`](evidence/README.md), names the vault code each file ran
