@@ -140,7 +140,7 @@ test("the hero's loop is the demo vault's recorded debt, up on the payout and do
 });
 
 test("the measured figures are worked out from the recorded runs", () => {
-  // #given the gate-zero payouts, the Arbitrum and Amoy payouts and the crash runs
+  // #given the gate-zero payouts, the Arbitrum, Ethereum and Amoy payouts and the crash runs
   const timed = (path: string): number => {
     const payout = field(evidenceFile(path), "payout");
     return (count(payout, "burnToAttestationMs") + count(payout, "attestationToMintMs")) / 1000;
@@ -148,6 +148,7 @@ test("the measured figures are worked out from the recorded runs", () => {
   const payouts = [
     ...list(evidenceFile("gate-zero/G0.3.json"), "runs").map((run) => count(run, "burnToMintMs") / 1000),
     timed("chains/arbitrum-sepolia-payout.json"),
+    timed("chains/ethereum-sepolia-payout-c8738cdd856c.json"),
     timed("chains/polygon-amoy-payout-c8738cdd856c.json"),
   ];
   const crashFiles = ["out-crash-after-burn", "out-own-relay-crash", "out-two-workers", "out-never-sent", "in-crash-twice", "in-settled-by-others"];
@@ -163,6 +164,14 @@ test("the measured figures are worked out from the recorded runs", () => {
   assert.equal(split?.value, `${income.toFixed(1)} s`);
   assert.equal(twice?.value, `0 of ${landedRuns.length}`);
   assert.equal(survives.rows.length, crashFiles.length);
+});
+
+test("a crash run whose burn never landed links to no transaction", () => {
+  // #given the crash runs, one of which signed a burn that never reached the ledger
+  // #when the ones that delivered nothing are read
+  const burns = survives.rows.filter(({ arrived }) => arrived === "Nothing").map(({ burn }) => burn);
+  // #then there's no burn to open
+  assert.deepEqual(burns, [null]);
 });
 
 test("the receipts show a recorded payment for every chain Veltrin pays", () => {

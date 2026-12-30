@@ -1,4 +1,4 @@
-import { arbitrumIncome, baselines, chainPayouts, crashes, demo, gates, quotedPayment, recordedInvoice, roundTrip, scheduledPayment } from "../../lib/evidence.ts";
+import { arbitrumIncome, baselines, chainPayouts, crashes, demo, ethereumTiming, gates, quotedPayment, recordedInvoice, roundTrip, scheduledPayment } from "../../lib/evidence.ts";
 import type { PlanKind, Receipt } from "../../lib/api.ts";
 import { day, money, owed } from "../../lib/format.ts";
 import { WAYS_IN } from "../../lib/ways-in.ts";
@@ -65,7 +65,7 @@ export const builtOn: { title: string; marks: BuiltOnMark[] } = {
     { name: "Reflector", role: "Prices XLM for the pool", logo: "reflector" },
     { name: "RedStone", role: "Checks that price", logo: "redstone" },
     { name: "Base", role: "Payouts and income", logo: "base" },
-    { name: "Ethereum", role: "Payouts", logo: "ethereum" },
+    { name: "Ethereum", role: "Payouts and income", logo: "ethereum" },
     { name: "Arbitrum", role: "Payouts and income", logo: null },
     { name: "Polygon", role: "Payouts and income", logo: "polygon" },
   ],
@@ -193,7 +193,7 @@ export const survives = {
   title: "Kill the worker. Nothing pays twice.",
   body: "The worker saves each Stellar hash before it sends, so a new worker picks up where the last one stopped. We killed it after a burn, killed it twice during an income, and ran two at once. Each payment landed once.",
   link: { label: "Read every crash run", to: "/docs/evidence" },
-  footnote: "Where less arrived than left, the gap is Circle's fee. Recorded 20 Dec 2026, the worker killed with SIGKILL.",
+  footnote: `Where less arrived than left, the gap is Circle's fee. Recorded ${day(crashes[0]?.recordedAt ?? demo.recordedAt)}, the worker killed with SIGKILL.`,
   rows: crashes.map((crash) => ({
     what: crash.what,
     left: money(crash.left, 6),
@@ -207,7 +207,7 @@ export const survives = {
 };
 
 const chainSeconds = ({ attestedMs, mintedMs }: { attestedMs: number | null; mintedMs: number | null }): number => ((attestedMs ?? 0) + (mintedMs ?? 0)) / 1000;
-const payoutSeconds = [...gates.payouts.map(({ seconds }) => seconds), chainSeconds(chainPayouts.arbitrum), chainSeconds(chainPayouts.amoy)];
+const payoutSeconds = [...gates.payouts.map(({ seconds }) => seconds), chainSeconds(chainPayouts.arbitrum), chainSeconds(ethereumTiming), chainSeconds(chainPayouts.amoy)];
 const killedRuns = crashes.filter(({ delivered }) => delivered !== null);
 const fastIncome = baselines.find(({ what }) => what.includes("fast"));
 
@@ -220,7 +220,7 @@ export const measured = {
     {
       label: "Burn to mint",
       value: `${Math.round(Math.min(...payoutSeconds))} to ${Math.round(Math.max(...payoutSeconds))} s`,
-      body: `${payoutSeconds.length} payouts from Stellar, minted on Base Sepolia, Arbitrum Sepolia and Polygon PoS Amoy.`,
+      body: `${payoutSeconds.length} payouts from Stellar, minted on Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy.`,
     },
     {
       label: "Income split by rule",
@@ -233,7 +233,7 @@ export const measured = {
       body: "Runs where the worker was killed, doubled or beaten to a step.",
     },
   ],
-  footnote: "Stellar testnet with Base Sepolia, Arbitrum Sepolia and Polygon PoS Amoy, 20, 24 and 28 Dec 2026. Test funds only. Each figure comes from a run recorded in the project's evidence files.",
+  footnote: "Stellar testnet with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy, 20, 24, 25 and 28 Dec 2026, on vaults and a pool since retired. Test funds only. Each figure comes from a run recorded in the project's evidence files.",
 };
 
 const arb = chainPayouts.arbitrum;
@@ -258,7 +258,7 @@ export const receipts = {
       tab: "Arbitrum",
       receipt: arb.receipt,
       record: `Paid ${money(arb.receipt.delivered ?? "0")} USDC to Arbitrum Sepolia by selling ${money(arb.soldXlm)} XLM and borrowing ${owed(arb.borrowed)} USDC, in one Stellar transaction.`,
-      attribution: `${day(arb.recordedAt)}, Circle signed it in ${tenths(arb.attestedMs ?? 0)}, minted ${tenths(arb.mintedMs ?? 0)} later`,
+      attribution: `${day(arb.recordedAt)}, Circle signed it in ${tenths(arb.attestedMs ?? 0)}, minted ${tenths(arb.mintedMs ?? 0)} later, from an earlier vault`,
       link: { label: "See it on Arbiscan", href: arb.receipt.transactions.mint?.url ?? "", external: true },
     },
     {
@@ -266,7 +266,7 @@ export const receipts = {
       tab: "Ethereum",
       receipt: eth.receipt,
       record: `Paid ${money(eth.receipt.delivered ?? "0")} USDC to Ethereum Sepolia by selling ${money(eth.soldXlm)} XLM for ${money(eth.saleGot)} USDC. No debt taken.`,
-      attribution: `${day(eth.recordedAt)}, from the selling vault`,
+      attribution: `${day(eth.recordedAt)}, from an earlier vault`,
       link: { label: "See it on Etherscan", href: eth.receipt.transactions.mint?.url ?? "", external: true },
     },
     {
@@ -274,7 +274,7 @@ export const receipts = {
       tab: "Polygon",
       receipt: amoy.receipt,
       record: `Paid ${money(amoy.receipt.delivered ?? "0")} USDC to Polygon PoS Amoy by selling ${money(amoy.soldXlm)} XLM for ${money(amoy.saleGot)} USDC. No debt taken.`,
-      attribution: `${day(amoy.recordedAt)}, Circle signed it in ${tenths(amoy.attestedMs ?? 0)}, minted ${tenths(amoy.mintedMs ?? 0)} later`,
+      attribution: `${day(amoy.recordedAt)}, Circle signed it in ${tenths(amoy.attestedMs ?? 0)}, minted ${tenths(amoy.mintedMs ?? 0)} later, from an earlier vault`,
       link: { label: "See it on PolygonScan", href: amoy.receipt.transactions.mint?.url ?? "", external: true },
     },
   ],

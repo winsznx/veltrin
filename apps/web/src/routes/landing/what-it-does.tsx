@@ -44,12 +44,13 @@ export function WhatItDoes(): ReactNode {
           <div className="lp-route card">
             <StellarTag label="Your vault" />
             <ul>
-              {latestPayouts.map(({ chain, delivered, mint, at }) => (
+              {latestPayouts.map(({ chain, delivered, mint, at, earlierVault }) => (
                 <li key={chain.key}>
                   <ChainTag chain={chain.key} label={chain.name} />
                   <TxLink tx={mint} chars={4} />
                   <span className="lp-route-paid">
                     Last paid <b>{money(delivered)} USDC</b> on <time dateTime={at}>{day(at)}</time>
+                    {earlierVault && ", by an earlier demo vault"}
                   </span>
                 </li>
               ))}

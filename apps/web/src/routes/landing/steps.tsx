@@ -280,7 +280,7 @@ export function SurvivesFailure(): ReactNode {
                 </td>
                 <td data-label="Took">{row.took}</td>
                 <td data-label="Proof" className="lp-crash-proof">
-                  <TxLink tx={row.burn} />
+                  {row.burn ? <TxLink tx={row.burn} /> : "Never on chain"}
                   {row.landed && <TxLink tx={row.landed} />}
                 </td>
               </tr>

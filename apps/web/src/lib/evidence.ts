@@ -24,7 +24,6 @@ import arbitrumPayoutFile from "../../../../evidence/chains/arbitrum-sepolia-pay
 import ethereumPayoutFile from "../../../../evidence/chains/ethereum-sepolia-payout.json" with { type: "json" };
 import latestEthereumPayout from "../../../../evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json" with { type: "json" };
 import amoyPayoutFile from "../../../../evidence/chains/polygon-amoy-payout-c8738cdd856c.json" with { type: "json" };
-import latestScheduledRun from "../../../../evidence/payments/scheduled-run-c8738cdd856c.json" with { type: "json" };
 import latestPlans from "../../../../evidence/payments/three-plans-c8738cdd856c.json" with { type: "json" };
 import type { FundsState, Invoice, InvoiceStatus, Plan, PlanKind, Receipt, Schedule, TransferState } from "./api.ts";
 import { fromUnits } from "./format.ts";
@@ -156,7 +155,8 @@ export interface CrashRun {
   left: string;
   delivered: string | null;
   seconds: number;
-  burn: RecordedTx;
+  /** Null when the burn never reached the ledger, so no explorer has it. */
+  burn: RecordedTx | null;
   mint: RecordedTx | null;
   allocation: RecordedTx | null;
 }
@@ -173,7 +173,7 @@ function run(file: SettlementFile, direction: CrashRun["direction"], what: strin
     left: fromUnits(direction === "out" ? (file.vaultPaid ?? file.burned) : file.burned, 6),
     delivered: file.delivered === null ? null : fromUnits(file.delivered, 6),
     seconds: last ? last.atMs / 1000 : 0,
-    burn: recordedTx(file.burn),
+    burn: file.state === "SOURCE_REJECTED" ? null : recordedTx(file.burn),
     mint: file.mint ? recordedTx(file.mint) : null,
     allocation: file.allocation ? recordedTx(file.allocation) : null,
   };
@@ -374,6 +374,9 @@ function chainPayout(file: PayoutFile): ChainPayout {
   };
 }
 
+/** How long Circle's attestation and the mint after it took on the one Ethereum payout whose run timed them. */
+export const ethereumTiming = { attestedMs: latestEthereumPayout.payout.burnToAttestationMs, mintedMs: latestEthereumPayout.payout.attestationToMintMs };
+
 export const chainPayouts = { arbitrum: chainPayout(arbitrumPayoutFile), ethereum: chainPayout(ethereumPayoutFile), amoy: chainPayout(amoyPayoutFile) };
 
 export interface LatestPayout {
@@ -381,33 +384,39 @@ export interface LatestPayout {
   delivered: string;
   mint: RecordedTx;
   at: string;
+  /** Paid by a demo vault before this one, on a pool that's since been retired. */
+  earlierVault: boolean;
 }
 
-/** The demo vault's most recent payout to each chain, as the runs on vault code c8738cdd recorded them. */
+/** The most recent recorded payout to each chain from a demo vault, as the runs on vault code c8738cdd recorded them. */
 export const latestPayouts: LatestPayout[] = [
   {
     chain: { key: "base-sepolia", name: "Base Sepolia" },
-    delivered: latestScheduledRun.outcome.recipientGot,
-    mint: evmTx("Base Sepolia", latestScheduledRun.mint),
-    at: latestScheduledRun.recordedAt,
+    delivered: roundTrip.out.delivered ?? "0",
+    mint: evmTx("Base Sepolia", demoLoop.credit.destination),
+    at: demoLoop.recordedAt,
+    earlierVault: false,
   },
   {
     chain: { key: "arbitrum-sepolia", name: "Arbitrum Sepolia" },
     delivered: latestPlans.outcome.recipientGot,
     mint: evmTx("Arbitrum Sepolia", latestPlans.mintTx),
     at: latestPlans.recordedAt,
+    earlierVault: true,
   },
   {
     chain: { key: "ethereum-sepolia", name: "Ethereum Sepolia" },
     delivered: fromUnits(latestEthereumPayout.payout.arrived, 6),
     mint: evmTx("Ethereum Sepolia", latestEthereumPayout.payout.mint.hash),
     at: latestEthereumPayout.recordedAt,
+    earlierVault: true,
   },
   {
     chain: { key: "polygon-amoy", name: "Polygon PoS Amoy" },
     delivered: fromUnits(amoyPayoutFile.payout.arrived, 6),
     mint: evmTx("Polygon PoS Amoy", amoyPayoutFile.payout.mint.hash),
     at: amoyPayoutFile.recordedAt,
+    earlierVault: true,
   },
 ];
 
