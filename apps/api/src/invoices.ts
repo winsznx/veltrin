@@ -6,7 +6,7 @@ import { EVM_CHAINS, evmChain, incomeChains, type EvmChain } from "@veltrin/chai
 import type { BurnReading, CollectionPayment } from "@veltrin/chains/payment";
 import { toCctpUnits } from "@veltrin/chains/vault";
 import { DEFAULT_INBOUND_SPEED, type Speed } from "@veltrin/domain/finality";
-import { fundsState } from "@veltrin/domain/transfer";
+import { fundsState, splitWarning } from "@veltrin/domain/transfer";
 import { formatUnits, parseUnits } from "@veltrin/domain/units";
 import type { Database } from "@veltrin/store/database";
 import {
@@ -100,10 +100,12 @@ async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
     destination: "Stellar testnet",
     status,
     received: cctp(delivered),
+    /** Why a payment that arrived isn't split yet and what fixes it, or null. It never changes what was received. */
+    splitWarning: transfers.map(splitWarning).find((warning) => warning !== null) ?? null,
     payments: transfers.map((transfer) => ({
       transfer: transfer.id,
       state: transfer.state,
-      funds: fundsState(transfer.state),
+      funds: fundsState(transfer.state, transfer.delivered),
       sent: transfer.amount === null ? null : cctp(transfer.amount),
       delivered: transfer.delivered === null ? null : cctp(transfer.delivered),
       createdAt: transfer.createdAt.toISOString(),

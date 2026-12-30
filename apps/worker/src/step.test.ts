@@ -6,8 +6,10 @@ import type { Finding } from "@veltrin/chains/stellar";
 import type { Transfer } from "@veltrin/store/transfers";
 import { concat, pad, toHex, type Address, type Hex } from "viem";
 import { audit } from "./audit.ts";
-import type { Allocation, Delivery, Ports } from "./ports.ts";
-import { ALLOCATION_DEADLINE_MS, ATTESTATION_DEADLINE_MS, FORWARD_GRACE_MS, step, type Move, type Outcome } from "./step.ts";
+import { SPLIT_BLOCKED } from "@veltrin/domain/transfer";
+import { RuleBlocked, type Allocation, type Delivery, type Ports } from "./ports.ts";
+import { ruleBlock } from "./stellar.ts";
+import { ATTESTATION_DEADLINE_MS, FORWARD_GRACE_MS, RULE_RETRY_MS, step, type Move, type Outcome } from "./step.ts";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
@@ -109,7 +111,7 @@ interface World {
   height: bigint;
   funded: boolean;
   allocation: Allocation | undefined;
-  allocationFails: boolean;
+  allocationFails: Error | null;
   relaysOutsideApp: number;
 }
 
@@ -122,7 +124,7 @@ function worldWith(changes: Partial<World> = {}) {
     height: 100n,
     funded: true,
     allocation: undefined,
-    allocationFails: false,
+    allocationFails: null,
     relaysOutsideApp: 0,
     ...changes,
   };
@@ -142,7 +144,7 @@ function worldWith(changes: Partial<World> = {}) {
     allocator: {
       hasFunds: async () => world.funded,
       async prepare() {
-        if (world.allocationFails) throw new Error("simulation failed: RulePaused");
+        if (world.allocationFails) throw world.allocationFails;
         return { hash: "allocation", send: async () => {} };
       },
       lookUp: async () => world.finding,
@@ -359,13 +361,29 @@ test("a confirmed burn that never gets a message stops for a person after the de
   movesTo(await run(stale), "ACTION_REQUIRED");
 });
 
-test("an allocation that keeps failing stops for a person after a day", async () => {
-  // #given delivered income whose allocation fails, as with a paused rule
-  const recent = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(60_000) });
-  const dayOld = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(ALLOCATION_DEADLINE_MS + 1_000) });
-  // #when the worker tries again
-  // #then it retries at first, and asks for a person once the day has passed
-  await assert.rejects(run(recent, { allocationFails: true }), /RulePaused/);
-  const stopped = movesTo(await run(dayOld, { allocationFails: true }), "ACTION_REQUIRED");
-  assert.match(stopped.patch?.problem ?? "", /RulePaused/);
+test("a delivered payment the owner's rule blocks stays delivered however long that lasts, and says why", async () => {
+  // #given income delivered two days ago to a vault whose rule is still paused
+  const old = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(172_800_000) });
+
+  // #when the worker tries the split again
+  const outcome = await run(old, { allocationFails: new RuleBlocked(SPLIT_BLOCKED.paused) });
+
+  // #then it tries again in a minute and records the paused rule, instead of stopping
+  assert.deepEqual(outcome, { waitMs: RULE_RETRY_MS, problem: SPLIT_BLOCKED.paused });
+});
+
+test("a split that fails for any other reason is retried like any failed step, never given up", async () => {
+  // #given income delivered two days ago whose allocation the pool refuses
+  const old = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(172_800_000) });
+
+  // #then the failure reaches the worker's own retry
+  await assert.rejects(run(old, { allocationFails: new Error("HostError: Error(Contract, #1219)") }), /#1219/);
+});
+
+test("the vault's rule errors are told apart from any other failed simulation", () => {
+  // #given what the RPC answers for a vault with no rule, a paused one, a pool's refusal and a missing address
+  const answers = ["HostError: Error(Contract, #3)", "HostError: Error(Contract, #4)", "HostError: Error(Contract, #1219)", "HostError: Error(Storage, MissingValue)"];
+
+  // #then only the first two are for the owner to fix
+  assert.deepEqual(answers.map(ruleBlock), [SPLIT_BLOCKED.unset, SPLIT_BLOCKED.paused, undefined, undefined]);
 });

@@ -10,6 +10,7 @@ import { useSession } from "../../lib/session.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { DemoPayerCard, InvoiceProgress, PaymentRows, WatchOnly } from "../../ui/invoice-parts.tsx";
 import { Qr } from "../../ui/qr.tsx";
+import { SplitWarning } from "../../ui/receipt-view.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { InvoicePill } from "../../ui/status.tsx";
 import "../../styles/invoices.css";
@@ -191,6 +192,7 @@ export function InvoiceDetail(): ReactNode {
       <div className="two-col">
         <div className="stack">
           {data.status === "not_open" && <OpenIt invoice={data} />}
+          <SplitWarning warning={data.splitWarning} />
           <section className="card card-pad">
             <InvoiceProgress invoice={data} />
           </section>

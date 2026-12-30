@@ -61,7 +61,10 @@ export async function workOnce(sql: Database, ports: Ports, log: Log): Promise<b
 async function takeStep(sql: Database, ports: Ports, held: Claim, log: Log): Promise<void> {
   const { id, state } = held.transfer;
   const outcome = await step(held.transfer, ports, Date.now());
-  if ("waitMs" in outcome) return postpone(sql, held, outcome.waitMs);
+  if ("waitMs" in outcome) {
+    if (outcome.problem !== undefined && outcome.problem !== held.transfer.problem) log("waiting", { id, state, problem: outcome.problem });
+    return postpone(sql, held, outcome.waitMs, outcome.problem);
+  }
 
   const moved = await advance(sql, held, outcome.to, outcome.patch, outcome.detail);
   log("moved", { id, from: state, to: outcome.to, ...outcome.detail });

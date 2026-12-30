@@ -1,4 +1,4 @@
-import { ArrowDownLeft, CircleCheck, Clock, Link2, Send } from "lucide-react";
+import { ArrowDownLeft, CircleCheck, Clock, Link2, Send, TriangleAlert } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { Receipt, TransferState } from "../lib/api.ts";
 import { clockSeconds, fromUnits, money, owed, short } from "../lib/format.ts";
@@ -99,6 +99,20 @@ export function receiptHeadline(receipt: Receipt): string {
   if (receipt.funds === "needs_attention") return `A payment of ${amountText} from ${evm} needs a look.`;
   if (receipt.funds === "not_sent") return `That payment never left ${evm}.`;
   return `${amountText} on its way from ${evm}.`;
+}
+
+/** Income that arrived but can't be split until something is fixed. The payment itself is done. */
+export function SplitWarning({ warning }: { warning: string | null }): ReactNode {
+  if (!warning) return null;
+  return (
+    <div className="notice notice-warn">
+      <TriangleAlert className="i" aria-hidden="true" />
+      <div>
+        <b>Paid, but not split yet.</b>
+        <p>{warning}</p>
+      </div>
+    </div>
+  );
 }
 
 /** Every digit the contract moved, so the three parts visibly add up to what was received. */

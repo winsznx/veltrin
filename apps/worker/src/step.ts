@@ -4,7 +4,7 @@ import { STELLAR } from "@veltrin/chains/network";
 import type { State } from "@veltrin/domain/transfer";
 import type { Patch, Transfer } from "@veltrin/store/transfers";
 import type { Address, Hex } from "viem";
-import type { Allocation, Delivery, Ports } from "./ports.ts";
+import { RuleBlocked, type Allocation, type Delivery, type Ports } from "./ports.ts";
 
 const SECOND = 1_000;
 const POLL_MS = 2 * SECOND;
@@ -18,8 +18,8 @@ const BLIND_RETRY_MS = 30 * SECOND;
 const HOUR = 3_600 * SECOND;
 /** Circle attests a standard burn within about twenty minutes. A confirmed burn with no message after this needs a person. */
 export const ATTESTATION_DEADLINE_MS = 6 * HOUR;
-/** An allocation that keeps failing, for a paused rule or none, stops for a person after this. */
-export const ALLOCATION_DEADLINE_MS = 24 * HOUR;
+/** How often a split the owner's rule blocks is tried again, so it runs soon after they set or resume the rule. */
+export const RULE_RETRY_MS = 60 * SECOND;
 /**
  * Anyone can sign a payout straight to a vault, and relaying it costs the worker gas, so a payout made
  * outside the app is relayed by the worker only from this amount, in CCTP units, and only this many
@@ -39,6 +39,8 @@ export interface Move {
 
 export interface Wait {
   waitMs: number;
+  /** What it waits for, when that needs somebody to act. */
+  problem?: string;
 }
 
 export type Outcome = Move | Wait;
@@ -58,7 +60,7 @@ export async function step(transfer: Transfer, ports: Ports, now: number): Promi
     case "DESTINATION_SUBMITTING":
       return confirmDelivery(transfer, ports, now);
     case "DELIVERY_CONFIRMED":
-      return allocate(transfer, ports, now);
+      return allocate(transfer, ports);
     case "ALLOCATING":
       return confirmAllocation(transfer, ports);
     case "SOURCE_REJECTED":
@@ -218,7 +220,11 @@ async function recordDelivery(transfer: Transfer, ports: Ports, message: CctpMes
 
 const deliveredIn = ({ destinationMintTxHash, forwardTxHash }: IrisMessage) => destinationMintTxHash ?? forwardTxHash;
 
-async function allocate(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
+/**
+ * A split that can't run never undoes the delivery. A rule the owner paused or never set is tried
+ * again every minute for as long as it takes, and anything else as any failed step is.
+ */
+async function allocate(transfer: Transfer, ports: Ports): Promise<Outcome> {
   if (!transfer.invoice) return { to: "RECONCILED" };
   const { allocator } = ports;
 
@@ -230,9 +236,8 @@ async function allocate(transfer: Transfer, ports: Ports, now: number): Promise<
   try {
     allocation = await allocator.prepare(transfer.vault, transfer.invoice);
   } catch (error) {
-    if (now - transfer.stateSince.getTime() < ALLOCATION_DEADLINE_MS) throw error;
-    const reason = error instanceof Error ? error.message : String(error);
-    return needsAction(`allocate has failed for a day, so the rule may be paused or unset: ${reason}`);
+    if (error instanceof RuleBlocked) return { waitMs: RULE_RETRY_MS, problem: error.message };
+    throw error;
   }
   return {
     to: "ALLOCATING",

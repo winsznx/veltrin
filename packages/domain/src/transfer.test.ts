@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FEE_HEADROOM, feeForBps, invoiceBurn } from "./finality.ts";
-import { STATES, SETTLED, canMove, fundsState } from "./transfer.ts";
+import { SPLIT_BLOCKED, STATES, SETTLED, canMove, fundsState, splitWarning, type SplitRecord } from "./transfer.ts";
 
 const AFTER_BURN = STATES.filter((state) => fundsState(state) === "in_transit" || fundsState(state) === "delivered");
 
@@ -46,4 +46,37 @@ test("an invoice burn still delivers the full amount when the fee doubles before
 
 test("an invoice burn adds nothing when the route is free", () => {
   assert.deepEqual(invoiceBurn(5_000_000n, 0), { burn: 5_000_000n, maxFee: 0n });
+});
+
+test("a payment whose delivery was proven reads as delivered even if it later stops for a person", () => {
+  assert.equal(fundsState("ACTION_REQUIRED", 500_000n), "delivered");
+});
+
+test("a payment that stopped before its delivery was proven needs a look", () => {
+  assert.equal(fundsState("ACTION_REQUIRED"), "needs_attention");
+});
+
+const waitingForSplit = (changes: Partial<SplitRecord>): SplitRecord => ({ state: "DELIVERY_CONFIRMED", invoice: new Uint8Array(32), delivered: 500_000n, problem: SPLIT_BLOCKED.paused, failures: 1, ...changes });
+
+test("a paused rule warns at once, saying the money is safe and that resuming the rule fixes it", () => {
+  assert.equal(
+    splitWarning(waitingForSplit({})),
+    "The payment arrived and counts, and the USDC is safe at the invoice's address. It isn't split yet because the vault's income rule is paused. Once the owner resumes it, the worker splits it within a few minutes.",
+  );
+});
+
+test("a vault with no rule warns that setting one fixes it", () => {
+  assert.match(splitWarning(waitingForSplit({ problem: SPLIT_BLOCKED.unset })) ?? "", /no income rule\. Once the owner sets one/);
+});
+
+test("a split that failed once for another reason isn't worth a warning yet", () => {
+  assert.equal(splitWarning(waitingForSplit({ problem: "rpc down", failures: 1 })), null);
+});
+
+test("a split that keeps failing for another reason warns without naming the rule", () => {
+  assert.match(splitWarning(waitingForSplit({ problem: "HostError", failures: 4 })) ?? "", /failed 4 times so far, and the worker keeps trying/);
+});
+
+test("a payout has no split to warn about", () => {
+  assert.equal(splitWarning(waitingForSplit({ invoice: null, failures: 9 })), null);
 });

@@ -237,6 +237,7 @@ function toReceipt(raw: RecordedReceipt): Receipt {
     state: oneOf(TRANSFER_STATES, raw.state, "transfer state"),
     funds: oneOf(FUNDS_STATES, raw.funds, "funds state"),
     problem: raw.problem,
+    splitWarning: null,
     recipient: raw.recipient,
     sent: raw.sent,
     delivered: raw.delivered,
@@ -329,6 +330,7 @@ function chainPayout(file: PayoutFile): ChainPayout {
       state: "RECONCILED",
       funds: "delivered",
       problem: null,
+      splitWarning: null,
       recipient: payout.recipient,
       sent: fromUnits(payout.sent, 6),
       delivered: fromUnits(payout.arrived, 6),
@@ -411,6 +413,7 @@ export const arbitrumIncome = (() => {
     state: "RECONCILED",
     funds: "delivered",
     problem: null,
+    splitWarning: null,
     recipient: income.collection,
     sent: fromUnits(income.burn.amount, 6),
     delivered: fromUnits(income.receivedStellarUnits, 7),
@@ -489,7 +492,7 @@ export const scheduledPayment = (() => {
 
 /** The "Design review" invoice and its checkout, as the API answered when the landing was built. */
 export const recordedInvoice: { invoice: Invoice; checkout: typeof readings.checkout; readAt: string } = {
-  invoice: { ...readings.invoice, status: oneOf(INVOICE_STATES, readings.invoice.status, "invoice status"), payments: [] },
+  invoice: { ...readings.invoice, status: oneOf(INVOICE_STATES, readings.invoice.status, "invoice status"), splitWarning: null, payments: [] },
   checkout: readings.checkout,
   readAt: readings.readAt,
 };

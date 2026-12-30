@@ -38,10 +38,14 @@ export interface Allocation {
   position?: bigint;
 }
 
+/** The vault won't split anything until its owner sets or resumes the rule. The message says which. */
+export class RuleBlocked extends Error {}
+
 /** Applies the owner's rule to a collection. */
 export interface Allocator {
   /** Whether the collection holds at least `atLeast` USDC units, one by default. */
   hasFunds(collection: string, atLeast?: bigint): Promise<boolean>;
+  /** Throws RuleBlocked while the vault's rule is paused or unset. */
   prepare(vault: string, invoice: Uint8Array): Promise<Submission>;
   lookUp(tx: string, sentAfter: Date, validUntil: Date): Promise<Finding>;
   read(tx: string, invoice: Uint8Array): Promise<Allocation | undefined>;

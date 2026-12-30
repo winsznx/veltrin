@@ -4,7 +4,8 @@ import { hexToBytes, type Hex } from "viem";
 import { STELLAR } from "@veltrin/chains/network";
 import { arg, lookUp, prepare, read, server, transactionEvents, transactionPosition, type ContractEvent } from "@veltrin/chains/stellar";
 import { balanceOf, toCctpUnits } from "@veltrin/chains/vault";
-import type { Allocation, Allocator, Chain } from "./ports.ts";
+import { SPLIT_BLOCKED } from "@veltrin/domain/transfer";
+import { RuleBlocked, type Allocation, type Allocator, type Chain } from "./ports.ts";
 
 const EVENT_PAGE = 100;
 
@@ -55,6 +56,18 @@ export function stellarChain(keeper: Keypair): Chain {
   };
 }
 
+/** The vault's own error codes for a rule that isn't there or is paused. */
+const RULE_ERRORS = new Map<string, string>([
+  ["3", SPLIT_BLOCKED.unset],
+  ["4", SPLIT_BLOCKED.paused],
+]);
+
+/** Why the owner has to act before `allocate` can work, read from what its simulation answered, if that's why it failed. */
+export function ruleBlock(simulationError: string): string | undefined {
+  const [, code] = /^HostError: Error\(Contract, #(\d+)\)/.exec(simulationError) ?? [];
+  return code && RULE_ERRORS.get(code);
+}
+
 type AllocatedData = Omit<Allocation, "tx" | "position">;
 
 const positionOf = ({ ledger, transactionIndex }: rpc.Api.EventResponse): bigint => transactionPosition(ledger, transactionIndex);
@@ -63,7 +76,14 @@ export function vaultAllocator(keeper: Keypair): Allocator {
   return {
     hasFunds: async (collection, atLeast = 1n) => (await balanceOf(keeper, STELLAR.usdc, collection)) >= atLeast,
 
-    prepare: (vault, invoice) => prepare(keeper, { contract: vault, method: "allocate", args: [arg.bytes(invoice)] }),
+    async prepare(vault, invoice) {
+      try {
+        return await prepare(keeper, { contract: vault, method: "allocate", args: [arg.bytes(invoice)] });
+      } catch (error) {
+        const reason = error instanceof Error ? ruleBlock(error.message) : undefined;
+        throw reason ? new RuleBlocked(reason) : error;
+      }
+    },
 
     lookUp,
 

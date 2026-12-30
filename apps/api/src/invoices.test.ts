@@ -6,8 +6,9 @@ import { EVM_CHAINS } from "@veltrin/chains/registry";
 import type { Database } from "@veltrin/store/database";
 import { findInvoice } from "@veltrin/store/invoices";
 import { saveSweep, settleSweep } from "@veltrin/store/sweeps";
+import { SPLIT_BLOCKED } from "@veltrin/domain/transfer";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { advance, claim, register, type Claim } from "@veltrin/store/transfers";
+import { advance, claim, postpone, register, type Claim } from "@veltrin/store/transfers";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { NOW, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
 import { Prepared } from "./vaults.ts";
@@ -216,6 +217,35 @@ test("half a payment the sweep took, reported afterwards, leaves the invoice hal
 
   // #then the 2 USDC is counted once
   assert.deepEqual([shown.status, shown.received], ["partly_paid", "2.000000"]);
+});
+
+test("a paid invoice whose split the owner's rule blocks stays paid and says what fixes it", async () => {
+  // #given an open 4.50 USDC invoice paid in full by a payment the worker followed to its delivery
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  const held = await deliverInto(invoice.id, { delivered: 4_500_000n, deliveredPosition: 100n });
+
+  // #when the paused rule has refused its split
+  await postpone(sql, held, 60_000, SPLIT_BLOCKED.paused);
+  const shown = await getInvoice(sql, fake.chain, invoice.id);
+
+  // #then it is still paid in full, with the warning beside it
+  assert.deepEqual([shown.status, shown.received, /income rule is paused/.test(shown.splitWarning ?? "")], ["paid", "4.500000", true]);
+});
+
+test("a delivered payment that stopped for a person still counts", async () => {
+  // #given an invoice paid in full by a proven delivery
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  const held = await deliverInto(invoice.id, { delivered: 4_500_000n, deliveredPosition: 100n });
+
+  // #when its transfer stops for a person afterwards
+  await advance(sql, held, "ACTION_REQUIRED", { problem: "the split can't be found" });
+
+  // #then the invoice is still paid
+  assert.equal((await getInvoice(sql, fake.chain, invoice.id)).status, "paid");
 });
 
 /** Follows one payment into an invoice as far as its proven delivery, and returns the worker's hold on it. */

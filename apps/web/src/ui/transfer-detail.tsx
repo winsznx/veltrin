@@ -5,7 +5,7 @@ import { ApiError, isTransfer, type Receipt } from "../lib/api.ts";
 import { ago } from "../lib/format.ts";
 import { isSettled, useActivity, useReceipt } from "../lib/queries.ts";
 import { useSession } from "../lib/session.tsx";
-import { ReceiptView, receiptHeadline, Stages } from "./receipt-view.tsx";
+import { ReceiptView, receiptHeadline, SplitWarning, Stages } from "./receipt-view.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "./states.tsx";
 import { FUNDS_LABEL } from "./status.tsx";
 import { useTimeZone, zoneName } from "../lib/time-zone.tsx";
@@ -26,6 +26,7 @@ function Problem({ receipt }: { receipt: Receipt }): ReactNode {
         </div>
       </div>
     );
+  if (receipt.splitWarning) return <SplitWarning warning={receipt.splitWarning} />;
   if (receipt.state === "ACTION_REQUIRED")
     return (
       <div className="notice notice-warn">
@@ -33,7 +34,9 @@ function Problem({ receipt }: { receipt: Receipt }): ReactNode {
         <div>
           <b>This transfer stopped and needs a look.</b>
           <p>{receipt.problem ?? "The worker couldn't finish it on its own."}</p>
-          <p>The burn below is final, so the USDC is not lost. Delivery can be finished from Circle's attestation by anyone, and nothing is ever sent twice.</p>
+          {receipt.funds !== "delivered" && (
+            <p>The burn below is final, so the USDC is not lost. Delivery can be finished from Circle's attestation by anyone, and nothing is ever sent twice.</p>
+          )}
         </div>
       </div>
     );

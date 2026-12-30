@@ -16,6 +16,7 @@ const invoice = (changes: Partial<InvoiceView> = {}): InvoiceView => ({
   destination: "Stellar testnet",
   status: "partly_paid",
   received: "500.000000",
+  splitWarning: null,
   payments: [
     { transfer: "0d2f8a51-7c3e-4b6a-8f9d-1e2c3b4a5d6e", state: "RECONCILED", funds: "delivered", sent: "500.000000", delivered: "500.000000", createdAt: "2026-12-26T09:30:00.000Z" },
   ],

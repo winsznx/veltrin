@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../lib/api.ts";
 import { useReceipt } from "../../lib/queries.ts";
-import { ReceiptView, receiptHeadline, Stages } from "../../ui/receipt-view.tsx";
+import { ReceiptView, receiptHeadline, SplitWarning, Stages } from "../../ui/receipt-view.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/activity.css";
 
@@ -45,6 +45,7 @@ export function PublicReceipt(): ReactNode {
           <div className="track-card">
             <Stages receipt={receipt.data} />
           </div>
+          <SplitWarning warning={receipt.data.splitWarning} />
           <ReceiptView receipt={receipt.data} />
         </>
       ) : (

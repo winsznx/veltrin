@@ -121,6 +121,8 @@ export interface Receipt {
   state: TransferState;
   funds: FundsState;
   problem: string | null;
+  /** Why delivered income isn't split yet and what fixes it. */
+  splitWarning: string | null;
   recipient: string;
   sent: string | null;
   delivered: string | null;
@@ -257,6 +259,8 @@ export interface Invoice {
   destination: string;
   status: InvoiceStatus;
   received: string;
+  /** Why a payment that arrived isn't split yet and what fixes it. */
+  splitWarning: string | null;
   payments: { transfer: string; state: TransferState; funds: FundsState; sent: string | null; delivered: string | null; createdAt: string }[];
 }
 
