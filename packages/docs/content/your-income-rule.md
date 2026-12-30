@@ -69,7 +69,7 @@ The card beside the form says **Running** with "Splitting income", or **Paused**
 
 While the rule is paused, the heading reads "Your rule is paused. Income waits until you resume it." and "Payments still arrive. They stay at their invoice address and are split by the rule once you resume." On **Get paid**, the rule card shows "Paused: income waits in the vault".
 
-The vault refuses `allocate` while paused, with `RulePaused`, so a payment that lands stays at its invoice's address. Its receipt waits at **Delivered** while the worker keeps trying. If the rule stays paused or unset for a day, the worker stops trying and the receipt reads **Needs a look** with "allocate has failed for a day, so the rule may be paused or unset", followed by the contract's reason. The money is still at the invoice's address. Once you resume, the worker's sweep, which checks invoice addresses every minute, splits it by your rule and the invoice counts it. See [A straight USDC transfer on Stellar](/docs/get-paid-with-an-invoice#a-straight-usdc-transfer-on-stellar).
+The vault refuses `allocate` while paused, with `RulePaused`, so a payment that lands stays at its invoice's address. The payment still counts as received, and the invoice and its receipt read "The payment arrived and counts, and the USDC is safe at the invoice's address", then why it isn't split yet. The worker tries again every minute for as long as it takes, so it's split within a few minutes of you resuming. See [A straight USDC transfer on Stellar](/docs/get-paid-with-an-invoice#a-straight-usdc-transfer-on-stellar).
 
 ## With no rule
 

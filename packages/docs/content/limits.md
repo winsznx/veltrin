@@ -48,7 +48,7 @@ The app's **Status** page shows what's left today. [What happens when something 
 
 ### Payouts made outside the app
 
-Anyone can sign a payout straight to their own vault without the app. The worker finds those on chain and follows them like any other, but relaying the mint itself costs it gas. So it relays one only from 1 USDC, and at most 5 times a vault in any 24 hours. Circle's forwarder still delivers most payouts without the worker. One the worker won't relay stops with the reason on its receipt, and anyone holding Circle's attestation can still finish it. Payouts made in the app have no such limit.
+Anyone can sign a payout straight to their own vault without the app. The worker finds those on chain and follows them like any other, but relaying the mint itself costs it gas. So it relays one only from 1 USDC, and at most 5 times a vault in any 24 hours. Circle's forwarder still delivers most payouts without the worker. One the worker won't relay shows the reason on its receipt, and anyone holding Circle's attestation can still finish it. The worker keeps looking, and marks it delivered once somebody does. Payouts made in the app have no such limit.
 
 ### Rate limits
 

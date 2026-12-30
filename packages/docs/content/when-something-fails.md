@@ -33,12 +33,17 @@ When a step fails for a reason that may pass, such as a busy RPC, the worker tri
 | "the burn does not match this payment: " then the field | What Circle attested differs from what was recorded, in its source chain, destination chain, recipient, vault, amount or forwarder |
 | "delivered to " then an address | The mint went to someone other than the recipient |
 | "delivered " then two amounts | The mint was for a different amount than the burn less Circle's fee |
-| "allocate has failed for a day, so the rule may be paused or unset: " then the error | An incoming payment arrived but couldn't be divided for 24 hours |
+| "the payment arrived and counts, but it has left the invoice's address and the vault's events no longer show how" | A day after the USDC left the invoice's address, the worker still can't find the call that split it |
 | A transaction hash, then "allocated nothing" | `allocate` landed but moved nothing |
+
+For a payout that stopped before its mint, see [Circle doesn't deliver the mint](#circle-doesnt-deliver-the-mint). For income that can't be divided, see [Income that can't be divided](#income-that-cant-be-divided).
+
+A payout made outside the app can also wait without stopping, because the worker won't pay to deliver it. The worker keeps looking and records it once somebody delivers it. Both limits are in [Limits](/docs/limits#payouts-made-outside-the-app).
+
+| Reason on the receipt | Why |
+| --- | --- |
 | "this payout was made outside the app and is under the 1 USDC the worker relays itself. Anyone can finish it with Circle's attestation" | A payout signed outside the app, too small for the worker to pay gas on |
 | "the worker already relayed 5 payouts made outside the app for this vault in the last 24 hours. Anyone can finish this one with Circle's attestation" | A payout signed outside the app, past the worker's daily relays for that vault |
-
-The two outside-the-app limits are in [Limits](/docs/limits#payouts-made-outside-the-app). For a payout that stopped before its mint, see [Circle doesn't deliver the mint](#circle-doesnt-deliver-the-mint). For income that can't be divided, see [Income that can't be divided](#income-that-cant-be-divided).
 
 ## A burn that never lands
 
@@ -179,7 +184,7 @@ The **Status** page shows how much the demo payer has left today. Paying from yo
 
 ## Income that can't be divided
 
-An incoming payment lands at the invoice's address, and `allocate` divides it by your rule. If your rule is paused or was never set, `allocate` fails. The worker keeps trying for a day, then moves the transfer to `ACTION_REQUIRED`. The money stays at the invoice's address until it's divided or recovered.
+An incoming payment lands at the invoice's address, and `allocate` divides it by your rule. If your rule is paused or was never set, `allocate` fails. The payment stays delivered and counted, the invoice and its receipt say why it isn't divided yet and what fixes it, and the worker tries again every minute with no end date. The money stays at the invoice's address until it's divided or recovered.
 
 - Set or unpause your rule, then anyone can call `allocate` for that invoice. See [Your income rule](/docs/your-income-rule).
 - Or call `recover`, which only you can sign, to take what the address holds without applying the rule.

@@ -73,14 +73,14 @@ The person paying needs an EVM wallet in their browser, such as MetaMask or Coin
 5. "Send it to the vault"
 6. "Tell Veltrin to track it"
 
-The payer signs two transactions: one lets Circle move exactly the invoice's amount plus its fee, and the next sends it. When it's done, checkout says "Sent from Base Sepolia. Circle is delivering it.", naming the chain they paid from, with **Follow the receipt**.
+The payer signs two transactions: one lets Circle move exactly the invoice's amount plus its fee, and the next sends it. When it's done, checkout says "Sent from Base Sepolia. Once Circle signs it, Veltrin delivers it.", naming the chain they paid from, with **Follow the receipt**.
 
-Checkout uses Circle's fast transfer, which carries a small fee and lands in seconds. Circle's standard transfer has no fee but waits for the source chain to finalize, which took 17 minutes 49 seconds from burn to receipt in a recorded run from Base ([fast](/records/gate-zero/G0.4-fast.json), [standard](/records/gate-zero/G0.4-standard.json)).
+From Base, Arbitrum and Ethereum, checkout uses Circle's fast transfer, which carries a small fee and lands in seconds. Circle offers no fast transfer from Polygon PoS Amoy, so a payment from there is a standard one, and it's just as quick because Polygon is final within seconds. If Circle's fast allowance is used up, checkout sends a standard transfer and says it takes about 20 minutes. Circle's standard transfer has no fee but waits for the source chain to finalize, which took 17 minutes 49 seconds from burn to receipt in a recorded run from Base ([fast](/records/gate-zero/G0.4-fast.json), [standard](/records/gate-zero/G0.4-standard.json)).
 
 | What the screen says | What it means | What to do |
 | --- | --- | --- |
-| A message that starts "This wallet holds" and ends "Get test USDC from faucet.circle.com, then try again." | The wallet doesn't hold enough test USDC on that chain. | Get test USDC from faucet.circle.com, then pay again. |
-| "This wallet has no ETH on Base Sepolia to pay for gas. Get some from a Base Sepolia faucet, then try again." | The wallet has nothing to pay gas with on that chain. The same message names the chain they're paying from and its gas token, ETH or POL. | Get test ETH, or POL for Polygon PoS Amoy, from a faucet for that chain, then pay again. |
+| A message that starts "This wallet holds" and ends "Get test USDC from Circle's faucet, then try again." | The wallet doesn't hold enough test USDC on that chain. | Tap **Open Circle's faucet**, then pay again. |
+| "This wallet has no ETH on Base Sepolia to pay for gas. Get some for free from a faucet, then try again." | The wallet has nothing to pay gas with on that chain. The same message names the chain they're paying from and its gas token, ETH or POL. | Tap **Find test ETH for Base Sepolia**, which names your chain and its gas token, then pay again. |
 | "The wallet is still on another network. Switch it to Base Sepolia and try again." | The wallet didn't switch chains when asked. | Switch the network in the wallet, then pay again. |
 | "You closed the wallet without sending. Nothing was sent." | The payer declined in the wallet. | Pay again when ready. |
 | "Your payment left Base Sepolia. Don't pay again." | The USDC was sent, and reporting it to Veltrin failed. | Tap **Report it again**. Don't send a second payment. |

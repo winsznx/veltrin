@@ -8,7 +8,7 @@ This page lists each one, who takes it, what the recorded testnet runs paid, and
 | --- | --- | --- | --- | --- |
 | Stellar network fee | Every transaction you sign | The Stellar network, paid in XLM by your account | 0.0016511 to 0.0185101 XLM for a payout | In the transaction your wallet asks you to sign |
 | Circle's forwarding fee | Every payout | Circle | 0.052733 USDC to Base, 0.080149 to Arbitrum, 0.096741 to Ethereum, 0.051710 to Polygon | **Circle fee, at most** and **Leaves the vault** on the review |
-| Circle's fast transfer fee | An invoice paid at fast finality, which checkout uses | Circle | 0.000130 USDC on 1 USDC from Base, none on 1 USDC from Polygon | **Circle fee, at most** at checkout |
+| Circle's fast transfer fee | An invoice paid at fast finality, which checkout uses from Base, Arbitrum and Ethereum | Circle | 0.000130 USDC on 1 USDC from Base | **Circle fee, at most** at checkout |
 | Payer's gas | An invoice paid from checkout | The payer's EVM chain, paid in ETH, or POL on Polygon PoS Amoy | Set by the chain | The payer's own wallet |
 | Soroswap's swap fee | A plan that sells XLM | The Soroswap pair | 0.3% of what's sold | The plan's line on the review, with the sale's cost |
 | Blend interest | While you owe | The Blend pool | 0.0033445 a year on the v2.1 pool in the recorded quote | **Interest** and **Debt after** on the review |
@@ -50,9 +50,10 @@ Circle's fee changes with the route and over time, so the quote is the only figu
 
 ## Circle's fee on an invoice
 
-An invoice payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy through CCTP to the invoice's address on Stellar. Checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes.
+An invoice payer sends USDC from Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy through CCTP to the invoice's address on Stellar. From Base, Arbitrum and Ethereum, checkout sends at fast finality, which settles in seconds for a fee Circle quotes in basis points. Standard finality has no Circle fee but takes minutes there. Polygon has standard finality only, which settles in seconds with no fee.
 
-- Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)). 1.000000 USDC from Polygon PoS Amoy arrived as 1.0000000, so Circle kept nothing ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)).
+- Fast. 1.000000 USDC from Base arrived as 0.9998700, so Circle kept 0.000130 ([record](/records/gate-zero/G0.4-fast.json)).
+- Standard from Polygon. 1.000000 USDC from Polygon PoS Amoy arrived as 1.0000000, so Circle kept nothing ([record](/records/chains/polygon-amoy-income-c8738cdd856c.json)).
 - Standard. 1.000000 USDC from Base arrived whole, with no fee, after Circle took 17 minutes 42 seconds to attest ([record](/records/gate-zero/G0.4-standard.json)).
 
 Checkout adds Circle's fee on top, so the invoice arrives whole. It allows up to twice the quoted fee, in case it moves before the burn, and shows that as **Circle fee, at most**. Whatever Circle doesn't take lands in the vault with the payment and is divided by your rule. A 2 USDC demo invoice from Base arrived as 2.0002620 and was split from that ([record](/records/demo/round-trip-c8738cdd856c-CAIETK7V.json)).

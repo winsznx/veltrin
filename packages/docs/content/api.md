@@ -174,9 +174,9 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 |---|---|
 | `GET /health/live` | `{ "live": true }` while the process is up |
 | `GET /version` | `{ "commit", "tree" }`: the commit and tree hashes the running API was built from, or `null` for both when it runs from a checkout rather than a deployed archive |
-| `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age. `503` if not ready. `GET /health` is the same |
+| `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age, and `chains`: for each EVM chain, whether its RPC answers with a recent block. A chain that's down is reported and doesn't make the API unready. `503` if not ready. `GET /health` is the same |
 | `GET /status` | Readiness, the worker's last step as `worker.lastStepAt` and how long ago it said it's running as `worker.checkedInSecondsAgo`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance, the fees it paid over the last day and `starter`, its starter XLM limits and what it sent over the last day, or `null` with the relay off |
-| `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, whether payouts and income are offered, and the evidence file behind each |
+| `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, `gasFaucet`, where to get some, whether payouts and income are offered, and the evidence file behind each |
 | `GET /vaults/:vault` | The vault's position: owner, cash, reserve, debt, credit, what it can pay, health, rule, paused, collateral with prices, money in transit, the price checks, `poolFree`, the USDC the pool has left to lend, `creditLimitedBy`, what holds credit down, and `liquidating`. A price, a value or `health` is `null` while the pool's oracle has no price for it |
 | `GET /vaults/:vault/activity` | Up to 50 newest entries: payments through the app as receipts, payouts the owner made outside the app, and calls the vault refused |
 | `GET /vaults/:vault/invoices` | Up to 50 of the vault's invoices, each with its status and payments |
@@ -191,10 +191,10 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /receipts/:id` | A transfer's receipt with both chains' hashes, and `scheduled` if it paid a schedule's run |
 | `GET /invoices/:id` | An invoice: amount, address, status and payments |
 | `GET /invoices/:id.pdf` | The invoice as a PDF. `409` until the owner opens its address |
-| `GET /invoices/:id/checkout` | The two calls a payer's wallet sends to pay it, approve and burn. Pick the chain with `?from=` and its key: `base-sepolia`, `arbitrum-sepolia`, `ethereum-sepolia` or `polygon-amoy`. Base Sepolia is the default |
+| `GET /invoices/:id/checkout` | The two calls a payer's wallet sends to pay it, approve and burn. Pick the chain with `?from=` and its key: `base-sepolia`, `arbitrum-sepolia`, `ethereum-sepolia` or `polygon-amoy`. Base Sepolia is the default. `speed` is `fast` or `standard`, and `landsIn` says in words how long that takes |
 | `GET /schedules/:id` | A schedule with its past runs, the run open now, and the next ones due |
 
-An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and `paid`. Paid means delivered and counted, never only sent.
+An invoice's `status` is one of `not_open`, `open`, `paying`, `partly_paid` and `paid`. Paid means delivered and counted, never only sent. `splitWarning`, on an invoice and on its receipt, says in words why a payment that arrived hasn't been split yet, or is `null`.
 
 ### Writes
 

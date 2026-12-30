@@ -395,7 +395,9 @@ mint has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay
 and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), each for a
 payout sent with Circle's forwarding off, so the worker minted it straight away. No recorded run has
 Circle's forwarder asked and then missing the two minutes. The app's `/limits` page and [Limits](#limits) give its status on each chain. A worker also polls
-every invoice address once a minute and allocates any USDC that no transfer is following.
+every invoice address once a minute and allocates any USDC that no transfer is following. In the same
+minute it reads the burns Circle's messenger logged on all four chains, and follows any of 0.10 USDC or
+more into an invoice that nobody reported, so a payer who closes the page still pays.
 
 These runs used the real worker as its own process and real testnet transfers. A crash means the
 process was killed with SIGKILL. Times start when the transfer is recorded. They were recorded on
@@ -627,7 +629,9 @@ until 28 Dec 2026, four months after the exploit. That was late, and nothing in 
 
 Testnet rent is paid ahead. `pnpm gate scripts/extend-ttl.ts` extends every code and instance
 entry due within 60 days to 90 days and records each live-until ledger under
-[`evidence/rent/`](evidence/rent). Each collection also extends its own instance on every sweep.
+[`evidence/rent/`](evidence/rent). Each collection also extends its own instance on every
+sweep, and the worker renews the address of every invoice that's open or holds money, restoring one that
+was already archived.
 
 ## Official sources
 
@@ -712,8 +716,8 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
 - A quote must be signed within two minutes and can be paid once.
 - The demo payer pays invoices of up to 5 USDC from Base, at most 5 USDC a day to any one vault and 30 USDC a day in total.
 - The worker relays a payout made outside the app itself only from 1 USDC, and at most 5 times a vault
-  in any 24 hours. A smaller or later one stops with the reason on its receipt, and anyone holding
-  Circle's attestation can still finish it. Payouts made in the app have no such limit.
+  in any 24 hours. A smaller or later one waits with the reason on its receipt, and anyone holding
+  Circle's attestation can still finish it, which the worker then records. Payouts made in the app have no such limit.
 - The worker's gasless fallback mint, for a payout Circle's forwarder hasn't delivered in two
   minutes, has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
   and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), both

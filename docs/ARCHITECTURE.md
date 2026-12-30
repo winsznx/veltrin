@@ -55,7 +55,8 @@ contract enforces. Any account can finish a transfer the worker leaves halfway.
   follows each one through the states below a step at a time, so one slow mint doesn't hold up the
   others. Its own mints on one EVM chain go out one at a time. Every minute, beside that, it sweeps
   invoice addresses that hold at least 0.10 USDC no transfer is following, such as a straight USDC
-  transfer. It saves each sweep before sending it and, once it lands, records what it moved, so the
+  transfer. It also reads the burns Circle's messenger logged on each EVM chain, and follows any of
+  0.10 USDC or more into an invoice that nobody reported. It saves each sweep before sending it and, once it lands, records what it moved, so the
   invoice counts that payment. With the scheduler key it also repays debt and pays schedules
   for passkey accounts that added a rule for it. It reads each vault's events, so payouts and refused
   calls made outside the app show in the activity too. It holds three keys: a Stellar one for mints
@@ -99,7 +100,7 @@ The vault does the borrow or the sale and the burn in one call (`pay_out`, `borr
 payer (EVM)          Circle           worker, or anyone               vault
   │ depositForBurn to the invoice's collection, through CctpForwarder's hook
   │──────────────────►│ attestation    │                               │
-  │                   │──────────────► CctpForwarder.mint_and_forward ─► collection holds USDC
+  │                   │                │ CctpForwarder.mint_and_forward ─► collection holds USDC
   │                   │      (Circle's forwarding service doesn't deliver to Stellar)
   │                   │                │ allocate(collection), any account
   │                   │                │──────────────────────────────►│ sweep, then repay, reserve, pay the owner
@@ -136,8 +137,9 @@ Any state from ATTESTATION_PENDING on can move to ACTION_REQUIRED.
   can't go out twice, since the vault policy lets one through a period.
 - `SOURCE_UNKNOWN` means the burn was signed but not yet seen. It becomes `SOURCE_REJECTED` once
   the transaction's time bound has passed and the ledger doesn't have it.
-- `ACTION_REQUIRED` is reached when Circle has no attestation six hours after the burn, when the
-  rule can't be applied for a day, or when what the chain shows doesn't match what was quoted.
+- `ACTION_REQUIRED` is reached when Circle has no attestation six hours after the burn, or when what
+  the chain shows doesn't match what was quoted. A payment in that can't be split, because the rule is
+  paused or unset, stays `DELIVERY_CONFIRMED` and is tried again every minute.
   The receipt says what happened. Funds after the burn are never reported as cancelled.
 - CCTP accepts each message once, so a second delivery fails harmlessly and the worker records
   whoever delivered first.
