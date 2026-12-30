@@ -16,7 +16,7 @@ What it does: a vault you own on Stellar pays anyone in USDC on Base, Arbitrum, 
 Why Stellar: borrowing from Blend and burning USDC through Circle's CCTP happen in one contract call. If the burn fails, the loan never happened. The vault holds its own loan and collateral, has no admin and can't be upgraded.
 
 - Try it in a minute: open [veltrin.xyz/demo](https://veltrin.xyz/demo), read-only, with no wallet. Or make your own with Face ID at [veltrin.xyz/start](https://veltrin.xyz/start).
-- Check it with no network: `pnpm --filter @veltrin/domain test` runs 59 tests of the payment planner, position maths and price checks from a bare clone, with nothing installed but Node 22.18 or newer and pnpm.
+- Check it with no network: `pnpm --filter @veltrin/domain test` runs 67 tests of the payment planner, position maths and price checks from a bare clone, with nothing installed but Node 22.18 or newer and pnpm.
 - When it was written: all code here was written from 20 Dec 2026, inside the event. The first commit is `eca6b2b`, at 11:52 UTC that day.
 
 It runs on testnets only, and nobody outside the team has used it yet. [What's unfinished or mocked](#whats-unfinished-or-mocked) has the rest.
