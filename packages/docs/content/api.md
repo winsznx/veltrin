@@ -82,14 +82,14 @@ The API relays only what it prepared. It keeps the hash of each transaction it b
 
 A vault whose owner is a smart account, which signs auth entries instead of a transaction, gets `label`, `signer`, `func` and `auth` instead: the vault call as a base64 host function and the account's unsigned auth entries. The same goes for `POST /accounts/:account/vault` when `:account` is a smart account's `C` address, plus `vault`. Sign each entry with the account, such as with its passkey under its first rule, and send `{ "func": "...", "auth": [...] }` to `POST /relay`. Nothing is kept to relay, because the [fee relay](#fee-relay) checks the call again before it sends it.
 
-Send the signed envelope as `{ "transaction": "<signed envelope>" }` to `POST /transactions`. The API waits for the ledger and answers with `label`, `hash`, `ledger`, `result` and `confirmed`. If the network accepted the transaction but no ledger has included it yet, `confirmed` is `false` and `ledger` is `null`, because it may still land. If the network refused it, you get `502` and nothing changed. If it ran and failed, you get `422` with its hash.
+Send the signed envelope as `{ "transaction": "<signed envelope>" }` to `POST /transactions`. The API waits for the ledger and answers with `label`, `hash`, `ledger`, `result` and `confirmed`. If no ledger has included it yet, or the network never answered, `confirmed` is `false` and `ledger` is `null`, because it may still land until its signing window closes. Look the hash up before you send another. If the network refused it, you get `502` and nothing changed. If it ran and failed, you get `422` with its hash.
 
 ### Payments
 
 1. `POST /quotes` prices the payment every way the vault could fund it. The quote is good for 2 minutes.
 2. `POST /quotes/:id/transaction` with `{ "plan": "<kind>" }` fixes one plan and returns the one transaction to sign, with `quote`, `plan`, `transaction`, `hash` and `validUntil`.
 3. `POST /payments` with `{ "quote": "<id>", "transaction": "<signed envelope>" }` checks it's exactly the transaction that was prepared, signed by the vault's owner, before the quote expired. A plan that borrows has its prices checked again here, because the contract doesn't check them.
-4. It answers `202` with `{ "transfer": "<id>", "sent": "sent" }`. `sent` is `"refused"` when the network refused it outright, and `"unconfirmed"` when it may still land, each with a `problem`. The worker follows the transfer from there.
+4. It answers `202` with `{ "transfer": "<id>", "sent": "sent" }`. `sent` is `"refused"` when the network refused it outright, and `"unconfirmed"` when it may still land, including when the network never answered, each with a `problem`. An unconfirmed payment keeps its quote and its scheduled run until it lands or its time runs out. The worker follows the transfer from there.
 5. `GET /receipts/:transfer` shows it move. See [Receipts and activity](/docs/receipts-and-activity).
 
 A vault whose owner is a contract, such as a smart account, signs auth entries instead of a transaction, and only goes through when this server runs the [fee relay](#fee-relay). Step 2 then returns `transaction: null` with `func`, the vault call as a base64 host function, and `auth`, the owner's unsigned auth entries. Step 3 takes `{ "quote": "<id>", "auth": ["<signed entry>", ...] }`. Each entry must be the one prepared, for the same call and nonce, signed by the owner's address, or it's refused with `422` and nothing is sent. The fee relay then sends it from Veltrin's fee account, and the transfer follows that transaction's hash, recorded before it goes out. With the relay off, `POST /quotes` refuses a contract owner with `422`.
@@ -150,7 +150,7 @@ The message is written for a person, so you can show it as it is.
 | `422` | The request is well formed but can't be carried out, such as a wrong signature or a failed transaction | `the vault's owner did not sign it` |
 | `429` | Too many requests, or the demo payer has spent its allowance | `too many requests. Try again in 5 seconds` |
 | `500` | Something broke inside the API | `internal error` |
-| `502` | The network or the demo payer didn't take a transaction, so nothing changed | `the network did not accept it. Nothing changed. Ask for a new transaction and try again` |
+| `502` | The network or the demo payer refused a transaction, so nothing changed | `the network did not accept it. Nothing changed. Ask for a new transaction and try again` |
 | `503` | Stellar's RPC is busy, or the demo payer is unavailable | `Stellar's RPC is busy. Try again in a few seconds` |
 
 The busy-RPC `503` also sets `retry-after: 5`. `GET /health/ready` answers `503` when it isn't ready, but with its readiness reading as the body rather than an `error`.
@@ -175,9 +175,9 @@ A few messages you'll meet in practice, as the API returned them in recorded run
 | `GET /health/live` | `{ "live": true }` while the process is up |
 | `GET /version` | `{ "commit", "tree" }`: the commit and tree hashes the running API was built from, or `null` for both when it runs from a checkout rather than a deployed archive |
 | `GET /health/ready` | Whether the database and Stellar RPC answer, with the newest ledger and its age. `503` if not ready. `GET /health` is the same |
-| `GET /status` | Readiness, the worker's last step as `worker.lastStepAt`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance, the fees it paid over the last day and `starter`, its starter XLM limits and what it sent over the last day, or `null` with the relay off |
+| `GET /status` | Readiness, the worker's last step as `worker.lastStepAt` and how long ago it said it's running as `worker.checkedInSecondsAgo`, `demoPayer`: whether it's available, its caps per payment and per vault, and what it has left today, and `feePayer`: the fee account behind `POST /relay`, its XLM balance, the fees it paid over the last day and `starter`, its starter XLM limits and what it sent over the last day, or `null` with the relay off |
 | `GET /chains` | Every EVM chain: key, name, CCTP domain, chain ID, RPC URL, USDC address, explorer, the token its gas is paid in, whether payouts and income are offered, and the evidence file behind each |
-| `GET /vaults/:vault` | The vault's position: owner, cash, reserve, debt, credit, what it can pay, health, rule, paused, collateral with prices, money in transit, and the price checks |
+| `GET /vaults/:vault` | The vault's position: owner, cash, reserve, debt, credit, what it can pay, health, rule, paused, collateral with prices, money in transit, the price checks, `poolFree`, the USDC the pool has left to lend, `creditLimitedBy`, what holds credit down, and `liquidating`. A price, a value or `health` is `null` while the pool's oracle has no price for it |
 | `GET /vaults/:vault/activity` | Up to 50 newest entries: payments through the app as receipts, payouts the owner made outside the app, and calls the vault refused |
 | `GET /vaults/:vault/invoices` | Up to 50 of the vault's invoices, each with its status and payments |
 | `GET /vaults/:vault/invoices.csv` | The same invoices as a CSV download |
@@ -290,7 +290,7 @@ The `action` field picks what to build. Amounts are decimal strings with up to s
 
 `POST /schedules/:id/confirm` and `POST /schedules/:id/cancel/confirm` take `{ "transaction": "<signed envelope>" }`.
 
-When a smart account owns the vault, `POST /schedules` and `POST /schedules/:id/cancel` return `func` and `auth` instead of `transaction`: the account's call that adds the schedule's rule, or removes it, and its unsigned auth entries. Sign each entry with the account's passkey and send both to `POST /relay`. Then `POST /schedules/:id/confirm` takes `{ "ruleId": 1 }`, the id the account gave the rule, and checks the chain shows the same recipient, chain, amount, period, start and fee limit. `POST /schedules/:id/cancel/confirm` takes `{}`, and answers `409` while the account still has the rule. `allowCredit` has to be `false` or left out.
+When a smart account owns the vault, `POST /schedules` and `POST /schedules/:id/cancel` return `func` and `auth` instead of `transaction`: the account's call that adds the schedule's rule, or removes it, and its unsigned auth entries. Sign each entry with the account's passkey and send both to `POST /relay`. Then `POST /schedules/:id/confirm` takes `{ "ruleId": 1, "hash": "<transaction>" }`, the id the account gave the rule and the transaction that added it. The API reads that transaction from the network and turns the schedule on only if it added this schedule's own rule. The rule's name ends in the last 12 digits of the schedule's id, so no other schedule can use it, and each rule pays for one schedule ever. `POST /schedules/:id/cancel/confirm` takes `{}`, and answers `409` while the account still has the rule. `allowCredit` has to be `false` or left out.
 
 ### Automatic repayment
 
@@ -298,7 +298,7 @@ The four `repay-rule` writes work the same way. Ask with `cap`, sign the `func` 
 
 ### Fee relay
 
-`POST /relay` takes what smart-account-kit's `RelayerClient` sends: `{ "func": "<host function>", "auth": ["<auth entry>", ...] }`, each as base64 XDR, with at most 8 auth entries. Veltrin's fee account is the transaction's source and pays its fee. The entries' signers only authorize the call. A successful reply is `{ "success": true, "data": { "hash": "...", "status": "SUCCESS", "ledger": 6488632 } }`, or `"status": "PENDING"` when the network took it and no ledger has included it yet.
+`POST /relay` takes what smart-account-kit's `RelayerClient` sends: `{ "func": "<host function>", "auth": ["<auth entry>", ...] }`, each as base64 XDR, with at most 8 auth entries. Veltrin's fee account is the transaction's source and pays its fee. The entries' signers only authorize the call. A successful reply is `{ "success": true, "data": { "hash": "...", "status": "SUCCESS", "ledger": 6488632 } }`, or `"status": "PENDING"` when no ledger has included it yet or the network never answered, so it may still land.
 
 The relay refuses, with nothing sent:
 
@@ -307,6 +307,8 @@ The relay refuses, with nothing sent:
 | A signed transaction to fee-bump, sent as `{ "xdr": ... }` | `400` |
 | A body that isn't base64 XDR, or more than 8 auth entries | `400` |
 | An auth entry with source account credentials, which would run on the fee account's own authority, or one signed by the fee account's address | `403` |
+| A call with no auth entries, or one the account it acts for didn't sign: a vault's owner, or the smart account itself | `403` |
+| A call that changes nothing on the ledger. It's refused before it counts against a vault's hourly limit | `403` |
 | Anything but a contract call or a deployment from uploaded code | `403` |
 | A call into a contract that doesn't run Veltrin's vault code or the smart account code it supports, or a deployment of any other code | `403` |
 | A USDC call other than a smart account's `transfer` into its own vault, which is how a passkey account adds cash | `403` |
@@ -316,11 +318,14 @@ The relay refuses, with nothing sent:
 | A `borrow`, `borrow_and_pay_out` or `sell_and_pay_out` sent here instead of through a quote, which checks prices first | `403` |
 | A call into an address with no contract | `404` |
 | A transaction the network would refuse in simulation. The error is the network's own | `422` |
+| A call into a vault wired to a pool, token, messenger, router or invoice code Veltrin doesn't use | `422` |
 | A fee above 1 XLM for one transaction | `422` |
 | More than 100 XLM in fees over the last 24 hours, more than 300 transactions in the last hour, or more than 30 in the last hour for one contract. A smart account's deployment counts against the account it creates | `429` |
 | A fourth new smart account from one connection in 24 hours. A deployment that fails doesn't count | `429` |
 
-Each fee is booked at the most it can cost before the transaction is sent, then settled at what the ledger charged, so the caps hold across requests and restarts. A transaction the network never accepted is unbooked. One that landed and failed keeps what it was charged, and the reply is `422` with its hash. The relay sends one transaction at a time.
+Each fee is booked at the most it can cost before the transaction is sent, then settled at what the ledger charged, so the caps hold across requests and restarts. A transaction the network refused is unbooked. One it never answered for keeps its booking until its time bound passes, then the relay looks up what became of it.
+
+`GET /relay/new-account` answers `{ "sponsored": true, "reason": null }`, or why Veltrin wouldn't pay for a new account right now, so a page can ask before it opens a passkey prompt. One that landed and failed keeps what it was charged, and the reply is `422` with its hash. The relay sends one transaction at a time.
 
 The smart account code is OpenZeppelin's stellar-accounts v0.8.0, wasm `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`, as smart-account-kit 0.11.1 deploys it. Neither the kit nor this relay has been audited.
 
