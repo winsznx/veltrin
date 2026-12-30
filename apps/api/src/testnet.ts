@@ -24,7 +24,6 @@ import {
   transactionValidUntil,
   verifySigned,
   xlmBalance,
-  type Call,
 } from "@veltrin/chains/stellar";
 import { deployVaultOperation, ownerCall } from "@veltrin/chains/owner";
 import { invoicePayment, readCollectionBurn } from "@veltrin/chains/payment";
