@@ -3,6 +3,8 @@
  * period reads on /app/rules.
  */
 
+import type { AccountRule } from "./api.ts";
+
 const CAP_PATTERN = /^\d+(\.\d{1,7})?$/;
 const MAX_CAP = 1_000_000;
 const DAY_SECONDS = 86_400;
@@ -24,4 +26,9 @@ export function per(seconds: number): string {
   if (seconds === DAY_SECONDS) return "a day";
   if (seconds === HOUR_SECONDS) return "an hour";
   return seconds % HOUR_SECONDS === 0 ? `every ${seconds / HOUR_SECONDS} hours` : `every ${seconds} seconds`;
+}
+
+/** The account's rules that let a scheduler key repay `vault`'s debt now, as the chain holds them. Two rules mean two caps a day. */
+export function repayRulesOnChain(rules: readonly AccountRule[], vault: string): AccountRule[] {
+  return rules.filter(({ limits }) => limits?.kind === "repay" && limits.vault === vault);
 }

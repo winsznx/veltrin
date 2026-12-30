@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { capProblem, per } from "./repay-cap.ts";
+import { capProblem, per, repayRulesOnChain } from "./repay-cap.ts";
+import type { AccountRule } from "./api.ts";
 
 test("a whole number of USDC is a cap", () => {
   // #given a cap of 25 USDC
@@ -92,4 +93,24 @@ test("a period of odd seconds reads in seconds", () => {
   // #when it is put in words
   // #then it counts the seconds
   assert.equal(per(90), "every 90 seconds");
+});
+
+const VAULT = "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X";
+const guarded = (id: number, kind: "repay" | "pay_out", vault = VAULT): AccountRule => ({
+  id,
+  name: "",
+  context: { kind: "call", contract: vault },
+  validUntil: null,
+  signers: [],
+  signerIds: [],
+  policies: [],
+  limits: { kind, vault, cap: "1", periodSeconds: 86_400, notBefore: "", scheduler: { verifier: "", publicKey: "" }, payout: null, lastPaid: null },
+});
+
+test("every repayment rule the chain has for the vault is found, and no other rule", () => {
+  // #given two repayment rules, a schedule, and a repayment rule for another vault
+  const rules = [guarded(2, "repay"), guarded(3, "pay_out"), guarded(4, "repay"), guarded(5, "repay", "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A")];
+
+  // #then both of this vault's are found
+  assert.deepEqual(repayRulesOnChain(rules, VAULT).map(({ id }) => id), [2, 4]);
 });

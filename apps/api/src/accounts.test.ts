@@ -183,12 +183,15 @@ test("the only passkey that signs alone can't be removed", async () => {
   await assert.rejects(prepareRuleRemoval(chain, ACCOUNT, 0), refusal(409, /only passkey/));
 });
 
-test("a scheduler's rule isn't removed from Settings", async () => {
+test("a scheduler's rule can always be removed, whether or not Veltrin has a record of it", async () => {
   // #given a rule Veltrin's scheduler key signs under
-  const { chain } = fakeAccount([passkeyRule(0, "AAAA"), { ...recoveryRule, id: 3, context: { kind: "call", contract: VAULT }, policies: [VAULT_POLICY] }]);
+  const { chain, built } = fakeAccount([passkeyRule(0, "AAAA"), { ...recoveryRule, id: 3, context: { kind: "call", contract: VAULT }, policies: [VAULT_POLICY] }]);
 
-  // #then it's refused with where to turn it off
-  await assert.rejects(prepareRuleRemoval(chain, ACCOUNT, 3), refusal(409, /where you set it up/));
+  // #when its removal is asked for
+  await prepareRuleRemoval(chain, ACCOUNT, 3);
+
+  // #then the call removes the rule
+  assert.equal(built[0]?.method, "remove_context_rule");
 });
 
 test("an account without a recovery key can't add a passkey this way", async () => {

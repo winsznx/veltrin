@@ -5,7 +5,7 @@ import { api, type AccountRule, type AccountRules, type RepayRule, type RuleLimi
 import { repayRuleAsk, ruleRemovalAsk } from "../../lib/asks.ts";
 import { ago, day, money, short } from "../../lib/format.ts";
 import { useRepayRule } from "../../lib/queries.ts";
-import { capProblem, per } from "../../lib/repay-cap.ts";
+import { capProblem, per, repayRulesOnChain } from "../../lib/repay-cap.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo } from "../../ui/brand.tsx";
 import { stellarExpert } from "../../ui/copy.tsx";
@@ -14,7 +14,7 @@ import { ErrorState, InlineError, Skeleton } from "../../ui/states.tsx";
 
 type Asked = RepayRule & { func: string; auth: string[] };
 /** A change the account signed and the relay sent, kept so a retry finishes it instead of signing again. */
-type Sent = { kind: "set"; id: string; hash: string } | { kind: "remove"; id: string };
+type Sent = { kind: "set"; id: string; hash: string } | { kind: "remove"; id: string | null };
 
 const messageOf = (caught: unknown): string => (caught instanceof Error ? caught.message : String(caught));
 
@@ -194,7 +194,7 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
 
   const finish = async (change: Sent): Promise<void> => {
     if (change.kind === "set") await api.post(`/vaults/${vault}/repay-rule/${change.id}/confirm`, { ruleId: await ruleIdOf(change.hash) });
-    else await api.post(`/vaults/${vault}/repay-rule/${change.id}/removed`);
+    else if (change.id !== null) await api.post(`/vaults/${vault}/repay-rule/${change.id}/removed`);
     setSent(null);
     await refresh();
   };
@@ -232,17 +232,29 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
     });
   };
 
+  /** Turns off a rule the chain has and Veltrin's record doesn't: a change that landed after this page lost sight of it. */
+  const turnOffUnlisted = (ruleId: number): void => {
+    void run(async () => {
+      const asked = await api.post<{ func: string; auth: string[] }>(`/accounts/${account}/rules/${ruleId}/remove`);
+      await relayed(asked.func, await signAuth(asked.auth, "Turn off automatic repayment", [ruleRemovalAsk(ruleId)]));
+      return { kind: "remove", id: null };
+    });
+  };
+
+  if (rules.isError && !rules.data) return <ErrorState title="Your account's rules didn't load, so this can't say whether automatic repayment is on" error={rules.error} retry={() => void rules.refetch()} />;
   if (reading.isError) return <ErrorState title="Automatic repayment didn't load" error={reading.error} retry={() => void reading.refetch()} />;
-  if (!reading.data) return <Skeleton width="100%" height={260} radius={16} />;
+  if (!reading.data || !rules.data) return <Skeleton width="100%" height={260} radius={16} />;
   const { offered, rule } = reading.data;
-  const onChain = rule && rule.ruleId !== null ? rules.data?.rules.find(({ id }) => id === rule.ruleId) : undefined;
+  const held = repayRulesOnChain(rules.data.rules, vault);
+  const onChain = rule && rule.ruleId !== null ? held.find(({ id }) => id === rule.ruleId) : undefined;
+  const unlisted = held.filter(({ id }) => id !== rule?.ruleId);
   const capError = touched ? capProblem(cap) : null;
 
   return (
     <section className="card card-pad repay-card" aria-labelledby="repay-title">
       <div className="rule-pause-head">
         <h2 id="repay-title">Automatic repayment</h2>
-        {rule ? (
+        {rule || held.length > 0 ? (
           <Pill tone="done" icon={CircleCheck}>
             On
           </Pill>
@@ -255,6 +267,22 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
       <p className="hint">
         Once a day, Veltrin's scheduler key repays as much of your vault's debt as its USDC cash and your cap allow. A rule on your account lets that key call your vault's repay and nothing else, and Veltrin's vault policy holds it to the cap on chain.
       </p>
+      {sent?.kind !== "set" &&
+        unlisted.map(({ id, limits }) => (
+          <div key={id} className="notice notice-warn" role="status">
+            <RotateCcw className="i" aria-hidden="true" />
+            <div>
+              <b>Rule #{id} on your account is live, and Veltrin has no record of it.</b>
+              <p>
+                It lets a scheduler key repay up to {money(limits?.cap ?? "0")} USDC {per(limits?.periodSeconds ?? 0)}. This can happen when a change lands after the page loses its connection. Turn it off, then set the cap you want.
+              </p>
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => turnOffUnlisted(id)} disabled={pending}>
+                {pending && <LoaderCircle className="i spin" aria-hidden="true" />}
+                Turn off rule #{id}
+              </button>
+            </div>
+          </div>
+        ))}
       {!offered ? (
         <p className="notice notice-info">
           <RotateCcw className="i" aria-hidden="true" />
@@ -273,7 +301,7 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
           </div>
           <p className="hint">Turning it off removes the rule from your account. The scheduler key can't repay after that, and nothing else on the account changes.</p>
         </>
-      ) : (
+      ) : unlisted.length > 0 && sent?.kind !== "set" ? null : (
         <form className="form" onSubmit={turnOn} noValidate>
           <div className="field">
             <label htmlFor="repay-cap">

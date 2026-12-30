@@ -145,13 +145,14 @@ export async function prepareSeparation(chain: AccountChain, account: string) {
   return { next };
 }
 
-/** The account's call that removes one passkey's rule or a recovery key, for a passkey that stays to sign. */
+/** The account's call that removes one of its rules, for a passkey that stays to sign. The last passkey that signs alone can't go. */
 export async function prepareRuleRemoval(chain: AccountChain, account: string, ruleId: number) {
   const rules = await chain.rulesOf(await smartAccount(chain, account));
   const rule = rules.find(({ id }) => id === ruleId) ?? refuse("the account has no such rule", 404);
   if (isRecovery(account)(rule)) return forSigners(chain, account, "Remove the recovery key", removeRule(account, ruleId));
   const passkey = rule.signers[0];
-  if (passkey?.kind !== "passkey" || passkeyStanding([rule], passkey.credentialId).kind !== "alone") refuse("only a passkey's own rule or a recovery key is removed here. Turn off a schedule or automatic repayment where you set it up", 409);
+  if (rule.policies.includes(VAULT_POLICY)) return forSigners(chain, account, "Remove the scheduler key's rule", removeRule(account, ruleId));
+  if (passkey?.kind !== "passkey" || passkeyStanding([rule], passkey.credentialId).kind !== "alone") refuse("Veltrin didn't add that rule, so it isn't removed here", 409);
   const others = rules.filter(({ id }) => id !== ruleId);
   const staying = others.some(({ signers }) => signers.some((signer) => signer.kind === "passkey" && passkeyStanding(others, signer.credentialId).kind === "alone"));
   if (!staying) refuse("that's the only passkey that signs for this account. Add another first", 409);
