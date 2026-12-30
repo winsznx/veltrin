@@ -108,7 +108,7 @@ It holds no XLM, since the API's fee relay pays its fees. Removing the rule take
 
 Relaying a payout costs the worker gas, and anyone can sign a payout straight to their own vault. So for payouts made outside the app, the worker relays only those from 1 USDC, and at most 5 a vault in any 24 hours.
 
-## Prices are checked before credit
+## The API checks prices before credit
 
 Credit depends on the price of XLM, so before it lends the API checks the Blend pool's own price against RedStone. The pool reads Reflector's price, so Reflector can't check it. The pool's price has to be under two hours old and within 200 basis points of RedStone's fresh price. If it isn't, new credit stops and the app says which check failed. Paying from cash and selling don't depend on this check. [Prices and health](/docs/prices-and-health) has the full rules and the recorded readings.
 

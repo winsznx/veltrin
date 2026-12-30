@@ -120,7 +120,7 @@ The record of one payment, in or out. It shows the hash on Stellar and on the ot
 
 ### RedStone
 
-An independent price feed on Stellar. The Blend v2.1 pool's oracle reads [Reflector](/docs/glossary#reflector), so RedStone is the one feed the API checks the pool's price against before it lets a payment borrow. See [Prices and health](/docs/prices-and-health).
+A price feed on Stellar, run apart from the pool's own. The Blend v2.1 pool's oracle reads [Reflector](/docs/glossary#reflector), so RedStone is the one feed the API checks the pool's price against before it lets a payment borrow. The vault contract doesn't check it, so a borrow signed straight to the vault skips it. See [Prices and health](/docs/prices-and-health).
 
 ### Reflector
 

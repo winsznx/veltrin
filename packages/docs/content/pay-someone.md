@@ -61,7 +61,7 @@ The summary on the right reads like this.
 | **Interest** | What the new borrowing would cost a day at the pool's rate now. |
 | **Debt after** | Your debt once the payment goes out. |
 
-Under the summary, a line lists how far Reflector's and RedStone's prices for each asset sit from the pool's price, in percent. The note under the button reads "Quote held for" a countdown, then "Nothing moves until you sign." A quote lasts two minutes. [Fund a payment](/docs/fund-a-payment#the-two-minute-quote) covers what happens when it runs out.
+Under the summary, a line lists how far RedStone's price for each asset sits from the pool's price, in percent. The note under the button reads "Quote held for" a countdown, then "Nothing moves until you sign." A quote lasts two minutes. [Fund a payment](/docs/fund-a-payment#the-two-minute-quote) covers what happens when it runs out.
 
 ## The fee you see before signing
 

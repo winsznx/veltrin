@@ -11,7 +11,7 @@ const CHAPTERS = [
   { id: "keys", title: "The API never holds your key" },
   { id: "passkeys", title: "A passkey account" },
   { id: "scheduler", title: "What Veltrin's scheduler key does" },
-  { id: "prices", title: "Prices are checked first" },
+  { id: "prices", title: "The API checks prices before credit" },
   { id: "testnet", title: "Testnet only" },
   { id: "limits", title: "Rate limits" },
 ];
@@ -68,9 +68,9 @@ export function Security(): ReactNode {
         </p>
       </InfoChapter>
 
-      <InfoChapter id="prices" title="Prices are checked first">
+      <InfoChapter id="prices" title="The API checks prices before credit">
         <p>
-          Credit depends on the price of XLM, so Veltrin checks the Blend pool's oracle before it quotes. The pool reads Reflector's price through Veltrin's deployment of Blend's oracle-aggregator, so Reflector can't check it, and RedStone does. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old. If RedStone's price is more than {PRICE_POLICY.maxGapBps} basis points away, or isn't fresh, the quote is refused and the app says which check failed.
+          Credit depends on the price of XLM, so the API compares the Blend pool's own price with one other feed, RedStone, before it lends. The pool reads Reflector's price through Veltrin's deployment of Blend's oracle-aggregator, so Reflector can't be the check. The pool's price has to be under {PRICE_POLICY.poolMaxAgeSeconds / 3600} hours old. If RedStone's price is more than {PRICE_POLICY.maxGapBps} basis points away, or isn't fresh, plans that borrow are refused and the app says which check failed. Veltrin's API makes that check before it builds a payment from credit. The vault doesn't, so a borrow you sign straight to the vault skips it.
         </p>
         <p>
           The recorded check put the pool at {gates.prices.pool} USD, {gates.prices.redstoneGapBps} basis points from RedStone.

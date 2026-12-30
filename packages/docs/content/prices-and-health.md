@@ -1,4 +1,4 @@
-Credit in Veltrin is a Blend loan against the XLM your vault holds, so its safety depends on the price of XLM. Veltrin reads three kinds of price: the Blend pool's own oracle, which decides your health, an independent feed that checks the oracle before any new credit, and Soroswap's reserves, which set the price of a sale.
+Credit in Veltrin is a Blend loan against the XLM your vault holds, so its safety depends on the price of XLM. Veltrin reads three kinds of price: the Blend pool's own oracle, which decides your health, one RedStone feed, which the API compares the oracle with before it builds a payment from credit, and Soroswap's reserves, which set the price of a sale.
 
 This page covers where each comes from, how your borrowing health is worked out, when new credit stops and what the app says then, and what liquidation means for your collateral.
 
@@ -45,13 +45,13 @@ Before it quotes any plan that borrows, and again when you send a signed payment
 | Enough fresh feeds | On the v2.1 pool, XLM and USDC each need RedStone's price to be fresh. The retired v2 pool needed two fresh feeds for XLM and one for USDC |
 | The prices agree | The pool's price is within 200 basis points of every fresh feed |
 
-The two-hour limit comes from the pool's oracle, which has published at least hourly in every reading so far, so two hours means it has missed one.
+The limit on the pool's own price dates from the retired v2 pool, whose operator's oracle published at least hourly. On the v2.1 pool it's never what stops credit: the oracle-aggregator returns no price at all once Reflector's is more than 15 minutes old, so an old price there reads as missing.
 
 The recorded check on the v2.1 pool put its XLM price at 0.1092584 USD, 117 seconds old. Reflector's price was the same to the basis point and the same age, as it should be for the feed the pool reads, and RedStone's was 21 basis points away ([record](/records/gate-zero/G0.8.json)). On the retired v2 pool the same check found Reflector 72 basis points away and RedStone 63 ([record](/records/v2/gate-zero/G0.8.json)). Before a 0.5 USDC payment from credit on the official v2.1 pool, XLM was 54 basis points from RedStone and USDC 1 ([record](/records/payments/payment-from-credit.json)).
 
 The review shows the result as a pill, "Prices agree within" the widest gap, or "Prices need a look", with each feed's gap beside it.
 
-The check runs in the API. The vault contract doesn't check prices, so a call made straight to the vault, without the API, skips it. Blend still refuses a borrow that would leave health below its minimum.
+The check runs in the API, against one feed. The vault contract doesn't check prices, so a borrow you sign straight to the vault, without the API, skips it. Blend still refuses a borrow that would leave health below its minimum.
 
 ## How health is worked out
 
@@ -85,9 +85,9 @@ If any price check fails, plans that borrow can't be used, and the **Credit** sc
 | "the pool's oracle has no price" | The oracle returned nothing for that asset |
 | "the pool's oracle reports impossible decimals" | The oracle's price can't be read safely |
 | "the pool's price is out of date" | It's over 2 hours old |
-| "no independent price is recent enough to compare" | Neither Reflector nor RedStone is fresh |
-| "only 1 independent price is recent enough, and credit against it needs 2" | XLM has one fresh feed, and collateral needs two |
-| "the pool's price is N basis points from Reflector" | A fresh feed is more than 200 basis points away. The same for RedStone. |
+| "no independent price is recent enough to compare" | RedStone has no fresh price. On the retired v2 pool, neither Reflector nor RedStone had one |
+| "only 1 independent price is recent enough, and credit against it needs 2" | Only on the retired v2 pool, where collateral needed two fresh feeds and one was |
+| "the pool's price is N basis points from RedStone" | RedStone's fresh price is more than 200 basis points away. On the retired v2 pool this could name Reflector too. |
 
 If prices fail between your quote and your signature, the payment is refused with "prices changed since the quote, so this credit can't go ahead:" followed by the reasons. Nothing is sent. Ask for a new quote once prices agree again.
 
@@ -114,6 +114,6 @@ Ways to keep room:
 - Repay from cash, or let your [income rule](/docs/your-income-rule) repay a share of each payment you get.
 - Add XLM. See [Add funds](/docs/add-funds).
 
-The pool's operator runs its oracle. A wrong price from them could get the vault liquidated, and Veltrin's price check only runs before new credit. It can't protect a position that's already open.
+The pool's price is Reflector's, read through an oracle-aggregator no key can change. A wrong price from Reflector could get the vault liquidated, and Veltrin's comparison with RedStone only runs before new credit. It can't protect a position that's already open.
 
 [Repay and withdraw](/docs/repay-and-withdraw) covers paying debt down and taking collateral out.

@@ -267,8 +267,9 @@ cash, a sale, cash plus credit, credit, and a sale plus credit. Each shows what 
 borrows, the debt and health before and after, the borrow rate, what the sale costs against the
 pool's price, and why it can't be used if it can't. Borrowing is off unless the request sets
 `allowBorrow`. Health is computed with the pool's own rounding. The v2.1 pool's oracle is Veltrin's deployment of
-Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price and RedStone is the
-independent check. New credit is refused when RedStone's price is stale or more than 200 basis
+Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price, and the API compares it
+with one other feed, RedStone, before it builds a payment from credit. The vault makes no such check, so a
+borrow the owner signs straight to the vault skips it. New credit is refused when RedStone's price is stale or more than 200 basis
 points from the pool's, and when RedStone has no fresh price at all. RedStone counts as fresh for
 two hours for XLM and a day for USDC. The retired v2 pool, priced by its operator's mock oracle,
 was checked against both Reflector and RedStone.

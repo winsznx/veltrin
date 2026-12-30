@@ -24,7 +24,7 @@ export const SOROSWAP = {
 /** The funded vault anyone can watch at /demo, without a wallet. */
 export const DEMO_VAULT = "CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X";
 
-/** The independent price feeds Veltrin compares a pool's prices with before new credit. */
+/** The price feeds the API can compare a pool's prices with before new credit. On a pool that reads Reflector, that leaves RedStone alone. */
 export type PriceFeed = "Reflector" | "RedStone";
 
 export interface BlendPool {
