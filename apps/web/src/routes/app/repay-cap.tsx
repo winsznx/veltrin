@@ -9,6 +9,7 @@ import { capProblem, per, repayRulesOnChain } from "../../lib/repay-cap.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo } from "../../ui/brand.tsx";
 import { stellarExpert } from "../../ui/copy.tsx";
+import { PolicyNote } from "../../ui/policy-note.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { ErrorState, InlineError, Skeleton } from "../../ui/states.tsx";
 
@@ -303,6 +304,7 @@ function RepayCapCard({ account, vault }: { account: string; vault: string }): R
         </>
       ) : unlisted.length > 0 && sent?.kind !== "set" ? null : (
         <form className="form" onSubmit={turnOn} noValidate>
+          <PolicyNote />
           <div className="field">
             <label htmlFor="repay-cap">
               Most Veltrin may repay in a day <small>From your vault's USDC cash</small>
