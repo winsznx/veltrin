@@ -6,6 +6,7 @@ import { amount, compare, isPositive, money, owed, yearly } from "../../lib/form
 import { fallToFloor } from "../../lib/health.ts";
 import { refusedByLiquidation } from "../../lib/liquidation.ts";
 import { usePosition } from "../../lib/queries.ts";
+import { repayRequest } from "../../lib/repay.ts";
 import { repaysDebt } from "../../lib/split.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
@@ -275,7 +276,8 @@ export function Credit(): ReactNode {
           max={inDebt && isPositive(p.cash) ? repayMax : null}
           showMax={repayMax === p.debt ? owed : money}
           submit="Repay"
-          body={(value) => ({ action: "repay", amount: value })}
+          body={(value) => ({ action: "repay", amount: repayRequest(value, p.debt, p.cash) })}
+          warn={(value) => (compare(repayRequest(value, p.debt, p.cash), value) === 0 ? null : <p className="hint">You'll sign for up to {money(repayRequest(value, p.debt, p.cash))} USDC, to cover interest until it lands. The vault pays only what it owes.</p>)}
           unavailable={!inDebt ? "Nothing to repay." : p.liquidating ? refusedByLiquidation(p) : !isPositive(p.cash) ? "There's no cash in the vault to repay with. Add USDC or wait for income." : null}
         >
           Pays the pool from the vault's cash. Health goes up and interest stops on what you repay.
