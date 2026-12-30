@@ -246,7 +246,7 @@ export function Credit(): ReactNode {
           </dd>
         </div>
       </dl>
-      <p className="hint">
+      <p className="hint credit-blockers">
         <Info className="i" aria-hidden="true" />
         <span>
           The Blend pool has {money(p.poolFree)} USDC left to lend, shared by every vault on it.
