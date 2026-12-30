@@ -164,12 +164,17 @@ export function askedRepayRule(wallet: string, vault: string, cap: bigint): Aske
   };
 }
 
+/** How much sooner than the chosen period a schedule's rule may let the next run go, so one paid a little late doesn't push back the rest. */
+const PERIOD_SLACK_SECONDS = 3600;
+
 /** What the person chose for a scheduled payment's rule. Amounts in Stellar units. */
 export interface ChosenPayOut {
   recipient: `0x${string}`;
   domain: number;
   /** What the recipient gets each time. */
   amount: bigint;
+  /** The most each run may let Circle keep. */
+  mostFee: bigint;
   everyDays: number;
   /** The first day, as UTC midnight in seconds. */
   startsAt: number;
@@ -193,7 +198,8 @@ export function askedPayOutRule(wallet: string, vault: string, chosen: ChosenPay
       if (recipient !== chosen.recipient.slice(2).toLowerCase().padStart(64, "0")) return "it pays someone other than the recipient you chose";
       if (Number(fields.domain) !== chosen.domain) return "it pays to another chain";
       if (maxFee < 0n || limits.maxAmount - maxFee !== chosen.amount) return "the amount it lets each payment send isn't the amount you chose";
-      if (limits.periodSeconds > period || limits.periodSeconds <= period - DAY_SECONDS) return "it pays on another period than the one you chose";
+      if (maxFee > chosen.mostFee) return "it lets each payment pay Circle more than the most you set";
+      if (limits.periodSeconds > period || limits.periodSeconds < period - PERIOD_SLACK_SECONDS) return "it pays on another period than the one you chose";
       if (limits.notBefore !== chosen.startsAt) return "it starts on another day";
       return (
         schedulerProblem(limits) ??

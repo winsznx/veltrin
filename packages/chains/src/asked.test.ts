@@ -113,16 +113,16 @@ test("a repayment rule with a second signer beside the scheduler is refused", ()
   assert.notEqual(problemFor({ ...rule, args }, askedRepayRule(OWNER, VAULT, XLM)), null);
 });
 
-const chosen: ChosenPayOut = { recipient: RECIPIENT, domain: 6, amount: 50_000_000n, everyDays: 7, startsAt: 1_767_225_600 };
+const chosen: ChosenPayOut = { recipient: RECIPIENT, domain: 6, amount: 50_000_000n, mostFee: 5_000_000n, everyDays: 7, startsAt: 1_767_225_600 };
 
-const payOutRule = (overrides: Partial<{ recipient: `0x${string}`; maxAmount: bigint; maxFee: bigint }> = {}): Call =>
+const payOutRule = (overrides: Partial<{ recipient: `0x${string}`; maxAmount: bigint; maxFee: bigint; periodSeconds: number }> = {}): Call =>
   addPayOutRule(OWNER, "Scheduled payment", {
     vault: VAULT,
     recipient: overrides.recipient ?? RECIPIENT,
     domain: 6,
     maxAmount: overrides.maxAmount ?? 50_300_000n,
     maxFee: overrides.maxFee ?? 300_000n,
-    periodSeconds: 7 * DAY_SECONDS - 3600,
+    periodSeconds: overrides.periodSeconds ?? 7 * DAY_SECONDS - 3600,
     notBefore: chosen.startsAt,
     scheduler: SCHEDULER,
   });
@@ -146,6 +146,22 @@ test("a payout rule that lets each payment send more than the owner chose is ref
     problemFor(payOutRule({ maxAmount: 90_300_000n }), askedPayOutRule(OWNER, VAULT, chosen)),
     "the amount it lets each payment send isn't the amount you chose",
   );
+});
+
+test("a payout rule that lets Circle keep more than the owner set is refused", () => {
+  // #given a rule that allows a 1,000,000 USDC fee on top of the right amount
+  const maxFee = 10_000_000_000_000n;
+
+  // #then it's refused naming the fee
+  assert.equal(problemFor(payOutRule({ maxAmount: chosen.amount + maxFee, maxFee }), askedPayOutRule(OWNER, VAULT, chosen)), "it lets each payment pay Circle more than the most you set");
+});
+
+test("a daily payout rule that could pay every second is refused", () => {
+  // #given a daily schedule whose rule waits one second between runs
+  const daily = { ...chosen, everyDays: 1 };
+
+  // #then it's refused naming the period
+  assert.equal(problemFor(payOutRule({ periodSeconds: 1 }), askedPayOutRule(OWNER, VAULT, daily)), "it pays on another period than the one you chose");
 });
 
 test("removing the rule the passkey signs under is refused", () => {

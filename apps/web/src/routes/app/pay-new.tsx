@@ -22,7 +22,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { getAddress, isAddress } from "viem";
 import { api, ApiError, type Chain, type Plan, type PlanKind, type Position, type PriceCheck, type Quote } from "../../lib/api.ts";
-import { quotedCall } from "../../lib/asks.ts";
+import { paymentAsk } from "../../lib/asks.ts";
+import { rememberTyped, typedFor } from "../../lib/typed-payment.ts";
 import { compare, money, owed, saleTerms, short } from "../../lib/format.ts";
 import { useChains, usePosition, useQuote } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -136,16 +137,16 @@ function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: 
     setPending(true);
     setError(null);
     try {
+      const typed = { recipient: recipient.address, amount: draft.amount.trim(), destination: destination?.key ?? draft.destination };
       const quote = await api.post<Quote>("/quotes", {
         vault,
-        destination: destination?.key ?? draft.destination,
-        recipient: recipient.address,
-        amount: draft.amount.trim(),
+        ...typed,
         allowBorrow: draft.allowBorrow,
         objective: draft.objective,
         minHealth: draft.minHealth.trim(),
         keepCash: draft.keepCash.trim(),
       });
+      rememberTyped(quote.id, typed);
       onQuote(quote);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -471,6 +472,11 @@ export function CreditGauge({ plan, position }: { plan: Plan; position: Position
   );
 }
 
+/** A passkey's prompt can't show the payment, so it signs only for a quote whose payment was typed in this tab. */
+function unknownQuote(): never {
+  throw new Error("This quote was made somewhere else, so this page can't check it's the payment you want. Tap Change payment, check the details and get a new quote.");
+}
+
 type PayStep = "idle" | "preparing" | "signing" | "sending";
 const PAY_STEP: Record<PayStep, string> = { idle: "", preparing: "Checking it against the vault", signing: "Waiting for you to sign", sending: "Sending to Stellar" };
 
@@ -478,7 +484,8 @@ const PAY_STEP: Record<PayStep, string> = { idle: "", preparing: "Checking it ag
 type BuiltPayment = { plan: PlanKind; transaction: string } | { plan: PlanKind; auth: string[] };
 
 function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote | undefined) => void; onRequote: (quote: Quote) => void }): ReactNode {
-  const { vault, canSign, sign, signAuth } = useSession();
+  const { viewer, vault, canSign, sign, signAuth } = useSession();
+  const byPasskey = viewer.kind === "owner" && viewer.passkey !== null;
   const quote = useQuote(id);
   const position = usePosition(vault);
   const now = useNow();
@@ -503,6 +510,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
   if (!quote.data) return <ReviewSkeleton />;
 
   const data = quote.data;
+  const typed = typedFor(id);
   if (data.transfer) return <Navigate to={`/app/pay/${data.transfer}`} replace />;
 
   const kind = prepared?.plan ?? data.chosenPlan ?? picked ?? data.recommended ?? data.plans.find(({ feasible }) => feasible)?.kind ?? data.plans[0]?.kind;
@@ -522,16 +530,15 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
     try {
       const fresh = await api.post<Quote>("/quotes", {
         ...(data.run ? { schedule: data.run.schedule } : {}),
-        destination: data.destinationChain,
         vault: data.vault,
-        recipient: data.recipient,
-        amount: data.recipientGetsAtLeast,
+        ...(typed ?? { destination: data.destinationChain, recipient: data.recipient, amount: data.recipientGetsAtLeast }),
         allowBorrow: data.constraints.allowBorrow,
         objective: data.constraints.objective,
         minHealth: data.constraints.minHealth,
         keepCash: data.constraints.keepCash,
         ...(data.constraints.maxDebt ? { maxDebt: data.constraints.maxDebt } : {}),
       });
+      if (typed) rememberTyped(fresh.id, typed);
       setPicked(null);
       setPrepared(null);
       onRequote(fresh);
@@ -546,6 +553,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
     if (!plan) return;
     setError(null);
     try {
+      const ask = byPasskey ? paymentAsk(data.vault, typed ?? unknownQuote(), data, plan) : null;
       let built = prepared?.plan === plan.kind ? prepared : null;
       if (!built) {
         setStep("preparing");
@@ -556,10 +564,7 @@ function Review({ id, onEdit, onRequote }: { id: string; onEdit: (quote: Quote |
       }
       setStep("signing");
       const label = `Pay ${money(data.recipientGetsAtLeast)} USDC to ${short(data.recipient)}`;
-      const body =
-        "auth" in built
-          ? { quote: data.id, auth: await signAuth(built.auth, label, [{ kind: "payment", vault: data.vault, call: quotedCall(data, plan) }]) }
-          : { quote: data.id, transaction: await sign(built.transaction) };
+      const body = "auth" in built ? { quote: data.id, auth: await signAuth(built.auth, label, [ask ?? unknownQuote()]) } : { quote: data.id, transaction: await sign(built.transaction) };
       setStep("sending");
       const sent = await api.post<{ transfer: string }>("/payments", body);
       await client.invalidateQueries({ queryKey: ["vault"] });

@@ -55,12 +55,15 @@ interface Draft {
   maxTotal: string;
   memo: string;
   allowCredit: boolean;
+  /** The most a run may let Circle keep, for a passkey account's rule. */
+  feeCap: string;
 }
 
 function readDraft(draft: Draft): string | null {
   if (!isAddress(draft.recipient.trim(), { strict: false })) return "Enter the recipient's address. It starts with 0x and has 40 more characters.";
   if (!AMOUNT.test(draft.amount.trim()) || compare(draft.amount.trim(), "0") <= 0) return "Enter what each run pays, like 25 or 12.50.";
   if (!AMOUNT.test(draft.maxTotal.trim()) || compare(draft.maxTotal.trim(), draft.amount.trim()) < 0) return "The limit has to cover at least one run.";
+  if (!AMOUNT.test(draft.feeCap.trim())) return "Enter the most each run may pay Circle in fees, like 0.50.";
   if (draft.memo.trim() === "") return "Say what the payments are for, such as the invoice they pay.";
   if (draft.endsOn !== "" && draft.endsOn < draft.startsOn) return "The last run can't come before the first.";
   return null;
@@ -81,6 +84,7 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
     maxTotal: "",
     memo: "",
     allowCredit: false,
+    feeCap: "0.50",
   });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -195,10 +199,22 @@ function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): 
         </div>
       </div>
       {passkey ? (
-        <p className="hint">
-          Your passkey signs once to add this schedule to your account as a rule. Veltrin's scheduler key can then pay each run from the vault's cash, up to that run's amount and the network fee, and
-          call nothing else. Removing the rule stops it. Veltrin pays the network fee.
-        </p>
+        <>
+          <div className="field">
+            <label htmlFor="schedule-fee">Most each run may pay Circle in fees</label>
+            <div className="input-wrap">
+              <input id="schedule-fee" className="input" inputMode="decimal" value={draft.feeCap} aria-describedby="schedule-fee-note" onChange={(event) => change({ feeCap: event.target.value.replace(",", ".") })} />
+              <span className="unit">USDC</span>
+            </div>
+            <p id="schedule-fee-note" className="hint">
+              Circle's fee is added to what each run pays. The rule allows up to three times today's fee, so a rise doesn't stop the schedule, and your passkey won't sign a rule that allows more than this.
+            </p>
+          </div>
+          <p className="hint">
+            Your passkey signs once to add this schedule to your account as a rule. Veltrin's scheduler key can then pay each run from the vault's cash, up to that run's amount and this fee, and call nothing else. Removing the rule stops it. Veltrin pays the network
+            fee.
+          </p>
+        </>
       ) : (
         <>
           <label className="check">

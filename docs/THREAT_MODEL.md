@@ -45,13 +45,19 @@ in the browser and the fee relay sends them. A passkey prompt names the site, no
 only description the owner sees is the app's own label for the change. The API builds each change,
 so before the passkey or the recovery key signs, the page builds the call itself from what the
 owner chose, with the builders the API uses, and refuses any of the account's entries whose root
-invocation isn't that contract, method and arguments. Where Veltrin picks part of a call, the page
-holds that part to what the owner saw: a quoted payment must be the quote they reviewed, a
-scheduler rule's limits must be the ones they chose under an Ed25519 scheduler key, and a removal
+invocation isn't that contract, method and arguments. A payment is held to the recipient, amount and
+chain the owner typed in that browser tab, never to the quote's own copy of them, and a quote made
+anywhere else isn't signed for. From the quote it takes only Circle's fee, refused over 1 USDC, and
+what the plan borrows or sells, which must fit the kind of plan picked and is shown on the review. How
+much a sale sells and its minimum price are the API's figures, so a hostile API could set a poor
+price there that only the review shows. A schedule's rule is held to the recipient, amount, chain,
+first day and period the owner chose, no more than an hour early, and to the most they let each run
+pay Circle. Its total and last day aren't in the rule, so nothing on chain enforces them. A repayment
+rule is held to the cap they typed, once a day. Both must name an Ed25519 scheduler key, and a removal
 can never take out the rule the passkey is signing under. The page can't tell that a scheduler key is Veltrin's,
 but the rule's limits bound what any key under it can do. A vault call must be on one of the
 addresses the account's vault can have. Nested invocations aren't checked, since each is a call
-the root's own code makes. So a compromised API can't get a different change signed. If the web
+the root's own code makes. So a compromised API can't get another payment, cap or rule signed. If the web
 app itself were compromised, it could ask the passkey to sign a different change, and unlike a
 wallet's prompt, nothing outside the app would show it.
 
