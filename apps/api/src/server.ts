@@ -10,6 +10,7 @@ import { payInvoice } from "@veltrin/chains/payment";
 import { isPreflightBusy, requireEnv } from "@veltrin/chains/util";
 import { xlmBalance } from "@veltrin/chains/stellar";
 import { connect, migrate } from "@veltrin/store/database";
+import { secondsSinceBeat } from "@veltrin/store/heartbeat";
 import { sponsoredToday } from "@veltrin/store/sponsored";
 import { starterSentToday } from "@veltrin/store/starter-funds";
 import { runOfTransfer } from "@veltrin/store/schedules";
@@ -138,8 +139,8 @@ async function feePayerStatus(): Promise<unknown> {
 }
 
 async function status(): Promise<unknown> {
-  const [reading, step, demo, fees] = await Promise.all([cachedReadiness(), lastStepAt(sql), demoAllowance(sql, demoPayer), feePayerStatus()]);
-  return { ...reading, worker: { lastStepAt: step?.toISOString() ?? null }, demoPayer: demo, feePayer: fees };
+  const [reading, step, beat, demo, fees] = await Promise.all([cachedReadiness(), lastStepAt(sql), secondsSinceBeat(sql), demoAllowance(sql, demoPayer), feePayerStatus()]);
+  return { ...reading, worker: { lastStepAt: step?.toISOString() ?? null, checkedInSecondsAgo: beat }, demoPayer: demo, feePayer: fees };
 }
 
 async function receiptById(id: string): Promise<unknown> {

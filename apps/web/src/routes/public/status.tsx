@@ -3,13 +3,11 @@ import type { ReactNode } from "react";
 import type { Status } from "../../lib/api.ts";
 import { ago, clock, money } from "../../lib/format.ts";
 import { useStatus } from "../../lib/queries.ts";
+import { verdict, workerState, type WorkerState } from "../../lib/system-status.ts";
 import { ErrorState, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { InfoPage } from "./info.tsx";
 import { UTC } from "../../lib/time-zone.tsx";
-
-/** The API only knows when the worker last moved a transfer, so a quiet worker reads as idle, never as down. */
-const RECENT_STEP_MS = 5 * 60_000;
 
 function Row({ icon: Icon, name, detail, pill }: { icon: LucideIcon; name: string; detail: ReactNode; pill: ReactNode }): ReactNode {
   return (
@@ -38,16 +36,37 @@ function Health({ healthy }: { healthy: boolean }): ReactNode {
   );
 }
 
+const WORKER_PILL: Record<WorkerState, ReactNode> = {
+  running: (
+    <Pill tone="done" icon={CircleCheck}>
+      Working
+    </Pill>
+  ),
+  stopped: (
+    <Pill tone="warn" icon={CircleX}>
+      Stopped
+    </Pill>
+  ),
+  unknown: (
+    <Pill tone="split" icon={CirclePause}>
+      Unknown
+    </Pill>
+  ),
+};
+
+function workerDetail({ checkedInSecondsAgo, lastStepAt }: Status["worker"], checkedAt: number): string {
+  const seen = checkedInSecondsAgo === null || checkedInSecondsAgo === undefined ? "Hasn't checked in" : `Checked in ${ago(new Date(checkedAt - checkedInSecondsAgo * 1000).toISOString(), checkedAt)}`;
+  return lastStepAt ? `${seen}. The last step on any transfer was ${ago(lastStepAt, checkedAt)}` : `${seen}. No transfer has moved yet`;
+}
+
 function Board({ status, checkedAt }: { status: Status; checkedAt: number }): ReactNode {
-  const step = status.worker.lastStepAt;
-  const moving = step !== null && checkedAt - Date.parse(step) < RECENT_STEP_MS;
-  const healthy = status.ready && status.database.healthy && status.stellar.healthy;
+  const { ok: healthy, text } = verdict(status);
   return (
     <>
       <div className={`status-summary ${healthy ? "is-ok" : "is-warn"}`} role="status">
         {healthy ? <CircleCheck className="i" aria-hidden="true" /> : <CircleX className="i" aria-hidden="true" />}
         <div>
-          <b>{healthy ? "Everything is working." : "Something is down."}</b>
+          <b>{text}</b>
           <span>Checked at {clock(new Date(checkedAt).toISOString(), UTC)} UTC. This page checks again every 30 seconds.</span>
         </div>
       </div>
@@ -55,12 +74,7 @@ function Board({ status, checkedAt }: { status: Status; checkedAt: number }): Re
         <Row icon={Activity} name="API" detail={status.ready ? "Answering and ready" : "Answering, but not ready"} pill={<Health healthy={status.ready} />} />
         <Row icon={Database} name="Database" detail="Quotes, transfers, receipts and invoices" pill={<Health healthy={status.database.healthy} />} />
         <Row icon={Satellite} name="Stellar RPC" detail="Testnet reads and transaction submission" pill={<Health healthy={status.stellar.healthy} />} />
-        <Row
-          icon={Workflow}
-          name="Settlement worker"
-          detail={step ? `Last moved a transfer ${ago(step, checkedAt)}` : "Hasn't moved a transfer yet"}
-          pill={moving ? <Pill tone="moving">Moving</Pill> : <Pill tone="split" icon={CirclePause}>Idle</Pill>}
-        />
+        <Row icon={Workflow} name="Settlement worker" detail={workerDetail(status.worker, checkedAt)} pill={WORKER_PILL[workerState(status.worker)]} />
         <Row
           icon={Send}
           name="Demo payer"

@@ -371,7 +371,8 @@ export interface Status {
   ready: boolean;
   database: { healthy: boolean };
   stellar: { healthy: boolean; ledger?: number; ledgerAgeSeconds?: number };
-  worker: { lastStepAt: string | null };
+  /** The last step may be the API's own, so only a check-in says the worker runs. Null if none ever checked in. */
+  worker: { lastStepAt: string | null; checkedInSecondsAgo: number | null };
   demoPayer: { available: boolean; perPayment: string; perVault: string; leftToday: string };
   /** The account Veltrin pays network fees from on testnet, or null when the relay is off. */
   feePayer: {

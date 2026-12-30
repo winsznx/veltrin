@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { RateLimited } from "@veltrin/chains/iris";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
+import { secondsSinceBeat } from "@veltrin/store/heartbeat";
 import { createInvoice, markListed } from "@veltrin/store/invoices";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { advance, claim, find, history, postpone, register } from "@veltrin/store/transfers";
@@ -182,4 +183,19 @@ test("a transfer stuck in a slow step holds up neither another transfer nor the 
 
   // #then the other transfer and the sweeper carry on, and no second lane touches the stuck transfer
   assert.deepEqual(whileStuck, { stuck: "SOURCE_SUBMITTING", free: "ATTESTATION_PENDING", sweptMeanwhile: true, stuckLookUps: 1 });
+});
+
+test("a running worker checks in even with nothing to move", async () => {
+  // #given a worker that has never checked in
+  await sql`DELETE FROM worker_heartbeat`;
+
+  // #when it runs
+  const stop = new AbortController();
+  const running = run(sql, { ...portsWith({}), messages: async () => [] }, () => {}, stop.signal, { lanes: 1 });
+  const seen = await eventually(async () => (await secondsSinceBeat(sql)) !== null);
+  stop.abort();
+  await running;
+
+  // #then its heartbeat is there for the status page
+  assert.equal(seen, true);
 });

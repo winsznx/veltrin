@@ -52,7 +52,7 @@
     "GET /status": {
       "status": 200,
       "contentType": "application/json",
-      "body": "{\"ready\":true,\"database\":{\"healthy\":true},\"stellar\":{\"healthy\":true,\"ledger\":6510969,\"ledgerAgeSeconds\":2},\"worker\":{\"lastStepAt\":\"2026-12-29T21:02:17.869Z\"},\"demoPayer\":{\"available\":true,\"perPayment\":\"5.000000\",\"perVault\":\"5.000000\",\"leftToday\":\"20.800591\"},\"feePayer\":{\"account\":\"GDWBXQ7DVCSRNUTFG647JPTO4UI3U6GQR3KP4G4ZQES2J6SJZH2OZDYU\",\"balanceXlm\":\"9876.5688416\",\"lastDay\":{\"transactions\":77,\"feesXlm\":\"3.3291927\"},\"starter\":{\"perAccountXlm\":\"20.0000000\",\"perDayXlm\":\"400.0000000\",\"floorXlm\":\"1000.0000000\",\"lastDay\":{\"accounts\":6,\"xlm\":\"120.0000000\"}}}}"
+      "body": "{\"ready\":true,\"database\":{\"healthy\":true},\"stellar\":{\"healthy\":true,\"ledger\":6510969,\"ledgerAgeSeconds\":2},\"worker\":{\"lastStepAt\":\"2026-12-29T21:02:17.869Z\",\"checkedInSecondsAgo\":4},\"demoPayer\":{\"available\":true,\"perPayment\":\"5.000000\",\"perVault\":\"5.000000\",\"leftToday\":\"20.800591\"},\"feePayer\":{\"account\":\"GDWBXQ7DVCSRNUTFG647JPTO4UI3U6GQR3KP4G4ZQES2J6SJZH2OZDYU\",\"balanceXlm\":\"9876.5688416\",\"lastDay\":{\"transactions\":77,\"feesXlm\":\"3.3291927\"},\"starter\":{\"perAccountXlm\":\"20.0000000\",\"perDayXlm\":\"400.0000000\",\"floorXlm\":\"1000.0000000\",\"lastDay\":{\"accounts\":6,\"xlm\":\"120.0000000\"}}}}"
     },
     "GET /vaults/CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X": {
       "status": 200,

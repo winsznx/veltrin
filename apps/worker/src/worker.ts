@@ -2,6 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { RateLimited } from "@veltrin/chains/iris";
 import { SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
+import { beat } from "@veltrin/store/heartbeat";
 import type { InvoiceCursor } from "@veltrin/store/invoices";
 import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
 import { followOnce, type Following } from "./follow.ts";
@@ -21,6 +22,8 @@ const LONGEST_RETRY_MS = 5 * 60_000;
 const LANES = 4;
 /** About two ledgers, so a payout made outside the app shows within seconds of landing. */
 const FOLLOW_MS = 10_000;
+/** The status page calls the worker down after a minute without one, so three can be missed. */
+const BEAT_MS = 15_000;
 
 export type Log = (event: string, detail: Record<string, unknown>) => void;
 
@@ -115,6 +118,16 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(sweepMs, undefined, { signal }).catch(() => undefined);
     }
   }
+  async function checkIn(): Promise<void> {
+    while (!signal.aborted) {
+      try {
+        await beat(sql);
+      } catch (error) {
+        log("heartbeat failed", { problem: String(error) });
+      }
+      await delay(BEAT_MS, undefined, { signal }).catch(() => undefined);
+    }
+  }
   async function follow(reading: Following): Promise<void> {
     const owners = new Map<string, string>();
     while (!signal.aborted) {
@@ -146,5 +159,5 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(REPAY_MS, undefined, { signal }).catch(() => undefined);
     }
   }
-  await Promise.all([sweep(), ...(following ? [follow(following)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
+  await Promise.all([checkIn(), sweep(), ...(following ? [follow(following)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
 }
