@@ -1,7 +1,7 @@
 import { Address, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { isBeingLiquidated, readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
-import { fastAllowance, forwardFee } from "@veltrin/chains/iris";
+import { fastAllowance, payoutFees } from "@veltrin/chains/iris";
 import { blendPool, type BlendPool, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
@@ -187,13 +187,13 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
 
     async readVault(vault, destination) {
       const known = await knownVault(vault, reads);
-      const [held, fee, sale] = await Promise.all([
+      const [held, fees, sale] = await Promise.all([
         holdings(vault, known),
-        fromCircle(forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold)),
+        fromCircle(payoutFees(STELLAR.domain, destination.domain, FINALITY.standard.threshold)),
         saleFor(reader, known.sells),
       ]);
       const { owner, situation, prices, liquidating } = held;
-      return { owner, situation: { ...situation, forwardFee: fee, creditBlockers: [], ...(liquidating ? { sale: null, saleBlocker: LIQUIDATING } : sale) }, prices };
+      return { owner, situation: { ...situation, ...fees, creditBlockers: [], ...(liquidating ? { sale: null, saleBlocker: LIQUIDATING } : sale) }, prices };
     },
 
     async creditBlockers(vault) {

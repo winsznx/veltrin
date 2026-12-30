@@ -56,13 +56,23 @@ const feeQuotes = remembered((path) => get<FeeQuote[]>(path), {
   pauseMs: (error) => (error instanceof RateLimited ? error.retryAfterMs : FEE_PAUSE_MS),
 });
 
-/** Circle's fee for submitting the destination mint, in CCTP's six-decimal units. */
-export async function forwardFee(source: number, destination: number, threshold: number): Promise<bigint> {
-  const quotes = await feeQuotes(`/v2/burn/USDC/fees/${source}/${destination}?forward=true`);
-  const fee = quotes?.find((quote) => quote.finalityThreshold === threshold)?.forwardFee;
-  assert(fee !== undefined, "Circle quoted no forwarding fee for this route");
-  return BigInt(fee.high);
+/** What Circle charges for a payout it also submits the destination mint of. */
+export interface PayoutFees {
+  /** For submitting the mint, in CCTP's six-decimal units. */
+  forwardFee: bigint;
+  /** For the burn itself, in possibly fractional basis points of what is burned. Zero on Stellar's routes today. */
+  burnFeeBps: number;
 }
+
+export async function payoutFees(source: number, destination: number, threshold: number): Promise<PayoutFees> {
+  const quotes = await feeQuotes(`/v2/burn/USDC/fees/${source}/${destination}?forward=true`);
+  const quote = quotes?.find(({ finalityThreshold }) => finalityThreshold === threshold);
+  assert(quote?.forwardFee !== undefined, "Circle quoted no forwarding fee for this route");
+  return { forwardFee: BigInt(quote.forwardFee.high), burnFeeBps: quote.minimumFee };
+}
+
+/** Circle's fee for submitting the destination mint, in CCTP's six-decimal units. */
+export const forwardFee = async (source: number, destination: number, threshold: number): Promise<bigint> => (await payoutFees(source, destination, threshold)).forwardFee;
 
 /** Circle's protocol fee for a transfer at this finality, in possibly fractional basis points. */
 export async function minimumFeeBps(source: number, destination: number, threshold: number): Promise<number> {

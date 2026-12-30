@@ -1,4 +1,5 @@
 import { SCALAR_7, borrow, borrowRate, ceilDiv, collateralIn, debtIn, health, utilization, reserveOf, withdraw, type Pool, type Positions } from "./blend.ts";
+import { feeForBps } from "./finality.ts";
 import { amountInFor, amountOut, type Market } from "./swap.ts";
 
 /** Stellar USDC has seven decimals and CCTP six, so a burn must be a multiple of ten Stellar units. */
@@ -66,6 +67,8 @@ export interface Situation {
   cash: bigint;
   /** Circle's highest forwarding fee for this route, CCTP units. */
   forwardFee: bigint;
+  /** Circle's own fee on the burn, in basis points of it, on top of the forwarding fee. None when left out. */
+  burnFeeBps?: number;
   /** Reasons not to lend right now, such as a price that cannot be trusted. */
   creditBlockers: string[];
   /** Null when the vault can't sell now. */
@@ -120,10 +123,21 @@ export interface FundingPlan {
   recommended: PlanKind | null;
 }
 
+/** The most Circle takes from a burn that has to deliver `net`, CCTP units: its forwarding fee, and its fee on the burn, which covers both. */
+function circleFees(net: bigint, { forwardFee, burnFeeBps = 0 }: Situation): bigint {
+  if (burnFeeBps >= 10_000) throw new RangeError(`a fee of ${burnFeeBps} basis points leaves nothing to deliver`);
+  let fees = forwardFee;
+  for (;;) {
+    const needed = forwardFee + feeForBps(net + fees, burnFeeBps);
+    if (needed <= fees) return fees;
+    fees = needed;
+  }
+}
+
 /** Plans one payment that must deliver at least `net` CCTP units to the recipient. */
 export function planFunding(net: bigint, situation: Situation, constraints: Constraints): FundingPlan {
   if (net <= 0n) throw new Error("the amount must be positive");
-  const maxFee = situation.forwardFee * STELLAR_UNITS_PER_CCTP_UNIT;
+  const maxFee = circleFees(net, situation) * STELLAR_UNITS_PER_CCTP_UNIT;
   const burn = net * STELLAR_UNITS_PER_CCTP_UNIT + maxFee;
   const usable = situation.cash > constraints.keepCash ? situation.cash - constraints.keepCash : 0n;
 

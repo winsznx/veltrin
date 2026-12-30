@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { POOL_MIN_HEALTH, SCALAR_7, borrow, borrowRate, freeToLend, health, maxBorrow, utilization } from "./blend.ts";
+import { feeForBps } from "./finality.ts";
 import { planFunding, type Constraints, type Situation } from "./planner.ts";
 import { POOL, POSITIONS, USDC, XLM } from "../test/fixtures.ts";
 import { amountOut } from "./swap.ts";
@@ -53,6 +54,16 @@ test("the burn covers the fee so the recipient gets at least the amount, in CCTP
   assert.equal(burn, 10_526_660n);
   assert.equal(burn % 10n, 0n);
   assert.equal(recipientGetsAtLeast, ONE_USDC);
+});
+
+test("a payout from a route Circle charges a burn fee on still delivers the whole amount", () => {
+  // #given Circle quoting 2 basis points on the burn beside its forwarding fee
+  const { burn, maxFee, recipientGetsAtLeast } = planFunding(ONE_USDC, situation({ burnFeeBps: 2 }), allowing);
+
+  // #then the fee limit covers both, and what is left after both is the amount
+  const burned = burn / 10n;
+  const charged = 52_666n + feeForBps(burned, 2);
+  assert.deepEqual([maxFee / 10n >= charged, burned - charged >= recipientGetsAtLeast, maxFee], [true, true, 528_770n]);
 });
 
 test("with no spare cash, splitting is refused for that reason alone", () => {
