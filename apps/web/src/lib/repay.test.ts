@@ -29,3 +29,10 @@ test("with cash for the debt and no more, exactly the debt is asked for", () => 
   // #then the vault isn't asked for cash it doesn't hold
   assert.equal(repayRequest("8", "8", "8.01"), "8");
 });
+
+test("the debt as it stood a moment ago still clears it", () => {
+  // #given an amount filled in just before the page read a slightly higher debt
+  // #when the owner repays it
+  // #then it counts as all of the debt
+  assert.equal(repayRequest("8", "8.0000056", "20"), "8.0800056");
+});
