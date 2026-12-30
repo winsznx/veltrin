@@ -8,6 +8,8 @@ export interface Delivery {
   recipient: string;
   /** What the recipient actually received, in CCTP units. */
   amount: bigint;
+  /** Where on Stellar's ledger it landed. Left out on EVM chains. */
+  position?: bigint;
 }
 
 export interface Submission {
@@ -32,6 +34,8 @@ export interface Allocation {
   repaid: bigint;
   reserved: bigint;
   released: bigint;
+  /** Where on the ledger it ran. */
+  position?: bigint;
 }
 
 /** Applies the owner's rule to a collection. */
@@ -41,7 +45,7 @@ export interface Allocator {
   prepare(vault: string, invoice: Uint8Array): Promise<Submission>;
   lookUp(tx: string, sentAfter: Date, validUntil: Date): Promise<Finding>;
   read(tx: string, invoice: Uint8Array): Promise<Allocation | undefined>;
-  /** Finds an allocation somebody else submitted for this invoice after `afterTx`. */
+  /** Finds the first allocation after `afterTx` for this invoice, whoever submitted it. */
   findByInvoice(vault: string, invoice: Uint8Array, afterTx: string): Promise<Allocation | undefined>;
 }
 

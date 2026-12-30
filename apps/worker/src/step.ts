@@ -211,7 +211,7 @@ async function recordDelivery(transfer: Transfer, ports: Ports, message: CctpMes
   if (delivery.amount !== expected) return needsAction(`delivered ${delivery.amount} instead of ${expected}`);
   return {
     to: "DELIVERY_CONFIRMED",
-    patch: { destinationTx: delivery.tx, delivered: delivery.amount },
+    patch: { destinationTx: delivery.tx, delivered: delivery.amount, deliveredPosition: delivery.position ?? null },
     detail: { tx: delivery.tx, delivered: delivery.amount.toString() },
   };
 }
@@ -253,11 +253,11 @@ async function confirmAllocation(transfer: Transfer, { allocator }: Ports): Prom
   return finding === "pending" ? { waitMs: POLL_MS } : { to: "DELIVERY_CONFIRMED", detail: { retry: `the allocation ${finding}` } };
 }
 
-function reconciled({ tx, ...amounts }: Allocation, by: string): Move {
+function reconciled({ tx, position, ...amounts }: Allocation, by: string): Move {
   const allocation = Object.fromEntries(Object.entries(amounts).map(([key, value]) => [key, value.toString()]));
   return {
     to: "RECONCILED",
-    patch: { allocationTx: tx, allocation },
+    patch: { allocationTx: tx, allocation, allocationPosition: position },
     detail: { tx, allocatedBy: by, ...allocation },
   };
 }

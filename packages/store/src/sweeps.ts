@@ -15,6 +15,8 @@ export interface SweptSplit {
   repaid: bigint;
   reserved: bigint;
   released: bigint;
+  /** Where on the ledger it ran, by its transaction order id. */
+  position?: bigint;
 }
 
 type Row = Record<string, unknown>;
@@ -47,18 +49,12 @@ export async function unsettledSweeps(sql: Database): Promise<SentSweep[]> {
 export async function settleSweep(sql: Database, tx: string, split: SweptSplit): Promise<void> {
   await sql`
     UPDATE sweeps SET settled_at = now(), received = ${split.received.toString()}, repaid = ${split.repaid.toString()},
-      reserved = ${split.reserved.toString()}, released = ${split.released.toString()}
+      reserved = ${split.reserved.toString()}, released = ${split.released.toString()},
+      position = ${split.position?.toString() ?? null}
     WHERE tx = ${tx} AND settled_at IS NULL`;
 }
 
 /** Forgets a sweep the ledger proved never landed, so the next sweep may try the address again. */
 export async function dropSweep(sql: Database, tx: string): Promise<void> {
   await sql`DELETE FROM sweeps WHERE tx = ${tx} AND settled_at IS NULL`;
-}
-
-/** What landed sweeps collected for an invoice, in Stellar USDC units. */
-export async function sweptInto(sql: Database, invoiceId: string): Promise<bigint> {
-  const [row] = await sql<{ swept: string | null }[]>`
-    SELECT sum(received) AS swept FROM sweeps WHERE invoice_id = ${invoiceId} AND settled_at IS NOT NULL`;
-  return BigInt(row?.swept ?? 0);
 }

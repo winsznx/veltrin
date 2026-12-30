@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import type { Database } from "@veltrin/store/database";
 import { createInvoice, findInvoice, markListed, type Invoice } from "@veltrin/store/invoices";
-import { sweptInto } from "@veltrin/store/sweeps";
+import { receivedInto } from "@veltrin/store/received";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import type { Finding } from "@veltrin/chains/stellar";
@@ -153,12 +153,12 @@ test("USDC sent straight to an invoice's address is counted once the sweep lands
   // #when the worker sweeps it, sweeps again before the ledger shows it, then again once it has landed
   await sweepOnce(sql, allocator, () => {});
   await sweepOnce(sql, allocator, () => {});
-  const before = await sweptInto(sql, paid.id);
+  const before = await receivedInto(sql, paid);
   ledger.finding = "confirmed";
   await sweepOnce(sql, allocator, () => {});
 
   // #then it sent one allocation, counted nothing until it landed, then counted what it received
-  assert.deepEqual({ sent: sent.length, before, after: await sweptInto(sql, paid.id) }, { sent: 1, before: 0n, after: 4_500_000n });
+  assert.deepEqual({ sent: sent.length, before, after: await receivedInto(sql, paid) }, { sent: 1, before: 0n, after: 4_500_000n });
 });
 
 test("a sweep the ledger shows never landed is forgotten, so the address is tried again", async () => {
@@ -172,5 +172,5 @@ test("a sweep the ledger shows never landed is forgotten, so the address is trie
   await sweepOnce(sql, allocator, () => {});
 
   // #then it sends a second allocation and counts nothing yet
-  assert.deepEqual({ sent: sent.length, swept: await sweptInto(sql, paid.id) }, { sent: 2, swept: 0n });
+  assert.deepEqual({ sent: sent.length, swept: await receivedInto(sql, paid) }, { sent: 2, swept: 0n });
 });

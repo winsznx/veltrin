@@ -75,6 +75,7 @@ function transfer(changes: Partial<Transfer> = {}): Transfer {
     attestation: "0xaa",
     destinationTx: null,
     delivered: null,
+    deliveredPosition: null,
     allocationTx: null,
     allocation: null,
     problem: null,

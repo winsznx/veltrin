@@ -23,6 +23,7 @@ const payout = (changes: Partial<Transfer>): Transfer => ({
   attestation: null,
   destinationTx: "mint",
   delivered: null,
+  deliveredPosition: null,
   allocationTx: null,
   allocation: null,
   problem: null,

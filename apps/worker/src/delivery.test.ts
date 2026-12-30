@@ -172,13 +172,13 @@ test("a Base mint of a token other than USDC is not a delivery", async () => {
   assert.equal(delivery, undefined);
 });
 
-test("a recorded Stellar mint reports the collection it paid and the amount in CCTP units", async () => {
+test("a recorded Stellar mint reports the collection it paid, the amount in CCTP units and where on the ledger it landed", async () => {
   // #given the worker's own mint_and_forward of a 0.5 USDC payment, less Circle's 65-unit fee
   answer("getTransaction", stellar.transaction);
   // #when the parser reads it for that payment's message
   const delivery = await soroban.readDelivery(stellar.transaction.txHash, decodeMessage(stellar.message));
   // #then it reports the invoice's collection and the seven-decimal amount in six decimals
-  assert.deepEqual(delivery, { tx: stellar.transaction.txHash, recipient: COLLECTION, amount: 499_935n });
+  assert.deepEqual(delivery, { tx: stellar.transaction.txHash, recipient: COLLECTION, amount: 499_935n, position: (6_350_059n << 32n) | (20n << 12n) });
 });
 
 test("a Stellar mint is not taken as delivering a message it didn't carry", async () => {
@@ -263,6 +263,7 @@ function transfer(changes: Partial<Transfer>): Transfer {
     attestation: "0xaa",
     destinationTx: base.receipt.transactionHash,
     delivered: null,
+    deliveredPosition: null,
     allocationTx: null,
     allocation: null,
     problem: null,

@@ -22,7 +22,7 @@ import {
   staleUnlistedInvoices,
   type Invoice,
 } from "@veltrin/store/invoices";
-import { sweptInto } from "@veltrin/store/sweeps";
+import { receivedInto } from "@veltrin/store/received";
 import { listByInvoice } from "@veltrin/store/transfers";
 import { RequestError, registerBurn } from "./payments.ts";
 import { prepareAction, requireVault, type Prepared, type VaultChain } from "./vaults.ts";
@@ -76,19 +76,16 @@ async function existing(sql: Database, id: string): Promise<Invoice> {
 /**
  * The invoice as a payer or its owner sees it. Paid means delivered and counted, never just sent:
  * a payment Veltrin followed in counts once it is delivered, and USDC sent straight to the address
- * counts once the worker's sweep has applied the owner's rule to it.
+ * counts once an allocation has applied the owner's rule to it.
  */
 async function show(sql: Database, chain: InvoiceChain, invoice: Invoice) {
-  const [open, transfers, swept] = await Promise.all([
+  const [open, transfers, received] = await Promise.all([
     chain.exists(invoice.collection),
     listByInvoice(sql, invoice.invoice),
-    sweptInto(sql, invoice.id),
+    receivedInto(sql, invoice),
   ]);
   if (open && !invoice.listedAt) await markListed(sql, invoice.id);
-  const followed = transfers
-    .filter(({ state }) => fundsState(state) === "delivered")
-    .reduce((sum, { delivered: amount, amount: sent }) => sum + (amount ?? sent ?? 0n), 0n);
-  const delivered = followed + toCctpUnits(swept);
+  const delivered = toCctpUnits(received);
   const moving = transfers.filter(({ state }) => ["in_transit", "unconfirmed"].includes(fundsState(state)));
   const status = !open ? "not_open" : delivered >= invoice.amount ? "paid" : moving.length > 0 ? "paying" : delivered > 0n ? "partly_paid" : "open";
   return {

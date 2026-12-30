@@ -407,10 +407,13 @@ export interface ContractEvent {
   data: unknown;
 }
 
-export async function transactionEvents(hash: string): Promise<{ ledger: number; events: ContractEvent[] } | undefined> {
+/** A transaction's order id on the network, as SEP-35 packs it: the ledger, then the transaction's place in it. */
+export const transactionPosition = (ledger: number, applicationOrder: number): bigint => (BigInt(ledger) << 32n) | (BigInt(applicationOrder) << 12n);
+
+export async function transactionEvents(hash: string): Promise<{ ledger: number; position: bigint; events: ContractEvent[] } | undefined> {
   const found = await server.getTransaction(hash);
   if (found.status !== rpc.Api.GetTransactionStatus.SUCCESS) return undefined;
-  return { ledger: found.ledger, events: found.events.contractEventsXdr.flat().map(decodeEvent) };
+  return { ledger: found.ledger, position: transactionPosition(found.ledger, found.applicationOrder), events: found.events.contractEventsXdr.flat().map(decodeEvent) };
 }
 
 /**

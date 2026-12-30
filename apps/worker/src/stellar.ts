@@ -2,7 +2,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
 import { hexToBytes, type Hex } from "viem";
 import { STELLAR } from "@veltrin/chains/network";
-import { arg, lookUp, prepare, read, server, transactionEvents, type ContractEvent } from "@veltrin/chains/stellar";
+import { arg, lookUp, prepare, read, server, transactionEvents, transactionPosition, type ContractEvent } from "@veltrin/chains/stellar";
 import { balanceOf, toCctpUnits } from "@veltrin/chains/vault";
 import type { Allocation, Allocator, Chain } from "./ports.ts";
 
@@ -36,7 +36,9 @@ export function stellarChain(keeper: Keypair): Chain {
       }),
 
     async readDelivery(tx, { nonce }) {
-      const events = (await transactionEvents(tx))?.events ?? [];
+      const landed = await transactionEvents(tx);
+      if (!landed) return undefined;
+      const { events, position } = landed;
       const received = events.findIndex(
         (event) => isNamed(event, STELLAR.transmitter, "message_received") && `0x${hex(event.topics[2])}` === nonce,
       );
@@ -48,12 +50,14 @@ export function stellarChain(keeper: Keypair): Chain {
         amount: bigint;
         token: string;
       };
-      return token === STELLAR.usdc ? { tx, recipient: forward_recipient, amount: toCctpUnits(amount) } : undefined;
+      return token === STELLAR.usdc ? { tx, recipient: forward_recipient, amount: toCctpUnits(amount), position } : undefined;
     },
   };
 }
 
-type AllocatedData = Omit<Allocation, "tx">;
+type AllocatedData = Omit<Allocation, "tx" | "position">;
+
+const positionOf = ({ ledger, transactionIndex }: rpc.Api.EventResponse): bigint => transactionPosition(ledger, transactionIndex);
 
 export function vaultAllocator(keeper: Keypair): Allocator {
   return {
@@ -64,9 +68,9 @@ export function vaultAllocator(keeper: Keypair): Allocator {
     lookUp,
 
     async read(tx, invoice) {
-      const events = (await transactionEvents(tx))?.events ?? [];
-      const allocated = events.find(({ topics }) => topics[0] === "allocated" && hex(topics[1]) === hex(invoice));
-      return allocated && { tx, ...(allocated.data as AllocatedData) };
+      const landed = await transactionEvents(tx);
+      const allocated = landed?.events.find(({ topics }) => topics[0] === "allocated" && hex(topics[1]) === hex(invoice));
+      return landed && allocated && { tx, position: landed.position, ...(allocated.data as AllocatedData) };
     },
 
     async findByInvoice(vault, invoice, afterTx) {
@@ -75,11 +79,11 @@ export function vaultAllocator(keeper: Keypair): Allocator {
       const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [vault] }];
       let page = await server.getEvents({ startLedger: mint.ledger, filters, limit: EVENT_PAGE });
       for (;;) {
-        const match = page.events.find(({ topic }) => {
-          const [name, id] = topic.map((value) => scValToNative(value));
-          return name === "allocated" && hex(id) === hex(invoice);
+        const match = page.events.find((event) => {
+          const [name, id] = event.topic.map((value) => scValToNative(value));
+          return name === "allocated" && hex(id) === hex(invoice) && positionOf(event) > mint.position;
         });
-        if (match) return { tx: match.txHash, ...(scValToNative(match.value) as AllocatedData) };
+        if (match) return { tx: match.txHash, position: positionOf(match), ...(scValToNative(match.value) as AllocatedData) };
         const { cursor } = page;
         page = await server.getEvents({ cursor, filters, limit: EVENT_PAGE });
         if (page.events.length === 0 && page.cursor === cursor) return undefined;

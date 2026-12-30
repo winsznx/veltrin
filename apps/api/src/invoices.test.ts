@@ -7,7 +7,7 @@ import type { Database } from "@veltrin/store/database";
 import { findInvoice } from "@veltrin/store/invoices";
 import { saveSweep, settleSweep } from "@veltrin/store/sweeps";
 import { temporaryDatabase } from "@veltrin/store/testing";
-import { register } from "@veltrin/store/transfers";
+import { advance, claim, register, type Claim } from "@veltrin/store/transfers";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { NOW, VAULT, fakeChain, refusal } from "../test/fake-chain.ts";
 import { Prepared } from "./vaults.ts";
@@ -200,6 +200,44 @@ test("an invoice paid by a straight USDC transfer reads as paid once the worker'
   // #then it was open while the sweep was in flight, and is paid in full after
   assert.deepEqual([whileSending, shown.status, shown.received], ["open", "paid", "4.500000"]);
 });
+
+test("half a payment the sweep took, reported afterwards, leaves the invoice half paid", async () => {
+  // #given an open 4 USDC invoice whose payer delivered 2 USDC themselves, already swept
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake, "4");
+  fake.open.add(invoice.collection);
+  const tx = randomBytes(32).toString("hex");
+  await saveSweep(sql, { tx, invoiceId: invoice.id, validUntil: new Date(NOW + 60_000) });
+  await settleSweep(sql, tx, { received: 20_000_000n, repaid: 0n, reserved: 0n, released: 20_000_000n, position: 200n });
+
+  // #when the payer reports that burn and the worker proves its delivery
+  await deliverInto(invoice.id, { delivered: 2_000_000n, deliveredPosition: 100n });
+  const shown = await getInvoice(sql, fake.chain, invoice.id);
+
+  // #then the 2 USDC is counted once
+  assert.deepEqual([shown.status, shown.received], ["partly_paid", "2.000000"]);
+});
+
+/** Follows one payment into an invoice as far as its proven delivery, and returns the worker's hold on it. */
+async function deliverInto(id: string, delivery: { delivered: bigint; deliveredPosition: bigint }): Promise<Claim> {
+  const { vault, collection, invoice } = (await findInvoice(sql, id))!;
+  const { id: transfer } = await register(sql, {
+    direction: "in",
+    speed: "fast",
+    sourceDomain: 6,
+    destinationDomain: 27,
+    sourceTx: `0x${randomBytes(32).toString("hex")}`,
+    sourceValidUntil: null,
+    vault,
+    recipient: collection,
+    invoice,
+    amount: null,
+  });
+  await sql`UPDATE transfers SET next_attempt_at = '2000-01-01' WHERE id = ${transfer}`;
+  let held = (await claim(sql, 60_000))!;
+  for (const to of ["ATTESTATION_PENDING", "ATTESTED"] as const) held = await advance(sql, held, to);
+  return advance(sql, held, "DELIVERY_CONFIRMED", delivery);
+}
 
 function countingPayer(): { payer: DemoPayer; paid: bigint[] } {
   const paid: bigint[] = [];

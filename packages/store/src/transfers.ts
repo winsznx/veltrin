@@ -24,6 +24,8 @@ export interface Transfer extends NewTransfer {
   attestation: string | null;
   destinationTx: string | null;
   delivered: bigint | null;
+  /** Where on Stellar's ledger an incoming payment landed, by its mint's transaction order id. */
+  deliveredPosition: bigint | null;
   allocationTx: string | null;
   allocation: Record<string, string> | null;
   problem: string | null;
@@ -40,9 +42,12 @@ export interface Transfer extends NewTransfer {
 export type Patch = Partial<
   Pick<
     Transfer,
-    "amount" | "nonce" | "message" | "attestation" | "destinationTx" | "delivered" | "allocationTx" | "allocation" | "problem"
+    "amount" | "nonce" | "message" | "attestation" | "destinationTx" | "delivered" | "deliveredPosition" | "allocationTx" | "allocation" | "problem"
   >
->;
+> & {
+  /** Where on the ledger the allocation ran, kept with the allocation rather than the transfer. */
+  allocationPosition?: bigint;
+};
 
 export interface Claim {
   transfer: Transfer;
@@ -93,6 +98,7 @@ function toTransfer(row: Row): Transfer {
     attestation: row.attestation as string | null,
     destinationTx: row.destination_tx as string | null,
     delivered: units(row.delivered),
+    deliveredPosition: units(row.delivered_position),
     allocationTx: row.allocation_tx as string | null,
     allocation: row.allocation as Record<string, string> | null,
     problem: row.problem as string | null,
@@ -104,6 +110,8 @@ function toTransfer(row: Row): Transfer {
   };
 }
 
+type ColumnPatch = Omit<Patch, "allocationPosition">;
+
 const COLUMNS = {
   amount: "amount",
   nonce: "nonce",
@@ -111,14 +119,15 @@ const COLUMNS = {
   attestation: "attestation",
   destinationTx: "destination_tx",
   delivered: "delivered",
+  deliveredPosition: "delivered_position",
   allocationTx: "allocation_tx",
   allocation: "allocation",
   problem: "problem",
-} as const satisfies Record<keyof Patch, string>;
+} as const satisfies Record<keyof ColumnPatch, string>;
 
-function toColumns(sql: Database, patch: Patch): Row {
+function toColumns(sql: Database, patch: ColumnPatch): Row {
   const row: Row = {};
-  for (const [key, value] of Object.entries(patch) as [keyof Patch, unknown][]) {
+  for (const [key, value] of Object.entries(patch) as [keyof ColumnPatch, unknown][]) {
     if (value === undefined) continue;
     const isJson = key === "allocation" && value !== null;
     row[COLUMNS[key]] = isJson ? sql.json(toJson(value)) : typeof value === "bigint" ? value.toString() : value;
@@ -192,7 +201,7 @@ export async function advance(
   sql: Database,
   { transfer, token }: Claim,
   to: State,
-  patch: Patch = {},
+  { allocationPosition, ...patch }: Patch = {},
   detail: Record<string, unknown> = {},
 ): Promise<Claim> {
   if (!canMove(transfer.state, to)) throw new Error(`transfer cannot move from ${transfer.state} to ${to}`);
@@ -207,9 +216,10 @@ export async function advance(
     const { allocationTx, allocation } = patch;
     if (allocationTx && allocation && transfer.invoice) {
       await tx`
-        INSERT INTO allocations (tx, vault, invoice, received, repaid, reserved, released)
+        INSERT INTO allocations (tx, vault, invoice, received, repaid, reserved, released, position)
         VALUES (${allocationTx}, ${transfer.vault}, ${transfer.invoice}, ${allocation.received ?? "0"},
-                ${allocation.repaid ?? "0"}, ${allocation.reserved ?? "0"}, ${allocation.released ?? "0"})
+                ${allocation.repaid ?? "0"}, ${allocation.reserved ?? "0"}, ${allocation.released ?? "0"},
+                ${allocationPosition?.toString() ?? null})
         ON CONFLICT (tx) DO NOTHING`;
     }
     await tx`

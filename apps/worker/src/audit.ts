@@ -37,7 +37,7 @@ export async function audit(transfer: Transfer, ports: ChainPorts): Promise<Audi
     const found = await ports.allocator.read(transfer.allocationTx!, transfer.invoice);
     if (!found) result.forgotten.push(transfer.allocationTx!);
     else {
-      const { tx: _, ...split } = found;
+      const { tx: _, position: __, ...split } = found;
       for (const [part, amount] of Object.entries(split)) {
         expectEqual(part, transfer.allocation?.[part], amount.toString());
       }
