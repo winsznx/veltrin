@@ -6,7 +6,7 @@ import { checkPrices, type AssetPrices, type PriceCheck } from "@veltrin/domain/
 import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
-import { knownVault, poolPriceCheck, RETIRED_POOL, type ContractReads, type VaultConfig } from "./testnet.ts";
+import { knownVault, poolPriceCheck, RETIRED_POOL, sponsoredOwner, type ContractReads, type VaultConfig } from "./testnet.ts";
 
 /** The selling vault as `scripts/deploy.ts` recorded it: its address, owner, code and config. */
 const VAULT = sellingVault.vault.address;
@@ -183,4 +183,18 @@ test("credit on the pool new vaults use stops when RedStone's price is over 2% f
 
   // #then only the gap from RedStone stops credit
   assert.deepEqual([apart.ok, apart.blockers, close.ok], [false, ["XLM: the pool's price is 300 basis points from RedStone"], true]);
+});
+
+test("the fee relay pays for a vault wired the way Veltrin deploys it, and learns its owner", async () => {
+  // #given the deployed vault's config
+  // #then its owner is the one the config names
+  assert.equal(await sponsoredOwner(VAULT, reads()), CONFIG.owner);
+});
+
+test("the fee relay refuses a vault that sells through another router", async () => {
+  // #given the right vault code pointed at a contract someone else wrote
+  const config = { ...CONFIG, router: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" };
+
+  // #then it's refused
+  assert.deepEqual(await refusal(sponsoredOwner(VAULT, reads({ config }))), [422, `${VAULT} sells through a router Veltrin doesn't use`]);
 });

@@ -99,13 +99,17 @@ interface Fake {
   busiest(): number;
 }
 
-function fakeChain(options: { outcome?: Outcome; maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
+function fakeChain(options: { strangerWiring?: boolean; outcome?: Outcome; maxFee?: bigint; simulation?: string; send?: (assembled: Assembled) => Promise<{ status: string; charged: bigint }> } = {}): Fake {
   const sent: string[] = [];
   let sending = 0;
   let busiest = 0;
   const chain: FeeRelayChain = {
     payer: PAYER,
     wasmOf: async (address) => WASM[address] ?? null,
+    vaultOwner: async (vault) => {
+      if (options.strangerWiring) throw new RequestError(422, `${vault} uses another pool, token or Circle messenger`);
+      return vault === VAULT ? OWNER : ACCOUNT;
+    },
     assemble: async () => {
       if (options.simulation) throw new Refused(options.simulation);
       return { hash: randomBytes(32).toString("hex"), maxFee: options.maxFee ?? 300_000n, validUntil: new Date(Date.now() + 60_000), envelope: "" };
@@ -723,4 +727,16 @@ test("an unanswered transaction stays booked while nobody can say what became of
 
   // #then its most possible fee still counts
   assert.deepEqual(today, { stroops: 300_000n, count: 1 });
+});
+
+test("a call to a vault wired to a stranger's contracts is refused, though the vault runs Veltrin's code", async () => {
+  // #given a vault on Veltrin's code whose config names other contracts
+  const fake = fakeChain({ strangerWiring: true });
+  const relay = new FeeRelay(sql, fake.chain);
+
+  // #when its owner's call is relayed
+  const refused = await refusal(relay.relay(request(call(VAULT, "deposit")), CLIENT));
+
+  // #then it's refused, and nothing went out
+  assert.deepEqual([refused.status, fake.sent.length], [422, 0]);
 });

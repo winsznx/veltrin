@@ -67,6 +67,8 @@ export interface FeeRelayChain {
   readonly payer: string;
   /** The sha256 of the wasm `contract` runs, STELLAR_ASSET for an asset's contract, or null if there's no contract. */
   wasmOf(contract: string): Promise<string | null>;
+  /** The owner in a vault's config. Refuses a vault wired to any contract Veltrin doesn't use. */
+  vaultOwner(vault: string): Promise<string>;
   /** The payer's transaction for one host function and its auth entries, simulated with that auth enforced. Throws Refused. */
   assemble(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Assembled>;
   /** Signs and sends it, and waits for the ledger. Throws SubmissionRejected if the network refused it. After any other error it may still land. */
@@ -164,6 +166,7 @@ export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, 
     if (target.vault !== vaultOf(target.account)) refuse(403, CASH_ONLY);
     const [account, vault] = await Promise.all([chain.wasmOf(target.account), chain.wasmOf(target.vault)]);
     if (account !== SMART_ACCOUNT_WASM || vault !== VAULT_WASM) refuse(403, CASH_ONLY);
+    await chain.vaultOwner(target.vault);
     return;
   }
   if (target.kind === "deploy") {
@@ -178,7 +181,10 @@ export async function checkTarget(chain: FeeRelayChain, func: xdr.HostFunction, 
     return;
   }
   const wasm = (await chain.wasmOf(target.contract)) ?? refuse(404, `there is no contract at ${target.contract}`);
-  if (wasm === VAULT_WASM) return;
+  if (wasm === VAULT_WASM) {
+    await chain.vaultOwner(target.contract);
+    return;
+  }
   if (wasm === STELLAR_ASSET) refuse(403, otherAsset(target.contract));
   if (wasm !== SMART_ACCOUNT_WASM) refuse(403, "only Veltrin's vault and smart account code are sponsored");
   if (!ACCOUNT_METHODS.has(target.method)) refuse(403, `the smart account's ${target.method} isn't sponsored, only changes to its rules, signers and policies`);

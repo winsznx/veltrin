@@ -105,6 +105,16 @@ export async function knownVault(vault: string, reads: ContractReads): Promise<{
   return { config: config.value, pool, sells: code.sale && router === SOROSWAP.router };
 }
 
+/**
+ * The owner of a vault the fee relay may pay for: one wired to nothing but contracts Veltrin uses or
+ * used, its router included, so a sponsored call never runs code a stranger chose.
+ */
+export async function sponsoredOwner(vault: string, reads: ContractReads): Promise<string> {
+  const { config } = await knownVault(vault, reads);
+  if (config.router !== SOROSWAP.router) throw new RequestError(422, `${vault} sells through a router Veltrin doesn't use`);
+  return config.owner;
+}
+
 /** A vault on a retired pool can still repay and withdraw. It borrows nothing new. */
 export const RETIRED_POOL = "this vault's Blend pool is retired, so it lends nothing new. Repaying and withdrawing still work";
 
@@ -113,12 +123,14 @@ export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck
   return pool.retired ? { ...checked, ok: false, blockers: [RETIRED_POOL, ...checked.blockers] } : checked;
 }
 
+const contractReads = (reader: string): ContractReads => ({
+  wasm: contractCode,
+  config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
+});
+
 /** Reads go through `reader`, any funded account. Nothing here signs. */
 export function testnetChain(reader: string): PaymentChain & VaultChain & InvoiceChain & RepayRuleChain & ScheduleRuleReads & AccountChain {
-  const reads: ContractReads = {
-    wasm: contractCode,
-    config: (vault) => read<VaultConfig>(reader, { contract: vault, method: "config" }),
-  };
+  const reads = contractReads(reader);
 
   async function pricesFor(vault: string, pool: BlendPool) {
     const [reading, positions] = await Promise.all([readPool(reader, pool.address), readPositions(reader, pool.address, vault)]);
@@ -218,6 +230,7 @@ export function feeRelayChain(feePayer: Keypair): FeeRelayChain {
   return {
     payer: feePayer.publicKey(),
     wasmOf,
+    vaultOwner: (vault) => sponsoredOwner(vault, contractReads(feePayer.publicKey())),
     assemble: async (func, auth) => {
       const built = await buildWithAuth(feePayer.publicKey(), func, auth);
       if ("refused" in built) throw new Refused(built.refused);
