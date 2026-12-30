@@ -1,4 +1,5 @@
 import type { ISupportedWallet } from "@creit.tech/stellar-wallets-kit/types";
+import { explain, WalletError } from "./wallet-error.ts";
 import { listed } from "./wallet-list.ts";
 
 export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
@@ -20,16 +21,6 @@ function kit(): Promise<Kit> {
     return StellarWalletsKit;
   });
   return loading;
-}
-
-/** A wallet's refusal, worded for the person who just closed it. */
-export class WalletError extends Error {}
-
-function explain(error: unknown): WalletError {
-  const message = typeof error === "object" && error !== null && "message" in error ? String(error.message) : String(error);
-  if (/reject|declin|denied|cancel|closed|user/i.test(message)) return new WalletError("You closed the wallet without signing. Nothing was sent.");
-  if (/not.*(installed|available)|no wallet/i.test(message)) return new WalletError("That wallet isn't available in this browser. Install it or pick another.");
-  return new WalletError(`The wallet said: ${message}`);
 }
 
 export async function listWallets(): Promise<Wallet[]> {

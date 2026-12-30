@@ -14,6 +14,7 @@ import { askedOf, askedProblem, type Ask, type Asked } from "../../../../package
 import { ED25519_VERIFIER, SMART_ACCOUNT_WASM, STELLAR, WEBAUTHN_VERIFIER } from "../../../../packages/chains/src/network.ts";
 import { entryAddress, signAccountEntry } from "../../../../packages/chains/src/smart-account.ts";
 import { api, ApiError, RELAY_URL, type AccountRule, type AccountRules, type ForSigners } from "./api.ts";
+import { explain, PasskeyError } from "./passkey-error.ts";
 import {
   accountOfPasskey,
   accountOfUserHandle,
@@ -41,9 +42,6 @@ export interface Sent {
   ledger: number | null;
   confirmed: boolean;
 }
-
-/** A passkey or account step that stopped, worded for the person in front of it. */
-export class PasskeyError extends Error {}
 
 const APP_NAME = "Veltrin";
 const USER_NAME = "Veltrin account";
@@ -78,18 +76,6 @@ function kit(): SmartAccountKit {
 
 let server: rpc.Server | null = null;
 const chain = (): rpc.Server => (server ??= new rpc.Server(STELLAR.rpcUrl));
-
-function explain(error: unknown): PasskeyError {
-  if (error instanceof PasskeyError) return error;
-  const name = error instanceof Error ? error.name : "";
-  const message = error instanceof Error ? error.message : String(error);
-  if (name === "NotAllowedError" || /not allowed|cancel|timed out|abort/i.test(message)) return new PasskeyError("You closed the passkey prompt, or it timed out. Nothing was signed.");
-  if (name === "InvalidStateError") return new PasskeyError("This device already has a passkey for this account. Sign in with it instead.");
-  if (name === "SecurityError") return new PasskeyError("Passkeys for Veltrin work on veltrin.xyz only. Open the app there and try again.");
-  if (name === "NotSupportedError") return new PasskeyError("This browser can't make the kind of passkey the account needs. Try Safari or Chrome.");
-  if (error instanceof ApiError) return new PasskeyError(error.message);
-  return new PasskeyError(`The passkey step stopped: ${message}`);
-}
 
 async function guarded<T>(step: () => Promise<T>): Promise<T> {
   try {

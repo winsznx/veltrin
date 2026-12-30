@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import type { Ask } from "../../../../packages/chains/src/asked.ts";
-import { api, isForSigners, type ForSigners, type Prepared, type Relayed } from "./api.ts";
+import type { ForSigners, Prepared, Relayed } from "./api.ts";
 import { useSession } from "./session.tsx";
+import { signAndRelay } from "./signed-action.ts";
 
 export type Step = "idle" | "preparing" | "signing" | "sending" | "done" | "failed";
 
@@ -36,17 +37,7 @@ export function useSignedAction(): SignedAction {
         setStep("preparing");
         const prepared = await prepare();
         setStep("signing");
-        let relayed: Relayed;
-        if (isForSigners(prepared)) {
-          const auth = await signAuth(prepared.auth, prepared.label, asks);
-          setStep("sending");
-          const { relay } = await import("./passkey.ts");
-          relayed = { label: prepared.label, ...(await relay(prepared.func, auth)) };
-        } else {
-          const signed = await sign(prepared.transaction);
-          setStep("sending");
-          relayed = await api.post<Relayed>("/transactions", { transaction: signed });
-        }
+        const relayed = await signAndRelay(prepared, asks, { sign, signAuth, onSigned: () => setStep("sending") });
         setResult(relayed);
         setStep("done");
         await client.invalidateQueries({ queryKey: ["vault"] });

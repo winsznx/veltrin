@@ -6,17 +6,14 @@ import { PasskeySheet, type PasskeyRequest } from "../ui/passkey-sheet.tsx";
 import { api } from "./api.ts";
 import type { PasskeyOwner } from "./passkey.ts";
 import type { Passkey } from "./passkey-sign.ts";
+import { load, save, type OwnerWallet, type Stored } from "./stored-session.ts";
 import { connectWallet, disconnectWallet, signTransaction, type Wallet } from "./wallet.ts";
 
 /** The funded demo vault on Stellar testnet. Anyone can watch it. Only its owner can sign for it. */
 export const DEMO_VAULT = import.meta.env.VITE_DEMO_VAULT ?? DEFAULT_DEMO_VAULT;
 
-type OwnerWallet = Pick<Wallet, "id" | "name" | "icon">;
-
 /** A passkey account has no wallet app: its passkey signs, so it stands in the wallet's place. */
 export const PASSKEY_WALLET: OwnerWallet = { id: "passkey", name: "Passkey", icon: "" };
-
-type Stored = { kind: "demo" } | { kind: "owner"; account: string; wallet: OwnerWallet; passkey?: Passkey };
 
 export type Viewer =
   | { kind: "none" }
@@ -43,26 +40,7 @@ interface Session {
   signAuth(auth: readonly string[], label: string, asks: readonly Ask[]): Promise<string[]>;
 }
 
-const KEY = "veltrin.session";
 const SessionContext = createContext<Session | null>(null);
-
-function load(): Stored | null {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Stored) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(value: Stored | null): void {
-  try {
-    if (value) localStorage.setItem(KEY, JSON.stringify(value));
-    else localStorage.removeItem(KEY);
-  } catch (error) {
-    console.warn("session not saved", error);
-  }
-}
 
 export function SessionProvider({ children }: { children: ReactNode }): ReactNode {
   const [stored, setStored] = useState<Stored | null>(load);
