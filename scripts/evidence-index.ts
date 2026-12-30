@@ -1,7 +1,7 @@
 /**
  * Writes evidence/README.md: for every recorded file, the script that writes it, the vault code it ran
- * against, when it was recorded, the commit that ran it where the file says, and the commit that added
- * it to the repo.
+ * against, when it was recorded, the commit that ran it where the file says, and the commit that last
+ * wrote it.
  * Run with `pnpm evidence:index` after recording anything new.
  */
 import { execFileSync } from "node:child_process";
@@ -190,16 +190,22 @@ ${steps.join("\n")}
 `;
 }
 
+/** The records no script writes, and whether the time typed into each is later than the commit that wrote it. */
+const byHand: { file: string; late: boolean }[] = [];
+const names = (list: { file: string }[]): string => list.map(({ file }) => `[${file}](${file})`).join(", ");
+
 const rows = files(`${ROOT}evidence`).map((file) => {
   const text = readFileSync(`${ROOT}evidence/${file}`, "utf8");
   const json: unknown = JSON.parse(text);
   const kept = keptIn(file)?.[0] ?? "";
   const source = SOURCES.find(([pattern]) => pattern.test(file.slice(kept.length)))?.[1];
   if (!source) throw new Error(`no source listed for evidence/${file}`);
-  const added = execFileSync("git", ["log", "--diff-filter=A", "--format=%h", "--", `evidence/${file}`], { cwd: ROOT, encoding: "utf8" }).trim().split("\n").at(-1) || "not committed yet";
+  // A rerun takes an earlier run's path, so only the newest commit to touch the path holds what's there now.
+  const [written, writtenAt] = execFileSync("git", ["log", "-1", "--format=%h %cI", "--", `evidence/${file}`], { cwd: ROOT, encoding: "utf8" }).trim().split(" ");
   const ran = field(json, "commit");
   const recorded = field(json, "recordedAt") ?? "not stated";
-  return `| [${file}](${file}) | ${source.startsWith("scripts/") ? `[\`${source}\`](../${source})` : source} | ${vaultCode(file, json, text)} | ${blendRelease(file, json, text, field(json, "recordedAt"))} | ${recorded} | ${ran ? `\`${ran.slice(0, 7)}\`` : "not stated"} | \`${added}\` |`;
+  if (!source.startsWith("scripts/")) byHand.push({ file, late: writtenAt !== undefined && Date.parse(recorded) > Date.parse(writtenAt) });
+  return `| [${file}](${file}) | ${source.startsWith("scripts/") ? `[\`${source}\`](../${source})` : source} | ${vaultCode(file, json, text)} | ${blendRelease(file, json, text, field(json, "recordedAt"))} | ${recorded} | ${ran ? `\`${ran.slice(0, 7)}\`` : "not stated"} | ${written ? `\`${written}\`` : "not committed yet"} |`;
 });
 
 writeFileSync(
@@ -208,11 +214,13 @@ writeFileSync(
 
 Each file here is what a run observed on Stellar testnet and the EVM testnets, written by the script named next to it. Every transaction hash in a file can be checked on a public explorer.
 
-Files recorded from 25 Dec 2026 on name the commit whose code ran (\`commit\`) and whether code outside \`evidence/\` had uncommitted changes at the time (\`uncommittedChanges\`). Older files don't, so for them this table gives only the commit that added the file, which came after the run. The code that produced an older file may differ from that commit's: the settlement runs, for example, were recorded on 20 Dec 2026 and the worker has changed since. On-chain timestamps are the only proof of when a run happened.
+Files recorded from 25 Dec 2026 on name the commit whose code ran (\`commit\`) and whether code outside \`evidence/\` had uncommitted changes at the time (\`uncommittedChanges\`). Older files don't, so for them this table gives only the commit that wrote the file, which came after the run. The code that produced an older file may differ from that commit's. On-chain timestamps are the only proof of when a run happened.
 
-G0.1 (tool versions and a first contract) and G0.9 (funding and the first health checks) were recorded by hand. No script writes them.
+No script writes these ${byHand.length} records. They were put together by hand: ${names(byHand)}.${byHand.some(({ late }) => late) ? ` A time in one of them is what its author wrote down, and ${names(byHand.filter(({ late }) => late))} read later than the commit that wrote each, so go by the commit there.` : ""}
 
-Three collections on the demo vault never received a payment: CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY, CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A and CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO. Each was opened for a gasless payment from Ethereum Sepolia that no bundler accepted, so nothing was sent to it. They hold no USDC and no invoice in the app lists them. \`chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json\` has the errors.
+The passkey runs used Chrome's virtual authenticator in a headless browser. No phone or security key has a recorded run.
+
+Three collections on the demo vault of 26 Dec 2026, CDAXBRMA, never received a payment: CBNFIBTECMTDUCLUN2GUAOD2MTJ36O4HWBKAENX4CYQSHMJJX3TZUTFY, CAVPKXXR3RLPXUMK7WRJBB7QPQ74GK2NQISOEX2E7T5CFGIXCUV3QD2A and CAJWHY2Y5RQVIFEZTCEHO2KKPAFAO5BT7PG4X6M2O62AQIRQYERTXZDO. Each was opened for a gasless payment from Ethereum Sepolia that no bundler accepted, so nothing was sent to it. They hold no USDC and no invoice in the app lists them. \`chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json\` has the errors.
 
 Blend pool is the Blend pool the run's vaults used, by release and by whose factory and backstop it sits on: the pool the file names, directly or through a vault, or else the one every vault used when the run was recorded. Every vault until 28 Dec 2026 was on \`v2 official\`, CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW, a third party's pool on Blend's official v2 factory. Later that day new vaults moved to \`v2.1 self-deployed\`, CDTNXULE7FLUTTCHDUN6ZPY5T2F4DUSLHDTCKUP45QYZGRGWWB6H4ALV, Veltrin's own deployment of Blend v2.1's contracts with code matching Blend's own. Both are retired now: their vaults repay and withdraw there and borrow nothing new. Every new vault uses \`v2.1 official\`, CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM, deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop. When a Blend flow was rerun on a newer pool, its earlier record was kept with the same path under [v2/](v2) for a run on the v2 pool, or [v2.1-self-deployed/](v2.1-self-deployed) for a run on the self-deployed v2.1 pool, and the new run took the old path.
 
@@ -220,7 +228,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 
 ${starterRun()}## Every file
 
-| File | Written by | Vault code | Blend pool | Recorded at | Commit that ran it | Commit that added it |
+| File | Written by | Vault code | Blend pool | Recorded at | Commit that ran it | Commit that wrote it |
 |---|---|---|---|---|---|---|
 ${rows.join("\n")}
 
