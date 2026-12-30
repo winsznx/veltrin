@@ -15,6 +15,8 @@ export interface Delivery {
 export interface Submission {
   /** Known before sending, when the chain allows that. */
   hash: string | null;
+  /** After this moment it can't land. Left out when nothing limits it. */
+  validUntil?: Date;
   send(): Promise<void>;
 }
 

@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from "node:test";
 import type { Database } from "@veltrin/store/database";
 import { createInvoice, findInvoice, markListed, type Invoice } from "@veltrin/store/invoices";
 import { receivedInto } from "@veltrin/store/received";
+import { unsettledSweeps } from "@veltrin/store/sweeps";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { register } from "@veltrin/store/transfers";
 import type { Finding } from "@veltrin/chains/stellar";
@@ -159,6 +160,20 @@ test("USDC sent straight to an invoice's address is counted once the sweep lands
 
   // #then it sent one allocation, counted nothing until it landed, then counted what it received
   assert.deepEqual({ sent: sent.length, before, after: await receivedInto(sql, paid) }, { sent: 1, before: 0n, after: 4_500_000n });
+});
+
+test("a sweep signed late in a long pass keeps its own time bound, so it isn't given up on while it can still land", async () => {
+  // #given a pass that began a minute ago, and an allocation signed only now
+  const paid = await invoiceFor();
+  const { allocator } = allocatorFor((collection) => collection === paid.collection);
+  const validUntil = new Date(Date.now() + 60_000);
+  allocator.prepare = async () => ({ hash: "late", validUntil, send: async () => {} });
+
+  // #when the worker sends it
+  await sweepOnce(sql, allocator, () => {}, null, 200, Date.now() - 60_000);
+
+  // #then the time bound saved is the one it was signed with
+  assert.deepEqual((await unsettledSweeps(sql)).map((sweep) => sweep.validUntil), [validUntil]);
 });
 
 test("a sweep the ledger shows never landed is forgotten, so the address is tried again", async () => {

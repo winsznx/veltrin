@@ -48,7 +48,7 @@ export async function sweepOnce(
     try {
       if (!(await allocator.hasFunds(collection, SWEEP_MINIMUM))) continue;
       const allocation = await allocator.prepare(vault, invoice);
-      if (allocation.hash) await saveSweep(sql, { tx: allocation.hash, invoiceId: id, validUntil: new Date(now + SUBMISSION_VALID_MS) });
+      if (allocation.hash) await saveSweep(sql, { tx: allocation.hash, invoiceId: id, validUntil: allocation.validUntil ?? new Date(Date.now() + SUBMISSION_VALID_MS) });
       await allocation.send();
       sent++;
       log("allocated an untracked payment", { invoice: id, collection, tx: allocation.hash });
