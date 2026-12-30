@@ -145,7 +145,7 @@ VITE_API_URL=http://localhost:4000 pnpm --filter web dev
 The API only answers browsers from the origins in `WEB_ORIGINS`, a comma separated list that
 defaults to `http://localhost:5173`. `VITE_DEMO_VAULT` picks the vault that Open the demo watches.
 `VITE_REPO_PUBLIC=true` turns on the links to this repository. Until then the site links to none
-and serves the evidence files itself, at `/records/`.
+and serves the evidence files itself, at `/records/`, as `dev` and `preview` do from `evidence/`.
 The app works read-only with no wallet. The owner signs each vault change in Varial (formerly
 Freighter) or another Stellar wallet: the app builds the transaction through the API, the wallet
 signs it, and the API checks the signer before it sends it.
@@ -182,8 +182,10 @@ the funded demo vault read-only.
 
 The docs are Markdown in [`packages/docs/content/`](packages/docs/content), in the order
 [`packages/docs/src/manifest.ts`](packages/docs/src/manifest.ts) gives them. The build parses them
-once and prerenders every public page to HTML with its own title, description, share image and
-JSON-LD, so each one reads with JavaScript off. It also writes each docs page as Markdown at
+once and prerenders the landing, the docs and the info pages to HTML, each with its own title,
+description, share image and JSON-LD, so each one reads with JavaScript off. `/demo`, `/start`,
+`/recover` and `/connect` depend on the visitor's browser, so they get their own head and the app draws
+the rest. It also writes each docs page as Markdown at
 `/docs/<slug>.md`, an index at `/llms.txt`, every page in one file at `/llms-full.txt`, and
 `sitemap.xml` and `robots.txt` from the same route list. The API serves the same docs to assistants
 over MCP at `https://api.veltrin.xyz/mcp` (Streamable HTTP, read only, no sign-in) with six tools:

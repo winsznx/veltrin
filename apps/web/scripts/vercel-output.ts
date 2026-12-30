@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { INTRODUCTION_SLUG } from "../../../packages/docs/src/manifest.ts";
 
 const pinned = readFileSync(new URL("../../../.nvmrc", import.meta.url), "utf8").trim();
 const running = process.versions.node.split(".")[0];
@@ -43,9 +44,11 @@ const config = {
   routes: [
     { src: "/(.*)", has: [{ type: "host", value: "www.veltrin.xyz" }], status: 308, headers: { Location: "https://veltrin.xyz/$1" } },
     { src: "/(.+)/", status: 308, headers: { Location: "/$1" } },
+    // The introduction is the docs home, though its Markdown and its search entry carry its own name.
+    { src: `/docs/${INTRODUCTION_SLUG}`, status: 308, headers: { Location: "/docs" } },
     { src: "/assets/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" }, continue: true },
     { src: "/(.*)", headers: security, continue: true },
-    { src: "/(?:app|checkout|receipt|connect|records)(?:/.*)?", headers: hidden, continue: true },
+    { src: "/(?:app|checkout|receipt|records)(?:/.*)?", headers: hidden, continue: true },
     { src: "/docs/.+\\.md", headers: hidden, continue: true },
     { handle: "filesystem" },
     // A hashed file from an earlier deploy is gone. Say so, rather than cache the app's HTML under its name for a year.

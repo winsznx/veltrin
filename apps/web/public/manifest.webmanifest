@@ -1,7 +1,7 @@
 {
-  "name": "Veltrin",
+  "name": "Veltrin testnet",
   "short_name": "Veltrin",
-  "description": "Pay anyone in USDC on Base, Arbitrum or Ethereum from cash, a sale, or credit against what you hold on Stellar. Your next payment in repays it by your rule.",
+  "description": "Pay anyone in USDC on Base, Arbitrum, Ethereum or Polygon from cash, a sale, or credit against what you hold on Stellar. Your next payment in repays it by your rule. Testnet only.",
   "start_url": "/app",
   "display": "standalone",
   "background_color": "#FFFFFF",

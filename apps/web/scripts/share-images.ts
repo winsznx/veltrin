@@ -9,6 +9,8 @@ export interface ShareCard {
   section: string;
   title: string;
   description: string;
+  /** What sits beside the name at the top. */
+  label: string;
 }
 
 const CACHE = new URL("../.share-cache/", import.meta.url);
@@ -20,7 +22,7 @@ const FONT = "https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&displ
 const escape = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** One 1200 by 630 card in the site's light theme: the mark, the section, the page title and its line. */
-function card({ section, title, description }: ShareCard): string {
+function card({ section, title, description, label }: ShareCard): string {
   const coin = COIN.map((d) => `<path d="${d}" fill="#C8125E"/>`).join("");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${FONT}"><style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -34,7 +36,7 @@ p{margin-top:24px;font-size:28px;line-height:1.38;color:#4A5161;max-width:960px;
 .mark{position:absolute;right:-120px;top:-120px;opacity:.07}
 </style></head><body>
 <svg class="mark" width="560" height="560" viewBox="0 0 64 64">${coin}</svg>
-<div class="top"><svg width="44" height="44" viewBox="0 0 64 64">${coin}</svg>Veltrin <span>Docs</span></div>
+<div class="top"><svg width="44" height="44" viewBox="0 0 64 64">${coin}</svg>Veltrin <span>${escape(label)}</span></div>
 <div class="copy"><div class="section">${escape(section)}</div><h1>${escape(title)}</h1><p>${escape(description)}</p></div>
 </body></html>`;
 }

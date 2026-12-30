@@ -4,7 +4,7 @@ import { clientPathPatterns } from "./lib/client-paths.ts";
 import { createQueryClient, Root } from "./root.tsx";
 import { routes } from "./router.tsx";
 
-export { headTags, metaFor, PUBLIC_PAGES } from "./lib/seo.ts";
+export { headTags, PRIVATE_PAGE, RENDERED_PAGES, SHELL_PAGES, SITE_CARDS } from "./lib/seo.ts";
 
 /** The paths the app answers with a page, so the host can answer every other path 404. */
 export const CLIENT_PATHS = clientPathPatterns(routes);
