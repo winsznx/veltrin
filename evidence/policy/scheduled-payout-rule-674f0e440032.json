@@ -1,8 +1,8 @@
 {
   "gate": "scheduled-payout-rule-674f0e440032",
   "network": "testnet",
-  "recordedAt": "2026-12-28T22:54:52.242Z",
-  "commit": "92f0a0a6ffe75437cc38e295e4bdbf51a1d98edd",
+  "recordedAt": "2026-12-30T19:08:47.901Z",
+  "commit": "33c2f890f7caa419d8198e1318d741fdaf58e274",
   "uncommittedChanges": false,
   "meaning": "Veltrin's deployed worker paid a weekly schedule's first run from a smart account's vault on its own, signed by the worker's scheduler key alone under a rule the account's owner installed through the deployed API, and Circle's forwarder delivered it on Base Sepolia. The API refused the same schedule when it could borrow, since the rule lets the scheduler key call pay_out and nothing else. The API's fee relay paid every fee of the rule and the payout, so the scheduler key holds no XLM. The owner then cancelled the schedule in one step and the API dropped it. The owner key is an Ed25519 key standing in for a passkey. The policy is new Veltrin code and has not been audited.",
   "api": "https://api.veltrin.xyz",
@@ -17,45 +17,45 @@
       "note": "The API's fee relay paid for the owner's add_context_rule and remove_context_rule and the worker's payout."
     },
     "runKey": {
-      "payer": "GD5TYS663ESPRSIBDKGLAN2HDWJBEKLKKTGDPOF3ZB2Z6K2RNUZZP24U",
-      "funded": "dfe1d7e5913e5814e8fbc31ed929b07452810ee15a2e25066e3d70b7da62a3b0",
-      "mergedBack": "ba1b615dbb6457f2dbe3fd702bc3d061472587ef11daa69203ebb3b67b162820",
+      "payer": "GA5Q5LXUU7ZHBL5CNUBXCJG4OIM62K2KORFDU7QSARZKNWLVCDYWTLEO",
+      "funded": "fc0849f2ee5eb02a881f5026cc791c88fb2ec2cd33dcf111a491e37aa6a322e9",
+      "mergedBack": "2abf1fea99c573ea83c0a43a77800bb1217f29059efa8d49827d71edb647fcfc",
       "note": "A throwaway key made for this run deployed the account and the vault, funded the vault, and unwound it, then merged back into the project's owner account."
     }
   },
   "smartAccount": {
-    "address": "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743",
+    "address": "CDPGXHHUHX5L5PE4CNL6QF7SMXD7JVX5GLMJVBLOMJPG5FIO5HKB2XAF",
     "wasm": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
     "deployed": {
-      "hash": "de9dd283c519086553f81dcc0be812fcf08ebf14d7b1effd8e971e696c312e82",
+      "hash": "30898287a8bdb6aa2673adf8121d0281d79301d613ce1d659501db0bfe0092ba",
       "status": "SUCCESS",
-      "ledger": 6494946,
-      "feeStroops": "156265",
+      "ledger": 6526780,
+      "feeStroops": "182921",
       "instructions": 2044522,
-      "confirmMs": 4564
+      "confirmMs": 4498
     },
     "ownerKey": {
       "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
       "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
-      "publicKey": "2b4783b7fffccb5b8429c3555fba9a254686c2c5410ff7820b03fd04257e6610"
+      "publicKey": "1ebd0f64b1bb0ba40890c2ec131400cc653f3b26ecaa27e4351579c86f6e3c8f"
     }
   },
   "vault": {
-    "address": "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A",
-    "owner": "CDPYD3Z67GTNV3G725G7ITRFJI2TXJDNTL6E5Z2GL3FGY3QNJGSIP743",
+    "address": "CAEWAUTXXD2KTHKTYQAV36M46Z2652UISCIHUC7ARB2OCAKZIMZSD2LV",
+    "owner": "CDPGXHHUHX5L5PE4CNL6QF7SMXD7JVX5GLMJVBLOMJPG5FIO5HKB2XAF",
     "pool": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
     "deploy": {
-      "hash": "14be772d2be5b49b93dae86a9267d33f75204bf544dfd12b8a80b918257b17f7",
+      "hash": "ba919d460d7afcd87700910d2091b562187c9e4da232daae02ccf4ed49cb04ca",
       "status": "SUCCESS",
-      "ledger": 6494948,
-      "feeStroops": "369161",
+      "ledger": 6526782,
+      "feeStroops": "436471",
       "instructions": 3565519,
-      "confirmMs": 6587
+      "confirmMs": 7099
     },
     "cash": {
       "from": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT",
       "amount": "15000000",
-      "transfer": "55c11747979212487486d55b8e63d93e8018f27b51bad5f3b4671d1be0d96829"
+      "transfer": "e66a893691b9786a3341dfb87ab938b8708d504acbd588a41b6b2a617427504f"
     }
   },
   "refused": {
@@ -65,14 +65,14 @@
     }
   },
   "schedule": {
-    "apiId": "522ad41b-c1fd-4712-b040-c52a4c7558dc",
+    "apiId": "435f20af-055e-4681-8a55-bdbd3d93c0d8",
     "terms": {
-      "vault": "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A",
+      "vault": "CAEWAUTXXD2KTHKTYQAV36M46Z2652UISCIHUC7ARB2OCAKZIMZSD2LV",
       "destination": "base-sepolia",
       "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
       "amount": "1",
       "everyDays": 7,
-      "startsOn": "2026-12-28",
+      "startsOn": "2026-12-30",
       "maxTotal": "2",
       "memo": "Studio rent share, paid weekly",
       "allowCredit": false
@@ -83,25 +83,25 @@
       "ruleId": 1,
       "asked": {
         "ruleId": null,
-        "maxBurn": "1.1579620",
-        "maxFee": "0.1579620",
+        "maxBurn": "1.1579410",
+        "maxFee": "0.1579410",
         "periodSeconds": 601200
       },
       "added": {
-        "hash": "964e0c3f6458922d77ce6c8ced628ca3953933694f84e74af5ec739dc1d1879a",
-        "ledger": 6494951,
+        "hash": "88e6e395c57d718a12a1181c9ac3094cab1210913cdc9efbcfeff85a5867f9fc",
+        "ledger": 6526790,
         "signedBy": "the owner key",
         "sentBy": "the API's fee relay"
       },
       "onChain": {
         "kind": "pay_out",
-        "vault": "CBRJCGFKT3MGE6NP5B5KXGKVOLGPRA7RMIBXRYNY3VMD7TCTB4UMOP6A",
-        "maxAmount": "11579620",
+        "vault": "CAEWAUTXXD2KTHKTYQAV36M46Z2652UISCIHUC7ARB2OCAKZIMZSD2LV",
+        "maxAmount": "11579410",
         "periodSeconds": 601200,
-        "notBefore": 1798416000,
+        "notBefore": 1798588800,
         "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
         "domain": 6,
-        "maxFee": "1579620"
+        "maxFee": "1579410"
       },
       "scheduler": {
         "kind": "Ed25519, through smart-account-kit's Ed25519 verifier",
@@ -109,56 +109,56 @@
         "publicKey": "ffa0c35c758d4f39cd63bd821d1aab960bb7feac88699b23c0620dd10e889ac0",
         "address": "GD72BQ24OWGU6OONMO6YEHI2VOLAXN76VSEGTGZDYBRA3UIORCNMB7AR"
       },
-      "confirmedBy": "the API, once the chain showed the recipient, chain, amount, fee, period, vault and scheduler key it asked for"
+      "confirmedBy": "the API, once the chain showed that transaction adding the rule this schedule asked for, with its recipient, chain, amount, fee, period, vault and scheduler key"
     }
   },
   "run": {
-    "dueOn": "2026-12-28",
-    "quote": "52ee164a-c7ae-4815-9a13-7d957f4516ee",
-    "transfer": "4f52bb56-c0e7-4537-9e89-d0eed192d42c",
+    "dueOn": "2026-12-30",
+    "quote": "23e59fe3-afda-4988-99c6-d77dad70008c",
+    "transfer": "f61f29b0-2345-4385-ba4b-d001871ae69c",
     "status": "paid",
     "review": {
       "plan": "cash",
       "recipientGetsAtLeast": "1.000000",
-      "burn": "1.0526520",
-      "maxFee": "0.0526520"
+      "burn": "1.0526500",
+      "maxFee": "0.0526500"
     },
     "burn": {
       "chain": "Stellar testnet",
-      "hash": "1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43",
-      "url": "https://stellar.expert/explorer/testnet/tx/1904e44a8e5e146e110b521a4006440ba3a43cdcdb181c61bdd5d5383d982e43",
-      "paidAt": 1798498436,
+      "hash": "328429cf7e9f1ca430713712c5b626df4c81369566d3c2a193dd2a74f6859f66",
+      "url": "https://stellar.expert/explorer/testnet/tx/328429cf7e9f1ca430713712c5b626df4c81369566d3c2a193dd2a74f6859f66",
+      "paidAt": 1798657662,
       "signedBy": "the scheduler key alone",
       "sentBy": "Veltrin's worker",
       "paidBy": "GDWBXQ7DVCSRNUTFG647JPTO4UI3U6GQR3KP4G4ZQES2J6SJZH2OZDYU"
     },
     "mint": {
       "chain": "Base Sepolia",
-      "hash": "0x22dc936d74b59a47a13d994e16eec952abb7f9090ceb9d0493430947c4a4c231",
-      "url": "https://sepolia.basescan.org/tx/0x22dc936d74b59a47a13d994e16eec952abb7f9090ceb9d0493430947c4a4c231"
+      "hash": "0x909918279a3429965c6595ddc83996a401332cb8bf33eb34d886995fb6e8fca8",
+      "url": "https://sepolia.basescan.org/tx/0x909918279a3429965c6595ddc83996a401332cb8bf33eb34d886995fb6e8fca8"
     },
     "receipt": {
-      "path": "/receipts/4f52bb56-c0e7-4537-9e89-d0eed192d42c",
+      "path": "/receipts/f61f29b0-2345-4385-ba4b-d001871ae69c",
       "chain": {
         "key": "base-sepolia",
         "name": "Base Sepolia"
       },
       "delivered": "1.000000",
       "scheduled": {
-        "schedule": "522ad41b-c1fd-4712-b040-c52a4c7558dc",
-        "dueOn": "2026-12-28",
+        "schedule": "435f20af-055e-4681-8a55-bdbd3d93c0d8",
+        "dueOn": "2026-12-30",
         "memo": "Studio rent share, paid weekly",
         "everyDays": 7
       }
     },
     "receivedOnBase": "1000000",
     "cashBefore": "15000000",
-    "cashAfter": "4473480"
+    "cashAfter": "4473500"
   },
   "cancel": {
     "removed": {
-      "hash": "48f4b3ce3bcb46577114d16f6dba18164cfaa52fe780eec12f26ebc78adc2421",
-      "ledger": 6494960,
+      "hash": "52cc89c006a6e04e278a9467f0b8889de4b6645b76648411812f17492ce54bc4",
+      "ledger": 6526806,
       "signedBy": "the owner key",
       "sentBy": "the API's fee relay"
     },
@@ -172,25 +172,25 @@
   "unwound": {
     "returned": {
       "xlm": "0",
-      "usdc": "4473480",
+      "usdc": "4473500",
       "to": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT"
     },
     "steps": {
       "cash": {
-        "hash": "bb630d28c9c397f343c9b0ba3d38f8fd3dba7f88db8bebbc0d73572e8d88fb1a",
+        "hash": "a180d63427d782cce0ffca4b8f54870feff9d055beb68225910b6193eaf98b67",
         "status": "SUCCESS",
-        "ledger": 6494963,
-        "feeStroops": "163922",
-        "instructions": 3321104,
-        "confirmMs": 3095
+        "ledger": 6526809,
+        "feeStroops": "192677",
+        "instructions": 3323892,
+        "confirmMs": 2873
       },
       "usdcReturned": {
-        "hash": "6deb8484c5ca64248161c11b1b64d7c5e70d22fc8c1d33acf05d4d17ba0c9f60",
+        "hash": "9be887782a239430bdb9b32f9509a6e5e321023986defbc14817206814799c8b",
         "status": "SUCCESS",
-        "ledger": 6494965,
-        "feeStroops": "11341",
+        "ledger": 6526812,
+        "feeStroops": "11348",
         "instructions": 2556393,
-        "confirmMs": 3167
+        "confirmMs": 5259
       }
     },
     "vaultAfter": {
