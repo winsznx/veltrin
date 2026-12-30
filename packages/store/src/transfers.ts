@@ -292,7 +292,6 @@ export async function paymentsAllocatedBy(sql: Database, allocationTx: string): 
   return Number(row?.count ?? 0);
 }
 
-/** When the worker last moved any transfer, the clearest sign it is running. */
 /** Payouts made outside the app for `vault`, other than `except`, that the worker began relaying itself since `since`. */
 export async function relaysOutsideApp(sql: Database, vault: string, since: Date, except: string): Promise<number> {
   const [row] = await sql<{ relayed: string }[]>`
@@ -303,6 +302,7 @@ export async function relaysOutsideApp(sql: Database, vault: string, since: Date
   return Number(row?.relayed ?? 0);
 }
 
+/** When the worker last moved any transfer, the clearest sign it is running. */
 export async function lastStepAt(sql: Database): Promise<Date | null> {
   const [row] = await sql<{ at: Date | null }[]>`SELECT max(at) AS at FROM transfer_events`;
   return row?.at ?? null;

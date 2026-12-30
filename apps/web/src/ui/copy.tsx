@@ -40,7 +40,6 @@ export function TxLink({ tx, chars = 6 }: { tx: ChainTransaction; chars?: number
 }
 
 export const stellarExpert = (kind: "contract" | "account" | "tx", id: string): string => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
-export const baseScan = (kind: "address" | "tx", id: string): string => `https://sepolia.basescan.org/${kind}/${id}`;
 
 /** An address or transaction on any registry chain, at that chain's own explorer. */
 export const evmExplorer = (explorer: string, kind: "address" | "tx", id: string): string => `${explorer}/${kind}/${id}`;

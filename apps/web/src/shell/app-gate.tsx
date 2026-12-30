@@ -1,6 +1,6 @@
-import { Eye, Vault, Wallet as WalletIcon } from "lucide-react";
+import { Eye, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, Navigate, useMatches } from "react-router";
+import { Navigate, useMatches } from "react-router";
 import { useSession } from "../lib/session.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../ui/states.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
@@ -63,20 +63,4 @@ export function AppGate({ children }: { children: ReactNode }): ReactNode {
   if (lookup.pending) return <PageSkeleton label="Looking up your vault" />;
   if (!viewer.deployed && !withoutVault) return <Navigate to="/app/vault/new" replace />;
   return children;
-}
-
-export function NoVaultYet(): ReactNode {
-  return (
-    <EmptyState
-      icon={Vault}
-      title="You don't have a vault yet"
-      actions={
-        <Link className="btn btn-signal" to="/app/vault/new">
-          Create your vault
-        </Link>
-      }
-    >
-      One transaction creates it. Its address follows from your account, so it is always the same vault.
-    </EmptyState>
-  );
 }

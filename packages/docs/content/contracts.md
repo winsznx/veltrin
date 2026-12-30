@@ -272,7 +272,7 @@ The vault's main tests use stand-ins for the pool, the messenger and the router.
 
 | Code | Pinned wasm hash | Ran at |
 |---|---|---|
-| Blend pool | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CAPBMXIQ...` |
+| Blend pool | `a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e` | `CB5IEISP...`, and `CAPBMXIQ...` before it, since v2 and v2.1 pools run the same code |
 | Blend v2.1 pool factory | `31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9` | `CBZXXYZK...` |
 | Blend v2.1 backstop | `c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2` | `CBGSFY6N...` |
 | Comet v1.1 | `d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687` | `CBHZQXQF...` |

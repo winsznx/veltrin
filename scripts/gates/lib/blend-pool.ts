@@ -7,11 +7,10 @@
  * read with `get_config` and `get_reserve` on 28 Dec 2026, except where a comment says why not.
  */
 import { createHash } from "node:crypto";
-import { Asset, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Asset, StrKey } from "@stellar/stellar-sdk";
 import { keccak256 } from "viem";
 import { contractAddress } from "@veltrin/chains/addresses";
 import { STELLAR } from "@veltrin/chains/network";
-import { arg } from "@veltrin/chains/stellar";
 
 /** blend-utils at the commit whose bundled wasm hashes to Blend's own v2.1 deployment. */
 export const BLEND_UTILS_COMMIT = "b05242df30b6b6caf9d317646f754541824a5a8b";
@@ -135,22 +134,6 @@ export const RESERVES: readonly { asset: string; symbol: string; config: Reserve
   },
 ];
 
-export const reserveArg = (config: ReserveConfig): xdr.ScVal =>
-  arg.struct({
-    index: arg.u32(config.index),
-    decimals: arg.u32(config.decimals),
-    c_factor: arg.u32(config.c_factor),
-    l_factor: arg.u32(config.l_factor),
-    util: arg.u32(config.util),
-    max_util: arg.u32(config.max_util),
-    r_base: arg.u32(config.r_base),
-    r_one: arg.u32(config.r_one),
-    r_two: arg.u32(config.r_two),
-    r_three: arg.u32(config.r_three),
-    reactivity: arg.u32(config.reactivity),
-    supply_cap: arg.i128(config.supply_cap),
-    enabled: arg.bool(config.enabled),
-  });
 
 /** The salt Veltrin passes the factory. The factory mixes in the admin, so only this admin lands on this address. */
 export const POOL_SALT: Uint8Array = createHash("sha256").update("veltrin blend v2.1 pool 1").digest();

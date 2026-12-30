@@ -62,5 +62,3 @@ export function TxProof({ tx }: { tx: RecordedTx }): ReactNode {
     </Explorer>
   );
 }
-
-export const stellarContract = (id: string): string => `https://stellar.expert/explorer/testnet/contract/${id}`;

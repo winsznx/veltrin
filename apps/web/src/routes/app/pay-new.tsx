@@ -101,13 +101,13 @@ function useNow(): number {
   return now;
 }
 
-/** Quote request: who, how much, and how the vault may fund it. */
 /** "Base, Ethereum, Arbitrum or Polygon PoS Amoy", from the chains a payout has been proven on. */
 export function chainList(chains: Chain[]): string {
   const names = chains.map(({ name }) => name.replace(/ Sepolia$/, ""));
   return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
 }
 
+/** Quote request: who, how much, and how the vault may fund it. */
 function Compose({ draft, setDraft, onQuote }: { draft: Draft; setDraft: (next: Draft) => void; onQuote: (quote: Quote) => void }): ReactNode {
   const { vault } = useSession();
   const position = usePosition(vault);

@@ -45,13 +45,13 @@ export interface SentTransaction {
   result: unknown;
 }
 
-/** What the vault routes need from the chains, so they can be tested without one. */
 /** A host function and the auth entries its signers sign, each base64 XDR, for the fee relay to send once they're signed. */
 export interface ForSigners {
   func: string;
   auth: string[];
 }
 
+/** What the vault routes need from the chains, so they can be tested without one. */
 export interface VaultChain {
   /** Refuses a contract that isn't a Veltrin vault, as `ownerOf` does. Reads Stellar only, so no other service can hold up a screen. */
   readHoldings(vault: string): Promise<VaultHoldings>;
@@ -156,7 +156,6 @@ export async function readPosition(sql: Database, chain: VaultChain, vault: stri
   };
 }
 
-/** A vault's transfers as receipts, newest first, each with the invoice it paid if any. */
 /**
  * The vault's payments through the app, and what the worker read from the chain that the app didn't
  * make: payouts the owner signed some other way and calls the vault refused. Newest first.
@@ -184,16 +183,16 @@ export async function readActivity(sql: Database, vault: string) {
     .slice(0, ACTIVITY_LIMIT);
 }
 
-/**
- * The account's vault: the newest one it deployed under any salt the project used, so an owner of
- * an older vault still finds it, or else the address a new one would get.
- */
 /** A vault's owner: a Stellar account, or a smart account that signs with a passkey. */
 export function requireOwner(owner: string): string {
   if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) refuse("that is not a Stellar account or a smart account");
   return owner;
 }
 
+/**
+ * The account's vault: the newest one it deployed under any salt the project used, so an owner of
+ * an older vault still finds it, or else the address a new one would get.
+ */
 export async function vaultFor(chain: VaultChain, account: string) {
   const addresses = vaultsOf(requireOwner(account));
   const deployed = await Promise.all(addresses.map((vault) => chain.exists(vault)));

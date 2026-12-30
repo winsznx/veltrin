@@ -1,11 +1,9 @@
 import { evmChainByDomain } from "../../../../packages/chains/src/registry.ts";
 import demoLoop from "../../../../evidence/demo/round-trip-c8738cdd856c-CAIETK7V.json" with { type: "json" };
 import paymentFromCredit from "../../../../evidence/payments/payment-from-credit.json" with { type: "json" };
-import creditLimit from "../../../../evidence/payments/credit-limit.json" with { type: "json" };
 import payouts from "../../../../evidence/gate-zero/G0.3.json" with { type: "json" };
 import incomeFast from "../../../../evidence/gate-zero/G0.4-fast.json" with { type: "json" };
 import incomeStandard from "../../../../evidence/gate-zero/G0.4-standard.json" with { type: "json" };
-import wAddress from "../../../../evidence/gate-zero/G0.5.json" with { type: "json" };
 import retry from "../../../../evidence/gate-zero/G0.6.json" with { type: "json" };
 import split from "../../../../evidence/gate-zero/G0.7.json" with { type: "json" };
 import prices from "../../../../evidence/gate-zero/G0.8.json" with { type: "json" };
@@ -97,32 +95,12 @@ export const demo = {
   },
 };
 
-function fee(sentSixDecimals: string, receivedSevenDecimals: string): string {
-  const sent = BigInt(sentSixDecimals.replace(".", "")) * 10n;
-  return fromUnits(String(sent - BigInt(receivedSevenDecimals)), 7);
-}
-
-export const incomeFee = fee(baseIncomeSent, baseIncome.split.received);
-
-/** A W address: the vault's contract address with an invoice ID in it, paid directly on Stellar. */
-export const muxed = {
-  address: wAddress.address,
-  muxId: wAddress.muxId,
-  transfer: recordedTx(wAddress.transfer.hash),
-};
-
 export const payment = {
   recordedAt: paymentFromCredit.recordedAt,
   burn: recordedTx(paymentFromCredit.burn),
   mint: recordedTx(paymentFromCredit.mint),
   refused: paymentFromCredit.refused,
   review: paymentFromCredit.review,
-};
-
-export const limit = {
-  modelLimit: creditLimit.modelLimit,
-  under: creditLimit.underLimit,
-  over: creditLimit.overLimit,
 };
 
 interface TimelineEntry {
