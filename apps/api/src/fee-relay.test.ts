@@ -819,3 +819,40 @@ test("a relayed request can be found again by its digest, so a sender that lost 
   // #then it's the transaction that went out
   assert.equal(hash, fake.sent[0]);
 });
+
+test("a client that has had its new accounts for the day is told so before it makes a passkey", async () => {
+  // #given a relay that allows one account a day, already used
+  const relay = new FeeRelay(sql, fakeChain().chain, { ...RELAY_CAPS, accountsPerClientPerDay: 1 });
+  await relay.relay(request(deployAccount().deployment), "198.51.100.17");
+
+  // #when the page asks whether another would be paid for
+  const reason = await relay.newAccountRefusal("198.51.100.17");
+
+  // #then it hears why not
+  assert.match(reason ?? "", /new accounts a day for each connection/);
+});
+
+test("asking whether a new account would be paid for uses up nothing", async () => {
+  // #given a relay that allows one account a day
+  const { relay, own } = await isolated({ accountsPerClientPerDay: 1 });
+
+  // #when a client asks twice
+  const asked = [await relay.newAccountRefusal(CLIENT), await relay.newAccountRefusal(CLIENT)];
+
+  // #then it's still welcome
+  assert.deepEqual(asked, [null, null]);
+  await own.drop();
+});
+
+test("a new account is refused ahead of time while the fee account is at its hourly limit", async () => {
+  // #given one sponsored transaction an hour in all, already used
+  const { relay, own } = await isolated({ perHour: 1 });
+  await relay.relay(request(call(VAULT, "deposit")), CLIENT);
+
+  // #when someone asks for a new account
+  const reason = await relay.newAccountRefusal("198.51.100.18");
+
+  // #then it hears the fee account is busy
+  assert.equal(reason, "Veltrin's fee account is at its hourly limit. Try again in a few minutes");
+  await own.drop();
+});

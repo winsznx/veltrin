@@ -5,7 +5,7 @@ import { SMART_ACCOUNT_WASM, STELLAR, VAULT_WASM } from "@veltrin/chains/network
 import { deployVaultOperation } from "@veltrin/chains/owner";
 import { STELLAR_ASSET, SubmissionRejected } from "@veltrin/chains/stellar";
 import type { Database } from "@veltrin/store/database";
-import { releaseSponsorship, requestDigest, reserveSponsorship, settleSponsorship, unresolvedSponsorships, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
+import { releaseSponsorship, requestDigest, reserveSponsorship, sponsorshipFull, settleSponsorship, unresolvedSponsorships, type SponsorCaps, type SponsorRefusal } from "@veltrin/store/sponsored";
 import { RequestError } from "./payments.ts";
 import { DailyAllowance } from "./rate-limit.ts";
 
@@ -240,13 +240,28 @@ export class FeeRelay {
     if (target.kind !== "deploy" || target.wasm !== SMART_ACCOUNT_WASM) return this.sponsor(func, auth, now);
     const at = now().getTime();
     if (!this.#accounts.take(client, at))
-      refuse(429, `Veltrin sponsors ${this.#caps.accountsPerClientPerDay} new accounts a day for each connection, and this one has had them. Try again tomorrow, or sign in with a passkey you already have`);
+      refuse(429, this.#accountsSpent());
     try {
       return await this.sponsor(func, auth, now);
     } catch (error) {
       this.#accounts.giveBack(client, at);
       throw error;
     }
+  }
+
+  /**
+   * Why a new account asked for by `client` now would be refused, or null if it wouldn't. The page asks
+   * before it opens the passkey prompt, so no one is left with a passkey for an account never made.
+   */
+  async newAccountRefusal(client: string, now: Date = new Date()): Promise<string | null> {
+    if (this.#accounts.spent(client, now.getTime())) return this.#accountsSpent();
+    // The account's address isn't known yet, and a new one has no hour of its own to fill.
+    const full = await sponsorshipFull(this.#sql, { contract: "", maxFee: this.#caps.perTransaction }, this.#caps, now);
+    return full && FULL[full];
+  }
+
+  #accountsSpent(): string {
+    return `Veltrin sponsors ${this.#caps.accountsPerClientPerDay} new accounts a day for each connection, and this one has had them. Try again tomorrow, or sign in with a passkey you already have`;
   }
 
   /**

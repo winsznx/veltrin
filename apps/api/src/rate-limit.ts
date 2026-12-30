@@ -81,6 +81,11 @@ export class DailyAllowance {
     return true;
   }
 
+  /** Whether `client` has had its day's worth at `now`. Takes nothing. */
+  spent(client: string, now = Date.now()): boolean {
+    return (this.#taken.get(client) ?? []).filter((at) => now - at < DAY_MS).length >= this.#perDay;
+  }
+
   /** Gives back the one taken at `at`, for something that never happened. */
   giveBack(client: string, at: number): void {
     const recent = this.#taken.get(client);

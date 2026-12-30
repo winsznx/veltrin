@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { TransactionSql } from "postgres";
 import type { Database } from "./database.ts";
 
 /** What the fee account may spend and how often, over rolling windows. Fees are in stroops. */
@@ -13,6 +14,25 @@ export type SponsorRefusal = "day" | "hour" | "contract";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
+/** Which cap a transaction like this one would pass now, if any. Books nothing. */
+export async function sponsorshipFull(
+  sql: Database | TransactionSql,
+  entry: { contract: string; maxFee: bigint },
+  caps: SponsorCaps,
+  now: Date,
+): Promise<SponsorRefusal | null> {
+  const hourAgo = new Date(now.getTime() - HOUR_MS);
+  const [row] = await sql<{ spent: string | null; hour: string; contract: string }[]>`
+    SELECT sum(coalesce(charged, max_fee)) AS spent,
+           count(*) FILTER (WHERE sent_at > ${hourAgo}) AS hour,
+           count(*) FILTER (WHERE sent_at > ${hourAgo} AND contract = ${entry.contract}) AS contract
+    FROM sponsored WHERE sent_at > ${new Date(now.getTime() - DAY_MS)}`;
+  if (BigInt(row?.spent ?? "0") + entry.maxFee > caps.perDay) return "day";
+  if (Number(row?.hour ?? 0) >= caps.perHour) return "hour";
+  if (Number(row?.contract ?? 0) >= caps.perContractPerHour) return "contract";
+  return null;
+}
+
 /**
  * Books a transaction at its most it may cost, with the contract it creates if it's a deployment,
  * unless that would take the last day's fees past the cap, or the last hour's count past the cap for
@@ -26,15 +46,8 @@ export async function reserveSponsorship(
 ): Promise<SponsorRefusal | null> {
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext('sponsored'))`;
-    const hourAgo = new Date(now.getTime() - HOUR_MS);
-    const [row] = await tx<{ spent: string | null; hour: string; contract: string }[]>`
-      SELECT sum(coalesce(charged, max_fee)) AS spent,
-             count(*) FILTER (WHERE sent_at > ${hourAgo}) AS hour,
-             count(*) FILTER (WHERE sent_at > ${hourAgo} AND contract = ${entry.contract}) AS contract
-      FROM sponsored WHERE sent_at > ${new Date(now.getTime() - DAY_MS)}`;
-    if (BigInt(row?.spent ?? "0") + entry.maxFee > caps.perDay) return "day";
-    if (Number(row?.hour ?? 0) >= caps.perHour) return "hour";
-    if (Number(row?.contract ?? 0) >= caps.perContractPerHour) return "contract";
+    const full = await sponsorshipFull(tx, entry, caps, now);
+    if (full) return full;
     await tx`
       INSERT INTO sponsored (hash, contract, max_fee, sent_at, valid_until, deployed, request)
       VALUES (${entry.hash}, ${entry.contract}, ${entry.maxFee.toString()}, ${now}, ${entry.validUntil}, ${entry.deployed ?? null}, ${entry.request ?? null})`;

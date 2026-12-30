@@ -68,6 +68,8 @@ const feeKey = process.env.FEE_PAYER_SECRET;
 const feePayer = feeKey ? Keypair.fromSecret(feeKey) : null;
 /** Veltrin paying network fees on testnet. Off when no fee account key is set. */
 const feeRelay = feePayer ? new FeeRelay(sql, feeRelayChain(feePayer)) : null;
+const RELAY_OFF = "Veltrin isn't paying network fees right now";
+/** How often the relay looks up what the network never answered for. */
 const RESOLVE_MS = 30_000;
 if (feeRelay) setInterval(() => void feeRelay.resolve().catch(console.error), RESOLVE_MS).unref();
 /** Testnet XLM the fee account sends once to each passkey account made on /start. Off with the relay. */
@@ -206,6 +208,7 @@ const GET: [RegExp, Handler][] = [
     },
   ],
   [/^\/status$/, async () => ok(await status())],
+  [/^\/relay\/new-account$/, async (_, request) => ok(await newAccount(clientOf(request, TRUST_PROXY)))],
   [new RegExp(`^/quotes/(${UUID})$`), async ([id]) => ok(await getQuote(sql, id!))],
   [
     new RegExp(`^/receipts/(${UUID})$`),
@@ -238,6 +241,12 @@ const GET: [RegExp, Handler][] = [
     async ([id], request) => ok(await checkout(sql, chain, id!, new URL(request.url ?? "/", "http://api").searchParams.get("from") ?? undefined)),
   ],
 ];
+
+/** Whether a new passkey account would be paid for now, asked before the passkey prompt. */
+async function newAccount(client: string): Promise<{ sponsored: boolean; reason: string | null }> {
+  const reason = feeRelay ? await feeRelay.newAccountRefusal(client) : RELAY_OFF;
+  return { sponsored: reason === null, reason };
+}
 
 const POST: [RegExp, Handler][] = [
   [/^\/quotes$/, async (_, request) => created(await createQuote(sql, chain, await readJson(request)))],
@@ -282,7 +291,7 @@ const POST: [RegExp, Handler][] = [
   [
     /^\/relay$/,
     async (_, request) => {
-      if (!feeRelay) throw new RequestError(503, "Veltrin isn't paying network fees right now");
+      if (!feeRelay) throw new RequestError(503, RELAY_OFF);
       const wait = relays.take(clientOf(request, TRUST_PROXY));
       if (wait > 0) throw new RequestError(429, `too many sponsored transactions. Try again in ${wait} seconds`);
       return ok(await feeRelay.relay(await readJson(request), clientOf(request, TRUST_PROXY)));
