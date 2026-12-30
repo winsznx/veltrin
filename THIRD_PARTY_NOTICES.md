@@ -177,9 +177,6 @@ The web app's JavaScript holds code from the packages below, found by reading th
 | [@creit.tech/stellar-wallets-kit](https://www.npmjs.com/package/@creit.tech/stellar-wallets-kit/v/2.8.0) | 2.8.0 | MIT | No notice in the package |
 | [@creit.tech/xbull-wallet-connect](https://www.npmjs.com/package/@creit.tech/xbull-wallet-connect/v/0.4.0) | 0.4.0 | not stated in the package | No notice in the package |
 | [@exodus/bytes](https://www.npmjs.com/package/@exodus/bytes/v/1.16.0) | 1.16.0 | MIT | Copyright (c) 2024-2025 Exodus Movement |
-| [@lobstrco/signer-extension-api](https://www.npmjs.com/package/@lobstrco/signer-extension-api/v/2.0.0) | 2.0.0 | GPL-3.0 | No notice in the package |
-| [@metamask/connect-stellar](https://www.npmjs.com/package/@metamask/connect-stellar/v/0.3.0) | 0.3.0 | ISC | Copyright (c) 2021 MetaMask |
-| [@metamask/multichain-api-client](https://www.npmjs.com/package/@metamask/multichain-api-client/v/0.12.0) | 0.12.0 | ISC | Copyright (c) 2021 MetaMask |
 | [@noble/ed25519](https://www.npmjs.com/package/@noble/ed25519/v/3.3.0) | 3.3.0 | MIT | Copyright (c) 2019 Paul Miller (https://paulmillr.com) |
 | [@noble/hashes](https://www.npmjs.com/package/@noble/hashes/v/1.8.0) | 1.8.0 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
 | [@noble/hashes](https://www.npmjs.com/package/@noble/hashes/v/2.5.1) | 2.5.1 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
@@ -220,8 +217,6 @@ The web app's JavaScript holds code from the packages below, found by reading th
 | [tweetnacl](https://www.npmjs.com/package/tweetnacl/v/1.0.3) | 1.0.3 | Unlicense | No notice in the package |
 | [uint8array-extras](https://www.npmjs.com/package/uint8array-extras/v/1.6.0) | 1.6.0 | MIT | Copyright (c) Sindre Sorhus (https://sindresorhus.com) |
 | [viem](https://www.npmjs.com/package/viem/v/2.58.16) | 2.58.16 | MIT | Copyright (c) 2023-present weth, LLC |
-
-`@lobstrco/signer-extension-api` comes in with Stellar Wallets Kit's LOBSTR module, in a file that loads only when the wallet list opens.
 
 The MIT licence, for each package marked MIT above, under its own copyright line:
 

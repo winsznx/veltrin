@@ -1,5 +1,3 @@
-/** MetaMask's Stellar adapter, which connects on mainnet only, so it can never sign for testnet. */
-const MAINNET_ONLY = new Set(["metamask"]);
 /** Wallets that run on their own site as well, which the kit always calls available, installed or not. */
 const ON_THE_WEB = new Set(["albedo", "ghostsig", "xbull"]);
 
@@ -25,10 +23,8 @@ function rank(wallet: Listed): number {
   return reach === "web" ? 2 : 3;
 }
 
-/** The wallets that can sign on testnet, in the order a list shows them. */
+/** The wallets in the order a list shows them. */
 export function listed<T extends Listed>(wallets: readonly T[]): T[] {
   const untested = ({ id }: Listed): number => (TESTED_WALLETS[id] ? 0 : 1);
-  return wallets
-    .filter(({ id }) => !MAINNET_ONLY.has(id))
-    .sort((left, right) => rank(left) - rank(right) || untested(left) - untested(right) || left.name.localeCompare(right.name));
+  return [...wallets].sort((left, right) => rank(left) - rank(right) || untested(left) - untested(right) || left.name.localeCompare(right.name));
 }

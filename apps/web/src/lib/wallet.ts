@@ -13,10 +13,10 @@ let loading: Promise<Kit> | null = null;
 function kit(): Promise<Kit> {
   loading ??= Promise.all([
     import("@creit.tech/stellar-wallets-kit/sdk"),
-    import("@creit.tech/stellar-wallets-kit/modules/utils"),
+    import("./wallet-modules.ts"),
     import("@creit.tech/stellar-wallets-kit/types"),
-  ]).then(([{ StellarWalletsKit }, { defaultModules }, { Networks }]) => {
-    StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET });
+  ]).then(([{ StellarWalletsKit }, { walletModules }, { Networks }]) => {
+    StellarWalletsKit.init({ modules: walletModules(), network: Networks.TESTNET });
     return StellarWalletsKit;
   });
   return loading;
@@ -49,8 +49,8 @@ export async function connectWallet(id: string): Promise<string> {
 }
 
 /**
- * Signs for testnet only. A wallet that says it's on another network is asked to switch. Albedo, Hana, LOBSTR,
- * OneKey, Rabet and xBull never say, so for them the API's check that the signature is for testnet is what refuses it.
+ * Signs for testnet only. A wallet that says it's on another network is asked to switch. Albedo, Hana, OneKey,
+ * Rabet and xBull never say, so for them the API's check that the signature is for testnet is what refuses it.
  */
 export async function signTransaction(walletId: string, transaction: string, address: string): Promise<string> {
   const stellar = await kit();

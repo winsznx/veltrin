@@ -152,6 +152,10 @@ The app works read-only with no wallet. The owner signs each vault change in Var
 Freighter) or another Stellar wallet: the app builds the transaction through the API, the wallet
 signs it, and the API checks the signer before it sends it.
 
+LOBSTR isn't in the wallet list. Its extension package, `@lobstrco/signer-extension-api`, is GPL-3.0, and
+Veltrin's web app is Apache-2.0, so the app doesn't load Stellar Wallets Kit's LOBSTR module and the
+install leaves the package out. Passkeys and 13 other wallets cover signing.
+
 Or the owner signs with a passkey. `/start` makes the passkey and a smart account through
 Stellar's smart-account-kit, creates the vault and adds a recovery key, an Ed25519 key made in the
 browser and shown once. `/recover` signs in with any passkey on the account, or uses the recovery

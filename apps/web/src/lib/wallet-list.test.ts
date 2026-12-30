@@ -4,15 +4,6 @@ import { listed, reachOf } from "./wallet-list.ts";
 
 const wallet = (id: string, isAvailable: boolean) => ({ id, name: id, isAvailable });
 
-test("MetaMask is left out, since it signs only on mainnet", () => {
-  // #given MetaMask, which the kit always offers, beside a wallet that signs on testnet
-  const wallets = [wallet("metamask", true), wallet("varial", true)];
-  // #when the wallets are listed
-  const ids = listed(wallets).map(({ id }) => id);
-  // #then only the testnet one is offered
-  assert.deepEqual(ids, ["varial"]);
-});
-
 test("a wallet that runs on its own site isn't called detected", () => {
   // #given Albedo, which the kit calls available in every browser
   // #when its reach is read

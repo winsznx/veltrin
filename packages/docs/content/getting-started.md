@@ -68,8 +68,8 @@ Inside the app, a change that needs your signature opens a sheet titled "Sign wi
 
 You need three things.
 
-- A Stellar wallet in your browser. The wallet sheet lists 14 of the 19 wallets that Stellar Wallets Kit has and puts the ones it finds in your browser first. On the **Which wallets work** page linked from [/start](/start), each wallet shows **Detected**, **Opens its own site** or **Install**. Under **Checked by Veltrin**, Varial is marked "Tested" and the others "Not tested here". A wallet marked that way may well work. It hasn't been run through Veltrin's checks yet.
-- The wallet set to Testnet. Veltrin signs on testnet only and asks you to switch if your wallet says it's on another network. Albedo, Hana, LOBSTR, OneKey, Rabet and xBull don't tell the app which network they're on. With those, check it yourself. A signature made for another network is refused, and nothing is sent.
+- A Stellar wallet in your browser. The wallet sheet lists 13 of the 19 wallets that Stellar Wallets Kit has and puts the ones it finds in your browser first. On the **Which wallets work** page linked from [/start](/start), each wallet shows **Detected**, **Opens its own site** or **Install**. Under **Checked by Veltrin**, Varial is marked "Tested" and the others "Not tested here". A wallet marked that way may well work. It hasn't been run through Veltrin's checks yet.
+- The wallet set to Testnet. Veltrin signs on testnet only and asks you to switch if your wallet says it's on another network. Albedo, Hana, OneKey, Rabet and xBull don't tell the app which network they're on. With those, check it yourself. A signature made for another network is refused, and nothing is sent.
 - Some test XLM in your Stellar account. Creating the vault is one transaction, and your account pays its network fee in XLM.
 
 Connecting asks your wallet for two things: your address, to find your vault, and a signature on each transaction Veltrin built and showed you first. It doesn't ask for auth entries or signed messages, and connecting keeps no session on a server.

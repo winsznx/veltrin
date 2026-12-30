@@ -13,9 +13,9 @@ test("Varial is listed with the name it had before", () => {
 
 test("a wallet that was never renamed keeps its own name", () => {
   // #given a wallet with no former name
-  const wallet = { id: "lobstr", name: "LOBSTR" };
+  const wallet = { id: "hana", name: "Hana Wallet" };
   // #when a wallet list names it
   const name = listedWalletName(wallet);
   // #then the name is unchanged
-  assert.equal(name, "LOBSTR");
+  assert.equal(name, "Hana Wallet");
 });
