@@ -26,7 +26,7 @@ Vaults made before 28 Dec 2026 use the retired v2 pool `CAPBMXIQ…`, which a th
 Both are price feeds on Stellar testnet. The API reads them directly only to check the pool's price. They never move money, and only the pool's own oracle sets your health. Each counts as fresh for a set time, based on how often it publishes.
 
 - Reflector is fresh for three of its publishing rounds.
-- RedStone publishes when a price moves, so it's fresh for 2 hours for XLM and 24 hours for USDC, which can go hours without moving.
+- RedStone's price counts as current for its published heartbeat plus an hour: 25 hours for XLM and 13 for USDC. RedStone writes a new XLM price when it moves 0.5%, or after 24 hours, and a USDC price at 0.1% or 12 hours ([its relayer settings](https://github.com/redstone-finance/redstone-oracles-monorepo/blob/97884e9448b5fcc4e2747b7c07a7f3390cb399f1/packages/relayer-remote-config/main/relayer-manifests-non-evm/stellarTestnetMultiFeed.json)). So a price that's hours old means it hasn't moved much, and one past the limit means RedStone stopped.
 
 A feed that can't be read counts as missing, never as agreeing.
 
@@ -41,7 +41,7 @@ Before it quotes any plan that borrows, and again when you send a signed payment
 | Check | Rule |
 | --- | --- |
 | The pool's price is there | The oracle has a price above zero, with sane decimals |
-| The pool's price is recent | Under 2 hours old. Blend's own limit is 24 hours. |
+| The pool's price is recent | Under 15 minutes old, the most its oracle allows. Blend's own limit is 24 hours. |
 | Enough fresh feeds | On the v2.1 pool, XLM and USDC each need RedStone's price to be fresh. The retired v2 pool needed two fresh feeds for XLM and one for USDC |
 | The prices agree | The pool's price is within 200 basis points of every fresh feed |
 
@@ -84,7 +84,7 @@ If any price check fails, plans that borrow can't be used, and the **Credit** sc
 | --- | --- |
 | "the pool's oracle has no price" | The oracle returned nothing for that asset |
 | "the pool's oracle reports impossible decimals" | The oracle's price can't be read safely |
-| "the pool's price is out of date" | It's over 2 hours old |
+| "the pool's price is out of date" | It's over 15 minutes old |
 | "no independent price is recent enough to compare" | RedStone has no fresh price. On the retired v2 pool, neither Reflector nor RedStone had one |
 | "only 1 independent price is recent enough, and credit against it needs 2" | Only on the retired v2 pool, where collateral needed two fresh feeds and one was |
 | "the pool's price is N basis points from RedStone" | RedStone's fresh price is more than 200 basis points away. On the retired v2 pool this could name Reflector too. |
@@ -116,6 +116,8 @@ Ways to keep room:
 
 The pool's price is Reflector's, read through an oracle-aggregator no key can change. A wrong price from Reflector could get the vault liquidated, and Veltrin's comparison with RedStone only runs before new credit. It can't protect a position that's already open.
 
-Liquidation is open to anyone, and on this testnet pool nobody is set up to do it. Veltrin runs no liquidation bot, so a vault under 1 may just sit there owing.
+Once health falls below 1.00, anyone can start a Blend liquidation. Until it ends, the pool refuses the vault's repayments, new collateral, withdrawals of XLM and borrowing, and the vault can't cancel it, so holding enough cash to clear the debt doesn't help by then. Withdrawing cash and paying from cash still work. After 500 ledgers anyone can remove an auction nobody filled. The app warns once health is under your floor, but only while someone is looking at it.
+
+On this testnet pool nobody is set up to liquidate. Veltrin runs no liquidation bot, so a vault under 1 may just sit there owing.
 
 [Repay and withdraw](/docs/repay-and-withdraw) covers paying debt down and taking collateral out.

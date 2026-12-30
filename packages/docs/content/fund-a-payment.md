@@ -102,11 +102,11 @@ The line under a sale says what it gives up against the pool's oracle price, the
 
 Your health is worked out from the Blend pool's oracle price. On the pool new vaults use, that's Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price, and before Veltrin lends against it, it checks the price against RedStone, a feed that reads nothing the aggregator reads ([official sources](/docs/official-sources)). New credit pauses when any of these is true.
 
-- The pool's price is more than two hours old.
+- The pool's price is more than 15 minutes old, the most its oracle allows.
 - RedStone has no fresh price.
 - RedStone's price is more than 200 basis points, 2%, away from the pool's.
 
-RedStone counts as fresh for two hours for XLM and a day for USDC, since it publishes when a price moves and a quiet stablecoin can go hours without one. The retired v2 pool, priced by its operator's own oracle, was checked against both Reflector and RedStone. See [Prices and health](/docs/prices-and-health).
+RedStone's price counts as current for its published heartbeat plus an hour: 25 hours for XLM and 13 for USDC. RedStone writes a new XLM price when it moves 0.5%, or after 24 hours, and a USDC price at 0.1% or 12 hours ([its relayer settings](https://github.com/redstone-finance/redstone-oracles-monorepo/blob/97884e9448b5fcc4e2747b7c07a7f3390cb399f1/packages/relayer-remote-config/main/relayer-manifests-non-evm/stellarTestnetMultiFeed.json)). So a price that's hours old means it hasn't moved much, and one past the limit means RedStone stopped. The retired v2 pool, priced by its operator's own oracle, was checked against both Reflector and RedStone. See [Prices and health](/docs/prices-and-health).
 
 On the review screen, the price check reads "Prices agree within" the largest gap, or "Prices need a look". A failed check shows on every plan that borrows, in words like "XLM: the pool's price is out of date", "XLM: no independent price is recent enough to compare", or "XLM: the pool's price is" a number "basis points from RedStone". Plans that don't borrow aren't affected.
 

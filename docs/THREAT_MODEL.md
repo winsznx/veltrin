@@ -81,11 +81,13 @@ key, pays network fees through the fee relay for calls that a smart account sign
 scheduler key's calls, so neither needs XLM. The relay sends only a host function with the auth
 entries the account signed: a vault deployed with Veltrin's config, a smart account deployed only
 the way /start makes it (smart-account-kit's deployer, Veltrin's supported account code, one passkey
-as the only signer, no policies, at the address that passkey's credential id derives), any call to
-a vault running Veltrin's code except a borrow that no quote checked, a smart account's changes to its own
+as the only signer, no policies, at the address that passkey's credential id derives), a call to
+a vault with Veltrin's code and config that its owner signed and that changes something, except a borrow
+that no quote checked, a smart account's changes to its own
 rules, signers and policies, and a smart account's USDC transfer into its own vault, which is how
 a passkey account adds cash. It refuses `execute`, `upgrade` and `remove_policy`, any entry that
-would run on the fee account's own authority, a call that could cost more than 1 XLM in fees, and
+would run on the fee account's own authority, a call with no signature from the account it acts for, a call
+that changes nothing, a call that could cost more than 1 XLM in fees, and
 more than 100 XLM a day or 300 transactions an hour, 30 for any one contract, where an account's
 deployment counts against the account it creates and not the kit's shared deployer. It sponsors 3
 new accounts a day for each connection, counted in the API's memory so no address is stored, and
@@ -187,13 +189,20 @@ fail, or get a vault liquidated. The same account deposited the 500 BLND:USDC LP
 team sent for this pool's backstop. It could queue them for withdrawal, and once enough is queued,
 Blend's `update_status` takes the pool off active and it stops lending. Veltrin runs no liquidation bot,
 which Blend tells pool creators to do, so a vault whose health fell below 1 could sit there and its
-debt go bad, unless somebody else liquidated it.
+debt go bad, unless somebody else liquidated it. Once somebody does start one, the pool refuses the
+vault's repayments, new collateral, withdrawals of XLM and borrowing until it ends, and the vault has no
+call to fill or cancel it. So an owner with enough cash to clear the debt still loses collateral. They can
+withdraw or pay out that cash. After 500 ledgers anyone can remove an unfilled auction. The app warns
+once health is under the owner's floor of 1.25, only while someone is looking.
 
 The pool's oracle is Veltrin's deployment of Blend's oracle-aggregator, `CC3HDO7L…`, which reads Reflector's external USD
 feed. Blend publishes that contract as an example that hasn't been audited. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
 publishers set the price the pool uses. Before lending, the API checks that the pool's price is
-under two hours old and within 200 basis points of RedStone, the one feed that reads nothing the
-pool's oracle reads. That check runs only in the API, not in the contract.
+under 15 minutes old and within 200 basis points of RedStone, the one feed that reads nothing the
+pool's oracle reads. RedStone's price counts as current for its published heartbeat plus an hour, 25
+hours for XLM and 13 for USDC. While RedStone runs, a pool price more than about 2.5% wrong stops new
+credit. If RedStone stopped and the pool's price went wrong in a way that matched RedStone's last one,
+credit could go on against it for up to 25 hours. That check runs only in the API, not in the contract.
 
 Vaults made earlier on 28 Dec 2026 used `CDTNXULE…`, Veltrin's own deployment of Blend v2.1's
 contracts, with code matching Blend's own v2.1 deployment byte for byte. It isn't part of Blend's
@@ -286,8 +295,9 @@ It's a key of its own, kept only in the worker's environment and apart from the 
 and it holds no XLM, since the API's fee relay pays its fees. Every rule it can act under is a
 `Repay` or `PayOut` schedule a smart account installed for one vault, so a stolen scheduler key can
 do what the paragraphs on each say and no more, and an owner who removes the rule takes away all it
-can do for that vault. The API turns a rule on only once the chain shows the cap, period, vault and key it asked
-for, and the worker reads the rule again before each repayment and repays at most the vault's cash,
+can do for that vault. The API turns a repayment rule on only once the chain shows the cap, period, vault and key it asked
+for. It turns a schedule on only with the transaction that added that schedule's own rule, whose name carries the
+schedule's id, and one rule pays for one schedule ever, so nobody can restart a schedule by copying its terms. The worker reads the rule again before each repayment and repays at most the vault's cash,
 its debt and the cap. The deployed worker repaid a vault this way in
 `evidence/policy/automatic-repayment-674f0e440032.json`, and paid a weekly schedule's first run in
 `evidence/policy/scheduled-payout-rule-674f0e440032.json`.

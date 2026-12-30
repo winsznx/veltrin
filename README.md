@@ -283,7 +283,7 @@ Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price, 
 with one other feed, RedStone, before it builds a payment from credit. The vault makes no such check, so a
 borrow the owner signs straight to the vault skips it. New credit is refused when RedStone's price is stale or more than 200 basis
 points from the pool's, and when RedStone has no fresh price at all. RedStone counts as fresh for
-two hours for XLM and a day for USDC. The retired v2 pool, priced by its operator's mock oracle,
+its published heartbeat plus an hour, 25 hours for XLM and 13 for USDC. The retired v2 pool, priced by its operator's mock oracle,
 was checked against both Reflector and RedStone.
 
 Sales go through the Soroswap router to its XLM and Circle USDC pair, called by the vault itself,
@@ -694,10 +694,11 @@ The oracle-aggregator that prices the pool is Blend's code, and Blend publishes 
 The demo payer, which pays a checkout invoice of up to 5 USDC from Base when asked, is Veltrin's own
 testnet Base key standing in for a client.
 
-RedStone's testnet XLM feed publishes only when the price moves, so it can go more than two hours
-without an update, as it did for 7,501 seconds on 29 Dec 2026. Until it updates, new credit pauses.
-The app's home, Credit page and payment review then say how old RedStone's XLM price is, that credit
-opens again once RedStone updates, and that paying from cash still works.
+RedStone writes a new testnet XLM price when it moves 0.5%, or after 24 hours. New credit pauses if that
+price is over 25 hours old, which means RedStone stopped, or more than 200 basis points from the pool's.
+Until 30 Dec 2026 the limit was two hours, so a quiet feed paused credit, as a gap of 7,501 seconds did on
+29 Dec 2026.
+The app's home, Credit page and payment review say why credit is paused, and paying from cash still works.
 
 ### Limits
 
