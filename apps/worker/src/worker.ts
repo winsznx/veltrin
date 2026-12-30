@@ -68,7 +68,8 @@ async function takeStep(sql: Database, ports: Ports, held: Claim, log: Log): Pro
 
   const moved = await advance(sql, held, outcome.to, outcome.patch, outcome.detail);
   log("moved", { id, from: state, to: outcome.to, ...outcome.detail });
-  if (!outcome.send) return postpone(sql, moved, 0);
+  // The move may have saved why it stopped, which releasing the lease must not wipe.
+  if (!outcome.send) return postpone(sql, moved, 0, moved.transfer.problem);
 
   try {
     await outcome.send();

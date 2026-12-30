@@ -9,6 +9,7 @@ import { secondsSinceBeat } from "@veltrin/store/heartbeat";
 import { createInvoice, markListed } from "@veltrin/store/invoices";
 import { temporaryDatabase } from "@veltrin/store/testing";
 import { advance, claim, find, history, postpone, register } from "@veltrin/store/transfers";
+import type { Hex } from "viem";
 import type { Allocator, Chain, Ports } from "./ports.ts";
 import { retryDelay, run, workOnce } from "./worker.ts";
 
@@ -17,6 +18,9 @@ let drop: () => Promise<void>;
 before(async () => ({ sql, drop } = await temporaryDatabase()));
 after(() => drop());
 beforeEach(() => sql`TRUNCATE schedule_runs, transfers, transfer_events, quotes, allocations, invoices CASCADE`);
+
+/** An attested message long enough to decode and zero in every field, so it matches no payment. */
+const UNRELATED_BURN: Hex = `0x${"00".repeat(376)}`;
 
 const unused = async (): Promise<never> => assert.fail("not expected in this test");
 const chain: Chain = { height: unused, lookUp: unused, isDelivered: unused, prepareMint: unused, readDelivery: unused };
@@ -94,6 +98,20 @@ test("an outage is recorded and retried without losing the transfer", async () =
   const transfer = (await find(sql, id))!;
   assert.deepEqual([transfer.state, transfer.problem, transfer.failures], ["SOURCE_SUBMITTING", "rpc down", 1]);
   assert.equal(await claim(sql, 60_000), undefined);
+});
+
+test("a transfer that stops for a person keeps the reason it stopped", async () => {
+  // #given a burn Circle attested for another payment
+  const { id } = await incoming();
+  await postpone(sql, await advance(sql, (await claim(sql, 60_000))!, "ATTESTATION_PENDING"), 0);
+  const messages = async () => [{ status: "complete", message: UNRELATED_BURN, attestation: "0x" as const }];
+
+  // #when the worker reads it and stops
+  await workOnce(sql, { ...portsWith({}), messages }, () => {});
+
+  // #then the record still says why
+  const { state, problem } = (await find(sql, id))!;
+  assert.deepEqual([state, problem], ["ACTION_REQUIRED", "the burn does not match this payment: source chain"]);
 });
 
 test("waits as long as Circle asks when rate limited", async () => {
