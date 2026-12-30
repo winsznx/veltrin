@@ -37,7 +37,7 @@ Creating the demo vault charged a network fee of 83,087 stroops, which is 0.0083
 Your vault is at the address the **Vault address** row showed before you created it. It can't land anywhere else, because Stellar derives a contract's address from the account that creates it and a fixed value Veltrin uses for every vault. You'll find the address again in three places.
 
 - **Settings**, under **Vault**, with a copy button and a **stellar.expert** link. See [Settings](/app/settings).
-- **Add funds**, in the **Your vault on Stellar** panel, with a QR code.
+- **Add funds**, in the **Your vault's contract** panel. Don't send XLM to it: nothing in the contract can pledge or return XLM sent there.
 - The vault card at the foot of the app's side menu, as a short address.
 
 Veltrin has released new vault code more than once, and each version uses a different fixed value, so each gives your account a different address. When you connect, the app checks every address your account could have and opens the newest vault it finds. If your account already has one, **Create your vault** says "Your vault is ready" and "Vault" with its short address, "already belongs to" your account, then "Each account has exactly one." Tap **Open your vault**.

@@ -47,12 +47,11 @@ While you can't sign, the inputs and buttons stay off. On the demo vault, the ca
 
 ## Sending to the vault address
 
-The panel beside the forms, **Your vault on Stellar**, shows your vault's address, a QR code of it, a copy button and **See it on stellar.expert**. Its note says "This is a contract address. Only a wallet that can send to contracts can pay it directly, so use the buttons here: they move funds through the vault and count them right away."
+The panel beside the forms, **Your vault's contract**, names the contract that holds your cash and collateral, with **See it on stellar.expert**. It isn't a deposit address, so use the forms.
 
-- USDC that another Stellar wallet sends straight to this address counts as cash as soon as it lands, the same as **Add USDC**.
-- This is an address on Stellar. USDC on Base, Arbitrum, Ethereum or Polygon can't be sent to it. Use an invoice instead.
-
-Only add XLM with **Add XLM**. XLM sent straight to the vault address isn't pledged, because only `deposit` puts XLM into the pool, so it doesn't count toward your credit. The app has no button that sends it back.
+- Don't send XLM to the vault's address. Nothing in the contract can pledge or return it, so it would be stuck there. Only **Add XLM** puts XLM into the pool.
+- USDC sent there from another Stellar wallet counts as cash.
+- It's an address on Stellar. USDC on Base, Arbitrum, Ethereum or Polygon can't be sent to it. Use an invoice instead.
 
 ## What changes after
 
