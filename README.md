@@ -78,7 +78,7 @@ after `pnpm install --frozen-lockfile`, with `VITE_API_URL=http://localhost:4000
 
 ### Build and test
 
-Building the contracts and running every test needs Node 22.18 or newer, pnpm 10, Docker, and any
+Building the contracts and running every test needs Node 22 (22.18 or newer), pnpm 10, Docker, and any
 Stellar CLI 30.x release. `rust-toolchain.toml` selects the Rust version. `pnpm build:contracts`
 stops with one line if the CLI isn't a 30.x release.
 
@@ -131,6 +131,10 @@ so it needs no network beyond the font, and CI runs it on every push to main and
 The web build draws one share image a page with Chrome, Chromium or Edge, found in its usual place on
 macOS, Linux or Windows. Set `CHROME_PATH` to use another. With none it still builds, says so in one line,
 and gives those pages the site's own image. `pnpm check:widths` can't run without one.
+
+`.nvmrc` and `engines` in `package.json` pin Node 22, which CI and the Docker image run too. The deployed
+site is static files: `pnpm --filter @veltrin/web output` writes them for `vercel deploy --prebuilt`, so
+Vercel runs no Node, and the one that counts is the one that built them. That script says so if it isn't 22.
 
 ## The web app
 

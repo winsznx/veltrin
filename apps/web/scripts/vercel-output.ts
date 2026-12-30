@@ -1,6 +1,10 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+const pinned = readFileSync(new URL("../../../.nvmrc", import.meta.url), "utf8").trim();
+const running = process.versions.node.split(".")[0];
+if (running !== pinned) console.warn(`This is Node ${process.versions.node}. The site is built with Node ${pinned}, which .nvmrc pins and CI runs.`);
+
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 /** The recorded runs, served at /records/ so the docs can link each one while the repository is private. */
 const evidence = fileURLToPath(new URL("../../../evidence/", import.meta.url));
