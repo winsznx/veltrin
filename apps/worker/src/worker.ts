@@ -5,6 +5,7 @@ import type { Database } from "@veltrin/store/database";
 import { beat } from "@veltrin/store/heartbeat";
 import type { InvoiceCursor } from "@veltrin/store/invoices";
 import { LeaseLostError, advance, claim, postpone, renew, type Claim } from "@veltrin/store/transfers";
+import { DISCOVER_MS, discoverOnce, type BurnSource } from "./discover.ts";
 import { followOnce, type Following } from "./follow.ts";
 import { REPAY_MS, repayOnce, type RepayPorts } from "./repay.ts";
 import { payScheduledOnce, type ScheduledPorts } from "./scheduled.ts";
@@ -88,6 +89,8 @@ export interface RunOptions {
   sweepMs?: number;
   /** Reads vaults' history from the chain. Left out, the worker only moves transfers. */
   following?: Following;
+  /** The chains payers burn on, searched for payments nobody reported. Left out, only reported ones are followed. */
+  discovering?: readonly BurnSource[];
   /** Repays smart accounts' vaults under their rules. Left out, with no scheduler key, nothing repays automatically. */
   repaying?: RepayPorts;
   /** Pays smart accounts' schedules under their rules. Left out, with no scheduler key, those schedules wait. */
@@ -99,7 +102,7 @@ export interface RunOptions {
  * takes one step at a time, because a lane only works on a transfer while it holds the lease.
  * The sweeper keeps its own clock beside them.
  */
-export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following, repaying, paying }: RunOptions = {}): Promise<void> {
+export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSignal, { lanes = LANES, sweepMs = SWEEP_MS, following, discovering, repaying, paying }: RunOptions = {}): Promise<void> {
   async function work(): Promise<void> {
     while (!signal.aborted) {
       let worked = false;
@@ -143,6 +146,12 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(FOLLOW_MS, undefined, { signal }).catch(() => undefined);
     }
   }
+  async function discover(sources: readonly BurnSource[]): Promise<void> {
+    while (!signal.aborted) {
+      await discoverOnce(sql, sources, log);
+      await delay(DISCOVER_MS, undefined, { signal }).catch(() => undefined);
+    }
+  }
   async function repay(ports: RepayPorts): Promise<void> {
     while (!signal.aborted) {
       try {
@@ -163,5 +172,5 @@ export async function run(sql: Database, ports: Ports, log: Log, signal: AbortSi
       await delay(REPAY_MS, undefined, { signal }).catch(() => undefined);
     }
   }
-  await Promise.all([checkIn(), sweep(), ...(following ? [follow(following)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
+  await Promise.all([checkIn(), sweep(), ...(following ? [follow(following)] : []), ...(discovering ? [discover(discovering)] : []), ...(repaying ? [repay(repaying)] : []), ...(paying ? [pay(paying)] : []), ...Array.from({ length: lanes }, work)]);
 }

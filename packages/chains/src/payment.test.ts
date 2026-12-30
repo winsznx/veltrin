@@ -2,18 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   TransactionReceiptNotFoundError,
+  createPublicClient,
+  custom,
   decodeEventLog,
   encodeAbiParameters,
   encodeEventTopics,
   getAddress,
   isHex,
   parseAbi,
+  toHex,
   type Hex,
   type Log,
 } from "viem";
 import saved from "../test/fixtures/g04-fast-burn-receipt.json" with { type: "json" };
 import { contractBytes } from "./cctp.ts";
-import { readCollectionBurn, type BurnReader } from "./payment.ts";
+import { burnsBetween, readCollectionBurn, type BurnReader, type LogReader } from "./payment.ts";
 import { EVM_CHAINS } from "./registry.ts";
 
 const BASE = EVM_CHAINS["base-sepolia"];
@@ -178,4 +181,45 @@ test("an RPC failure is thrown, never read as a missing payment", async () => {
 
   // #then the error reaches the caller
   await assert.rejects(readCollectionBurn(TX, COLLECTION, BASE, down), /fetch failed/);
+});
+
+/** Base's messenger logs as an RPC that refuses more than `limit` blocks at once would serve them. */
+function logsUpTo(limit: bigint): LogReader {
+  const chain = createPublicClient({
+    transport: custom({
+      request: async ({ method, params }: { method: string; params: [{ fromBlock: Hex; toBlock: Hex }] }) => {
+        assert.equal(method, "eth_getLogs");
+        const [from, to] = [BigInt(params[0].fromBlock), BigInt(params[0].toBlock)];
+        if (to - from + 1n > limit) throw new Error("block range too large");
+        const served = saved.logs.filter(({ address, topics }) => getAddress(address) === getAddress(BASE.messenger) && topics[0] === encodeEventTopics({ abi: depositForBurn })[0]);
+        const block = BigInt(saved.blockNumber);
+        return block >= from && block <= to ? served.map((log) => ({ ...log, blockHash: saved.blockHash, blockNumber: toHex(block), transactionHash: TX, transactionIndex: "0x0", logIndex: toHex(log.logIndex), removed: false })) : [];
+      },
+    }, { retryCount: 0 }),
+  });
+  return chain;
+}
+
+test("the saved G0.4 burn is found among its block's logs, with the collection it pays", async () => {
+  // #when the blocks around it are searched
+  const block = BigInt(saved.blockNumber);
+  const found = await burnsBetween(BASE, block - 10n, block + 10n, logsUpTo(10_000n));
+
+  // #then it comes back as a payment of that collection
+  assert.deepEqual(found, [{ tx: TX, recipient: COLLECTION, amount: 1_000_000n, speed: "fast" }]);
+});
+
+test("a range one provider refuses is read in halves", async () => {
+  // #given an RPC that serves 1,400 blocks at a time
+  const block = BigInt(saved.blockNumber);
+
+  // #when 10,000 blocks are asked for
+  const found = await burnsBetween(BASE, block - 5_000n, block + 4_999n, logsUpTo(1_400n));
+
+  // #then the burn is still found, once
+  assert.equal(found.length, 1);
+});
+
+test("an RPC that refuses every range fails the search instead of finding nothing", async () => {
+  await assert.rejects(burnsBetween(BASE, 1n, 10_000n, logsUpTo(0n)), /too large/);
 });

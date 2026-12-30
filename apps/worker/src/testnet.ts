@@ -1,8 +1,11 @@
 import { Keypair } from "@stellar/stellar-sdk";
+import { evmClient } from "@veltrin/chains/evm";
 import { fetchMessages, reattest } from "@veltrin/chains/iris";
 import { STELLAR } from "@veltrin/chains/network";
-import { EVM_CHAINS } from "@veltrin/chains/registry";
+import { burnsBetween } from "@veltrin/chains/payment";
+import { EVM_CHAINS, incomeChains } from "@veltrin/chains/registry";
 import type { Hex } from "viem";
+import type { BurnSource } from "./discover.ts";
 import { evmChainPort } from "./evm.ts";
 import type { ChainPorts } from "./ports.ts";
 import { stellarChain, vaultAllocator } from "./stellar.ts";
@@ -27,3 +30,12 @@ export function testnetPorts(keeper: Keypair, relayerKey: Hex): ChainPorts {
     reattest,
   };
 }
+
+/** Every chain a checkout can be paid from, searched for payments nobody reported. */
+export const testnetBurns = (): BurnSource[] =>
+  incomeChains().map((chain) => ({
+    key: chain.key,
+    domain: chain.domain,
+    height: () => evmClient(chain).getBlockNumber(),
+    burns: (from, to) => burnsBetween(chain, from, to),
+  }));

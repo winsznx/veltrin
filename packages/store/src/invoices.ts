@@ -59,6 +59,12 @@ export async function findInvoiceByKey(sql: Database, invoice: Uint8Array): Prom
   return row && toInvoice(row);
 }
 
+/** The invoices whose addresses are among `collections`, opened or not. */
+export async function invoicesPaidInto(sql: Database, collections: string[]): Promise<Invoice[]> {
+  const rows = await sql<Row[]>`SELECT * FROM invoices WHERE collection = ANY (${collections})`;
+  return rows.map(toInvoice);
+}
+
 /** A vault's invoices whose address the owner opened, newest first. */
 export async function listInvoices(sql: Database, vault: string, limit: number): Promise<Invoice[]> {
   const rows = await sql<Row[]>`

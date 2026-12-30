@@ -1,7 +1,7 @@
-import { encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
+import { encodeFunctionData, erc20Abi, isAddressEqual, parseAbi, parseEventLogs, type Address, type Hex, type Log, type PublicClient, type TransactionReceipt } from "viem";
 import { FEE_HEADROOM, FINALITY, feeForBps, invoiceBurn, type Speed } from "@veltrin/domain/finality";
-import { findReceipt, receiptReaders, type ReceiptReader } from "./evm.ts";
-import { contractBytes, forwarderHook } from "./cctp.ts";
+import { evmClient, findReceipt, receiptReaders, type ReceiptReader } from "./evm.ts";
+import { contractBytes, forwarderHook, hookRecipient } from "./cctp.ts";
 import { sendPayingGasInUsdc } from "./gasless.ts";
 import { minimumFeeBps } from "./iris.ts";
 import { STELLAR } from "./network.ts";
@@ -90,18 +90,58 @@ export async function readCollectionBurn(tx: Hex, collection: string, source: Ev
   const receipt = await findReceipt(tx, readers.length > 0 ? readers : receiptReaders(source));
   if (!receipt) return { status: "pending" };
   if (receipt.status !== "success") return { status: "failed" };
-  const hook = forwarderHook(collection).toLowerCase();
-  const forwarder = contractBytes(STELLAR.forwarder).toLowerCase();
-  const burn = parseEventLogs({ abi: messengerAbi, eventName: "DepositForBurn", logs: receipt.logs }).find(
-    ({ address, args }) =>
-      isAddressEqual(address, source.messenger) &&
-      isAddressEqual(args.burnToken, source.usdc) &&
-      args.destinationDomain === STELLAR.domain &&
-      args.mintRecipient.toLowerCase() === forwarder &&
-      args.destinationCaller.toLowerCase() === forwarder &&
-      args.hookData.toLowerCase() === hook,
-  );
+  const burn = parseEventLogs({ abi: messengerAbi, eventName: "DepositForBurn", logs: receipt.logs }).find((log) => paidInto(log, source) === collection);
   if (!burn) return { status: "not_a_payment" };
-  const speed = source.offersFast && burn.args.minFinalityThreshold <= FINALITY.fast.threshold ? "fast" : "standard";
-  return { status: "burned", amount: burn.args.amount, speed, depositor: burn.args.depositor };
+  return { status: "burned", amount: burn.args.amount, speed: speedOf(burn, source), depositor: burn.args.depositor };
+}
+
+type BurnLog = Pick<Log<bigint, number, false, (typeof messengerAbi)[1], true>, "address" | "args">;
+
+/** The Stellar address a burn on `source` pays through Circle's forwarder, or nothing if it isn't such a payment. */
+function paidInto({ address, args }: BurnLog, source: EvmChain): string | undefined {
+  const forwarder = contractBytes(STELLAR.forwarder).toLowerCase();
+  const forwarded =
+    isAddressEqual(address, source.messenger) &&
+    isAddressEqual(args.burnToken, source.usdc) &&
+    args.destinationDomain === STELLAR.domain &&
+    args.mintRecipient.toLowerCase() === forwarder &&
+    args.destinationCaller.toLowerCase() === forwarder;
+  return forwarded ? hookRecipient(args.hookData) : undefined;
+}
+
+const speedOf = ({ args }: BurnLog, source: EvmChain): Speed => (source.offersFast && args.minFinalityThreshold <= FINALITY.fast.threshold ? "fast" : "standard");
+
+/** A burn found on its chain, whether or not anyone reported it. */
+export interface FoundBurn {
+  tx: Hex;
+  /** The Stellar address it pays. */
+  recipient: string;
+  amount: bigint;
+  speed: Speed;
+}
+
+/** The one read `burnsBetween` makes, so saved logs can stand in for the chain. */
+export type LogReader = Pick<PublicClient, "getLogs">;
+
+/** Every public RPC in the registry serves logs over at least this many blocks through one of a chain's two providers. */
+const NARROWEST_RANGE = 1_250n;
+
+/**
+ * Every burn on `source` between two blocks, both included, that pays a Stellar address through Circle's
+ * forwarder. Each provider has its own limit on how many blocks one request may cover, so a range that is
+ * refused is read again in halves.
+ */
+export async function burnsBetween(source: EvmChain, fromBlock: bigint, toBlock: bigint, client: LogReader = evmClient(source)): Promise<FoundBurn[]> {
+  let logs;
+  try {
+    logs = await client.getLogs({ address: source.messenger, event: messengerAbi[1], args: { burnToken: source.usdc }, fromBlock, toBlock, strict: true });
+  } catch (error) {
+    if (toBlock - fromBlock < NARROWEST_RANGE) throw error;
+    const middle = (fromBlock + toBlock) / 2n;
+    return [...(await burnsBetween(source, fromBlock, middle, client)), ...(await burnsBetween(source, middle + 1n, toBlock, client))];
+  }
+  return logs.flatMap((log) => {
+    const recipient = paidInto(log, source);
+    return recipient ? [{ tx: log.transactionHash, recipient, amount: log.args.amount, speed: speedOf(log, source) }] : [];
+  });
 }

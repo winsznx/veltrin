@@ -64,6 +64,11 @@ export async function readCursor(sql: Database, source: string): Promise<string 
   return row?.position ?? null;
 }
 
+/** Saves where a reader stopped, for one whose findings are safe to save twice. */
+export async function saveCursor(sql: Database, cursor: Cursor): Promise<void> {
+  await sql.begin((tx) => moveCursor(tx, cursor));
+}
+
 async function moveCursor(tx: postgres.TransactionSql, { source, position }: Cursor): Promise<void> {
   await tx`
     INSERT INTO chain_cursors (source, position) VALUES (${source}, ${position})

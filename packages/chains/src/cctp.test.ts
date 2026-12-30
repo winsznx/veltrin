@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { concatHex, numberToHex, padHex } from "viem";
-import { contractBytes, decodeMessage, evmBytes, forwarderHook } from "./cctp.ts";
+import { CIRCLE_FORWARD_HOOK, contractBytes, decodeMessage, evmBytes, forwarderHook, hookRecipient } from "./cctp.ts";
 import { STELLAR } from "./network.ts";
 
 const u32 = (value: number) => numberToHex(value, { size: 4 });
@@ -41,4 +41,16 @@ test("encodes the forwarder hook as length-prefixed strkey text", () => {
 
 test("contract addresses become their raw 32 bytes", () => {
   assert.equal(contractBytes(STELLAR.forwarder).length, 66);
+});
+
+test("the address a forwarder hook names reads back out of it", () => {
+  assert.equal(hookRecipient(forwarderHook(STELLAR.forwarder)), STELLAR.forwarder);
+});
+
+test("bytes that aren't a forwarder hook name nobody", () => {
+  // #given no hook, Circle's own forwarding hook, and a hook with a byte added
+  const others = ["0x", CIRCLE_FORWARD_HOOK, `${forwarderHook(STELLAR.forwarder)}00`] as const;
+
+  // #then none reads as an address
+  assert.deepEqual(others.map(hookRecipient), [undefined, undefined, undefined]);
 });

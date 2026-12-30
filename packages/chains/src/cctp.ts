@@ -60,5 +60,15 @@ export function forwarderHook(recipient: string): Hex {
   return bytesToHex(hook);
 }
 
+/** The Stellar address a forwarder hook names, or nothing if the bytes aren't such a hook. */
+export function hookRecipient(hook: Hex): string | undefined {
+  const bytes = hexToBytes(hook);
+  if (bytes.length <= WORD) return undefined;
+  const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(HOOK_LENGTH_OFFSET);
+  const recipient = new TextDecoder().decode(bytes.subarray(WORD, WORD + length));
+  const isAddress = StrKey.isValidContract(recipient) || StrKey.isValidEd25519PublicKey(recipient);
+  return isAddress && forwarderHook(recipient) === hook.toLowerCase() ? recipient : undefined;
+}
+
 export const contractBytes = (contract: string): Hex => bytesToHex(StrKey.decodeContract(contract));
 export const evmBytes = (address: Address): Hex => `0x${getAddress(address).slice(2).toLowerCase().padStart(64, "0")}`;
