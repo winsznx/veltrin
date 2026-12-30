@@ -30,3 +30,10 @@ test("a worker that never checked in is unknown, not down", () => {
   // #then it says what isn't known rather than calling it stopped
   assert.equal(verdict(at(null)).text, "The API is working. The settlement worker hasn't said it's running.");
 });
+
+test("the footer doesn't claim every system answers while the worker's state is unknown", () => {
+  // #given a worker from before check-ins
+  // #when the footer's verdict is read
+  // #then it says the worker is unknown
+  assert.equal(verdict(at(null)).short, "API working, worker unknown");
+});

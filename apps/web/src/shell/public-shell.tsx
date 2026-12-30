@@ -6,6 +6,7 @@ import { clock, short } from "../lib/format.ts";
 import { useActivity, useChains, useStatus } from "../lib/queries.ts";
 import { REPO_URL } from "../lib/repo.ts";
 import { DEMO_VAULT } from "../lib/session.tsx";
+import { verdict } from "../lib/system-status.ts";
 import { WAYS_IN } from "../lib/ways-in.ts";
 import { Mark, Wordmark } from "../ui/brand.tsx";
 import { WalletPicker } from "../ui/wallet-picker.tsx";
@@ -90,14 +91,15 @@ function LiveStrip(): ReactNode {
   const chains = useChains();
   const last = activity.data?.filter(isTransfer).find(({ state }) => state === "RECONCILED");
   const live = chains.data?.filter(({ income, payout }) => income || payout).length;
+  const summary = status.data && verdict(status.data);
   const checked = status.dataUpdatedAt ? new Date(status.dataUpdatedAt).toISOString().slice(11, 19) : null;
   return (
     <dl className="foot-live" aria-label="Live status, read from the API">
       <div>
         <dt>Status</dt>
         <dd>
-          <span className={`dot ${status.data?.ready ? "" : "dot-warn"}`} aria-hidden="true" />
-          {status.data ? (status.data.ready ? "All systems answering" : "Something is down") : status.isError ? "The API didn't answer" : "Checking"}
+          <span className={`dot ${summary?.ok ? "" : "dot-warn"}`} aria-hidden="true" />
+          {summary?.short ?? (status.isError ? "The API didn't answer" : "Checking")}
         </dd>
       </div>
       <div>
