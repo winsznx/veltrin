@@ -21,7 +21,7 @@ export interface FakeChain {
   /** USDC each address holds, in Stellar units. Any other holds none. */
   held: Map<string, bigint>;
   burns: Map<string, BurnReading>;
-  state: { unconfirmed: boolean; deployed: boolean };
+  state: { unconfirmed: boolean; deployed: boolean; fastAllowance: bigint | null };
 }
 
 /** Stands in for the chains. A signed envelope is `signer:hash`, so a test can forge one. */
@@ -31,7 +31,7 @@ export function fakeChain(): FakeChain {
   const sent: string[] = [];
   const open = new Set<string>();
   const held = new Map<string, bigint>();
-  const state = { unconfirmed: false, deployed: false };
+  const state = { unconfirmed: false, deployed: false, fastAllowance: null as bigint | null };
   const chain: VaultChain & InvoiceChain = {
     readHoldings: async () => ({
       owner: OWNER,
@@ -72,6 +72,7 @@ export function fakeChain(): FakeChain {
         { to: source.messenger, data: "0x02" },
       ],
     }),
+    fastAllowance: async () => state.fastAllowance,
     readBurn: async (_source, tx) => burns.get(tx) ?? { status: "pending" },
   };
   return { chain, built, sent, open, held, burns, state };

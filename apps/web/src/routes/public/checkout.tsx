@@ -31,9 +31,11 @@ interface Run {
   approve: `0x${string}` | null;
   burn: `0x${string}` | null;
   transfer: string | null;
+  /** How long the API expects delivery to take, once it has built the calls. */
+  landsIn: string | null;
 }
 
-const START: Run = { at: "connect", failed: false, error: null, account: null, approve: null, burn: null, transfer: null };
+const START: Run = { at: "connect", failed: false, error: null, account: null, approve: null, burn: null, transfer: null, landsIn: null };
 const REPORT_TRIES = 6;
 const REPORT_GAP_MS = 3_000;
 
@@ -133,6 +135,7 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
       state = { ...state, at: "balance" };
       setRun(state);
       const calls = await api.get<CheckoutCalls>(checkoutPath(invoice.id, source));
+      state = { ...state, landsIn: calls.landsIn };
       const held = await balances(provider, calls.usdc, account);
       if (held.usdc < usdcUnits(calls.send))
         throw new EvmError(`This wallet holds ${money(fromUnits(held.usdc.toString(), 6))} USDC on ${source.name} and the payment needs ${owed(calls.send, 4)} with Circle's fee. Get test USDC from faucet.circle.com, then try again.`);
@@ -181,7 +184,7 @@ function EvmPay({ invoice, choice: { source, sources, pick } }: { invoice: Invoi
           <CircleCheck className="i" aria-hidden="true" />
           <div>
             <b>Sent from {source.name}. Once Circle signs it, Veltrin delivers it.</b>
-            <p>It usually lands in the vault in about half a minute. This page follows it.</p>
+            <p>It usually lands in the vault in {run.landsIn ?? "about half a minute"}. This page follows it.</p>
             <div className="actions">
               <Link className="btn btn-quiet btn-sm" to={`/receipt/${run.transfer}`}>
                 <Receipt className="i" aria-hidden="true" />

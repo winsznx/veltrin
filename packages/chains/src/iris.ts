@@ -23,6 +23,8 @@ export interface IrisMessage {
   forwardState?: string | null;
   forwardTxHash?: `0x${string}` | null;
   destinationMintTxHash?: string | null;
+  /** Why Circle isn't attesting a fast burn at the fast speed, such as `insufficient_allowance_available`. */
+  delayReason?: string | null;
   [field: string]: unknown;
 }
 
@@ -68,6 +70,28 @@ export async function minimumFeeBps(source: number, destination: number, thresho
   const quote = quotes?.find(({ finalityThreshold }) => finalityThreshold === threshold);
   assert(quote !== undefined, "Circle quoted no fee for this route");
   return quote.minimumFee;
+}
+
+const ALLOWANCE_KEPT_MS = 60_000;
+let allowance: { at: number; units: Promise<bigint | null> } | undefined;
+
+/**
+ * What Circle will still attest at the fast speed right now, across everyone, in CCTP units, read at
+ * most once a minute. Null when Circle doesn't say, which is no reason not to ask for the fast speed.
+ */
+export function fastAllowance(now = Date.now()): Promise<bigint | null> {
+  if (!allowance || now - allowance.at > ALLOWANCE_KEPT_MS) allowance = { at: now, units: readFastAllowance() };
+  return allowance.units;
+}
+
+async function readFastAllowance(): Promise<bigint | null> {
+  try {
+    const body = await get<{ allowance: number }>("/v2/fastBurn/USDC/allowance");
+    return body ? BigInt(Math.floor(body.allowance)) * 1_000_000n : null;
+  } catch (error) {
+    console.error("Circle's fast allowance unread", error);
+    return null;
+  }
 }
 
 /** Every CCTP message one burn transaction emitted. Empty until Circle has seen it. */

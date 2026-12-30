@@ -43,6 +43,8 @@ export interface InvoiceChain {
   /** The USDC an address holds, in Stellar units. */
   usdcHeld(address: string): Promise<bigint>;
   paymentCalls(source: EvmChain, amount: bigint, collection: string, speed: Speed): Promise<CollectionPayment>;
+  /** What Circle will still move at the fast speed right now, or null when that can't be read. */
+  fastAllowance(): Promise<bigint | null>;
   readBurn(source: EvmChain, tx: string, collection: string): Promise<BurnReading>;
 }
 
@@ -201,12 +203,20 @@ function payingChain(key: unknown): EvmChain {
   return chain;
 }
 
+/** The fast speed where Circle offers it and has allowance left for the amount, since a fast burn past that waits like a standard one but still sets a fast fee. */
+async function speedFrom(source: EvmChain, chain: InvoiceChain, amount: bigint): Promise<Speed> {
+  const speed = inboundSpeed(source);
+  if (speed === "standard") return speed;
+  const allowance = await chain.fastAllowance();
+  return allowance !== null && allowance < amount ? "standard" : speed;
+}
+
 /** The calls a payer's own wallet sends on `from`: approve, then burn into the invoice's address. */
 export async function checkout(sql: Database, chain: InvoiceChain, id: string, from?: string) {
   const source = payingChain(from);
   const invoice = await existing(sql, id);
   if (!(await chain.exists(invoice.collection))) refuse("the owner hasn't opened this invoice yet", 409);
-  const speed = inboundSpeed(source);
+  const speed = await speedFrom(source, chain, invoice.amount);
   const { calls, burn, maxFee } = await chain.paymentCalls(source, invoice.amount, invoice.collection, speed);
   return {
     chain: source.key,
@@ -217,6 +227,8 @@ export async function checkout(sql: Database, chain: InvoiceChain, id: string, f
     send: cctp(burn),
     maxFee: cctp(maxFee),
     speed,
+    // Polygon, which has no fast transfer, is final within seconds. The other chains take Ethereum's finality.
+    landsIn: speed === "standard" && source.offersFast ? "about 20 minutes" : "about half a minute",
     calls,
   };
 }
@@ -225,6 +237,8 @@ async function track(sql: Database, invoice: Invoice, source: EvmChain, sourceTx
   const transfer = await registerBurn(sql, {
     direction: "in",
     speed,
+    // Polygon, which has no fast transfer, is final within seconds. The other chains take Ethereum's finality.
+    landsIn: speed === "standard" && source.offersFast ? "about 20 minutes" : "about half a minute",
     sourceDomain: source.domain,
     destinationDomain: STELLAR.domain,
     sourceTx,

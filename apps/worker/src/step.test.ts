@@ -107,7 +107,7 @@ interface World {
   finding: Finding;
   delivered: boolean;
   deliveries: Record<string, Delivery>;
-  messages: (ReturnType<typeof iris> & { destinationMintTxHash?: string })[];
+  messages: (ReturnType<typeof iris> & { destinationMintTxHash?: string; delayReason?: string })[];
   height: bigint;
   funded: boolean;
   allocation: Allocation | undefined;
@@ -183,6 +183,18 @@ test("a missing or pending attestation leaves the money in transit", async () =>
   const waiting = transfer({ state: "ATTESTATION_PENDING", createdAt: ago(86_400_000) });
   isWaiting(await run(waiting));
   isWaiting(await run(waiting, { messages: [iris("0x", "pending_confirmations")] }));
+});
+
+test("a fast burn Circle slowed down says why while it waits", async () => {
+  // #given a pending burn Circle holds back because its fast allowance ran out
+  const waiting = transfer({ state: "ATTESTATION_PENDING" });
+  const slowed = { ...iris("0x", "pending_confirmations"), delayReason: "insufficient_allowance_available" };
+
+  // #when the worker polls for it
+  const outcome = await run(waiting, { messages: [slowed] });
+
+  // #then it keeps waiting, with the reason and the time to expect
+  assert.match("waitMs" in outcome ? (outcome.problem ?? "") : "", /standard speed because Circle's fast allowance is used up for now\. .*about 20 minutes/);
 });
 
 test("a burn that differs from the recorded payment stops for a person", async () => {

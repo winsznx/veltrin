@@ -112,6 +112,18 @@ test("checkout asks the payer to send the invoice amount with Circle's fee on to
   assert.deepEqual([calls.chain, calls.chainId], ["base-sepolia", 84_532]);
 });
 
+test("checkout asks for the standard speed when Circle's fast allowance can't cover the payment", async () => {
+  // #given an open 4.50 USDC invoice and 1 USDC of fast allowance left at Circle
+  const fake = fakeChain();
+  const { invoice } = await invoiceFor(fake);
+  fake.open.add(invoice.collection);
+  fake.state.fastAllowance = 1_000_000n;
+
+  // #then the payer isn't promised a fast transfer
+  const { speed, landsIn } = await checkout(sql, fake.chain, invoice.id);
+  assert.deepEqual([speed, landsIn], ["standard", "about 20 minutes"]);
+});
+
 test("checkout offers every chain with a proven income transfer and refuses any other", async () => {
   // #given an open invoice
   const fake = fakeChain();

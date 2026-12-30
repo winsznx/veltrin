@@ -1,7 +1,7 @@
 import { Address, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { isBeingLiquidated, readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
-import { forwardFee } from "@veltrin/chains/iris";
+import { fastAllowance, forwardFee } from "@veltrin/chains/iris";
 import { blendPool, type BlendPool, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { xlmUsdcMarket } from "@veltrin/chains/soroswap";
 import {
@@ -240,6 +240,7 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
     rulesOf: (account) => contextRules(reader, account),
     limitsOf: (account, ruleId) => policySchedule(reader, account, ruleId),
     buildForSigners: (call) => buildForSigners(reader, call),
+    fastAllowance: () => fastAllowance(),
     paymentCalls: (source, amount, collection, speed) => fromCircle(invoicePayment(amount, collection, speed, source)),
     readBurn: (source, tx, collection) => readCollectionBurn(tx as `0x${string}`, collection, source),
   };

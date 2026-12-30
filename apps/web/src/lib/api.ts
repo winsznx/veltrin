@@ -397,5 +397,7 @@ export interface Checkout {
   send: string;
   maxFee: string;
   speed: "fast" | "standard";
+  /** How long delivery usually takes at that speed from this chain, in words. */
+  landsIn: string;
   calls: { to: `0x${string}`; data: `0x${string}` }[];
 }

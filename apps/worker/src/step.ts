@@ -95,12 +95,27 @@ async function confirmSource(transfer: Transfer, ports: Ports, now: number): Pro
   return transfer.state === "SOURCE_UNKNOWN" ? { waitMs: SLOW_POLL_MS } : { to: "SOURCE_UNKNOWN" };
 }
 
+const DELAYS: Record<string, string> = {
+  insufficient_fee: "the fee limit is below Circle's fast fee",
+  amount_above_max: "the amount is above Circle's limit for a fast transfer",
+  insufficient_allowance_available: "Circle's fast allowance is used up for now",
+};
+
+/** Why a fast burn is waiting for the source chain's own finality, in words a receipt can show. */
+const slowerThanAsked = (reason: string): string =>
+  `Circle is moving this at the standard speed because ${DELAYS[reason] ?? `it answered ${reason}`}. It arrives once the source chain is final, which can take about 20 minutes`;
+
 async function awaitAttestation(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
   const messages = await ports.messages(transfer);
   if (messages.length === 0 && now - transfer.stateSince.getTime() > ATTESTATION_DEADLINE_MS) {
     return needsAction("the burn confirmed but Circle has no message for it after 6 hours");
   }
-  if (messages.length === 0 || !messages.every(isAttested)) return { waitMs: POLL_MS };
+  if (messages.length === 0) return { waitMs: POLL_MS };
+  const pending = messages.filter((message) => !isAttested(message));
+  if (pending.length > 0) {
+    const slow = pending.find(({ delayReason }) => delayReason)?.delayReason;
+    return slow ? { waitMs: SLOW_POLL_MS, problem: slowerThanAsked(slow) } : { waitMs: POLL_MS };
+  }
 
   const match = messages.find((candidate) => mismatch(transfer, decodeMessage(candidate.message)) === undefined);
   if (!match) {
