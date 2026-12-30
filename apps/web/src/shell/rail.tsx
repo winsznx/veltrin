@@ -1,18 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { networkOf, type Network } from "../lib/network-line.ts";
 import { useStatus } from "../lib/queries.ts";
 import { Wordmark } from "../ui/brand.tsx";
 import { PlaceLinks } from "./place-links.tsx";
 import { PRIMARY_PLACES, SECONDARY_PLACES } from "./places.ts";
 
-type Network = { tone: "live" | "wait" | "down"; label: string };
-
-/** Whether the API can reach Stellar testnet, as the network line under the rail says it. */
 export function useNetwork(): Network {
-  const status = useStatus();
-  if (status.data) return status.data.stellar.healthy ? { tone: "live", label: "Live" } : { tone: "wait", label: "Catching up" };
-  if (status.isError) return { tone: "down", label: "Can't reach Veltrin" };
-  return { tone: "wait", label: "Checking" };
+  const { data, isError } = useStatus();
+  return networkOf(data, isError);
 }
 
 export function NetworkLine(): ReactNode {

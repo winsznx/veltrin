@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, type ReactNode } from "react";
-import { ApiError } from "./lib/api.ts";
+import { retryRead } from "./lib/retry.ts";
 import { SessionProvider } from "./lib/session.tsx";
 
 export function createQueryClient(): QueryClient {
@@ -9,8 +9,7 @@ export function createQueryClient(): QueryClient {
       queries: {
         staleTime: 5_000,
         refetchOnWindowFocus: true,
-        // A refusal won't change on retry; a dropped connection might.
-        retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+        retry: retryRead,
       },
     },
   });

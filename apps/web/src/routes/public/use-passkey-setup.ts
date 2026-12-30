@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, ApiError, type ForSigners, type StarterStatus } from "../../lib/api.ts";
+import { api, type ForSigners, type StarterStatus } from "../../lib/api.ts";
 import type { PasskeyOwner, PreparedCall } from "../../lib/passkey.ts";
 import { usePasskeyModule } from "../../lib/passkey-module.ts";
 import type { RecoveryKey } from "../../lib/recovery-key.ts";
 import { useSession } from "../../lib/session.tsx";
+import { landedKey, landedVault } from "./setup-recheck.ts";
 import type { Stage } from "./setup-stage.ts";
 
 const messageOf = (caught: unknown): string => (caught instanceof Error ? caught.message : String(caught));
@@ -77,10 +78,9 @@ export function usePasskeySetup(onStart: () => void): PasskeySetupState {
       setVault(built.vault);
       setCall(await passkeys.prepareCall(who, built, [{ kind: "deploy_vault" }]));
     } catch (caught) {
-      // A 409 can mean the last try landed after all: the chain then shows the vault.
-      const found = caught instanceof ApiError && caught.status === 409 ? await api.get<{ vault: string; deployed: boolean }>(`/accounts/${who.account}/vault`).catch(() => null) : null;
-      if (found?.deployed) {
-        setVault(found.vault);
+      const landed = await landedVault(who.account, caught);
+      if (landed) {
+        setVault(landed);
         setPreparing(false);
         return toRecovery(who);
       }
@@ -103,9 +103,9 @@ export function usePasskeySetup(onStart: () => void): PasskeySetupState {
     try {
       setKeyCall(await passkeys.prepareRecoveryKey(who));
     } catch (caught) {
-      const landed = caught instanceof ApiError && caught.status === 409 && sent !== null ? await passkeys.holdsRecoveryKey(sent).catch(() => false) : false;
-      if (landed && sent) {
-        setRecovery(sent);
+      const landed = await landedKey(sent, caught, passkeys.holdsRecoveryKey);
+      if (landed) {
+        setRecovery(landed);
         setStage("save");
       } else {
         setError(messageOf(caught));
