@@ -22,7 +22,7 @@ import { FeeRelay } from "./fee-relay.ts";
 import { checkChains, checkReadiness, type ChainHealth, type Readiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
-import { handleMcp, rpcError, type McpSources } from "./mcp.ts";
+import { MCP_REQUEST_HEADERS, mcpHandler, rpcError, type McpSources } from "./mcp.ts";
 import { RateLimiter, clientOf } from "./rate-limit.ts";
 import { RequestError, createQuote, getQuote, prepareTransaction, submitPayment, type Sponsor } from "./payments.ts";
 import { receiptFor } from "./receipt.ts";
@@ -173,6 +173,7 @@ const mcpSources: McpSources = {
   },
   receipt: receiptById,
 };
+const answerMcp = mcpHandler(mcpSources);
 
 type Reply = [status: number, body: unknown];
 type Handler = (params: string[], request: IncomingMessage) => Promise<Reply>;
@@ -370,7 +371,7 @@ async function route(routes: [RegExp, Handler][], path: string, request: Incomin
 async function mcp(request: IncomingMessage, response: ServerResponse): Promise<void> {
   response.setHeader("access-control-allow-origin", "*");
   response.setHeader("access-control-allow-methods", "POST, OPTIONS");
-  response.setHeader("access-control-allow-headers", "content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id");
+  response.setHeader("access-control-allow-headers", MCP_REQUEST_HEADERS);
   response.setHeader("access-control-expose-headers", "mcp-session-id, mcp-protocol-version");
   if (request.method === "OPTIONS") {
     response.writeHead(204);
@@ -390,7 +391,7 @@ async function mcp(request: IncomingMessage, response: ServerResponse): Promise<
       throw error;
     }
   }
-  await handleMcp(request, response, body, mcpSources);
+  await answerMcp(request, response, body);
 }
 
 const server = createServer(async (request, response) => {

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { DEMO_VAULT } from "@veltrin/chains/network";
 import { buildLibrary } from "@veltrin/docs/library";
 import { DOC_PAGES } from "@veltrin/docs/manifest";
-import { createMcpServer, type McpSources } from "./mcp.ts";
+import { MCP_REQUEST_HEADERS, createMcpServer, mcpHandler, type McpSources } from "./mcp.ts";
 import { RequestError } from "./payments.ts";
 
 const VAULT = "CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6";
@@ -36,7 +36,7 @@ async function connected(): Promise<Client> {
 
 async function call(name: string, args: Record<string, unknown> = {}): Promise<{ error: boolean; text: string }> {
   const client = await connected();
-  const { isError, content } = (await client.callTool({ name, arguments: args })) as CallToolResult;
+  const { isError, content } = await client.callTool({ name, arguments: args });
   const first = content[0];
   return { error: isError === true, text: first?.type === "text" ? first.text : "" };
 }
@@ -113,4 +113,58 @@ test("list_contracts names the vault code and the demo vault", async () => {
 
 test("get_status passes the API's status through", async () => {
   assert.deepEqual(JSON.parse((await call("get_status")).text), { ready: true });
+});
+
+/** The server's own HTTP endpoint on a free port, as the API serves it. */
+async function overHttp<T>(use: (url: string) => Promise<T>): Promise<T> {
+  const answer = mcpHandler(sources);
+  const http = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const text = Buffer.concat(chunks).toString();
+    await answer(request, response, text ? JSON.parse(text) : undefined);
+  }).listen(0);
+  try {
+    return await use(`http://127.0.0.1:${(http.address() as AddressInfo).port}/mcp`);
+  } finally {
+    http.closeAllConnections();
+    http.close();
+  }
+}
+
+const post = (url: string, body: object, headers: Record<string, string>) =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers }, body: JSON.stringify(body) });
+
+test("a request in revision 2026-07-28, with no initialize before it, is answered", async () => {
+  // #given a tool call as that revision sends it, its method and tool named in the headers and its version in the body
+  const _meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "test", version: "0" }, "io.modelcontextprotocol/clientCapabilities": {} };
+  const body = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_status", arguments: {}, _meta } };
+
+  // #when it's posted
+  const [status, answer] = await overHttp(async (url) => {
+    const response = await post(url, body, { "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "get_status" });
+    return [response.status, (await response.json()) as { result: { content: { text: string }[] } }] as const;
+  });
+
+  // #then it gets the tool's answer
+  assert.deepEqual([status, JSON.parse(answer.result.content[0]!.text)], [200, { ready: true }]);
+});
+
+test("a client from before that revision can still initialize", async () => {
+  // #given the 2025-11-25 handshake
+  const params = { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "0" } };
+
+  // #when it's posted
+  const [status, text] = await overHttp(async (url) => {
+    const response = await post(url, { jsonrpc: "2.0", id: 1, method: "initialize", params }, {});
+    return [response.status, await response.text()] as const;
+  });
+
+  // #then the server agrees on that version
+  assert.deepEqual([status, text.includes('"protocolVersion":"2025-11-25"')], [200, true]);
+});
+
+test("a browser may send every header revision 2026-07-28 requires", () => {
+  const allowed = MCP_REQUEST_HEADERS.split(", ");
+  assert.deepEqual(["mcp-protocol-version", "mcp-method", "mcp-name"].filter((header) => !allowed.includes(header)), []);
 });

@@ -1,7 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import { McpServer, createMcpHandler, type CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { BLEND_POOL, COLLECTION_WASM, DEMO_VAULT, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
@@ -74,7 +73,7 @@ export function createMcpServer(sources: McpSources): McpServer {
     {
       title: "Search the docs",
       description: "Search Veltrin's docs. Returns the best matching sections, each with an id to pass to fetch.",
-      inputSchema: { query: z.string().min(1).max(MAX_QUERY_LENGTH).describe("Words to look for, such as 'repay a loan' or 'demo payer limit'") },
+      inputSchema: z.object({ query: z.string().min(1).max(MAX_QUERY_LENGTH).describe("Words to look for, such as 'repay a loan' or 'demo payer limit'") }),
       annotations: { ...READ_ONLY, openWorldHint: false },
     },
     async ({ query }) => result({ results: searchDocs(sources.docs, query, 8).map(({ id, title, url, snippet }) => ({ id, title, url, snippet })) }),
@@ -85,7 +84,7 @@ export function createMcpServer(sources: McpSources): McpServer {
     {
       title: "Read a docs page",
       description: "Read one docs page or one section of it as Markdown. Takes an id from search, a docs path such as /docs/fees, or a URL, with #section to read only that part.",
-      inputSchema: { id: z.string().min(1).max(300).describe("A search result id, such as 'fees#circles-fee', or a docs path or URL") },
+      inputSchema: z.object({ id: z.string().min(1).max(300).describe("A search result id, such as 'fees#circles-fee', or a docs path or URL") }),
       annotations: { ...READ_ONLY, openWorldHint: false },
     },
     async ({ id }) => {
@@ -114,7 +113,7 @@ export function createMcpServer(sources: McpSources): McpServer {
     {
       title: "Read a vault",
       description: `A vault's position on Stellar testnet (cash, collateral, debt, credit, health and its income rule) and its recent payments in and out. The demo vault is ${DEMO_VAULT}.`,
-      inputSchema: { vault: z.string().regex(CONTRACT, "a vault is a Stellar contract address: C and 55 more letters or digits").describe("The vault's contract address") },
+      inputSchema: z.object({ vault: z.string().regex(CONTRACT, "a vault is a Stellar contract address: C and 55 more letters or digits").describe("The vault's contract address") }),
       annotations: { ...READ_ONLY, idempotentHint: false, openWorldHint: true },
     },
     ({ vault }) => answer(() => sources.vault(vault)),
@@ -125,7 +124,7 @@ export function createMcpServer(sources: McpSources): McpServer {
     {
       title: "Read a receipt",
       description: "A payment's receipt: the amount, where it went, its timeline, and the transaction hash on each chain to check it with.",
-      inputSchema: { id: z.string().regex(UUID, "a payment id is a UUID, as in /receipt/<id>").describe("The payment's id") },
+      inputSchema: z.object({ id: z.string().regex(UUID, "a payment id is a UUID, as in /receipt/<id>").describe("The payment's id") }),
       annotations: { ...READ_ONLY, idempotentHint: false, openWorldHint: true },
     },
     async ({ id }) => {
@@ -152,20 +151,26 @@ const rpcError = (response: ServerResponse, status: number, code: number, messag
   response.end(JSON.stringify({ jsonrpc: "2.0", error: { code, message }, id: null }));
 };
 
-/** Answers one MCP request over Streamable HTTP, stateless: a fresh server per request, so nothing is kept between calls. */
-export async function handleMcp(request: IncomingMessage, response: ServerResponse, body: unknown, sources: McpSources): Promise<void> {
-  if (request.method !== "POST") {
-    response.setHeader("allow", "POST, OPTIONS");
-    return rpcError(response, 405, -32000, "This server is stateless: send each request as a POST");
-  }
-  const server = createMcpServer(sources);
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  response.on("close", () => {
-    void transport.close();
-    void server.close();
-  });
-  await server.connect(transport);
-  await transport.handleRequest(request, response, body);
+/** Nothing here ever changes, so a client that subscribes to changes only holds a connection open. */
+const MAX_SUBSCRIPTIONS = 32;
+
+/** Every request header an MCP client may send, for a browser's preflight. The last two mirror the body since revision 2026-07-28. */
+export const MCP_REQUEST_HEADERS = "content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id, mcp-method, mcp-name";
+
+/**
+ * Answers MCP requests over Streamable HTTP, stateless: a fresh server per request, so nothing is kept
+ * between calls. It speaks revision 2026-07-28 and, to clients that still open with `initialize`, the
+ * ones before it.
+ */
+export function mcpHandler(sources: McpSources): (request: IncomingMessage, response: ServerResponse, body: unknown) => Promise<void> {
+  const answer = toNodeHandler(createMcpHandler(() => createMcpServer(sources), { responseMode: "json", maxSubscriptions: MAX_SUBSCRIPTIONS, onerror: (error) => console.error("mcp", error.message) }));
+  return async (request, response, body) => {
+    if (request.method !== "POST") {
+      response.setHeader("allow", "POST, OPTIONS");
+      return rpcError(response, 405, -32000, "This server is stateless: send each request as a POST");
+    }
+    await answer(request, response, body);
+  };
 }
 
 export { rpcError };
