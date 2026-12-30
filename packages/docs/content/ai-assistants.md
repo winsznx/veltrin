@@ -28,7 +28,7 @@ MCP, the Model Context Protocol, is the open standard assistants use to connect 
 
 Every tool is marked read only. A refusal the API would give, such as an address with no vault, comes back as the tool's error with the same message.
 
-A receipt ID works like a link. Anyone who has it can read the receipt, so share one only with an assistant and people you'd show it to anyway. See [Receipts and activity](/docs/receipts-and-activity).
+Everything these tools read is public already: anyone with a receipt's ID can read it, and anyone who knows a vault's address can list its receipts. See [Who can see what](/docs/receipts-and-activity#who-can-see-what).
 
 ## Claude
 

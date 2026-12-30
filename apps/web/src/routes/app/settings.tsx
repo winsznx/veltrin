@@ -392,8 +392,8 @@ export function SettingsPage(): ReactNode {
       </section>
       <section className="card set-card" aria-labelledby="set-privacy">
         <h2 id="set-privacy">Privacy and data</h2>
-        <Row title="Receipts are private by link">
-          <p>Each receipt has a random ID and nothing lists them. Anyone you send the link to can open it, so share it only when you mean to.</p>
+        <Row title="Receipts are public">
+          <p>Anyone who knows your vault's address can list its receipts, invoices and schedules, titles and notes included, and the address is public on chain.</p>
         </Row>
         <Row title="What can't be deleted">
           <p>Payments, deposits and your vault live on Stellar and Base. No one can delete them, Veltrin included. Invoice titles and amounts are kept on Veltrin's server to show the invoice.</p>

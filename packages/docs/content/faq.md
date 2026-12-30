@@ -82,7 +82,7 @@ Circle takes a fee on each CCTP transfer, and you see the most it can be before 
 
 ## Who can see my receipts?
 
-Anyone you give the link to. Each receipt has a random ID and nothing lists them, so share the link only when you mean to. Your transactions themselves are public on the testnet ledgers. See [Receipts and activity](/docs/receipts-and-activity).
+Anyone you give the link to, and anyone who knows your vault's address, since the API lists a vault's receipts, invoices and schedules by its address with no sign-in. Your transactions are public on the testnet ledgers too, and so is your vault's address, so treat all of it as public. See [Receipts and activity](/docs/receipts-and-activity#who-can-see-what).
 
 ## Can I delete my data?
 

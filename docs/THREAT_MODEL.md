@@ -115,6 +115,10 @@ transaction. The owner's wallet shows the contract, function and arguments befor
 that's the only defence. Veltrin can't remove that risk, only keep each transaction to one call
 so it's easy to read.
 
+Reads need no signature either. Anyone who knows a vault's address, which is public on chain, can list
+its receipts, invoices and schedules, with titles, notes, recipients and amounts. Nothing in Veltrin
+hides them.
+
 Anyone can call these routes without a signature, so each is limited:
 
 - `POST /quotes` creates a quote row. Writes are rate limited to a burst of 6, then 12 a minute per

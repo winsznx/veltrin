@@ -7,7 +7,7 @@ import { ReceiptView, receiptHeadline, Stages } from "../../ui/receipt-view.tsx"
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/activity.css";
 
-/** A receipt anyone with the link can check. It holds only what the chains already show. */
+/** A receipt anyone with the link can check. It adds only the invoice's title or the schedule's note to what the chains already show. */
 export function PublicReceipt(): ReactNode {
   const { id } = useParams();
   const receipt = useReceipt(id);

@@ -15,7 +15,7 @@ There's no API key and no sign-in. Reads are open to anyone who knows the addres
 
 Vault addresses in a path are Stellar contract addresses (`C` and 55 more characters), accounts are Stellar accounts (`G` and 55 more), and IDs are lowercase UUIDs. A path that doesn't match any route returns `404` with `{ "error": "not found" }`.
 
-There's no route that lists receipts or quotes. A receipt's random ID is what keeps it private, so you can only read one you were given.
+Nothing here is private. Anyone who knows a vault's address, which is public on chain, can list its receipts, invoices and schedules, with their titles, notes, recipients and amounts, from the `/vaults/:vault/...` routes. Only quotes have no list, so you can read one only if you were given its random ID.
 
 ## Try it
 

@@ -178,7 +178,7 @@ class Download {
 }
 const created = (body: unknown): Reply => [201, body];
 
-/** The random ID is what keeps a receipt private, so there is no endpoint that lists them. */
+/** Reads take no sign-in. A vault's activity, invoices and schedules are listed to anyone who knows its address, which is public on chain. */
 const GET: [RegExp, Handler][] = [
   [/^\/health\/live$/, async () => ok({ live: true })],
   [/^\/version$/, async () => ok(version)],

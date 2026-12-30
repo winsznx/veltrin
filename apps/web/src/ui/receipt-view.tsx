@@ -256,7 +256,7 @@ export function ReceiptView({ receipt, invoiceTitle }: { receipt: Receipt; invoi
       <footer className="rcpt-share">
         <Link2 className="i" aria-hidden="true" />
         <span>
-          Anyone with this link can check this receipt. It shows amounts, addresses and hashes, never your name.
+          Anyone with this link can check this receipt. It shows amounts, addresses, hashes and the invoice or schedule's title.
         </span>
         <CopyButton value={link} label="Copy receipt link" />
       </footer>

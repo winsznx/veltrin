@@ -116,7 +116,7 @@ Veltrin's price for one payout, worked out from your vault's cash, its Blend pos
 
 ### Receipt
 
-The record of one payment, in or out. It shows the hash on Stellar and on the other chain, what was sent, what arrived, Circle's fee, each state the transfer went through and, for income, how your rule split it. Each receipt has a random ID, and anyone with its link can open it. See [Receipts and activity](/docs/receipts-and-activity).
+The record of one payment, in or out. It shows the hash on Stellar and on the other chain, what was sent, what arrived, Circle's fee, each state the transfer went through and, for income, how your rule split it. Anyone with its link can open it, and anyone who knows the vault's address can list the vault's receipts through the API. See [Receipts and activity](/docs/receipts-and-activity).
 
 ### RedStone
 

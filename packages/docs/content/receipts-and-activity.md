@@ -118,7 +118,7 @@ The heading says what happened in one sentence.
 | **How this payment split** | For income, **Repaid debt**, **To your reserve**, **To your wallet** and **Received**, with every digit the contract moved, so the three add up to what was received. When one split covered several payments into the same invoice, these are their totals together. See [Your income rule](/docs/your-income-rule). |
 | **Check it yourself** | **Burn on** the first chain, **Mint on** the second, and for income **Split on Stellar testnet**. Each hash links to that chain's explorer. A mint shows "Not yet" until it's delivered, and a split until it's settled. |
 | **Timeline** | Each step with its time to the second, "Each step as the worker recorded it." |
-| The share line | "Anyone with this link can check this receipt. It shows amounts, addresses and hashes, never your name." with a button that copies the receipt's public link. |
+| The share line | "Anyone with this link can check this receipt. It shows amounts, addresses, hashes and the invoice or schedule's title." with a button that copies the receipt's public link. |
 
 ### The progress steps
 
@@ -157,9 +157,22 @@ A receipt can carry one of three notices above it.
 
 Every receipt has a public page at `/receipt/<id>` that anyone with the link can open, with no wallet. Copy it with the button on the share line. The public page says "Every amount below comes from the chains. Open each hash to check it on the chain's own explorer. Times are in UTC." A payer who paid through checkout gets the same page from **Follow the receipt**.
 
+Anyone who knows your vault's address can also list its receipts through the API, with its invoices and schedules. The address is on chain, in every transaction the vault makes, so treat them all as public. See [Who can see what](#who-can-see-what).
+
 Receipt IDs are long and random. A wrong one shows "No receipt with this ID" and "Check the link was copied whole. Receipt IDs are long on purpose, so nobody can guess one." Inside the app the same mistake shows "No transfer with this ID".
 
 The API serves the same receipt as JSON at `GET /receipts/<id>`. See [API](/docs/api).
+
+### Who can see what
+
+| What | Who can read it |
+| --- | --- |
+| Payments, balances, debt and your income rule | Everyone. They're on public testnet ledgers. |
+| A vault's receipts, its invoices with their titles and checkout links, and its schedules with their notes and recipients | Anyone who knows the vault's address, through the API. The demo and the app read them the same way, with no sign-in. |
+| One receipt or invoice | Anyone with its link. |
+| A quote | Only someone given its random ID. No route lists quotes. |
+
+Don't put anything private in an invoice's title or a schedule's note.
 
 ## Check each hash yourself
 
