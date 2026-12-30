@@ -7,7 +7,7 @@ import { ChainTag, StellarTag } from "../../ui/brand.tsx";
 import { TxLink } from "../../ui/copy.tsx";
 import { SplitCard } from "../../ui/invoice-parts.tsx";
 import { InvoicePill, Pill } from "../../ui/status.tsx";
-import { PlanChoice } from "../app/pay-new.tsx";
+import { PlanChoice } from "../app/pay-plans.tsx";
 import { ScheduleCard } from "../app/pay-scheduled.tsx";
 import { fund, getPaid, repay, schedules, survives } from "./content.ts";
 import { MoreLink, Specimen } from "./parts.tsx";
