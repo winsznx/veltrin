@@ -40,7 +40,7 @@ What Circle takes for a fast CCTP transfer. You see the most it can be as **Circ
 
 ### Collateral
 
-What you pledge so you can borrow. In Veltrin it's XLM, held in the [Blend](/docs/glossary#blend) pool in your vault's name. You add it with **Add XLM** on **Add funds**. It stays yours, and you can take it back while your [health](/docs/glossary#health) allows.
+What you pledge so you can borrow. In Veltrin it's XLM, held in the [Blend](/docs/glossary#blend) pool in your vault's name. You add it with **Add XLM** on **Add funds**. It stays yours, and you can take it back while your [health](/docs/glossary#health) allows and the pool has enough XLM that others haven't borrowed.
 
 ### Collection
 
@@ -146,7 +146,7 @@ A testnet key Veltrin's worker holds. On a passkey account that added a rule for
 
 ### Self-relay
 
-When Veltrin's worker mints a payout on the destination chain itself, because Circle's [forwarder](/docs/glossary#forwarder) hasn't delivered it within two minutes. It pays the gas in USDC through Circle's paymaster, so it holds no ETH. For a payout [made outside the app](/docs/glossary#made-outside-the-app), it does this only from 1 USDC and at most 5 times a vault in any 24 hours. Anyone holding Circle's attestation can still finish the rest. In a recorded run the worker was killed during a self-relay, retried the same message, and the payout landed once ([record](/records/settlement/out-own-relay-crash.json)). Self-relay has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), and [/limits](/limits) has its status on each chain.
+When Veltrin's worker mints a payout on the destination chain itself, because Circle's [forwarder](/docs/glossary#forwarder) hasn't delivered it within two minutes. It pays the gas in USDC through Circle's paymaster, so it holds no ETH. For a payout [made outside the app](/docs/glossary#made-outside-the-app), it does this only from 1 USDC and at most 5 times a vault in any 24 hours. Anyone holding Circle's attestation can still finish the rest. In a recorded run the worker was killed during a self-relay, retried the same message, and the payout landed once ([record](/records/settlement/out-own-relay-crash.json)). Self-relay has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), both with Circle's forwarding off, so neither shows the two-minute wait. [/limits](/limits) has its status on each chain.
 
 ### Sepolia
 

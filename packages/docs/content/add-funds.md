@@ -6,7 +6,7 @@ Both come from your own Stellar wallet, through **Add funds**, in one transactio
 
 | You add | Where it goes | What it lets you do |
 | --- | --- | --- |
-| XLM | Into the Blend pool, in your vault's name | Borrow USDC against it, up to a health floor of 1.25. Sell some of it on Soroswap to pay. It stays yours, and you can take it back while health allows. |
+| XLM | Into the Blend pool, in your vault's name | Borrow USDC against it, up to a health floor of 1.25. Sell some of it on Soroswap to pay. It stays yours, and you can take it back while health allows and the pool has enough XLM that others haven't borrowed. |
 | USDC | Into the vault itself, as cash | Pay with no debt and no sale. Repay what you borrowed. Take it back out at any time. |
 
 XLM is the only collateral this build takes. [Limits](/docs/limits) lists what else is held back.

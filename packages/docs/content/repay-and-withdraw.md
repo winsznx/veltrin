@@ -63,14 +63,14 @@ The line under the amount changes with what you type.
 | "This would take health to about" a number ", under your 1.25 floor. Payments from credit would stop." | The pool would allow it, but you'd be under your floor, so no new credit until you add XLM or repay. |
 | "This would take health to about" a number ", under the pool's limit. The pool will refuse it." | Health would drop below the pool's own limit. Veltrin's API simulates the withdrawal first, so you'll get a refusal and nothing to sign. |
 
-The estimate assumes your health falls in step with the XLM you take out, so treat it as a guide. The pool's own check is the one that counts. With no debt, health doesn't stop you taking out all of it.
+The estimate assumes your health falls in step with the XLM you take out, so treat it as a guide. The pool's own check is the one that counts. With no debt, health doesn't stop you taking out all of it. The pool lends pledged XLM to others, so if most of it were borrowed, a large withdrawal would have to wait until some came back.
 
 ## Getting everything out
 
 To empty the vault, go in this order.
 
 1. Add USDC or move the reserve to cash, until your cash covers your debt.
-2. Repay the whole debt.
+2. Repay the whole debt. Interest accrues by the second, so if a few millionths are left, repay again before you withdraw the XLM.
 3. Move what's left of the reserve to cash.
 4. Withdraw the cash.
 5. Withdraw all your XLM.

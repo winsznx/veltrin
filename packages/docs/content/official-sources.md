@@ -43,7 +43,7 @@ The two verifiers decide whether a signature is good on every passkey account: t
 
 ### The Blend pools
 
-New vaults use a pool deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop. The backstop is the one Blend's own app ships with for testnet, and the factory is the one that backstop stores, so both come from Blend. The Blend team sent the BLND:USDC LP tokens that back the pool. Veltrin administers the pool itself, so this list doesn't hold it, and [Contracts](/docs/contracts#blend-v2-1-on-testnet) lists it with the transactions that set it up. Its oracle reads Reflector, so the API compares its prices with RedStone before it lends.
+New vaults use a pool deployed by Blend's official v2.1 factory and backed by Blend's official testnet backstop. The backstop is the one Blend's own app ships with for testnet, and the factory is the one that backstop stores, so both come from Blend. blend-utils' own list of testnet contracts still names v2's addresses, so it won't match these. The Blend team sent the BLND:USDC LP tokens that back the pool. Veltrin administers the pool itself, so this list doesn't hold it, and [Contracts](/docs/contracts#blend-v2-1-on-testnet) lists it with the transactions that set it up. Its oracle reads Reflector, so the API compares its prices with RedStone before it lends.
 
 The vaults before it used Veltrin's own deployment of Blend v2.1's contracts, CDTNXULE, from before the official backstop could be funded. Each of its contracts runs the same wasm as Blend's own v2.1 deployment. It's retired: its vaults repay and withdraw there and borrow nothing new.
 

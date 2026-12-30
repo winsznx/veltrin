@@ -287,8 +287,10 @@ two hours for XLM and a day for USDC. The retired v2 pool, priced by its operato
 was checked against both Reflector and RedStone.
 
 Sales go through the Soroswap router to its XLM and Circle USDC pair, called by the vault itself,
-with a minimum out 1% under the quote. Soroswap's testnet pair holds real depth, so no Stellar DEX
-path payment is used.
+with a minimum out 1% under the quote. Soroswap's testnet pair is deep enough for these payments, so no
+Stellar DEX path payment is used. Its price isn't the market's: on 30 Dec 2026 it paid about 0.37 USDC
+for an XLM the pool's oracle priced at 0.11, so a sale here looks more than three times better than it
+would be with real money.
 
 The owner picks a plan, and `POST /quotes/:id/transaction` returns the one transaction to sign.
 `POST /payments` accepts it only if it is that exact transaction, signed by the vault's owner,
@@ -304,7 +306,7 @@ checks. The contract itself enforces only the pool's health limit.
 | Paid 0.5 USDC to Base from credit | The recipient got 0.500000. Debt went from 8.0000056 to 8.5526756 and health from 23.72 to 22.19, as reviewed. Reconciled in 15.8 seconds | [run](evidence/payments/payment-from-credit.json) |
 | The same quote, signed by another account | Refused, nothing sent | [run](evidence/payments/payment-from-credit.json) |
 | The same signed transaction sent twice | Refused the second time | [run](evidence/payments/payment-from-credit.json) |
-| The planner's borrow limit | The pool accepted 0.01 USDC under it and refused 0.01 over it with `InvalidHf` | [run](evidence/payments/credit-limit.json) |
+| The planner's borrow limit | In simulation, never sent, the pool accepted 0.01 USDC under it and refused 0.01 over it with `InvalidHf` | [run](evidence/payments/credit-limit.json) |
 
 ## Invoices and schedules
 
@@ -389,9 +391,10 @@ calling `mint_and_forward` on Circle's CctpForwarder contract, as anyone holding
 Payout burns ask that service to mint on the destination chain. If no mint lands
 within two minutes, the worker mints it with an EIP-7702 gasless call: Circle's paymaster takes the
 gas in USDC and Pimlico's public bundler submits it, so the worker holds no ETH. The worker's own
-late mint has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
-and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), and
-the app's `/limits` page and [Limits](#limits) give its status on each chain. A worker also polls
+mint has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
+and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), each for a
+payout sent with Circle's forwarding off, so the worker minted it straight away. No recorded run has
+Circle's forwarder asked and then missing the two minutes. The app's `/limits` page and [Limits](#limits) give its status on each chain. A worker also polls
 every invoice address once a minute and allocates any USDC that no transfer is following.
 
 These runs used the real worker as its own process and real testnet transfers. A crash means the
@@ -486,10 +489,11 @@ context rule with `remove_context_rule`, never with `remove_policy`, which would
 free to make any call to the vault. On testnet the scheduler key alone paid twice, a period apart,
 and the policy refused a payment over the cap, to another address, to another chain, with a fee
 limit over the cap, too early, and to another function. After the rule was removed, the next
-payment was refused ([run](evidence/policy/vault-policy-674f0e440032.json),
+payment was refused. The payments were sent. Each refusal is the network's answer to a simulation of the
+signed call, which was never sent ([run](evidence/policy/vault-policy-674f0e440032.json),
 [deploy record](evidence/deploy/vault-policy-674f0e440032.json)). A second run repaid a vault's
 debt from its cash with the scheduler key alone, and refused a repayment over the cap, another
-function, an early repayment and, once the rule was removed, the next repayment
+function, an early repayment and, once the rule was removed, the next repayment, in simulation too
 ([run](evidence/policy/vault-policy-repay-674f0e440032.json)).
 
 Automatic repayment runs on it. The owner of a vault a smart account owns sets a daily cap through
@@ -537,7 +541,7 @@ still serves that vault, to read, fund, withdraw and pay out, but never offers i
 New vaults use `CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM`, a pool that Blend's
 official v2.1 pool factory deployed, backed by Blend's official testnet backstop. The Blend team sent
 the pool's admin 500 BLND:USDC LP tokens for this backstop, and all 500 went into it for this pool,
-worth 212,605.36 BLND and 6,208.79 USDC, over Blend's threshold of
+worth 212,605.36 BLND and 6,208.79 of Blend's own test USDC, which isn't Circle's, over Blend's threshold of
 `floor(blnd)^4 x floor(usdc) >= 10^25` in whole tokens. Veltrin administers the pool. All 9
 transactions are in [`evidence/blend/official-pool-v2.1.json`](evidence/blend/official-pool-v2.1.json).
 
@@ -560,6 +564,13 @@ which matches Blend's own test setup.
 The pool isn't in the backstop's reward zone, which holds only Blend's own `CB3447A4`, so it earns
 no BLND emissions, and Blend's testnet app, which lists the pools in the reward zone, doesn't show
 it. Veltrin claims no emissions and reads the pool directly, so it needs neither.
+
+blend-utils' own list of testnet contracts still names v2's factory and backstop. The v2.1 addresses
+above come from the settings Blend's app ships with and from the v2.1 backstop's own storage, as
+[Official sources](#official-sources) shows.
+
+Veltrin runs no liquidation bot for this pool, which Blend tells pool creators to do. If a vault's health
+fell below 1, anyone could liquidate it, but nobody is set up to, so its debt could go bad.
 
 Before the official backstop could be funded, vaults used Veltrin's own deployment of Blend v2.1's
 contracts, from Blend's own code, brought up with
@@ -599,7 +610,9 @@ Until 28 Dec 2026 every vault used `CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLB
 Blend v2 pool that Blend's official factory deployed, in transaction `e0c6be31…`, for a third party
 who administers it and runs the mock oracle that prices it. It's retired: the API lends nothing new
 against it, and its vaults can still repay and withdraw there, as the earlier demo vault did
-([record](evidence/demo/leave-retired-pool-CDAXBRMA.json)). Its runs keep their records, labelled v2.
+([record](evidence/demo/leave-retired-pool-CDAXBRMA.json)). On 30 Dec 2026 three older vaults of
+Veltrin's still held XLM there, and two of them, `CBE4MCWS` and `CA3WDTUV`, still owed it 2.08 and 20.86
+USDC, priced by that mock oracle. Its runs keep their records, labelled v2.
 
 v2 was retired because of an exploit on mainnet. On 25 Aug 2026 a bug in Comet v1.0, which let a pool
 swap a token for itself and record a reserve lower than what it held, was used to take about 717,000
@@ -702,7 +715,8 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   Circle's attestation can still finish it. Payouts made in the app have no such limit.
 - The worker's gasless fallback mint, for a payout Circle's forwarder hasn't delivered in two
   minutes, has a recorded run on Base Sepolia ([run](evidence/settlement/out-own-relay-crash.json))
-  and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)).
+  and Arbitrum Sepolia ([run](evidence/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json)), both
+  with Circle's forwarding off, so neither shows the two-minute wait, and none on Polygon PoS Amoy.
   Pimlico refuses it on Ethereum Sepolia
   ([errors](evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json)), so payouts
   there rely on Circle's forwarder.
@@ -730,7 +744,9 @@ report.
 
 All code in this repository was written here, starting on 20 December 2026. The first tree was
 built locally and committed in ordered slices, and the chain dates it: the owner's first testnet
-transaction was at 11:48 UTC on 20 Dec 2026, and the first vault was deployed at 12:01 UTC. [`evidence/README.md`](evidence/README.md)
+transaction was at 11:48 UTC on 20 Dec 2026, and the first vault was deployed at 11:59 UTC. The web app
+was built the same way, and about 10,000 of its lines came in five commits on 24 Dec 2026. Those times date
+the runs, and the commits when the code was saved, not who wrote it. [`evidence/README.md`](evidence/README.md)
 lists which script wrote each proof, when it ran, and the commit it ran from where the file records
 it.
 

@@ -110,8 +110,8 @@ testnet Base key that pays checkout invoices up to 5 USDC a payment and 30 USDC 
 key's test USDC and stall the mints the worker relays itself. They still can't move a vault's
 money. The API quotes, builds the exact transaction for a quote, checks that the
 vault's owner signed that transaction, and relays it. A stranger's signature, a changed
-transaction, an expired quote or a second payment of the same quote is refused, and each of those
-is in `evidence/payments/`. The same holds for the owner actions it builds, which it keeps in the
+transaction, an expired quote or a second payment of the same quote is refused. The first and the
+last were refused on a real payment, in `evidence/payments/`, and tests cover the other two. The same holds for the owner actions it builds, which it keeps in the
 database until their five-minute signing window closes, so it relays each one once, whichever API
 instance receives it and even after a restart.
 
@@ -177,14 +177,17 @@ burn or refuse a valid one. Veltrin trusts CCTP for that, as every CCTP user doe
 New vaults use `CB5IEISP…`, a pool that Blend's official v2.1 factory deployed on testnet, backed
 by Blend's official testnet backstop. The factory deploys only Blend's own pool code, and the
 backstop, its Comet pool and the emitter are Blend's. Veltrin's pool admin key administers the pool.
-With that key Veltrin could freeze the pool
+It's one plain Stellar key, `GC2HCGOTM4FD7D5LSYGURQ73DTSWZGRKMEBCCLDM2MW7PKNDCCIT4HZM`, with no second
+signer and no delay of its own. With that key Veltrin could freeze the pool
 with `set_status`, change its backstop take rate, position limit and minimum collateral, change
 emissions, hand the admin role on, or queue a change to a reserve's settings, which Blend makes
 wait a week now that the pool is out of setup. The key can't change the pool's oracle, which Blend
 fixes when the pool is created. A wrong reserve setting could let a borrow through that should
 fail, or get a vault liquidated. The same account deposited the 500 BLND:USDC LP tokens the Blend
 team sent for this pool's backstop. It could queue them for withdrawal, and once enough is queued,
-Blend's `update_status` takes the pool off active and it stops lending.
+Blend's `update_status` takes the pool off active and it stops lending. Veltrin runs no liquidation bot,
+which Blend tells pool creators to do, so a vault whose health fell below 1 could sit there and its
+debt go bad, unless somebody else liquidated it.
 
 The pool's oracle is Veltrin's deployment of Blend's oracle-aggregator, `CC3HDO7L…`, which reads Reflector's external USD
 feed. Blend publishes that contract as an example that hasn't been audited. Its admin is its own address, so no key can add, change or re-point an asset. Reflector's
@@ -264,7 +267,7 @@ With a `Repay` schedule, a stolen scheduler key can only spend the vault's cash 
 up to the cap once a period. The vault repays at most what it owes and the repayment goes to the
 pool, so nothing leaves the owner's position. The worst it can do is use cash the owner meant for
 a payment, which the owner gets back by borrowing again. A gate run on testnet repaid with the
-scheduler key alone and refused a repayment over the cap, another vault function, an early
+scheduler key alone and, in simulation, refused a repayment over the cap, another vault function, an early
 repayment, and any repayment once the rule was removed, in
 `evidence/policy/vault-policy-repay-674f0e440032.json`.
 

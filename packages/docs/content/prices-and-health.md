@@ -70,7 +70,7 @@ Three numbers matter:
 | Your floor | 1.25 unless you change it | The planner won't offer a plan that leaves you below it |
 | Your health now | Shown on **Credit** and on each plan | Moves with the price of XLM and your debt |
 
-Your credit is the most the pool would lend now while keeping health at your floor. The planner's borrow limit matched the pool's to the unit: on a passkey-owned vault the pool accepted a borrow of 1.8682722 USDC, 0.01 under the limit the planner worked out, and refused 1.8882722, 0.01 over, with `InvalidHf` ([record](/records/payments/credit-limit.json)).
+Your credit is the most the pool would lend now while keeping health at your floor. The planner's borrow limit matched the pool's to the unit: on a passkey-owned vault the pool accepted, in a simulation that was never sent, a borrow of 1.8682722 USDC, 0.01 under the limit the planner worked out, and refused 1.8882722, 0.01 over, with `InvalidHf` ([record](/records/payments/credit-limit.json)).
 
 Each plan on the review shows health before and after, and the **Credit** screen shows how far XLM can fall before health reaches your floor, if the debt stays the same. A 0.5 USDC payment from credit took health from 23.72 to 22.19, as reviewed ([record](/records/payments/payment-from-credit.json)).
 
@@ -115,5 +115,7 @@ Ways to keep room:
 - Add XLM. See [Add funds](/docs/add-funds).
 
 The pool's price is Reflector's, read through an oracle-aggregator no key can change. A wrong price from Reflector could get the vault liquidated, and Veltrin's comparison with RedStone only runs before new credit. It can't protect a position that's already open.
+
+Liquidation is open to anyone, and on this testnet pool nobody is set up to do it. Veltrin runs no liquidation bot, so a vault under 1 may just sit there owing.
 
 [Repay and withdraw](/docs/repay-and-withdraw) covers paying debt down and taking collateral out.

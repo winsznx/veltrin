@@ -102,7 +102,7 @@ A payout names `amount`, `max_fee`, the CCTP `domain`, the 32-byte `recipient`, 
 |---|---|
 | `allocate(invoice)` | Empties the invoice address into the vault and applies the owner's rule to what arrived: repay, reserve, and the rest to the owner. The repayment is capped by the debt and by what the invoice has left of `max_repay`. If the owner can't receive USDC, their share stays in the vault as cash. Returns the split |
 
-The vault divides what its own balance gained, never the amount the collection reports. Calling `allocate` after each payment or once after several gives the same total repayment, because the cap counts what the invoice repaid before. [Your income rule](/docs/your-income-rule) explains the rule from the owner's side.
+The vault divides what its own balance gained, never the amount the collection reports. Calling `allocate` after each payment or once after several gives the same total repayment, because the cap counts what the invoice repaid before. An invoice left with exactly one stroop of its cap is a corner case: the pool refuses so small a repayment, so `allocate` fails for that invoice until the owner changes the rule. [Your income rule](/docs/your-income-rule) explains the rule from the owner's side.
 
 ### The collection
 
@@ -172,6 +172,8 @@ To revoke a schedule, the owner removes its whole context rule with `remove_cont
 Circle's forwarder keeps the whole fee limit a payment allows, so a scheduler should pass Circle's fee quote as each payment's `max_fee`, not the policy's fee cap. The cap is only the most the policy accepts.
 
 ### On testnet
+
+The payments and repayments below were sent. Each refusal is the network's answer to a simulation of the signed call, with its own checks on, and was never sent.
 
 Every run here was on 28 Dec 2026, with a vault on the Blend pool from Blend's official v2.1 factory. The first used a fresh smart account with an Ed25519 owner key standing in for a passkey, and a vault that account owns. The owner key added one rule with the policy, a 1 USDC cap and a two-minute period, for payments to Base Sepolia, in [`66044c76`](https://stellar.expert/explorer/testnet/tx/66044c76c0232eae4154d1471ba719cec8ee854a7e3a3e949b0a4074640a3c75) ([record](/records/policy/vault-policy-674f0e440032.json)).
 
@@ -300,7 +302,7 @@ Veltrin's pool sits on Blend's official v2.1 testnet deployment. Blend's officia
 | Emitter | `CC3WJVJINN4E3LPMNTWKK7LQZLYDQMZHZA7EZGXATPHHBPKNZRIO3KZ6` | `438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89` | Blend's |
 | Oracle-aggregator, over Reflector | `CC3HDO7LLSKTRECNDTDROK7HY6ODAWUTJZL6WWCMO5PA5SHLTPSOASQB` | `41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd` | Deployed by Veltrin from Blend's v2.0.0 release. Its admin is its own address, so no key can change it |
 
-The pool and its reserves copy Blend's own Testnet v2.1 pool `CB3447A4…`: Circle USDC and XLM with the same factors and rates, and 10% of interest to the backstop. blend-utils' own scripts, at commit `b05242d`, ran each step: `setupPool`, `setupReserve`, `fund-backstop`, `set-status` and `update-status`. The 500 LP tokens went into the backstop for this pool, worth 212,605.36 BLND and 6,208.79 USDC, over Blend's threshold of `floor(blnd)^4 x floor(usdc) >= 10^25` in whole tokens. The pool reached active through that deposit and then `update_status`: `set_status(3)` once and then `update_status` to active, which matches Blend's own test setup.
+The pool and its reserves copy Blend's own Testnet v2.1 pool `CB3447A4…`: Circle USDC and XLM with the same factors and rates, and 10% of interest to the backstop. blend-utils' own scripts, at commit `b05242d`, ran each step: `setupPool`, `setupReserve`, `fund-backstop`, `set-status` and `update-status`. The 500 LP tokens went into the backstop for this pool, worth 212,605.36 BLND and 6,208.79 of Blend's own test USDC, which isn't Circle's, over Blend's threshold of `floor(blnd)^4 x floor(usdc) >= 10^25` in whole tokens. The pool reached active through that deposit and then `update_status`: `set_status(3)` once and then `update_status` to active, which matches Blend's own test setup.
 
 ### The self-deployed pool, retired
 

@@ -65,7 +65,7 @@ If Circle rate limits the worker, it waits as long as Circle asks before trying 
 
 ## Circle doesn't deliver the mint
 
-Every payout made in the app asks Circle's forwarder to submit the mint on the destination chain. If no mint lands within two minutes of the transfer being recorded, the worker submits it itself, paying gas in USDC through Circle's paymaster with the operation sent to Pimlico's public bundler. The worker's own late mint has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), and [/limits](/limits) has its status on each chain.
+Every payout made in the app asks Circle's forwarder to submit the mint on the destination chain. If no mint lands within two minutes of the transfer being recorded, the worker submits it itself, paying gas in USDC through Circle's paymaster with the operation sent to Pimlico's public bundler. The worker's own mint has a recorded run on [Base Sepolia](/records/settlement/out-own-relay-crash.json) and [Arbitrum Sepolia](/records/chains/arbitrum-sepolia-fallback-mint-c8738cdd856c.json), each for a payout sent with Circle's forwarding off, so the worker minted it straight away. A payout where Circle's forwarder was asked and missed the two minutes hasn't come up in a recorded run. [/limits](/limits) has the status on each chain.
 
 If the worker can't, or won't because the payout was made outside the app and is past its limits, anyone can finish delivery. Delivering it doesn't need Veltrin.
 

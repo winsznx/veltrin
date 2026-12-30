@@ -4,7 +4,7 @@ This site serves each file at `/records/<path>`. The index of every file, with t
 
 ## How to read a record
 
-Files recorded from 25 Dec 2026 on carry `commit`, the commit whose code ran, and `uncommittedChanges`, whether code outside the evidence folder had changes that weren't committed at the time. Older files don't, so the index gives only the commit that added each one, which came after the run. The code that made an older file may differ from that commit's. On-chain timestamps are the only proof of when a run happened.
+Files recorded from 25 Dec 2026 on carry `commit`, the commit whose code ran, and `uncommittedChanges`, whether code outside the evidence folder had changes that weren't committed at the time. Older files don't, so the index gives only the commit that wrote each one, which came after the run. Four records were put together by hand, and the index names them. The code that made an older file may differ from that commit's. On-chain timestamps are the only proof of when a run happened.
 
 A file's `unit` says how to read its amounts. Stellar USDC has seven decimals and EVM USDC six, so the same payment can show as `10527330` on one side and `1.052733` on the other.
 
@@ -27,15 +27,20 @@ Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired.
 |---|---|
 | `activity/` | Calls made straight to the vault, outside the app, and how the API listed them |
 | `chains/` | The first payouts to Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy and the first income from each. A chain is offered only once a run here proves it |
-| `demo/` | Funding the demo vault through the live API |
+| `blend/` | Setting up each Blend pool, the oracle that prices it, and the USDC supplied to it |
+| `demo/` | Each demo vault's run through the live API, and the earlier ones leaving their retired pools |
 | `deploy/` | Every vault deploy: wasm hashes, the commit and CLI they were built with, the upload and deploy transactions, the config |
-| `gate-zero/` | The first checks, on 20 Dec 2026, that each piece works on testnet before anything was built on it |
+| `gate-zero/` | The first checks, that each piece works on testnet. The first round was on 20 Dec 2026, before anything was built on it, and those that touch Blend or an invoice were rerun on 28 Dec |
+| `passkeys/` | A smart account a passkey signs for, owning a vault |
+| `policy/` | The vault policy: what the scheduler key can and can't do, automatic repayment and a schedule |
 | `payments/` | Quotes, plans, credit limits and scheduled runs, end to end |
 | `refusals/` | Calls each vault must refuse, sent as real transactions |
 | `rent/` | Testnet storage rent paid ahead, with each entry's live-until ledger |
 | `settlement/` | The worker under crashes, a second worker, and payments settled by someone else |
 
 ## Recorded runs
+
+These are the main ones. [The index](/records/README.md) has every file, with the runs kept from the retired pools.
 
 ### Activity
 
@@ -56,6 +61,14 @@ Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired.
 | [chains/polygon-amoy-income-c8738cdd856c.json](/records/chains/polygon-amoy-income-c8738cdd856c.json) | Income from Polygon PoS Amoy to an invoice address, with no Circle fee: 1.000000 sent, 1.000000 arrived, split 0.5000000 repaid, 0.2000000 reserved and 0.3000000 to the owner, gas paid in POL | `c8738cdd856c` |
 | [v2/chains/polygon-amoy-income-c8738cdd856c.json](/records/v2/chains/polygon-amoy-income-c8738cdd856c.json) | The first Amoy income run, on the retired v2 pool, with the same result. Its `gas.paidIn` says ETH, though the payer paid in POL, which a second v2 run, [v2/chains/polygon-amoy-income-c8738cdd856c-rerun.json](/records/v2/chains/polygon-amoy-income-c8738cdd856c-rerun.json), corrected. The v2.1 run above replaced both | `c8738cdd856c` |
 | [chains/arbitrum-sepolia-income.json](/records/chains/arbitrum-sepolia-income.json) | Income from Arbitrum Sepolia to an invoice address: 1.000000 sent, 0.999870 arrived, split 0.499935 repaid, 0.199974 reserved and 0.299961 to the owner | `15cc1aa8b5f4` |
+
+### Blend
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [blend/official-pool-v2.1.json](/records/blend/official-pool-v2.1.json) | The pool new vaults use: deployed by Blend's official v2.1 factory, backed on Blend's official testnet backstop and made active, in 9 transactions | No vault ran |
+| [blend/oracle-aggregator-c8738cdd856c.json](/records/blend/oracle-aggregator-c8738cdd856c.json) | The oracle-aggregator that prices it, reading Reflector, with its admin set to its own address | No vault ran |
+| [blend/pool-v2.1.json](/records/blend/pool-v2.1.json) | The retired pool on Veltrin's own deployment of Blend v2.1's code, in 36 transactions | No vault ran |
 
 ### Demo
 
@@ -90,6 +103,26 @@ Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired.
 | [gate-zero/G0.8.json](/records/gate-zero/G0.8.json) | The v2.1 pool's XLM price against RedStone, 21 basis points apart, and Reflector, which the pool reads, at the same price | Not named |
 | [gate-zero/G0.9.json](/records/gate-zero/G0.9.json) | How the accounts were funded, and the API's first health checks answering over public HTTPS. Recorded by hand | Not named |
 
+### Passkeys
+
+Chrome's virtual authenticator held the passkey in both, in a headless browser. No phone or security key has a recorded run yet.
+
+| Run | What it proves | Vault code |
+|---|---|---|
+| [passkeys/passkey-starter-c8738cdd856c.json](/records/passkeys/passkey-starter-c8738cdd856c.json) | On veltrin.xyz, a passkey account with only the starter XLM made a vault, paid 1 USDC to Base from credit, took in an invoice's income and had its debt repaid by the scheduler key | `c8738cdd856c` |
+| [passkeys/passkey-owner-c8738cdd856c.json](/records/passkeys/passkey-owner-c8738cdd856c.json) | A passkey's account created its vault and signed a deposit, cash and a payment to Base | `c8738cdd856c` |
+
+### Policy
+
+The payments and repayments were sent. The refusals in the first two are the network's answers to simulations of signed calls, never sent.
+
+| Run | What it proves | Policy code |
+|---|---|---|
+| [policy/vault-policy-674f0e440032.json](/records/policy/vault-policy-674f0e440032.json) | The scheduler key alone paid 1 USDC twice, a period apart, and six other calls were refused | `674f0e440032` |
+| [policy/vault-policy-repay-674f0e440032.json](/records/policy/vault-policy-repay-674f0e440032.json) | The scheduler key alone repaid 0.3 USDC, and a repayment over the cap, another function and an early one were refused | `674f0e440032` |
+| [policy/automatic-repayment-674f0e440032.json](/records/policy/automatic-repayment-674f0e440032.json) | The deployed worker repaid 0.3 USDC under a cap the owner set, and the owner turned it off | `674f0e440032` |
+| [policy/scheduled-payout-rule-674f0e440032.json](/records/policy/scheduled-payout-rule-674f0e440032.json) | The deployed worker paid a weekly schedule's first run, 1.000000 arrived on Base, and the owner cancelled it | `674f0e440032` |
+
 ### Payments
 
 | Run | What it proves | Vault code |
@@ -101,7 +134,7 @@ Until 28 Dec 2026 every vault used the Blend v2 pool `CAPBMXIQ...`, now retired.
 | [payments/stellar-transfer-c8738cdd856c.json](/records/payments/stellar-transfer-c8738cdd856c.json) | A 1 USDC invoice paid by a straight USDC transfer on Stellar, with nothing reported to Veltrin. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | `c8738cdd856c` |
 | [payments/withdraw-collateral-c8738cdd856c.json](/records/payments/withdraw-collateral-c8738cdd856c.json) | 10 XLM withdrawn through the deployed API with the Credit screen's request. Pledged XLM went from 2000.0000000 to 1990.0000000 and health from 46.84 to 46.61 | `c8738cdd856c` |
 | [payments/payment-from-credit.json](/records/payments/payment-from-credit.json) | A 0.5 USDC payment to Base from credit. A stranger's signature and a second submission of the same quote were refused | Not named |
-| [payments/credit-limit.json](/records/payments/credit-limit.json) | On a passkey-owned vault, the modelled credit limit was 1.8782722 USDC. The pool accepted a borrow 0.01 under it and refused one 0.01 over it with `Error(Contract, #1205)`, because health would fall below 1 | Not named |
+| [payments/credit-limit.json](/records/payments/credit-limit.json) | On a passkey-owned vault, the modelled credit limit was 1.8782722 USDC. In simulation, the pool accepted a borrow 0.01 under it and refused one 0.01 over it with `Error(Contract, #1205)`, because health would fall below 1 | Not named |
 
 ### Refusals
 
@@ -139,7 +172,7 @@ These runs used the real worker as its own process and real testnet transfers. A
 Take the paid mix in [payments/three-plans-c8738cdd856c.json](/records/payments/three-plans-c8738cdd856c.json).
 
 1. Open the file and find `burnTx`, `7ac7351e9802828e208f20178205bec603ac9f34710901f5e6ec382d68be3618`, and `mintTx`, `0x39beb1787e0f5138a2a20a4a7e6f0d9f88cb9380d059d164775c8ba3594cde91`.
-2. Open the burn on stellar.expert: [`7ac7351e`](https://stellar.expert/explorer/testnet/tx/7ac7351e9802828e208f20178205bec603ac9f34710901f5e6ec382d68be3618). Check it succeeded, that it called `sell_and_pay_out` on the demo vault, and that its events show `sold` with the XLM it sold and `paid_out` with the amount burned and what was borrowed.
+2. Open the burn on stellar.expert: [`7ac7351e`](https://stellar.expert/explorer/testnet/tx/7ac7351e9802828e208f20178205bec603ac9f34710901f5e6ec382d68be3618). Check it succeeded, that it called `sell_and_pay_out` on the earlier demo vault, `CBQNWCZU...`, and that its events show `sold` with the XLM it sold and `paid_out` with the amount burned and what was borrowed.
 3. Open the mint on Arbitrum Sepolia: [`0x39beb178`](https://sepolia.arbiscan.io/tx/0x39beb1787e0f5138a2a20a4a7e6f0d9f88cb9380d059d164775c8ba3594cde91). Check the USDC it minted to the recipient matches `recipientGot`, 2.000000.
 4. Compare the plan the file says was chosen, `sell_and_credit`, with the XLM sold and USDC borrowed on chain.
 

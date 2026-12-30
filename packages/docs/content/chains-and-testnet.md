@@ -10,6 +10,7 @@ Testnets are public networks that work like the real ones but carry assets with 
 - Mainnet is off. The top bar of the app always shows "Stellar testnet", and **Settings** says "Mainnet is off, and no setting here turns it on."
 - Veltrin signs on testnet only. If your Stellar wallet says it's set to another network, the app says "Your wallet is set to another network. Switch it to Testnet and sign again." and doesn't use it. [Six wallets don't say](/docs/getting-started#before-you-connect). A signature one of them makes for another network is refused, and nothing is sent.
 - Contracts on Stellar pay rent to stay on the ledger. Veltrin pays it ahead on testnet and records each extension ([record](/records/rent/extend-2026-12-24T1743Z.json)).
+- Testnets don't last. Stellar resets its testnet from time to time, which deletes every account, contract and transaction on it, and Ethereum's test networks get retired. After a Stellar reset, vaults, invoices and the demo would have to be made again, and the recorded hashes would no longer open.
 
 Never send real assets to any address you see in Veltrin. Every address on this site is on a testnet, and the same address on a mainnet may belong to no one, or to someone else.
 
