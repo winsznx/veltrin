@@ -7,6 +7,7 @@ import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
 import { api, type Prepared, type StarterStatus } from "../../lib/api.ts";
 import { askOf, type VaultRequest } from "../../lib/asks.ts";
 import { compare, isPositive, money, short } from "../../lib/format.ts";
+import { refusedByLiquidation } from "../../lib/liquidation.ts";
 import { usePosition, useStarter } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { starterCopy, type StarterCopy } from "../../lib/starter.ts";
@@ -306,7 +307,7 @@ export function Fund(): ReactNode {
       <div className="two-col">
         <div className="stack">
           {passkey && viewer.kind === "owner" && <PasskeyAccountFunds account={viewer.account} />}
-          <ActionForm vault={vault} icon={Coins} title="Add XLM as collateral" unit="XLM" max={null} submit="Add XLM" body={(amount) => ({ action: "deposit", asset: "XLM", amount })}>
+          <ActionForm vault={vault} icon={Coins} title="Add XLM as collateral" unit="XLM" max={null} submit="Add XLM" unavailable={refusedByLiquidation(position.data)} body={(amount) => ({ action: "deposit", asset: "XLM", amount })}>
             It goes into the Blend pool in your vault's name and raises what you can borrow. It stays yours, and you can take it back while health allows.
           </ActionForm>
           <ActionForm vault={vault} icon={Wallet} title="Add USDC as cash" unit="USDC" max={null} submit="Add USDC" body={(amount) => ({ action: "add_cash", amount })}>

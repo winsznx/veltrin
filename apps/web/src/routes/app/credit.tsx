@@ -4,10 +4,12 @@ import { Link } from "react-router";
 import type { Position } from "../../lib/api.ts";
 import { amount, compare, isPositive, money, owed, yearly } from "../../lib/format.ts";
 import { fallToFloor } from "../../lib/health.ts";
+import { refusedByLiquidation } from "../../lib/liquidation.ts";
 import { usePosition } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
 import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
+import { LiquidationNotice } from "../../ui/liquidation-notice.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { ActionForm } from "./fund.tsx";
@@ -251,7 +253,8 @@ export function Credit(): ReactNode {
           {pledged && p.health !== null && p.creditLimitedBy === "pool" && " That's what limits your credit now, before your collateral does. It grows when someone repays or supplies USDC."}
         </span>
       </p>
-      <CreditPauseNotice prices={p.prices} className="credit-blockers" />
+      <LiquidationNotice position={p} className="credit-blockers" />
+      {!p.liquidating && <CreditPauseNotice prices={p.prices} className="credit-blockers" />}
       <HealthGauge position={p} />
       {pledged && <Collateral position={p} />}
       <h2 className="manage-subhead">Move money</h2>
@@ -265,7 +268,7 @@ export function Credit(): ReactNode {
           showMax={repayMax === p.debt ? owed : money}
           submit="Repay"
           body={(value) => ({ action: "repay", amount: value })}
-          unavailable={!inDebt ? "Nothing to repay." : !isPositive(p.cash) ? "There's no cash in the vault to repay with. Add USDC or wait for income." : null}
+          unavailable={!inDebt ? "Nothing to repay." : p.liquidating ? refusedByLiquidation(p) : !isPositive(p.cash) ? "There's no cash in the vault to repay with. Add USDC or wait for income." : null}
         >
           Pays the pool from the vault's cash. Health goes up and interest stops on what you repay.
         </ActionForm>
@@ -277,7 +280,7 @@ export function Credit(): ReactNode {
           max={pledged ? xlm.amount : null}
           submit="Withdraw XLM"
           body={(value) => ({ action: "withdraw", asset: "XLM", amount: value })}
-          unavailable={!pledged ? "No XLM is pledged." : inDebt && p.health === null ? "The pool has no XLM price right now, so it won't release any while you owe. Repaying in full or waiting for a price opens this again." : null}
+          unavailable={!pledged ? "No XLM is pledged." : p.liquidating ? refusedByLiquidation(p) : inDebt && p.health === null ? "The pool has no XLM price right now, so it won't release any while you owe. Repaying in full or waiting for a price opens this again." : null}
           warn={(value) => {
             const after = healthAfterWithdraw(p, value);
             if (after === null) return null;

@@ -151,6 +151,7 @@ export async function readPosition(sql: Database, chain: VaultChain, vault: stri
     collateralValue: priced(position.collateralValue),
     inTransit: inTransit(transfers),
     creditBlockers: position.creditBlockers,
+    liquidating: reading.liquidating,
     prices: reading.prices,
   };
 }

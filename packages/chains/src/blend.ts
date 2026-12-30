@@ -69,3 +69,29 @@ export async function readPositions(reader: string, poolId: string, holder: stri
   });
   return { collateral, liabilities };
 }
+
+const USER_LIQUIDATION = 0;
+
+/** Where a Blend pool keeps the liquidation auction on `holder`, as its contract's `PoolDataKey::Auction` lays it out. */
+export function liquidationKey(poolId: string, holder: string): xdr.LedgerKey {
+  const auction = xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("auct_type"), val: xdr.ScVal.scvU32(USER_LIQUIDATION) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("user"), val: arg.address(holder) }),
+  ]);
+  return xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(poolId).toScAddress(),
+      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Auction"), auction]),
+      durability: xdr.ContractDataDurability.temporary,
+    }),
+  );
+}
+
+/**
+ * Whether a liquidation auction is open on `holder`. While one is, the pool refuses every request the
+ * holder submits. It reads the pool's storage, since the pool's `get_auction` fails when there's none.
+ */
+export async function isBeingLiquidated(poolId: string, holder: string): Promise<boolean> {
+  const { entries, latestLedger } = await server.getLedgerEntries(liquidationKey(poolId, holder));
+  return entries.some(({ liveUntilLedgerSeq }) => liveUntilLedgerSeq === undefined || liveUntilLedgerSeq >= latestLedger);
+}

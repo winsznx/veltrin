@@ -97,6 +97,8 @@ export interface Position {
   collateralValue: string | null;
   inTransit: { out: string; in: string; count: number };
   creditBlockers: string[];
+  /** A liquidation auction is open on the vault, so the pool refuses everything the vault submits to it. */
+  liquidating: boolean;
   prices: PriceCheck;
 }
 

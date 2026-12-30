@@ -34,7 +34,11 @@ export interface VaultReading {
 }
 
 /** A vault's money as Stellar alone holds it, with nothing a payout or a sale would need from elsewhere. */
-export type VaultHoldings = Omit<VaultReading, "situation"> & { situation: Pick<Situation, "pool" | "positions" | "usdc" | "cash"> };
+export type VaultHoldings = Omit<VaultReading, "situation"> & {
+  situation: Pick<Situation, "pool" | "positions" | "usdc" | "cash">;
+  /** A liquidation auction is open on the vault, so the pool refuses everything the vault submits. */
+  liquidating: boolean;
+};
 
 /** Everything the payment routes need from the chains, so they can be tested without one. */
 export interface PaymentChain {

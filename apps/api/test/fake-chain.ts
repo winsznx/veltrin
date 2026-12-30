@@ -37,6 +37,7 @@ export function fakeChain(): FakeChain {
       owner: OWNER,
       situation: { pool: POOL, positions: POSITIONS, usdc: USDC, cash: 6_000_000n },
       prices: { checkedAt: NOW / 1000, ok: true, blockers: [], assets: [] },
+      liquidating: false,
     }),
     ownerOf: async () => OWNER,
     readVaultState: async () => ({ reserve: 2_000_000n, paused: false, rule: { repayBps: 5000, reserveBps: 2000, maxRepay: 100_000_000n } }),

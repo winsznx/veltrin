@@ -6,7 +6,7 @@ import { checkPrices, type AssetPrices, type PriceCheck } from "@veltrin/domain/
 import brokenSaleVault from "../../../evidence/deploy/vault-d5286a90cc60.json" with { type: "json" };
 import sellingVault from "../../../evidence/deploy/vault-15cc1aa8b5f4.json" with { type: "json" };
 import { refusal } from "../test/fake-chain.ts";
-import { knownVault, poolPriceCheck, RETIRED_POOL, sponsoredOwner, type ContractReads, type VaultConfig } from "./testnet.ts";
+import { knownVault, LIQUIDATING, poolPriceCheck, RETIRED_POOL, sponsoredOwner, type ContractReads, type VaultConfig } from "./testnet.ts";
 
 /** The selling vault as `scripts/deploy.ts` recorded it: its address, owner, code and config. */
 const VAULT = sellingVault.vault.address;
@@ -197,4 +197,13 @@ test("the fee relay refuses a vault that sells through another router", async ()
 
   // #then it's refused
   assert.deepEqual(await refusal(sponsoredOwner(VAULT, reads({ config }))), [422, `${VAULT} sells through a router Veltrin doesn't use`]);
+});
+
+test("a running liquidation stops new credit even when the prices pass", () => {
+  // #given a live pool and a passing price check
+  // #when credit is checked while an auction is open on the vault
+  const checked = poolPriceCheck(pool(false), passing, true);
+
+  // #then the liquidation is the reason
+  assert.deepEqual([checked.ok, checked.blockers], [false, [LIQUIDATING]]);
 });

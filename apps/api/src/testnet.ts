@@ -1,5 +1,5 @@
 import { Address, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
-import { readPool, readPositions } from "@veltrin/chains/blend";
+import { isBeingLiquidated, readPool, readPositions } from "@veltrin/chains/blend";
 import { readPrices } from "@veltrin/chains/feeds";
 import { forwardFee } from "@veltrin/chains/iris";
 import { blendPool, type BlendPool, BROKEN_SALE_VAULT_WASM, COLLECTION_WASM, FIRST_COLLECTION_WASM, FIRST_VAULT_WASM, SALE_VAULT_WASM, SOROSWAP, STELLAR, VAULT_WASM } from "@veltrin/chains/network";
@@ -119,9 +119,13 @@ export async function sponsoredOwner(vault: string, reads: ContractReads): Promi
 /** A vault on a retired pool can still repay and withdraw. It borrows nothing new. */
 export const RETIRED_POOL = "this vault's Blend pool is retired, so it lends nothing new. Repaying and withdrawing still work";
 
-/** The price check as credit on `pool` sees it: a retired pool blocks credit whatever its prices say. */
-export function poolPriceCheck(pool: BlendPool, checked: PriceCheck): PriceCheck {
-  return pool.retired ? { ...checked, ok: false, blockers: [RETIRED_POOL, ...checked.blockers] } : checked;
+/** Blend refuses every request a vault submits while a liquidation auction is open on it. */
+export const LIQUIDATING = "a liquidation is running on this vault, so the Blend pool refuses to lend to it, sell its XLM or take a repayment until it ends";
+
+/** The price check as credit on `pool` sees it: a retired pool or a running liquidation blocks credit whatever the prices say. */
+export function poolPriceCheck(pool: BlendPool, checked: PriceCheck, liquidating = false): PriceCheck {
+  const own = [...(pool.retired ? [RETIRED_POOL] : []), ...(liquidating ? [LIQUIDATING] : [])];
+  return own.length > 0 ? { ...checked, ok: false, blockers: [...own, ...checked.blockers] } : checked;
 }
 
 const contractReads = (reader: string): ContractReads => ({
@@ -155,21 +159,26 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
   const reads = contractReads(reader);
 
   async function pricesFor(vault: string, pool: BlendPool) {
-    const [reading, positions] = await Promise.all([readPool(reader, pool.address), readPositions(reader, pool.address, vault)]);
+    const [reading, positions, liquidating] = await Promise.all([
+      readPool(reader, pool.address),
+      readPositions(reader, pool.address, vault),
+      isBeingLiquidated(pool.address, vault),
+    ]);
     const held = new Set([...Object.keys(positions.collateral), ...Object.keys(positions.liabilities)]);
     const assets = reading.pool.reserves
       .filter(({ asset, config: reserve }) => asset === STELLAR.usdc || held.has(String(reserve.index)))
       .map(({ asset }) => asset);
-    const prices = poolPriceCheck(pool, checkPrices(await readPrices(reader, reading, assets, pool), reading.ledgerTime));
-    return { reading, positions, prices };
+    const prices = poolPriceCheck(pool, checkPrices(await readPrices(reader, reading, assets, pool), reading.ledgerTime), liquidating);
+    return { reading, positions, prices, liquidating };
   }
 
   async function holdings(vault: string, { config, pool }: Awaited<ReturnType<typeof knownVault>>): Promise<VaultHoldings> {
-    const [cash, { reading, positions, prices }] = await Promise.all([read<bigint>(reader, { contract: vault, method: "cash" }), pricesFor(vault, pool)]);
+    const [cash, { reading, positions, prices, liquidating }] = await Promise.all([read<bigint>(reader, { contract: vault, method: "cash" }), pricesFor(vault, pool)]);
     return {
       owner: config.owner,
       situation: { pool: accrueAll(reading.pool, BigInt(reading.ledgerTime)), positions, usdc: STELLAR.usdc, cash },
       prices,
+      liquidating,
     };
   }
 
@@ -183,7 +192,8 @@ export function testnetChain(reader: string): PaymentChain & VaultChain & Invoic
         fromCircle(forwardFee(STELLAR.domain, destination.domain, FINALITY.standard.threshold)),
         saleFor(reader, known.sells),
       ]);
-      return { ...held, situation: { ...held.situation, forwardFee: fee, creditBlockers: [], ...sale } };
+      const { owner, situation, prices, liquidating } = held;
+      return { owner, situation: { ...situation, forwardFee: fee, creditBlockers: [], ...(liquidating ? { sale: null, saleBlocker: LIQUIDATING } : sale) }, prices };
     },
 
     async creditBlockers(vault) {

@@ -11,6 +11,7 @@ import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 import { creditLine } from "../../shell/credit-line.ts";
 import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
 import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
+import { LiquidationNotice } from "../../ui/liquidation-notice.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
 import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { Qr } from "../../ui/qr.tsx";
@@ -540,7 +541,8 @@ export function OverviewBoard({
           </div>
         </div>
       )}
-      <CreditPauseNotice prices={position.prices} className="ov-notice" />
+      <LiquidationNotice position={position} className="ov-notice" />
+      {!position.liquidating && <CreditPauseNotice prices={position.prices} className="ov-notice" />}
       <div className="home-grid">
         <MoneyCard position={position} schedules={schedules} invoices={invoices} />
         <VaultCard vault={vault} />
