@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { verdict, workerState } from "./system-status.ts";
+import { feeDetail, verdict, workerDetail, workerState } from "./system-status.ts";
 
 /** Everything the API checks is healthy, and the API itself moved a transfer a moment ago. */
 const at = (checkedInSecondsAgo: number | null) => ({
@@ -36,4 +36,22 @@ test("the footer doesn't claim every system answers while the worker's state is 
   // #when the footer's verdict is read
   // #then it says the worker is unknown
   assert.equal(verdict(at(null)).short, "API working, worker unknown");
+});
+
+test("the worker's check-in and its last step are told apart", () => {
+  // #given a worker that checked in now and last moved a transfer an hour ago, then one that never did either
+  const now = Date.parse("2026-12-30T13:00:00Z");
+  const never = { lastStepAt: null, checkedInSecondsAgo: null };
+  // #then each says both facts
+  assert.deepEqual(
+    [workerDetail(at(5).worker, now), workerDetail(never, now)],
+    ["Checked in just now. The last step on any transfer was 1 h ago", "Hasn't checked in. No transfer has moved yet"],
+  );
+});
+
+test("a fee balance that couldn't be read isn't shown as zero", () => {
+  // #given an account whose balance is missing
+  const feePayer = { account: "G", balanceXlm: null, lastDay: { transactions: 1, feesXlm: "0.0125" }, starter: { perAccountXlm: "0", perDayXlm: "0", floorXlm: "0", lastDay: { accounts: 0, xlm: "0" } } };
+  // #then it says so
+  assert.equal(feeDetail(feePayer), "Veltrin's fee account paid 0.0125 XLM for 1 transaction in the last day. Its balance couldn't be read");
 });
