@@ -122,8 +122,10 @@ export async function confirmAutomaticRepayment(sql: Database, chain: RepayRuleC
     onChain.scheduler.verifier === signer.verifier &&
     onChain.scheduler.publicKey === expected;
   if (!matches) refuse("the account's rule isn't the one asked for here. Nothing was turned on", 422);
-  if (!(await confirmRepayRule(sql, id, ruleId as number))) refuse("this rule is already on, removed, or the vault has another one on", 409);
-  return show(sql, (await findRepayRule(sql, id))!);
+  if (await confirmRepayRule(sql, id, ruleId as number)) return show(sql, (await findRepayRule(sql, id))!);
+  // The policy holds every limit of a repayment, so whichever ask the account's rule is on under, it's the one the owner signed.
+  const live = await liveRepayRule(sql, vault);
+  return live && live.ruleId === ruleId ? show(sql, live) : refuse("this rule is already on, removed, or the vault has another one on", 409);
 }
 
 /** The account call that removes the live rule, for the owner to sign. One signature revokes it. */

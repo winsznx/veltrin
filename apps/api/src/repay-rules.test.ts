@@ -192,3 +192,19 @@ test("the rule is dropped once the account no longer has it", async () => {
   // #then
   assert.deepEqual([dropped.status, (await getRepayRule(sql, scheduler, vault)).rule], ["removed", null]);
 });
+
+test("a stranger's identical ask confirmed first doesn't stop the owner's page from seeing the rule on", async () => {
+  // #given two asks for one vault in the same second, and the stranger's confirmed with the owner's rule 4
+  const vault = contract();
+  const { chain, rules } = fakeChain();
+  const mine = await askForAutomaticRepayment(sql, chain, scheduler, vault, { cap: "1" }, NOW);
+  const theirs = await askForAutomaticRepayment(sql, chain, scheduler, vault, { cap: "1" }, NOW);
+  rules.set(4, installed(vault, 10_000_000n));
+  await confirmAutomaticRepayment(sql, chain, scheduler, vault, theirs.id, { ruleId: 4 });
+
+  // #when the owner confirms their own ask
+  const confirmed = await confirmAutomaticRepayment(sql, chain, scheduler, vault, mine.id, { ruleId: 4 });
+
+  // #then the rule is on, under the id their account gave it
+  assert.deepEqual([confirmed.status, confirmed.ruleId], ["live", 4]);
+});
