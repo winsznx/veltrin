@@ -1,13 +1,14 @@
 /**
  * A passkey smart account's context rules as the chain holds them, and the two account calls the web
  * app makes on its rules: a recovery rule whose one signer is an Ed25519 key, scoped to calls to the
- * account itself, and a new passkey on the account's default rule. stellar-accounts v0.8.0 keeps
- * no list of rule ids, so the rules are read one id at a time until the account's count is found.
+ * account itself, and a new passkey on the account's default rule. stellar-accounts v0.8.0 numbers
+ * rules in order and never reuses a number, so every rule it holds is below the next number in its
+ * instance storage.
  */
 import { StrKey, xdr } from "@stellar/stellar-sdk";
 import { ED25519_VERIFIER, WEBAUTHN_VERIFIER } from "./network.ts";
 import { arg, type Call } from "./call.ts";
-import { read } from "./stellar.ts";
+import { contractStorage, persistentKeys, read } from "./stellar.ts";
 
 /** The rule every new account starts with. Its one signer is the passkey the account was made with. */
 export const DEFAULT_RULE = 0;
@@ -16,10 +17,8 @@ export const RECOVERY_RULE_NAME = "Recovery";
 const P256_KEY_BYTES = 65;
 const UNCOMPRESSED = 0x04;
 const ED25519_KEY_BYTES = 32;
-/** Ids read past the last rule found, since removed rules leave gaps. */
-const GAP = 8;
-/** The highest rule id ever read, so an account with many removed rules can't make one listing endless. */
-const MAX_RULE_ID = 64;
+/** The most rule numbers one listing looks at. Past it the listing fails, since a partial one would hide a rule. */
+const MAX_RULE_NUMBERS = 2_000;
 
 export type RuleSigner =
   | { kind: "passkey"; credentialId: string; publicKey: string }
@@ -73,22 +72,25 @@ export function decodeRule(raw: RawContextRule): ContextRule {
   };
 }
 
-/** The account answers a rule id it doesn't hold with its ContextRuleNotFound error, 3000. */
-const isMissingRule = (error: unknown): boolean => error instanceof Error && /Error\(Contract, #3000\)/.test(error.message);
+/** The account's next rule number, from its instance storage. An account with no rules yet has none. */
+function nextRuleNumber(storage: Map<unknown, unknown>): number {
+  for (const [key, value] of storage) if (Array.isArray(key) && key[0] === "NextId" && typeof value === "number") return value;
+  return 0;
+}
 
-/** Every rule `wallet` holds now, lowest id first. */
+const ruleKey = (id: number): xdr.ScVal => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("ContextRuleData"), xdr.ScVal.scvU32(id)]);
+
+/** Every rule `wallet` holds now, lowest id first. Throws if the chain shows fewer than the account counts. */
 export async function contextRules(reader: string, wallet: string): Promise<ContextRule[]> {
-  const count = await read<number>(reader, { contract: wallet, method: "get_context_rules_count" });
-  const rules: ContextRule[] = [];
-  let last = -1;
-  for (let id = 0; rules.length < count && id <= MAX_RULE_ID && id <= last + GAP + count; id++) {
-    try {
-      rules.push(decodeRule(await read<RawContextRule>(reader, { contract: wallet, method: "get_context_rule", args: [arg.u32(id)] })));
-      last = id;
-    } catch (error) {
-      if (!isMissingRule(error)) throw error;
-    }
-  }
+  const [count, storage] = await Promise.all([read<number>(reader, { contract: wallet, method: "get_context_rules_count" }), contractStorage(wallet)]);
+  const numbers = nextRuleNumber(storage);
+  if (numbers > MAX_RULE_NUMBERS) throw new Error(`${wallet} has numbered ${numbers} rules, more than the ${MAX_RULE_NUMBERS} one listing reads`);
+  const ids = Array.from({ length: numbers }, (_, id) => id);
+  const held = await persistentKeys(wallet, ids.map(ruleKey));
+  const rules = await Promise.all(
+    ids.filter((_, index) => held[index]).map(async (id) => decodeRule(await read<RawContextRule>(reader, { contract: wallet, method: "get_context_rule", args: [arg.u32(id)] }))),
+  );
+  if (rules.length < count) throw new Error(`${wallet} counts ${count} rules and the network shows ${rules.length}`);
   return rules;
 }
 

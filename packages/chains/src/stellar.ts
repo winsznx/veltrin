@@ -238,6 +238,22 @@ export async function contractStorage(contract: string): Promise<Map<unknown, un
   return new Map((value.instance.storage ?? []).map((item) => [scValToNative(item.key), scValToNative(item.val)]));
 }
 
+/** The most keys one getLedgerEntries call takes. */
+const KEYS_PER_READ = 200;
+
+/** Whether each key is in the contract's persistent storage, in the keys' order. */
+export async function persistentKeys(contract: string, keys: readonly xdr.ScVal[]): Promise<boolean[]> {
+  const ledgerKeys = keys.map((key) =>
+    xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(contract).toScAddress(), key, durability: xdr.ContractDataDurability.persistent })),
+  );
+  const found = new Set<string>();
+  for (let at = 0; at < ledgerKeys.length; at += KEYS_PER_READ) {
+    const { entries } = await server.getLedgerEntries(...ledgerKeys.slice(at, at + KEYS_PER_READ));
+    for (const { key } of entries) found.add(key.toXdr("base64"));
+  }
+  return ledgerKeys.map((key) => found.has(key.toXdr("base64")));
+}
+
 /** The sha256 of the wasm a contract instance runs, as the network serves it. */
 export async function contractWasm(contract: string): Promise<string> {
   return hexOf(hash(await server.getContractWasmByContractId(contract)));
