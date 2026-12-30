@@ -83,7 +83,7 @@ The worker saves each Stellar transaction's hash before it sends it. After a cra
 - Its own EVM mint isn't saved first. The next worker finds it through Circle's attestation.
 - If somebody else delivers a payment or divides it first, the worker finds their transaction and records it.
 
-These runs used the real worker as its own process and real testnet transfers. A crash means the process was killed with `SIGKILL`. The records are in [`/records/settlement/`](/records/settlement/).
+These runs used the real worker as its own process and real testnet transfers. A crash means the process was killed with `SIGKILL`. [Evidence](/docs/evidence#settlement) lists them all.
 
 | Scenario | What it proves | Record |
 | --- | --- | --- |
