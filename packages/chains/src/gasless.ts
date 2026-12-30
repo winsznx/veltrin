@@ -23,6 +23,8 @@ const GAS_BUDGET = 2_000_000n;
 const POST_OP_GAS = 40_000n;
 /** Ethereum Sepolia's twelve-second blocks and a busy public bundler can take minutes. */
 const RECEIPT_TIMEOUT_MS = 10 * 60_000;
+/** Pimlico's public bundler answers 20 requests a minute from one address, and sending the operation takes a few of them. */
+export const RECEIPT_POLL_MS = 5_000;
 
 /** Pimlico's own gas price method, which viem's bundler schema doesn't list. */
 type PimlicoSchema = [
@@ -172,7 +174,7 @@ export async function sendPayingGasInUsdc(
     chain.preVerificationGasBps,
     beforeSigning,
   );
-  const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, timeout: RECEIPT_TIMEOUT_MS });
+  const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash: operation, pollingInterval: RECEIPT_POLL_MS, timeout: RECEIPT_TIMEOUT_MS });
   if (!success) throw new Error(`user operation ${operation} reverted in ${receipt.transactionHash}`);
   return receipt.transactionHash;
 }
