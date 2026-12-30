@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { STEP_LABEL, useSignedAction } from "../../lib/actions.ts";
 import { api, type Prepared, type StarterStatus } from "../../lib/api.ts";
 import { askOf, type VaultRequest } from "../../lib/asks.ts";
-import { compare, isPositive, money, short } from "../../lib/format.ts";
+import { isPositive, money, short } from "../../lib/format.ts";
 import { refusedByLiquidation } from "../../lib/liquidation.ts";
 import { usePosition, useStarter } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -15,19 +15,8 @@ import { CopyButton, stellarExpert } from "../../ui/copy.tsx";
 import { Qr } from "../../ui/qr.tsx";
 import { VaultAddressNote } from "../../ui/vault-address-note.tsx";
 import { ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
+import { readAmount } from "./fund-amount.ts";
 import "../../styles/manage.css";
-
-const DECIMAL = /^\d+(\.\d{1,7})?$/;
-
-/** Reads a typed amount the way the vault will: up to seven decimals, above zero, within what is there. */
-export function readAmount(text: string, max: string | null, unit: string): { value: string } | { error: string } {
-  const value = text.trim().replace(/,/g, "");
-  if (value === "") return { error: "Enter an amount." };
-  if (!DECIMAL.test(value)) return { error: "Use a number with up to 7 decimal places, like 25 or 12.5." };
-  if (!isPositive(value)) return { error: "The amount has to be above zero." };
-  if (max !== null && compare(value, max) > 0) return { error: `That's more than the ${money(max)} ${unit} available.` };
-  return { value };
-}
 
 export function WatchOnly(): ReactNode {
   return (

@@ -2,7 +2,8 @@ import { ArrowDownLeft, CircleX, Send, ShieldX } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { ActivityItem, PayoutActivity, RefusalActivity, TransferActivity } from "../lib/api.ts";
-import { clock, day, fromUnits, money, short } from "../lib/format.ts";
+import { clock, day, money, short } from "../lib/format.ts";
+import { note, OUTSIDE } from "../lib/activity-words.ts";
 import { useTimeZone } from "../lib/time-zone.tsx";
 import { Avatar } from "./avatar.tsx";
 import { ChainTag } from "./brand.tsx";
@@ -26,20 +27,6 @@ const CALLS: Record<string, string> = {
   allocate: "Split income",
   recover: "Recover from an invoice",
 };
-
-const OUTSIDE = "made outside the app";
-
-/** The activity page's filter for refused calls, as its URL names it: `/app/activity?show=refused`. */
-export const REFUSED_FILTER = "refused";
-
-function note(item: TransferActivity): string {
-  if (item.direction === "out") return item.madeOutsideApp ? OUTSIDE : item.funds === "not_sent" ? "Nothing left the vault" : "From your vault on Stellar";
-  if (item.allocation) {
-    const repaid = `${money(fromUnits(item.allocation.repaid, 7))} repaid by your rule`;
-    return item.paymentsInAllocation > 1 ? `${repaid}, across ${item.paymentsInAllocation} payments` : repaid;
-  }
-  return item.invoice ? item.invoice.title : item.chain ? `From ${item.chain.name}` : "Income";
-}
 
 function useWhen(createdAt: string): string {
   const timeZone = useTimeZone();

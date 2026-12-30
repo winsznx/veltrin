@@ -1,9 +1,9 @@
 import { Activity, CircleCheck, CircleMinus, CirclePause, CircleX, Database, Fuel, Satellite, Send, Workflow, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Status } from "../../lib/api.ts";
-import { ago, clock, money } from "../../lib/format.ts";
+import { clock, money } from "../../lib/format.ts";
 import { useStatus } from "../../lib/queries.ts";
-import { verdict, workerState, type WorkerState } from "../../lib/system-status.ts";
+import { feeDetail, workerDetail, verdict, workerState, type WorkerState } from "../../lib/system-status.ts";
 import { ErrorState, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { InfoPage } from "./info.tsx";
@@ -54,11 +54,6 @@ const WORKER_PILL: Record<WorkerState, ReactNode> = {
   ),
 };
 
-function workerDetail({ checkedInSecondsAgo, lastStepAt }: Status["worker"], checkedAt: number): string {
-  const seen = checkedInSecondsAgo === null || checkedInSecondsAgo === undefined ? "Hasn't checked in" : `Checked in ${ago(new Date(checkedAt - checkedInSecondsAgo * 1000).toISOString(), checkedAt)}`;
-  return lastStepAt ? `${seen}. The last step on any transfer was ${ago(lastStepAt, checkedAt)}` : `${seen}. No transfer has moved yet`;
-}
-
 function Board({ status, checkedAt }: { status: Status; checkedAt: number }): ReactNode {
   const { ok: healthy, text } = verdict(status);
   return (
@@ -90,11 +85,6 @@ function Board({ status, checkedAt }: { status: Status; checkedAt: number }): Re
       </ul>
     </>
   );
-}
-
-function feeDetail({ balanceXlm, lastDay }: NonNullable<Status["feePayer"]>): string {
-  const paid = `paid ${money(lastDay.feesXlm, 4)} XLM for ${lastDay.transactions} ${lastDay.transactions === 1 ? "transaction" : "transactions"} in the last day`;
-  return balanceXlm === null ? `Veltrin's fee account ${paid}. Its balance couldn't be read` : `Veltrin's fee account holds ${money(balanceXlm)} XLM and ${paid}`;
 }
 
 function BoardSkeleton(): ReactNode {

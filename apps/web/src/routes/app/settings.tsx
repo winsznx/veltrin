@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Eye, KeyRound, LifeBuoy, LoaderCircle, LogOut, Wallet as WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { api, type AccountRule, type AccountRules } from "../../lib/api.ts";
+import { passkeysOf } from "../../lib/account-rules.ts";
+import { api, type AccountRules } from "../../lib/api.ts";
 import { short } from "../../lib/format.ts";
 import type { PasskeyOwner, PreparedCall } from "../../lib/passkey.ts";
 import { usePasskeyModule } from "../../lib/passkey-module.ts";
@@ -257,8 +258,6 @@ function RemoveRule({ owner, ruleId, label, onDone }: { owner: PasskeyOwner; rul
     </>
   );
 }
-
-const passkeysOf = ({ context, signers }: AccountRule) => (context.kind === "default" ? signers.flatMap((signer) => (signer.kind === "passkey" ? [signer.credentialId] : [])) : []);
 
 interface HeldKey {
   /** The account rule the key signs under. */

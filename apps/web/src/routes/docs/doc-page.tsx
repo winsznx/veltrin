@@ -5,6 +5,7 @@ import { HEADINGS, PAGES } from "virtual:docs";
 import { DOC_PAGES, INTRODUCTION_SLUG, findDocPage, type DocEntry } from "../../../../../packages/docs/src/manifest.ts";
 import { EmptyState, ErrorState } from "../../ui/states.tsx";
 import { DocToc } from "./doc-toc.tsx";
+import { routable } from "./routable.ts";
 
 interface DocData {
   page: DocEntry;
@@ -24,9 +25,6 @@ export async function loader({ params }: LoaderFunctionArgs): Promise<DocData> {
   const at = DOC_PAGES.indexOf(page);
   return { page, html, headings: HEADINGS[slug] ?? [], previous: DOC_PAGES[at - 1] ?? null, next: DOC_PAGES[at + 1] ?? null };
 }
-
-/** Addresses on this site that the router can open without a reload. Markdown, records and files load as themselves. */
-const routable = (href: string): boolean => href.startsWith("/") && !href.startsWith("//") && !/\.\w+(#|$)/.test(href) && !href.startsWith("/records/");
 
 export function Component(): ReactNode {
   const { page, html, headings, previous, next } = useLoaderData<typeof loader>();

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, ExternalLink, KeyRound, LoaderCircle, PowerOff, RotateCcw, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { coverOf, signersOf } from "../../lib/account-rules.ts";
 import { api, type AccountRule, type AccountRules, type RepayRule, type RuleLimits } from "../../lib/api.ts";
 import { repayRuleAsk, ruleRemovalAsk } from "../../lib/asks.ts";
 import { ago, day, money, short } from "../../lib/format.ts";
@@ -111,21 +112,6 @@ function Repayments({ rule }: { rule: RepayRule }): ReactNode {
     </ul>
   );
 }
-
-const coverOf = (rule: AccountRule, account: string, vault: string): string => {
-  if (rule.context.kind === "default") return "Anything the account does";
-  if (rule.context.kind === "other") return "Something this app doesn't read";
-  if (rule.context.contract === account) return "Changes to the account itself";
-  if (rule.context.contract === vault) return "Calls to your vault";
-  return `Calls to ${short(rule.context.contract)}`;
-};
-
-const signersOf = (rule: AccountRule): string => {
-  const passkeys = rule.signers.filter((signer) => signer.kind === "passkey").length;
-  const keys = rule.signers.flatMap((signer) => (signer.kind === "ed25519" ? [`key ${short(signer.publicKey)}`] : []));
-  const parts = passkeys === 0 ? keys : [passkeys === 1 ? "1 passkey" : `${passkeys} passkeys`, ...keys];
-  return parts.length > 0 ? parts.join(", ") : "Another signer";
-};
 
 /** Every rule on the account as the chain holds it now: who signs, for what, and under which limits. */
 function AccountRulesList({ account, vault }: { account: string; vault: string }): ReactNode {

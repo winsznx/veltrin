@@ -9,32 +9,8 @@ import { useSession } from "../../lib/session.tsx";
 import { BaseTag, Logo, StellarTag } from "../../ui/brand.tsx";
 import { WatchOnly } from "../../ui/invoice-parts.tsx";
 import { InlineError } from "../../ui/states.tsx";
+import { AMOUNT, check, MAX_TITLE, today, type Draft, type Problems } from "./invoice-draft.ts";
 import "../../styles/invoices.css";
-
-const MAX_TITLE = 80;
-const AMOUNT = /^\d+(\.\d{1,6})?$/;
-
-interface Draft {
-  title: string;
-  amount: string;
-  dueOn: string;
-}
-
-type Problems = Partial<Record<keyof Draft, string>>;
-
-const today = (): string => new Date().toISOString().slice(0, 10);
-
-function check({ title, amount, dueOn }: Draft): Problems {
-  const problems: Problems = {};
-  const name = title.trim();
-  if (name.length === 0) problems.title = "Give it a title the payer will recognise.";
-  else if (name.length > MAX_TITLE) problems.title = `Keep it to ${MAX_TITLE} characters.`;
-  if (!AMOUNT.test(amount.trim())) problems.amount = "Enter an amount like 25 or 12.50, with at most six decimals.";
-  else if (compare(amount.trim(), "0") <= 0) problems.amount = "The amount has to be above zero.";
-  else if (compare(amount.trim(), "1000000") > 0) problems.amount = "One invoice can ask for at most 1,000,000 USDC.";
-  if (dueOn && dueOn < today()) problems.dueOn = "Pick today or a later date.";
-  return problems;
-}
 
 /** What the payer will see on the checkout page, as it is being typed. */
 function Preview({ draft }: { draft: Draft }): ReactNode {

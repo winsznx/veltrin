@@ -2,10 +2,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CalendarOff, CalendarPlus, LoaderCircle, PenLine } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { getAddress, isAddress } from "viem";
+import { getAddress } from "viem";
 import { api, type Quote, type RunStatus, type Schedule } from "../../lib/api.ts";
 import { chosenPayOut, ruleRemovalAsk } from "../../lib/asks.ts";
-import { compare, day, money, short } from "../../lib/format.ts";
+import { day, money, short } from "../../lib/format.ts";
 import { useChains, useSchedules } from "../../lib/queries.ts";
 import { RUN_SIGNER, runLabel } from "../../lib/schedule-words.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -14,16 +14,9 @@ import { PolicyNote } from "../../ui/policy-note.tsx";
 import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill, type Tone } from "../../ui/status.tsx";
 import { WatchOnly } from "../../ui/invoice-parts.tsx";
+import { CADENCE, cadence, readDraft, todayUtc, type Draft } from "./schedule-draft.ts";
 import "../../styles/pay.css";
 import "../../styles/schedules.css";
-
-const CADENCE: { days: number; label: string }[] = [
-  { days: 7, label: "Weekly" },
-  { days: 14, label: "Every two weeks" },
-  { days: 30, label: "Every 30 days" },
-  { days: 1, label: "Daily" },
-];
-const AMOUNT = /^\d+(\.\d{1,6})?$/;
 
 const RUN_TONE: Record<RunStatus, Tone> = {
   ready: "signal",
@@ -42,36 +35,6 @@ async function relayRule(func: string, auth: string[]): Promise<{ hash: string; 
   const { addedRule, relay } = await import("../../lib/passkey.ts");
   const { hash } = await relay(func, auth);
   return { hash, ruleId: () => addedRule(hash) };
-}
-
-const cadence = (days: number): string => CADENCE.find((entry) => entry.days === days)?.label.toLowerCase() ?? `every ${days} days`;
-const todayUtc = (): string => new Date().toISOString().slice(0, 10);
-
-interface Draft {
-  destination: string;
-  recipient: string;
-  amount: string;
-  everyDays: number;
-  startsOn: string;
-  endsOn: string;
-  maxTotal: string;
-  memo: string;
-  allowCredit: boolean;
-  /** The most a run may let Circle keep, for a passkey account's rule. */
-  feeCap: string;
-}
-
-function readDraft(draft: Draft): string | null {
-  const recipient = draft.recipient.trim();
-  if (!isAddress(recipient, { strict: false })) return "Enter the recipient's address. It starts with 0x and has 40 more characters.";
-  const mixed = /[a-f]/.test(recipient.slice(2)) && /[A-F]/.test(recipient.slice(2));
-  if (mixed && !isAddress(recipient)) return "The capital letters don't match this address's checksum. Copy it again in full.";
-  if (!AMOUNT.test(draft.amount.trim()) || compare(draft.amount.trim(), "0") <= 0) return "Enter what each run pays, like 25 or 12.50.";
-  if (!AMOUNT.test(draft.maxTotal.trim()) || compare(draft.maxTotal.trim(), draft.amount.trim()) < 0) return "The limit has to cover at least one run.";
-  if (!AMOUNT.test(draft.feeCap.trim())) return "Enter the most each run may pay Circle in fees, like 0.50.";
-  if (draft.memo.trim() === "") return "Say what the payments are for, such as the invoice they pay.";
-  if (draft.endsOn !== "" && draft.endsOn < draft.startsOn) return "The last run can't come before the first.";
-  return null;
 }
 
 function NewSchedule({ vault, onDone }: { vault: string; onDone: () => void }): ReactNode {

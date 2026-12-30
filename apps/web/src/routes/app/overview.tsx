@@ -9,7 +9,8 @@ import { useSession } from "../../lib/session.tsx";
 import { repaysDebt, splitOf } from "../../lib/split.ts";
 import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 import { creditLine } from "../../shell/credit-line.ts";
-import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
+import { REFUSED_FILTER } from "../../lib/activity-words.ts";
+import { ActivityRow } from "../../ui/activity-row.tsx";
 import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
 import { LiquidationNotice } from "../../ui/liquidation-notice.tsx";
 import { Logo, Usdc } from "../../ui/brand.tsx";
@@ -18,27 +19,11 @@ import { RouteLoop } from "../../ui/route-loop.tsx";
 import { ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { VaultAddressNote } from "../../ui/vault-address-note.tsx";
+import { headline, lede } from "./overview-words.ts";
 import { upNext } from "./up-next.ts";
 
 const BASIS_POINTS = 10_000;
 const PLACES = 7;
-
-function headline(position: Position): string {
-  const held = position.collateral.filter(({ amount: units }) => isPositive(units));
-  if (held.length === 0) {
-    return isPositive(position.cash)
-      ? `You have ${money(position.cash)} USDC to pay with. Add XLM to pay from credit too.`
-      : "Your vault is ready. Add XLM to start paying from credit.";
-  }
-  const keep = held.map(({ amount: units, symbol }) => `${amount(units)} ${symbol}`).join(" and ");
-  return `You can pay up to ${money(position.payUpTo)} USDC today, Circle's fee included, and keep all ${keep}.`;
-}
-
-function lede(position: Position): string {
-  const spend = "Payments go from cash first, then from credit against what you hold.";
-  if (!position.rule) return `${spend} Set a rule to split the income that comes back.`;
-  return `${spend} Income that comes back splits by your rule.`;
-}
 
 function Collateral({ position }: { position: Position }): ReactNode {
   const held = position.collateral.find(({ amount: units }) => isPositive(units));

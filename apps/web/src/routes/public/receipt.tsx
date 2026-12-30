@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../lib/api.ts";
 import { useReceipt } from "../../lib/queries.ts";
-import { ReceiptView, receiptHeadline, SplitWarning, Stages } from "../../ui/receipt-view.tsx";
+import { ReceiptView, SplitWarning, Stages } from "../../ui/receipt-view.tsx";
+import { receiptHeadline } from "../../lib/receipt-words.ts";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/activity.css";
 

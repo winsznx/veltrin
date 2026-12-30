@@ -1,15 +1,14 @@
 import { Receipt as ReceiptIcon, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { directionOf, type ActivityItem } from "../../lib/api.ts";
+import { matches, REFUSED_FILTER, type Filter } from "../../lib/activity-words.ts";
 import { useActivity } from "../../lib/queries.ts";
 import { useSession } from "../../lib/session.tsx";
-import { ActivityRow, REFUSED_FILTER } from "../../ui/activity-row.tsx";
+import { ActivityRow } from "../../ui/activity-row.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import "../../styles/activity.css";
 import { useTimeZone, zoneName } from "../../lib/time-zone.tsx";
 
-type Filter = "all" | "out" | "in" | typeof REFUSED_FILTER;
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "out", label: "Paid" },
@@ -22,9 +21,6 @@ const EMPTY: Record<Exclude<Filter, "all">, { title: string; body: string }> = {
   in: { title: "No income yet", body: "Income that lands on one of your invoices shows up here." },
   [REFUSED_FILTER]: { title: "No refused calls", body: "A call the vault turns down, such as a stranger trying to withdraw, shows up here." },
 };
-
-const matches = (item: ActivityItem, filter: Filter): boolean =>
-  filter === "all" || (filter === REFUSED_FILTER ? item.kind === "refusal" : directionOf(item) === filter);
 
 function Rows(): ReactNode {
   return (

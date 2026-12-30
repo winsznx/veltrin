@@ -14,14 +14,9 @@ import { CreditPauseNotice } from "../../ui/credit-pause-notice.tsx";
 import { LiquidationNotice } from "../../ui/liquidation-notice.tsx";
 import { EmptyState, ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
+import { healthAfterWithdraw, minutes } from "./credit-reading.ts";
 import { ActionForm } from "./fund.tsx";
 import "../../styles/manage.css";
-
-function minutes(seconds: number | null): string {
-  if (seconds === null) return "no reading";
-  if (seconds < 90) return `${seconds} s old`;
-  return `${Math.round(seconds / 60)} min old`;
-}
 
 function HealthGauge({ position }: { position: Position }): ReactNode {
   const health = position.health === null ? null : Number(position.health);
@@ -124,12 +119,6 @@ function Collateral({ position }: { position: Position }): ReactNode {
       <p className="hint collateral-note">{position.collateralValue !== null && `Total ${money(position.collateralValue)} USD. `}Credit is set by the pool's price, and every quote checks it against RedStone first.</p>
     </section>
   );
-}
-
-function healthAfterWithdraw(position: Position, withdraw: string): number | null {
-  const xlm = position.collateral.find(({ symbol }) => symbol === "XLM");
-  if (!xlm || position.health === null || !isPositive(xlm.amount)) return null;
-  return Number(position.health) * (1 - Number(withdraw) / Number(xlm.amount));
 }
 
 function CreditSkeleton(): ReactNode {
