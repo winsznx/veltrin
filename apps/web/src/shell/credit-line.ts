@@ -27,7 +27,7 @@ function nextAutomatic(rule: AutomaticRepayment, now: number, timeZone: string):
 
 /** The credit line the rail shows: what's borrowed against what could be, and what repays it next. */
 export function creditLine(
-  position: Pick<Position, "debt" | "credit" | "rule" | "paused">,
+  position: Pick<Position, "debt" | "credit" | "creditBlockers" | "rule" | "paused">,
   automatic: AutomaticRepayment | null,
   now: number,
   timeZone: string,
@@ -36,7 +36,7 @@ export function creditLine(
   const limit = debt + toUnits(position.credit, PLACES);
   const used = limit > 0n ? Number((debt * 10_000n) / limit) / 10_000 : 0;
   const line = { borrowed: owed(fromUnits(debt.toString(), PLACES)), limit: money(fromUnits(limit.toString(), PLACES)), used };
-  if (debt <= 0n) return { ...line, next: "Nothing borrowed. Credit is there when a payment needs it." };
+  if (debt <= 0n) return { ...line, next: position.creditBlockers.length > 0 ? "Nothing borrowed. New credit is paused for now." : "Nothing borrowed. Credit is there when a payment needs it." };
   if (automatic?.status === "live") return { ...line, next: nextAutomatic(automatic, now, timeZone) };
   if (!position.rule || position.rule.repayBps === 0) return { ...line, next: "No rule repays it yet. Set one in Rules." };
   if (position.paused) return { ...line, next: "Your rule is paused, so income repays nothing for now." };

@@ -158,6 +158,7 @@ export function Credit(): ReactNode {
   const xlm = p.collateral.find(({ symbol }) => symbol === "XLM");
   const pledged = xlm !== undefined && isPositive(xlm.amount);
   const inDebt = isPositive(p.debt);
+  const paused = p.creditBlockers.length > 0;
 
   if (!pledged && !inDebt) {
     return (
@@ -184,14 +185,14 @@ export function Credit(): ReactNode {
     <div className="manage">
       <section className="page-head">
         <div>
-          <h1>{inDebt ? `You owe ${owed(p.debt)} USDC at ${yearly(p.borrowRateYearly)} a year.` : "You owe nothing. Your credit is ready."}</h1>
+          <h1>{inDebt ? `You owe ${owed(p.debt)} USDC at ${yearly(p.borrowRateYearly)} a year.` : paused ? "You owe nothing. New credit is paused for now." : "You owe nothing. Your credit is ready."}</h1>
           <p>
             {inDebt
               ? repaysFromIncome
                 ? "Income repays it by your rule, and you can repay from cash at any time."
                 : "No rule repays it from income yet. You can repay from cash at any time, or set a rule under Rules."
-              : p.creditBlockers.length > 0
-                ? "New credit is paused for now, as the notice below explains. Paying from cash still works."
+              : paused
+                ? "The notice below says why. Paying from cash still works."
                 : p.creditLimitedBy === "pool"
                   ? `You can borrow up to ${money(p.credit)} USDC now. That's all the Blend pool has left to lend, and what you hold would cover more.`
                   : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
@@ -221,8 +222,14 @@ export function Credit(): ReactNode {
             Available credit
           </dt>
           <dd>
-            {money(p.credit)}
-            <Usdc />
+            {paused ? (
+              "Paused"
+            ) : (
+              <>
+                {money(p.credit)}
+                <Usdc />
+              </>
+            )}
           </dd>
         </div>
         <div className="card credit-stat">
@@ -250,7 +257,7 @@ export function Credit(): ReactNode {
         <Info className="i" aria-hidden="true" />
         <span>
           The Blend pool has {money(p.poolFree)} USDC left to lend, shared by every vault on it.
-          {pledged && p.health !== null && p.creditLimitedBy === "pool" && " That's what limits your credit now, before your collateral does. It grows when someone repays or supplies USDC."}
+          {pledged && !paused && p.creditLimitedBy === "pool" && " That's what limits your credit now, before your collateral does. It grows when someone repays or supplies USDC."}
         </span>
       </p>
       <LiquidationNotice position={p} className="credit-blockers" />

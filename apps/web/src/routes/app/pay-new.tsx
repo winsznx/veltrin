@@ -363,7 +363,7 @@ function CanPay({ position }: { position: Position }): ReactNode {
             <Landmark className="i" aria-hidden="true" />
             Available credit
           </dt>
-          <dd>{money(position.credit)}</dd>
+          <dd>{position.creditBlockers.length > 0 ? "Paused" : money(position.credit)}</dd>
         </div>
         <div>
           <dt>

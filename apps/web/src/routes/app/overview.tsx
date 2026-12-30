@@ -75,12 +75,18 @@ function Stats({ position }: { position: Position }): ReactNode {
           Available credit
         </dt>
         <dd>
-          {money(position.credit)}
-          <Usdc />
+          {position.creditBlockers.length > 0 ? (
+            "Paused"
+          ) : (
+            <>
+              {money(position.credit)}
+              <Usdc />
+            </>
+          )}
         </dd>
         <p>
           {position.creditBlockers.length > 0
-            ? "New credit is paused"
+            ? "The notice above says why"
             : position.health
               ? `Health ${money(position.health)}, floor ${money(position.minHealth)}`
               : "Add collateral to open credit"}
