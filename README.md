@@ -194,7 +194,7 @@ over MCP at `https://api.veltrin.xyz/mcp` (Streamable HTTP, read only, no sign-i
 `search`, `fetch`, `get_status`, `get_vault`, `get_receipt` and `list_contracts`. The
 [AI assistants page](https://veltrin.xyz/docs/ai-assistants) shows how to add it to Claude or ChatGPT.
 
-The app, under `/app`: Overview, `vault/new`, `fund`, `pay/new`, `pay/scheduled` and `pay/:id`,
+The app, under `/app`: Home, `vault/new`, `fund`, `pay/new`, `pay/scheduled` and `pay/:id`,
 `receive`, `invoices/new` and `invoices/:id`, `credit`, `rules`, `activity` and `activity/:id`, and
 `settings`.
 

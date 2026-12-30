@@ -58,7 +58,7 @@ Only add XLM with **Add XLM**. XLM sent straight to the vault address isn't pled
 
 The app reads your vault again after every transaction you send, so the new amounts show without a reload.
 
-- Overview's headline changes with what you hold. With cash and no XLM, it reads "You have" your cash "USDC to pay with. Add XLM to pay from credit too." Once XLM is pledged, it reads "You can pay up to" an amount "USDC today and keep all" your XLM.
+- Home's headline changes with what you hold. With cash and no XLM, it reads "You have" your cash "USDC to pay with. Add XLM to pay from credit too." Once XLM is pledged, it reads "You can pay up to" an amount "USDC today and keep all" your XLM.
 - On [Pay](/app/pay/new), **What the vault can pay** shows **Available cash**, **Available credit** and **Health now**.
 - [Credit](/app/credit) shows your debt, credit, cash and reserve, your health against the floor, and each collateral asset with its price checks.
 
