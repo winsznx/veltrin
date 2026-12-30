@@ -84,6 +84,6 @@ These are planned and left out on purpose.
 | Contacts | Recipients are EVM addresses, typed or pasted. |
 | Commerce | Invoices only, no carts, products or refunds. |
 | Developer tools | No API keys or webhooks. The [API](/docs/api) is open for reads. |
-| Portfolio detail | The Overview shows the vault's totals, not a history of each position. |
+| Portfolio detail | Home shows the vault's totals, not a history of each position. |
 
 [Security](/docs/security) covers what the contracts and the API refuse.

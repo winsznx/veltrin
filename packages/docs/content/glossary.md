@@ -48,13 +48,13 @@ The address on Stellar that one invoice is paid into, also called the invoice ad
 
 ### Credit
 
-How much more USDC your vault can borrow against its collateral while keeping your health above your floor. **Overview** shows it as **Available credit**. See [Fund a payment](/docs/fund-a-payment).
+How much more USDC your vault can borrow against its collateral while keeping your health above your floor. **Home** shows it as **Available credit**. See [Fund a payment](/docs/fund-a-payment).
 
 ## D
 
 ### Debt
 
-The USDC your vault owes the Blend pool, plus the interest on it. **Overview** shows it as **Total debt**, with its yearly rate. Your income rule repays it from each payment you get, and you can repay from cash at any time. See [Repay and withdraw](/docs/repay-and-withdraw).
+The USDC your vault owes the Blend pool, plus the interest on it. **Home** shows it as **Total debt**, with its yearly rate. Your income rule repays it from each payment you get, and you can repay from cash at any time. See [Repay and withdraw](/docs/repay-and-withdraw).
 
 ### Demo payer
 
@@ -132,7 +132,7 @@ A call that didn't go through, in the app or on chain. The API refuses a request
 
 ### Reserve
 
-USDC your income rule sets aside from each payment, kept in the vault apart from your cash. **Overview** shows it under **Available cash**. You move it back to cash with **Move reserve to cash** on **Credit**. See [Repay and withdraw](/docs/repay-and-withdraw).
+USDC your income rule sets aside from each payment, kept in the vault apart from your cash. **Home** shows it under **Available cash**. You move it back to cash with **Move reserve to cash** on **Credit**. See [Repay and withdraw](/docs/repay-and-withdraw).
 
 ## S
 
@@ -196,4 +196,4 @@ Veltrin's settlement worker. It follows every transfer through its states, from 
 
 ### XLM
 
-Stellar's own asset, also called lumens. Your Stellar account pays network fees in it, and your vault holds it as collateral. Veltrin can sell some of it on Soroswap to cover a payout. **Overview** shows how much you hold and what it's worth.
+Stellar's own asset, also called lumens. Your Stellar account pays network fees in it, and your vault holds it as collateral. Veltrin can sell some of it on Soroswap to cover a payout. **Home** shows how much you hold and what it's worth.

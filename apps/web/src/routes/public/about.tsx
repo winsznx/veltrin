@@ -24,16 +24,16 @@ export function About(): ReactNode {
 
       <InfoChapter id="what" title="What it is">
         <p>
-          Your Veltrin vault is a Soroban contract on Stellar that only you control. You put XLM in it as collateral in a Blend pool, and it can borrow USDC against that. When you pay someone on Base, the vault spends its cash first, borrows the rest, and sends USDC over Circle CCTP. Your XLM stays in the vault.
+          Your Veltrin vault is a Soroban contract on Stellar that answers to you, and to any rule a passkey account adds for automatic repayment or a schedule. You put XLM in it as collateral in a Blend pool, and it can borrow USDC against that. When you pay someone on Base, the vault spends its cash first, borrows the rest, and sends USDC over Circle CCTP. Your XLM stays pledged in the pool, in the vault's name.
         </p>
         <p>
-          When someone pays you from Base, the USDC lands in the vault and your rule splits it as it arrives: part repays the debt, part goes to a reserve, and the rest is yours to spend. You set the split in basis points, cap what one payment can repay, and can pause it.
+          When someone pays you from Base, Veltrin's worker mints the USDC on Stellar, and your rule splits it once it reaches the vault: part repays the debt, part goes to a reserve, and the rest is yours to spend. You set the split in basis points, cap what one payment can repay, and can pause it.
         </p>
       </InfoChapter>
 
       <InfoChapter id="state" title="Where it stands">
         <p>
-          It runs on Stellar testnet and Base Sepolia, with a funded demo vault anyone can open without signing up. The <Link to="/limits">limits</Link> page lists what it doesn't do yet, and the <Link to="/docs/evidence">evidence</Link> lists every run it was measured on.
+          It runs on testnets only: Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy, and a funded demo vault anyone can open without signing up. The <Link to="/limits">limits</Link> page lists what it doesn't do yet, and the <Link to="/docs/evidence">evidence</Link> lists every run it was measured on.
         </p>
         <p>
           Every contract, the API, the worker and this site are in one repository.
