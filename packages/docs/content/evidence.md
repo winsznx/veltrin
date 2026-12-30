@@ -109,7 +109,7 @@ Chrome's virtual authenticator held the passkey in both, in a headless browser. 
 
 | Run | What it proves | Vault code |
 |---|---|---|
-| [passkeys/passkey-starter-c8738cdd856c.json](/records/passkeys/passkey-starter-c8738cdd856c.json) | On veltrin.xyz, a passkey account with only the starter XLM made a vault, paid 1 USDC to Base from credit, took in an invoice's income and had its debt repaid by the scheduler key | `c8738cdd856c` |
+| [passkeys/passkey-starter-c8738cdd856c.json](/records/passkeys/passkey-starter-c8738cdd856c.json) | On veltrin.xyz, a passkey account with only the starter XLM made a vault, paid 1 USDC to Base from credit, took in an invoice's income and had its debt repaid by the scheduler key. A second device then recovered the account with the recovery key, and its passkey alone paid 0.1 USDC | `c8738cdd856c` |
 | [passkeys/passkey-owner-c8738cdd856c.json](/records/passkeys/passkey-owner-c8738cdd856c.json) | A passkey's account created its vault and signed a deposit, cash and a payment to Base | `c8738cdd856c` |
 
 ### Policy

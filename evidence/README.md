@@ -20,22 +20,26 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 
 | Step | Transaction |
 |---|---|
-| The passkey makes its smart account | [`fe3498151dd501902fd8e540891ad102c9e416fe3f84866bf42e0ab80c04ce16`](https://stellar.expert/explorer/testnet/tx/fe3498151dd501902fd8e540891ad102c9e416fe3f84866bf42e0ab80c04ce16) |
-| Veltrin's fee account sends the account its starter XLM | [`023d2a628f6aa0d05348abed48f7c9a6486758b79ec93a06df96ed722fbbd530`](https://stellar.expert/explorer/testnet/tx/023d2a628f6aa0d05348abed48f7c9a6486758b79ec93a06df96ed722fbbd530) |
-| The passkey creates the vault | [`5cbb8dd4de5b7ba74b4978c6fe4cf8d36a245a27ae0e8ac6ddb1292928cdebca`](https://stellar.expert/explorer/testnet/tx/5cbb8dd4de5b7ba74b4978c6fe4cf8d36a245a27ae0e8ac6ddb1292928cdebca) |
-| The passkey adds a recovery key | [`c5409a360e2da717e7a71897b114b413826263b0917a480d5648d8c458a3027a`](https://stellar.expert/explorer/testnet/tx/c5409a360e2da717e7a71897b114b413826263b0917a480d5648d8c458a3027a) |
-| The passkey pledges the starter XLM | [`851acef73d37089ba01658997c8da9375707e1a01ecd04ae1d7c6f426d34bc92`](https://stellar.expert/explorer/testnet/tx/851acef73d37089ba01658997c8da9375707e1a01ecd04ae1d7c6f426d34bc92) |
-| The passkey pays 1 USDC to Base Sepolia, borrowed and burned in one transaction | [`c4bcee422d807af9bbfe10658ec163641ebbe9486e8b1133660ebbe43dfebe79`](https://stellar.expert/explorer/testnet/tx/c4bcee422d807af9bbfe10658ec163641ebbe9486e8b1133660ebbe43dfebe79) |
-| The payment arrives on Base Sepolia | [`0x5d5417be091e7bfda43184cb63c326c142a720c1f2c15dc637a4e5be694574e2`](https://sepolia.basescan.org/tx/0x5d5417be091e7bfda43184cb63c326c142a720c1f2c15dc637a4e5be694574e2) |
-| The passkey sets a rule that sends all income on to the account | [`68ffb5664beee5c833d818b879e47823153ed5ee011d1d18aaad82cde84a4d31`](https://stellar.expert/explorer/testnet/tx/68ffb5664beee5c833d818b879e47823153ed5ee011d1d18aaad82cde84a4d31) |
-| The passkey opens an invoice's address | [`c65cc1d711caafa75e63891595c48d2baeb40470ab9281eb3b363a6c5f74c9a6`](https://stellar.expert/explorer/testnet/tx/c65cc1d711caafa75e63891595c48d2baeb40470ab9281eb3b363a6c5f74c9a6) |
-| Veltrin's demo payer pays the invoice on Base Sepolia | [`0x21f0f4f8810cd6c104d2af5665575fd216810da1311aa5e6646723648a49d51e`](https://sepolia.basescan.org/tx/0x21f0f4f8810cd6c104d2af5665575fd216810da1311aa5e6646723648a49d51e) |
-| The income arrives on Stellar | [`278c22d69c6d6f6720d51c9c4a0b0e7e51cb8aef2f21e3e9c76b6c30e7ac0e95`](https://stellar.expert/explorer/testnet/tx/278c22d69c6d6f6720d51c9c4a0b0e7e51cb8aef2f21e3e9c76b6c30e7ac0e95) |
-| The vault splits the income | [`d12542e1851da2351f2305e4d2531b99a012a49d8a2cb228673e54cd086b3784`](https://stellar.expert/explorer/testnet/tx/d12542e1851da2351f2305e4d2531b99a012a49d8a2cb228673e54cd086b3784) |
-| The passkey adds the income as cash | [`bf78be3e92fcac848e1e545a7c4cb6d9e3f677cd991440a57ea9e33fe6123676`](https://stellar.expert/explorer/testnet/tx/bf78be3e92fcac848e1e545a7c4cb6d9e3f677cd991440a57ea9e33fe6123676) |
-| The passkey turns on automatic repayment with a daily cap | [`6fda33ab6fe499c39a88367ff7503f45aefa8df49c3594e6a93ff629cccf05bd`](https://stellar.expert/explorer/testnet/tx/6fda33ab6fe499c39a88367ff7503f45aefa8df49c3594e6a93ff629cccf05bd) |
-| Veltrin's scheduler key alone repays the cap | [`f2781c546e9650e25872fa213b95fd842d975d44460a893dbc239859307aad8e`](https://stellar.expert/explorer/testnet/tx/f2781c546e9650e25872fa213b95fd842d975d44460a893dbc239859307aad8e) |
-| The passkey turns automatic repayment off | [`2e49d581307969575176acf70c22d057a26bf780054cce36bdd741d277fba7b3`](https://stellar.expert/explorer/testnet/tx/2e49d581307969575176acf70c22d057a26bf780054cce36bdd741d277fba7b3) |
+| The passkey makes its smart account | [`bb6e325d89bb5c633f7a403dcd579df9591ac92ef8f34a99729cecd8fb8f3db1`](https://stellar.expert/explorer/testnet/tx/bb6e325d89bb5c633f7a403dcd579df9591ac92ef8f34a99729cecd8fb8f3db1) |
+| Veltrin's fee account sends the account its starter XLM | [`cee7c610c48bded78a94482bdf8f6b47d3212fbf5d668d9a1cd4459da387b566`](https://stellar.expert/explorer/testnet/tx/cee7c610c48bded78a94482bdf8f6b47d3212fbf5d668d9a1cd4459da387b566) |
+| The passkey creates the vault | [`de74166eed467e6fb2a880fcb6b83fd7bb13975270589373311a27e633b68691`](https://stellar.expert/explorer/testnet/tx/de74166eed467e6fb2a880fcb6b83fd7bb13975270589373311a27e633b68691) |
+| The passkey adds a recovery key | [`ad26ed1b3d329e5a0614f55f2d4230d326951ac282a337aaf9bc211d09687dd3`](https://stellar.expert/explorer/testnet/tx/ad26ed1b3d329e5a0614f55f2d4230d326951ac282a337aaf9bc211d09687dd3) |
+| The passkey pledges the starter XLM | [`8a741b365c2d1ced7fbcf214bd382070f619138805573ed9798d653836036a15`](https://stellar.expert/explorer/testnet/tx/8a741b365c2d1ced7fbcf214bd382070f619138805573ed9798d653836036a15) |
+| The passkey pays 1 USDC to Base Sepolia, borrowed and burned in one transaction | [`19e3c09cc8c63ab15147cd9fb30d9492c77b43016df09a6c4f15e224c89ef98a`](https://stellar.expert/explorer/testnet/tx/19e3c09cc8c63ab15147cd9fb30d9492c77b43016df09a6c4f15e224c89ef98a) |
+| The payment arrives on Base Sepolia | [`0xbe02ed63a4639ec7bd3c571d410a21f812f25b329d8815381a8a8a30b288673b`](https://sepolia.basescan.org/tx/0xbe02ed63a4639ec7bd3c571d410a21f812f25b329d8815381a8a8a30b288673b) |
+| The passkey sets a rule that sends all income on to the account | [`6368edc36043d5660088158c48ec6e039f9f4e6756547f131b312df9f3b5102f`](https://stellar.expert/explorer/testnet/tx/6368edc36043d5660088158c48ec6e039f9f4e6756547f131b312df9f3b5102f) |
+| The passkey opens an invoice's address | [`91438ebfcd9d4c64137794d77efb15a7426afb9cb2544e52e824b71fc9d9c064`](https://stellar.expert/explorer/testnet/tx/91438ebfcd9d4c64137794d77efb15a7426afb9cb2544e52e824b71fc9d9c064) |
+| Veltrin's demo payer pays the invoice on Base Sepolia | [`0x96dbc961882d8ded63e1f5438b14652b041f9609e255d1102d7cd8e6f1d29d4e`](https://sepolia.basescan.org/tx/0x96dbc961882d8ded63e1f5438b14652b041f9609e255d1102d7cd8e6f1d29d4e) |
+| The income arrives on Stellar | [`39fb4924cd24fe82b362dacdea5722d14a0719b0a3e7dffcc5f20716105b16b1`](https://stellar.expert/explorer/testnet/tx/39fb4924cd24fe82b362dacdea5722d14a0719b0a3e7dffcc5f20716105b16b1) |
+| The vault splits the income | [`3b78b107dd2e1d257f9fa0f03331e9c71ad9f15c8c6a6bfdaf0dc362264111dd`](https://stellar.expert/explorer/testnet/tx/3b78b107dd2e1d257f9fa0f03331e9c71ad9f15c8c6a6bfdaf0dc362264111dd) |
+| The passkey adds the income as cash | [`effed5f2c5e752161cccc4a533e5ef7cc29aa997fa3404bd48ed6269ab502883`](https://stellar.expert/explorer/testnet/tx/effed5f2c5e752161cccc4a533e5ef7cc29aa997fa3404bd48ed6269ab502883) |
+| The passkey turns on automatic repayment with a daily cap | [`016c9fc9c8283c5b7b1c2ac1e4bb1b207708a7bd4f9a1432b376e3d7fb30e281`](https://stellar.expert/explorer/testnet/tx/016c9fc9c8283c5b7b1c2ac1e4bb1b207708a7bd4f9a1432b376e3d7fb30e281) |
+| Veltrin's scheduler key alone repays the cap | [`93e1b4650ad411cf11a5211a59d559c0719caa092900661f09c4e227a424110c`](https://stellar.expert/explorer/testnet/tx/93e1b4650ad411cf11a5211a59d559c0719caa092900661f09c4e227a424110c) |
+| The passkey turns automatic repayment off | [`1a496088c0a36fc5c88a12b6be4da5f13cdf091dfed066ee112a2a211417ab8b`](https://stellar.expert/explorer/testnet/tx/1a496088c0a36fc5c88a12b6be4da5f13cdf091dfed066ee112a2a211417ab8b) |
+| The recovery key adds a second device's passkey, under a rule of its own | [`4b88118b745da5d34ab6bb9b66a021a8e945a2d403a68c305951c10e325c374e`](https://stellar.expert/explorer/testnet/tx/4b88118b745da5d34ab6bb9b66a021a8e945a2d403a68c305951c10e325c374e) |
+| The second device's passkey alone pays 0.1 USDC from cash | [`79189d9979f122f94573c518091f0aa1a02623157f0b07ba2c100a79fdcf06b0`](https://stellar.expert/explorer/testnet/tx/79189d9979f122f94573c518091f0aa1a02623157f0b07ba2c100a79fdcf06b0) |
+| The payment arrives on Base Sepolia | [`0xd1f5c09c11b89f4e32284c6e928402344774452e7c4376b4e22701f101b79fa9`](https://sepolia.basescan.org/tx/0xd1f5c09c11b89f4e32284c6e928402344774452e7c4376b4e22701f101b79fa9) |
+| The first passkey removes the second device | [`70a90748c324edfafa1f53b062c0d86dd8a7866dac9291909f97d992a2dbce4d`](https://stellar.expert/explorer/testnet/tx/70a90748c324edfafa1f53b062c0d86dd8a7866dac9291909f97d992a2dbce4d) |
 
 ## Every file
 
@@ -85,7 +89,7 @@ Vault code is the first 12 characters of the vault wasm's hash. A file states it
 | [gate-zero/G0.9.json](gate-zero/G0.9.json) | by hand, with the Stellar CLI and HTTP checks. No script writes it | not named in the file | v2 official | 2026-12-20T13:12:03Z | not stated | `87a0d55` |
 | [gate-zero/funding.json](gate-zero/funding.json) | [`scripts/gates/fund.ts`](../scripts/gates/fund.ts) | not named in the file | v2 official | 2026-12-20T12:00:02.542Z | not stated | `0bdeb2c` |
 | [passkeys/passkey-owner-c8738cdd856c.json](passkeys/passkey-owner-c8738cdd856c.json) | [`scripts/gates/passkey-owner.ts`](../scripts/gates/passkey-owner.ts) | `c8738cdd856c` | not named in the file | 2026-12-28T20:36:53.555Z | `607b179` | `4c74f47` |
-| [passkeys/passkey-starter-c8738cdd856c.json](passkeys/passkey-starter-c8738cdd856c.json) | [`scripts/gates/passkey-starter.ts`](../scripts/gates/passkey-starter.ts) | `c8738cdd856c` | v2.1 official | 2026-12-29T22:40:02.768Z | `e100a59` | `c8d189d` |
+| [passkeys/passkey-starter-c8738cdd856c.json](passkeys/passkey-starter-c8738cdd856c.json) | [`scripts/gates/passkey-starter.ts`](../scripts/gates/passkey-starter.ts) | `c8738cdd856c` | v2.1 official | 2026-12-30T16:42:27.711Z | `21bf324` | `c8d189d` |
 | [payments/credit-limit-utilization.json](payments/credit-limit-utilization.json) | [`scripts/gates/credit-limit.ts`](../scripts/gates/credit-limit.ts) | `c8738cdd856c` | v2.1 self-deployed | 2026-12-28T17:19:04.224Z | `a6036c7` | `17f3c24` |
 | [payments/credit-limit.json](payments/credit-limit.json) | [`scripts/gates/credit-limit.ts`](../scripts/gates/credit-limit.ts) | not named in the file | v2.1 self-deployed | 2026-12-28T18:08:54.412Z | `924dbb0` | `2332e6c` |
 | [payments/payment-from-credit.json](payments/payment-from-credit.json) | [`scripts/gates/payment.ts`](../scripts/gates/payment.ts) | `c8738cdd856c` | v2.1 official | 2026-12-28T23:35:25.804Z | `f7422a1` | `98f8b33` |

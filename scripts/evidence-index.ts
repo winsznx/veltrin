@@ -159,6 +159,10 @@ const STARTER_STEPS: readonly (readonly [step: string, path: string, explorer: s
   ["The passkey turns on automatic repayment with a daily cap", "automaticRepayment.on.hash", STELLAR_TX],
   ["Veltrin's scheduler key alone repays the cap", "automaticRepayment.repayment.tx", STELLAR_TX],
   ["The passkey turns automatic repayment off", "automaticRepayment.off.hash", STELLAR_TX],
+  ["The recovery key adds a second device's passkey, under a rule of its own", "recoveredDevice.added.hash", STELLAR_TX],
+  ["The second device's passkey alone pays 0.1 USDC from cash", "recoveredDevice.payment.hash", STELLAR_TX],
+  ["The payment arrives on Base Sepolia", "recoveredDevice.payment.mint", BASE_TX],
+  ["The first passkey removes the second device", "recoveredDevice.removed.hash", STELLAR_TX],
 ];
 
 /** The string at a dotted path in a record. A path that isn't there stops the index, so a renamed field can't drop a step. */
