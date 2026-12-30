@@ -189,15 +189,17 @@ export function Credit(): ReactNode {
         <div>
           <h1>{inDebt ? `You owe ${owed(p.debt)} USDC at ${yearly(p.borrowRateYearly)} a year.` : paused ? "You owe nothing. New credit is paused for now." : "You owe nothing. Your credit is ready."}</h1>
           <p>
-            {inDebt
-              ? repaysFromIncome
-                ? "Income repays it by your rule, and you can repay from cash at any time."
-                : "No rule repays it from income yet. You can repay from cash at any time, or set a rule under Rules."
-              : paused
-                ? "The notice below says why. Paying from cash still works."
-                : p.creditLimitedBy === "pool"
-                  ? `You can borrow up to ${money(p.credit)} USDC now. That's all the Blend pool has left to lend, and what you hold would cover more.`
-                  : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
+            {p.liquidating
+              ? "The pool takes no repayment while a liquidation runs. The notice below says what still works."
+              : inDebt
+                ? repaysFromIncome
+                  ? "Income repays it by your rule, and you can repay from cash at any time."
+                  : "No rule repays it from income yet. You can repay from cash at any time, or set a rule under Rules."
+                : paused
+                  ? "The notice below says why. Paying from cash still works."
+                  : p.creditLimitedBy === "pool"
+                    ? `You can borrow up to ${money(p.credit)} USDC now. That's all the Blend pool has left to lend, and what you hold would cover more.`
+                    : `You can borrow up to ${money(p.credit)} USDC against what you hold, with health kept above ${money(p.minHealth)}.`}
           </p>
         </div>
         <div className="actions">
