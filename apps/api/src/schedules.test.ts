@@ -592,3 +592,14 @@ test("a run claimed a moment ago stays held while its payment is being recorded"
   // #then it's still paying
   assert.equal(soon.runs[0]?.status, "paying");
 });
+
+test("a schedule to an address whose capital letters fail its checksum is refused, not rewritten", async () => {
+  // #given a recipient with one letter's case changed, as a mistyped address has
+  const { chain } = fakeChain();
+
+  // #when it's asked for
+  const [status, message] = await refusal(createSchedule(sql, chain, terms({ recipient: "0x8Ba1f109551bd432803012645ac136ddd64dba72" }), START));
+
+  // #then it's refused naming the checksum
+  assert.deepEqual([status, message], [400, "recipient's capital letters don't match its checksum. Copy the address again in full"]);
+});

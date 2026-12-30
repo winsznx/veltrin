@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
-import { getAddress, isAddress } from "viem";
+import { getAddress } from "viem";
 import { SMART_ACCOUNT_WASM } from "@veltrin/chains/network";
 import { addPayOutRule, DAY_SECONDS, removeRule, type ExternalSigner } from "@veltrin/chains/policy";
 import { evmChain, payoutChains } from "@veltrin/chains/registry";
@@ -24,7 +24,7 @@ import {
   type Schedule,
   type ScheduleRule,
 } from "@veltrin/store/schedules";
-import { amount, record, refuse, text, type PaymentChain } from "./payments.ts";
+import { amount, readRecipient, record, refuse, text, type PaymentChain } from "./payments.ts";
 import type { RepayRuleChain } from "./repay-rules.ts";
 
 const CCTP_DECIMALS = 6;
@@ -92,8 +92,7 @@ export async function createSchedule(
   if (!StrKey.isValidContract(vault)) refuse("vault must be a contract address");
   const destination = evmChain(text(body, "destination", "base-sepolia")) ?? refuse("destination must be a chain key such as base-sepolia");
   if (!payoutChains().includes(destination)) refuse(`payouts to ${destination.name} aren't offered: none has been proven yet`);
-  const recipient = text(body, "recipient");
-  if (!isAddress(recipient, { strict: false })) refuse("recipient must be an EVM address");
+  const recipient = readRecipient(body);
   const perRun = amount(body, "amount", CCTP_DECIMALS);
   if (perRun <= 0n || perRun > MAX_RUN) refuse("amount must be above zero and at most 1,000,000 USDC");
   const maxTotal = amount(body, "maxTotal", CCTP_DECIMALS);
@@ -112,7 +111,7 @@ export async function createSchedule(
   const terms = {
     vault,
     destination: destination.key,
-    recipient: getAddress(recipient),
+    recipient,
     amount: perRun,
     everyDays: everyDays as Cadence,
     startsOn,

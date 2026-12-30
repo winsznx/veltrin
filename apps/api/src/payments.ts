@@ -103,6 +103,15 @@ export function amount(body: Record<string, unknown>, field: string, decimals: n
   }
 }
 
+/** The recipient's address, checksummed. Mixed capitals carry a checksum, and a wrong one means a mistyped address. */
+export function readRecipient(body: Record<string, unknown>): `0x${string}` {
+  const recipient = text(body, "recipient");
+  if (!isAddress(recipient, { strict: false })) return refuse("recipient must be an EVM address");
+  const mixed = /[a-f]/.test(recipient.slice(2)) && /[A-F]/.test(recipient.slice(2));
+  if (mixed && !isAddress(recipient)) return refuse("recipient's capital letters don't match its checksum. Copy the address again in full");
+  return getAddress(recipient);
+}
+
 function readConstraints(body: Record<string, unknown>): Constraints {
   const objective = text(body, "objective", "lowest_cost") as Objective;
   if (!OBJECTIVES.includes(objective)) refuse(`objective must be one of ${OBJECTIVES.join(", ")}`);
@@ -227,8 +236,7 @@ export async function createQuote(sql: Database, chain: PaymentChain, input: unk
   const run = scheduled && { schedule: scheduled.schedule.id, dueOn: scheduled.dueOn, memo: scheduled.schedule.memo };
   const vault = text(body, "vault");
   if (!StrKey.isValidContract(vault)) refuse("vault must be a contract address");
-  const recipient = text(body, "recipient");
-  if (!isAddress(recipient, { strict: false })) refuse("recipient must be an EVM address");
+  const recipient = readRecipient(body);
   const net = amount(body, "amount", CCTP_DECIMALS);
   if (net <= 0n || net > MAX_PAYMENT) refuse("amount must be above zero and at most 1,000,000 USDC");
   const constraints = readConstraints(body);
@@ -242,7 +250,7 @@ export async function createQuote(sql: Database, chain: PaymentChain, input: unk
   const quote = await saveQuote(sql, {
     vault,
     owner: reading.owner,
-    recipient: getAddress(recipient),
+    recipient,
     net,
     body: quoteBody(funding, constraints, reading.prices, destination, run),
     validUntil: new Date(now + QUOTE_VALID_MS),

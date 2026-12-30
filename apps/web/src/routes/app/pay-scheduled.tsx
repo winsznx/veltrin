@@ -60,7 +60,10 @@ interface Draft {
 }
 
 function readDraft(draft: Draft): string | null {
-  if (!isAddress(draft.recipient.trim(), { strict: false })) return "Enter the recipient's address. It starts with 0x and has 40 more characters.";
+  const recipient = draft.recipient.trim();
+  if (!isAddress(recipient, { strict: false })) return "Enter the recipient's address. It starts with 0x and has 40 more characters.";
+  const mixed = /[a-f]/.test(recipient.slice(2)) && /[A-F]/.test(recipient.slice(2));
+  if (mixed && !isAddress(recipient)) return "The capital letters don't match this address's checksum. Copy it again in full.";
   if (!AMOUNT.test(draft.amount.trim()) || compare(draft.amount.trim(), "0") <= 0) return "Enter what each run pays, like 25 or 12.50.";
   if (!AMOUNT.test(draft.maxTotal.trim()) || compare(draft.maxTotal.trim(), draft.amount.trim()) < 0) return "The limit has to cover at least one run.";
   if (!AMOUNT.test(draft.feeCap.trim())) return "Enter the most each run may pay Circle in fees, like 0.50.";

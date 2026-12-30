@@ -348,3 +348,14 @@ test("a payment the relay couldn't see land is reported unconfirmed, not sent", 
   // #then the reply says so
   assert.equal(paid.sent, "unconfirmed");
 });
+
+test("a payment to an address whose capital letters fail its checksum is refused, not rewritten", async () => {
+  // #given a recipient with one letter's case changed
+  const { chain } = fakeChain(60_000_000n);
+
+  // #when it's quoted
+  const [, message] = await refusal(createQuote(sql, chain, { ...request, recipient: "0x8Ba1f109551bd432803012645ac136ddd64dba72" }, NOW));
+
+  // #then it's refused naming the checksum
+  assert.match(message, /don't match its checksum/);
+});
