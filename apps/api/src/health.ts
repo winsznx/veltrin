@@ -18,6 +18,35 @@ export async function checkReadiness(
   return { ready: database.healthy && stellar.healthy, database, stellar };
 }
 
+/** A chain whose newest block is older than this has stalled, or its RPC has. */
+const MAX_BLOCK_AGE_SECONDS = 5 * 60;
+
+export interface ChainHealth {
+  key: string;
+  healthy: boolean;
+  block?: number;
+  blockAgeSeconds?: number;
+}
+
+/**
+ * Whether each EVM chain's RPC answers with a recent block. The API still serves vaults, payouts from
+ * cash and receipts without them, so one being down is shown and never makes the API unready.
+ */
+export function checkChains<Chain extends { key: string }>(chains: readonly Chain[], newestBlock: (chain: Chain) => Promise<{ number: bigint; timestamp: bigint }>, now: () => number = Date.now): Promise<ChainHealth[]> {
+  return Promise.all(
+    chains.map(async (chain) => {
+      try {
+        const { number, timestamp } = await newestBlock(chain);
+        const blockAgeSeconds = Math.round(now() / 1000) - Number(timestamp);
+        return { key: chain.key, healthy: blockAgeSeconds <= MAX_BLOCK_AGE_SECONDS, block: Number(number), blockAgeSeconds };
+      } catch (error) {
+        console.error(`${chain.key}'s RPC didn't answer`, error);
+        return { key: chain.key, healthy: false };
+      }
+    }),
+  );
+}
+
 async function checkDatabase(query: () => Promise<unknown>): Promise<Readiness["database"]> {
   try {
     await query();

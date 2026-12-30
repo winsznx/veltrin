@@ -3,7 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { baseUsdcBalance } from "@veltrin/chains/base";
-import { gasCurrency } from "@veltrin/chains/evm";
+import { evmClient, gasCurrency } from "@veltrin/chains/evm";
 import { STELLAR } from "@veltrin/chains/network";
 import { EVM_CHAINS } from "@veltrin/chains/registry";
 import { payInvoice } from "@veltrin/chains/payment";
@@ -18,7 +18,7 @@ import { find, history, lastStepAt, paymentsAllocatedBy } from "@veltrin/store/t
 import { readDocs } from "@veltrin/docs/files";
 import { accountBirth, accountRules, prepareNewPasskey, prepareRecoveryRule, prepareRuleRemoval, prepareSeparation } from "./accounts.ts";
 import { FeeRelay } from "./fee-relay.ts";
-import { checkReadiness } from "./health.ts";
+import { checkChains, checkReadiness, type ChainHealth, type Readiness } from "./health.ts";
 import { invoicePdf, invoicesCsv } from "./invoice-export.ts";
 import { checkout, createInvoice, demoAllowance, demoPayment, getInvoice, openInvoice, printableInvoice, reportPayment, vaultInvoices, type DemoPayer } from "./invoices.ts";
 import { handleMcp, rpcError, type McpSources } from "./mcp.ts";
@@ -97,13 +97,21 @@ const mcpCalls = new RateLimiter({ burst: 30, perMinute: 60 });
 /** Readiness pings the RPC. A loop on /health must not turn the API into a relay that hammers it. */
 const READINESS_CACHE_MS = 3_000;
 
-let readiness: { at: number; value: ReturnType<typeof checkReadiness> } | undefined;
-function cachedReadiness(): ReturnType<typeof checkReadiness> {
+/** The EVM chains are read far less often, since their public RPCs count every request against the payments that need them. */
+const CHAINS_CACHE_MS = 60_000;
+
+let readiness: { at: number; value: Promise<Readiness> } | undefined;
+/** The last finished check of the EVM chains, null before the first. A slow RPC never holds up a readiness answer. */
+let chainHealth: ChainHealth[] | null = null;
+let chainsCheckedAt = 0;
+async function cachedReadiness(): Promise<Readiness & { chains: ChainHealth[] | null }> {
   const now = Date.now();
-  if (readiness && now - readiness.at < READINESS_CACHE_MS) return readiness.value;
-  const value = checkReadiness(STELLAR.rpcUrl, () => sql`SELECT 1`);
-  readiness = { at: now, value };
-  return value;
+  if (!readiness || now - readiness.at >= READINESS_CACHE_MS) readiness = { at: now, value: checkReadiness(STELLAR.rpcUrl, () => sql`SELECT 1`) };
+  if (now - chainsCheckedAt >= CHAINS_CACHE_MS) {
+    chainsCheckedAt = now;
+    void checkChains(Object.values(EVM_CHAINS), (chain) => evmClient(chain).getBlock()).then((health) => (chainHealth = health));
+  }
+  return { ...(await readiness.value), chains: chainHealth };
 }
 
 const positions = new Map<string, { at: number; value: Promise<unknown> }>();

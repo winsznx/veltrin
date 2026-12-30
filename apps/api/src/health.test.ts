@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
 import type { AddressInfo } from "node:net";
-import { checkReadiness } from "./health.ts";
+import { checkChains, checkReadiness } from "./health.ts";
 
 const NOW_SECONDS = 1_000_000;
 const now = () => NOW_SECONDS * 1000;
@@ -51,4 +51,19 @@ test("is not ready without its database", async () => {
   };
   const readiness = await checkReadiness(url, databaseDown, now);
   assert.deepEqual([readiness.ready, readiness.database.healthy, readiness.stellar.healthy], [false, false, true]);
+});
+
+test("each EVM chain reads as up, stalled or unreachable by its newest block", async () => {
+  // #given one chain with a fresh block, one whose newest is ten minutes old and one whose RPC is down
+  const chains = [{ key: "fresh" }, { key: "stalled" }, { key: "down" }];
+  const newestBlock = async ({ key }: { key: string }) => {
+    if (key === "down") throw new Error("fetch failed");
+    return { number: 7n, timestamp: BigInt(NOW_SECONDS - (key === "fresh" ? 2 : 600)) };
+  };
+
+  // #when they are checked
+  const health = await checkChains(chains, newestBlock, now);
+
+  // #then only the fresh one is healthy
+  assert.deepEqual(health.map(({ key, healthy }) => [key, healthy]), [["fresh", true], ["stalled", false], ["down", false]]);
 });
