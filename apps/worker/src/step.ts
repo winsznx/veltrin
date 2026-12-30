@@ -4,7 +4,7 @@ import { STELLAR } from "@veltrin/chains/network";
 import type { State } from "@veltrin/domain/transfer";
 import type { Patch, Transfer } from "@veltrin/store/transfers";
 import type { Address, Hex } from "viem";
-import { RuleBlocked, type Allocation, type Delivery, type Ports } from "./ports.ts";
+import { RuleBlocked, amountsOf, type Allocation, type Delivery, type Ports } from "./ports.ts";
 
 const SECOND = 1_000;
 const POLL_MS = 2 * SECOND;
@@ -18,6 +18,8 @@ const BLIND_RETRY_MS = 30 * SECOND;
 const HOUR = 3_600 * SECOND;
 /** Circle attests a standard burn within about twenty minutes. A confirmed burn with no message after this needs a person. */
 export const ATTESTATION_DEADLINE_MS = 6 * HOUR;
+/** Money that left an invoice's address with no event saying how, usually because the RPC is behind, stops for a person after this. */
+export const EMPTIED_DEADLINE_MS = 24 * HOUR;
 /** How often a split the owner's rule blocks is tried again, so it runs soon after they set or resume the rule. */
 export const RULE_RETRY_MS = 60 * SECOND;
 /**
@@ -60,7 +62,7 @@ export async function step(transfer: Transfer, ports: Ports, now: number): Promi
     case "DESTINATION_SUBMITTING":
       return confirmDelivery(transfer, ports, now);
     case "DELIVERY_CONFIRMED":
-      return allocate(transfer, ports);
+      return allocate(transfer, ports, now);
     case "ALLOCATING":
       return confirmAllocation(transfer, ports);
     case "SOURCE_REJECTED":
@@ -224,13 +226,16 @@ const deliveredIn = ({ destinationMintTxHash, forwardTxHash }: IrisMessage) => d
  * A split that can't run never undoes the delivery. A rule the owner paused or never set is tried
  * again every minute for as long as it takes, and anything else as any failed step is.
  */
-async function allocate(transfer: Transfer, ports: Ports): Promise<Outcome> {
+async function allocate(transfer: Transfer, ports: Ports, now: number): Promise<Outcome> {
   if (!transfer.invoice) return { to: "RECONCILED" };
   const { allocator } = ports;
 
   if (!(await allocator.hasFunds(transfer.recipient))) {
     const done = await allocator.findByInvoice(transfer.vault, transfer.invoice, transfer.destinationTx!);
-    return done ? reconciled(done, "somebody else") : { waitMs: POLL_MS };
+    if (done) return reconciled(done, done.recovered ? "the owner, with recover" : "somebody else");
+    const waited = now - transfer.stateSince.getTime();
+    if (waited > EMPTIED_DEADLINE_MS) return needsAction("the payment arrived and counts, but it has left the invoice's address and the vault's events no longer show how");
+    return { waitMs: waited < SLOW_POLL_MS ? POLL_MS : SLOW_POLL_MS };
   }
   let allocation: Awaited<ReturnType<typeof allocator.prepare>>;
   try {
@@ -258,8 +263,9 @@ async function confirmAllocation(transfer: Transfer, { allocator }: Ports): Prom
   return finding === "pending" ? { waitMs: POLL_MS } : { to: "DELIVERY_CONFIRMED", detail: { retry: `the allocation ${finding}` } };
 }
 
-function reconciled({ tx, position, ...amounts }: Allocation, by: string): Move {
-  const allocation = Object.fromEntries(Object.entries(amounts).map(([key, value]) => [key, value.toString()]));
+function reconciled(done: Allocation, by: string): Move {
+  const { tx, position } = done;
+  const allocation = Object.fromEntries(Object.entries(amountsOf(done)).map(([key, value]) => [key, value.toString()]));
   return {
     to: "RECONCILED",
     patch: { allocationTx: tx, allocation, allocationPosition: position },

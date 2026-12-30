@@ -8,8 +8,8 @@ import { concat, pad, toHex, type Address, type Hex } from "viem";
 import { audit } from "./audit.ts";
 import { SPLIT_BLOCKED } from "@veltrin/domain/transfer";
 import { RuleBlocked, type Allocation, type Delivery, type Ports } from "./ports.ts";
-import { ruleBlock } from "./stellar.ts";
-import { ATTESTATION_DEADLINE_MS, FORWARD_GRACE_MS, RULE_RETRY_MS, step, type Move, type Outcome } from "./step.ts";
+import { emptied, ruleBlock } from "./stellar.ts";
+import { ATTESTATION_DEADLINE_MS, EMPTIED_DEADLINE_MS, FORWARD_GRACE_MS, RULE_RETRY_MS, step, type Move, type Outcome } from "./step.ts";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const VAULT = "CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR";
@@ -398,4 +398,34 @@ test("the vault's rule errors are told apart from any other failed simulation", 
 
   // #then only the first two are for the owner to fix
   assert.deepEqual(answers.map(ruleBlock), [SPLIT_BLOCKED.unset, SPLIT_BLOCKED.paused, undefined, undefined]);
+});
+
+test("income the owner took back with recover before its split is settled, all of it released to them", async () => {
+  // #given a delivered payment whose address the owner has since emptied with recover
+  const landed = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint" });
+  const allocation = { tx: "recover", received: 10n, repaid: 0n, reserved: 0n, released: 10n, recovered: true } as const;
+
+  // #when the worker looks for its split
+  const move = movesTo(await run(landed, { funded: false, allocation }), "RECONCILED");
+
+  // #then the record says the owner took it
+  assert.deepEqual([move.detail?.allocatedBy, move.patch?.allocation], ["the owner, with recover", { received: "10", repaid: "0", reserved: "0", released: "10" }]);
+});
+
+test("delivered income that left its address with no event saying how stops for a person after a day, not never", async () => {
+  // #given a delivered payment whose address has been empty for over a day
+  const old = incoming({ state: "DELIVERY_CONFIRMED", destinationTx: "mint", stateSince: ago(EMPTIED_DEADLINE_MS + 1_000) });
+
+  // #then the worker stops looking
+  movesTo(await run(old, { funded: false }), "ACTION_REQUIRED");
+});
+
+test("only a USDC recover for this invoice counts as emptying its address", () => {
+  // #given recovers of this invoice's USDC, another invoice's, and another asset
+  const mine = new Uint8Array(32).fill(1);
+  const usdc = emptied(["recovered", mine, STELLAR.usdc], { amount: 7n }, mine);
+  const others = [emptied(["recovered", new Uint8Array(32), STELLAR.usdc], { amount: 7n }, mine), emptied(["recovered", mine, STELLAR.xlm], { amount: 7n }, mine)];
+
+  // #then only the first moved the payment
+  assert.deepEqual([usdc?.released, others], [7n, [undefined, undefined]]);
 });

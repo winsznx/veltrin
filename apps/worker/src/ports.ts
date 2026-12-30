@@ -38,7 +38,12 @@ export interface Allocation {
   released: bigint;
   /** Where on the ledger it ran. */
   position?: bigint;
+  /** The owner took the money back with `recover`, so all of it went to them and the rule never ran. */
+  recovered?: true;
 }
+
+/** Only the amounts of an allocation, as its receipt shows them. */
+export const amountsOf = ({ tx: _tx, position: _position, recovered: _recovered, ...amounts }: Allocation): Record<string, bigint> => amounts;
 
 /** The vault won't split anything until its owner sets or resumes the rule. The message says which. */
 export class RuleBlocked extends Error {}
@@ -51,7 +56,7 @@ export interface Allocator {
   prepare(vault: string, invoice: Uint8Array): Promise<Submission>;
   lookUp(tx: string, sentAfter: Date, validUntil: Date): Promise<Finding>;
   read(tx: string, invoice: Uint8Array): Promise<Allocation | undefined>;
-  /** Finds the first allocation after `afterTx` for this invoice, whoever submitted it. */
+  /** Finds what first emptied this invoice's address of USDC after `afterTx`: an allocation, whoever submitted it, or the owner's `recover`. */
   findByInvoice(vault: string, invoice: Uint8Array, afterTx: string): Promise<Allocation | undefined>;
 }
 

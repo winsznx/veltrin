@@ -68,7 +68,16 @@ export function ruleBlock(simulationError: string): string | undefined {
   return code && RULE_ERRORS.get(code);
 }
 
-type AllocatedData = Omit<Allocation, "tx" | "position">;
+type AllocatedData = Omit<Allocation, "tx" | "position" | "recovered">;
+
+/** What an event of a vault says left an invoice's address, or nothing if it isn't about that. */
+export function emptied(topics: unknown[], data: unknown, invoice: Uint8Array): Omit<Allocation, "tx"> | undefined {
+  const [name, id, asset] = topics;
+  if (name === "allocated" && hex(id) === hex(invoice)) return data as AllocatedData;
+  if (name !== "recovered" || hex(id) !== hex(invoice) || asset !== STELLAR.usdc) return undefined;
+  const { amount } = data as { amount: bigint };
+  return { received: amount, repaid: 0n, reserved: 0n, released: amount, recovered: true };
+}
 
 const positionOf = ({ ledger, transactionIndex }: rpc.Api.EventResponse): bigint => transactionPosition(ledger, transactionIndex);
 
@@ -89,8 +98,11 @@ export function vaultAllocator(keeper: Keypair): Allocator {
 
     async read(tx, invoice) {
       const landed = await transactionEvents(tx);
-      const allocated = landed?.events.find(({ topics }) => topics[0] === "allocated" && hex(topics[1]) === hex(invoice));
-      return landed && allocated && { tx, position: landed.position, ...(allocated.data as AllocatedData) };
+      for (const { topics, data } of landed?.events ?? []) {
+        const left = emptied(topics, data, invoice);
+        if (landed && left) return { tx, position: landed.position, ...left };
+      }
+      return undefined;
     },
 
     async findByInvoice(vault, invoice, afterTx) {
@@ -99,11 +111,11 @@ export function vaultAllocator(keeper: Keypair): Allocator {
       const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [vault] }];
       let page = await server.getEvents({ startLedger: mint.ledger, filters, limit: EVENT_PAGE });
       for (;;) {
-        const match = page.events.find((event) => {
-          const [name, id] = event.topic.map((value) => scValToNative(value));
-          return name === "allocated" && hex(id) === hex(invoice) && positionOf(event) > mint.position;
-        });
-        if (match) return { tx: match.txHash, position: positionOf(match), ...(scValToNative(match.value) as AllocatedData) };
+        for (const event of page.events) {
+          if (positionOf(event) <= mint.position) continue;
+          const left = emptied(event.topic.map((value) => scValToNative(value)), scValToNative(event.value), invoice);
+          if (left) return { tx: event.txHash, position: positionOf(event), ...left };
+        }
         const { cursor } = page;
         page = await server.getEvents({ cursor, filters, limit: EVENT_PAGE });
         if (page.events.length === 0 && page.cursor === cursor) return undefined;

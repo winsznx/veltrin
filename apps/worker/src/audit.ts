@@ -1,7 +1,7 @@
 import { decodeMessage } from "@veltrin/chains/cctp";
 import type { Transfer } from "@veltrin/store/transfers";
 import type { Hex } from "viem";
-import type { ChainPorts } from "./ports.ts";
+import { amountsOf, type ChainPorts } from "./ports.ts";
 
 export interface Audit {
   id: string;
@@ -37,8 +37,7 @@ export async function audit(transfer: Transfer, ports: ChainPorts): Promise<Audi
     const found = await ports.allocator.read(transfer.allocationTx!, transfer.invoice);
     if (!found) result.forgotten.push(transfer.allocationTx!);
     else {
-      const { tx: _, position: __, ...split } = found;
-      for (const [part, amount] of Object.entries(split)) {
+      for (const [part, amount] of Object.entries(amountsOf(found))) {
         expectEqual(part, transfer.allocation?.[part], amount.toString());
       }
       expectEqual("split total", found.received, found.repaid + found.reserved + found.released);
