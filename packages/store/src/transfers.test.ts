@@ -41,6 +41,20 @@ test("the same burn cannot be re-recorded with other terms", async () => {
   await assert.rejects(register(sql, { ...input, recipient: "someone else" }), ConflictError);
 });
 
+test("one transaction that pays two invoices gets a transfer for each, both with its hash", async () => {
+  // #given a batched burn into two invoices' addresses
+  const batch = randomUUID();
+  const into = (recipient: string): NewTransfer => ({ ...payout(), direction: "in", sourceDomain: 6, destinationDomain: 27, sourceTx: batch, recipient, invoice: Buffer.from(recipient), amount: 1n });
+
+  // #when both payments are reported, one of them twice
+  const first = await register(sql, into("one"));
+  const second = await register(sql, into("two"));
+  const again = await register(sql, into("two"));
+
+  // #then each invoice has its own, once, and both name the transaction
+  assert.deepEqual([first.id === second.id, second.id === again.id, first.sourceTx, second.sourceTx], [false, true, batch, batch]);
+});
+
 test("competing workers never hold the same transfer", async () => {
   await Promise.all(Array.from({ length: 5 }, () => register(sql, payout())));
   const claims = await Promise.all(Array.from({ length: 12 }, () => claim(sql, LEASE_MS)));

@@ -78,6 +78,13 @@ export class ConflictError extends Error {
 
 type Row = Record<string, unknown>;
 
+/**
+ * One transaction can burn into several invoices. `source_tx` is unique with its chain, and workers
+ * still running older code rely on that, so each payment after the first is stored under the hash, this
+ * mark and its recipient. Nothing outside this file sees the mark.
+ */
+const BATCH_MARK = "#";
+
 function toTransfer(row: Row): Transfer {
   const units = (value: unknown) => (value === null ? null : BigInt(value as string));
   return {
@@ -86,7 +93,7 @@ function toTransfer(row: Row): Transfer {
     speed: row.speed as Speed,
     sourceDomain: row.source_domain as number,
     destinationDomain: row.destination_domain as number,
-    sourceTx: row.source_tx as string,
+    sourceTx: (row.source_tx as string).split(BATCH_MARK)[0]!,
     sourceValidUntil: row.source_valid_until as Date | null,
     vault: row.vault as string,
     recipient: row.recipient as string,
@@ -135,8 +142,25 @@ function toColumns(sql: Database, patch: ColumnPatch): Row {
   return row;
 }
 
-/** Records a burn once. Repeating the same request returns the first record. */
+/**
+ * Records a burn once. Repeating the same request returns the first record. A transaction that also
+ * paid another invoice gets a record for each.
+ */
 export async function register(sql: Database, input: NewTransfer): Promise<Transfer> {
+  const first = await registerAs(sql, input, input.sourceTx);
+  const batched = input.direction === "in" && first.direction === "in" && first.recipient !== input.recipient;
+  const transfer = batched ? await registerAs(sql, input, `${input.sourceTx}${BATCH_MARK}${input.recipient}`) : first;
+  const same =
+    transfer.direction === input.direction &&
+    transfer.vault === input.vault &&
+    transfer.recipient === input.recipient &&
+    (input.amount === null || transfer.amount === null || transfer.amount === input.amount);
+  if (!same) throw new ConflictError(input.sourceTx);
+  return transfer;
+}
+
+/** Saves the burn under `sourceTx`, or returns whatever is already there. */
+async function registerAs(sql: Database, input: NewTransfer, sourceTx: string): Promise<Transfer> {
   return sql.begin(async (tx) => {
     const [created] = await tx<Row[]>`
       INSERT INTO transfers ${tx({
@@ -144,7 +168,7 @@ export async function register(sql: Database, input: NewTransfer): Promise<Trans
         speed: input.speed,
         source_domain: input.sourceDomain,
         destination_domain: input.destinationDomain,
-        source_tx: input.sourceTx,
+        source_tx: sourceTx,
         source_valid_until: input.sourceValidUntil,
         vault: input.vault,
         recipient: input.recipient,
@@ -159,15 +183,8 @@ export async function register(sql: Database, input: NewTransfer): Promise<Trans
     }
 
     const [existing] = await tx<Row[]>`
-      SELECT * FROM transfers WHERE source_domain = ${input.sourceDomain} AND source_tx = ${input.sourceTx}`;
-    const transfer = toTransfer(existing!);
-    const same =
-      transfer.direction === input.direction &&
-      transfer.vault === input.vault &&
-      transfer.recipient === input.recipient &&
-      (input.amount === null || transfer.amount === null || transfer.amount === input.amount);
-    if (!same) throw new ConflictError(input.sourceTx);
-    return transfer;
+      SELECT * FROM transfers WHERE source_domain = ${input.sourceDomain} AND source_tx = ${sourceTx}`;
+    return toTransfer(existing!);
   });
 }
 
