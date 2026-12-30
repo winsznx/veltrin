@@ -6,6 +6,7 @@ import { scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { STELLAR } from "@veltrin/chains/network";
 import { server } from "@veltrin/chains/stellar";
 import { assert } from "@veltrin/chains/util";
+import { retried } from "./policy-run.ts";
 import { signAccountEntry, type Ed25519Signer } from "./smart-account.ts";
 
 export const LIVE_API = process.env.VELTRIN_API || "https://api.veltrin.xyz";
@@ -36,7 +37,7 @@ export async function liveApi<T>(method: "GET" | "POST", path: string, body?: un
 
 /** The account that paid a transaction's fee. */
 export async function feeSourceOf(hash: string): Promise<string> {
-  const found = await server._getTransaction(hash);
+  const found = await retried(`reading ${hash}`, () => server._getTransaction(hash));
   assert(found.envelopeXdr !== undefined, `${hash} has no envelope`);
   const transaction = TransactionBuilder.fromXDR(found.envelopeXdr, STELLAR.passphrase);
   return "feeSource" in transaction ? transaction.feeSource : transaction.source;
@@ -44,11 +45,11 @@ export async function feeSourceOf(hash: string): Promise<string> {
 
 /** Signs the account's auth entries the API built with `signer` under rule `ruleId`, and sends them through the API's fee relay. */
 export async function relayAs(signer: Ed25519Signer, ruleId: number, built: { func: string; auth: string[] }): Promise<Relayed> {
-  const expiration = (await server.getLatestLedger()).sequence + SIGNATURE_LEDGERS;
+  const expiration = (await retried("reading the ledger", () => server.getLatestLedger())).sequence + SIGNATURE_LEDGERS;
   const auth = built.auth.map((entry) => signAccountEntry(xdr.SorobanAuthorizationEntry.fromXdr(entry, "base64"), signer, ruleId, expiration).toXdr("base64"));
   const { data } = await liveApi<{ data: { hash: string; status: string; ledger?: number } }>("POST", "/relay", { func: built.func, auth });
   assert(data.status === "SUCCESS" && data.ledger !== undefined, `the relay's ${data.hash} ended ${data.status}`);
-  const found = await server.getTransaction(data.hash);
+  const found = await retried(`reading ${data.hash}`, () => server.getTransaction(data.hash));
   assert(found.status === "SUCCESS", `${data.hash} isn't a successful transaction`);
   return { hash: data.hash, ledger: data.ledger, returned: found.returnValue ? scValToNative(found.returnValue) : null, payer: await feeSourceOf(data.hash) };
 }
