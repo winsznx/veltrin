@@ -477,9 +477,9 @@ failed transaction can't be built from one.
 | Its invoice address | `CCFB5OAZ2NTQPMU4AFBC464EWSTEKBH46AGCAJZUIPQL5B67VHXSFK36` | `dba4f5e1` from commit `e3a1da6` |
 | Demo vault before that | `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z4L4ID6IZHNVQ45IWEXCO6` | `c8738cdd` from commit `5431fbd`, on Blend v2, emptied |
 | Its invoice address | `CA7TSMIIM6WHRRXVJ6GA7HC5BUGBE6YAXWOJERJ5DXE2A5EDGMESDYCG` | `dba4f5e1` from commit `5431fbd` |
-| Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79`, on Blend v2 |
+| Selling vault | `CBE4MCWSUKRHDZ3DOSKCKRAPNRLPJ34EIPZQTDQAG5WIEQZMVLETMTFT` | `15cc1aa8` from commit `15b7b79`, on Blend v2, retired and still owing about 2 USDC there |
 | Its invoice address | `CA3TGWHV7TCQH7REAEZBKMGPWO2WESTZK55M25WGCQUYI2BBIXF7FUGA` | `dba4f5e1` from commit `15b7b79` |
-| First demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale, on Blend v2 |
+| First demo vault | `CA3WDTUV3ZK5AQRJD4HECYBUBEJEF4EBPPDUN7R6EEEU2IJBU7X67CKR` | `784bc0ba` from commit `eef167d`, no sale, on Blend v2, retired and still owing about 21 USDC there |
 | Vault policy | `CDG6ENVTAUQPJLERJMSI7SG3KGLVPLX23PBK2W42KFTGVYT6AFWEOH36` | `674f0e44` from commit `6660bbf`, new and not audited |
 
 The vault policy, [`contracts/stellar/vault-policy/src/lib.rs`](contracts/stellar/vault-policy/src/lib.rs),
