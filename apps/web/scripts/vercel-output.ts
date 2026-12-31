@@ -47,6 +47,8 @@ const config = {
     // The introduction is the docs home, though its Markdown and its search entry carry its own name.
     { src: `/docs/${INTRODUCTION_SLUG}`, status: 308, headers: { Location: "/docs" } },
     { src: "/assets/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" }, continue: true },
+    // The marks aren't hashed, so a day keeps them from being asked for again on every screen and still lets one change.
+    { src: "/logos/(.*)", headers: { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" }, continue: true },
     { src: "/(.*)", headers: security, continue: true },
     { src: "/(?:app|checkout|receipt|records)(?:/.*)?", headers: hidden, continue: true },
     { src: "/docs/.+\\.md", headers: hidden, continue: true },
