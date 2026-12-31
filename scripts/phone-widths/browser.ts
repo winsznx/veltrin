@@ -39,6 +39,17 @@ export async function restoreSession(page: Page, stored: string): Promise<void> 
  */
 export async function settle(page: Page, url: string): Promise<void> {
   await page.goto(url, { waitUntil: "networkidle" });
+  await inItsFont(page);
+}
+
+/** Loads a page whose API answers never come and waits until its own code has drawn what it shows meanwhile. */
+export async function settleLoading(page: Page, url: string): Promise<void> {
+  await page.goto(url, { waitUntil: "load" });
+  await page.waitForFunction(() => document.querySelector("#root")?.childElementCount && !document.querySelector(".booting"), null, { timeout: 15_000 });
+  await inItsFont(page);
+}
+
+async function inItsFont(page: Page): Promise<void> {
   await page.waitForFunction(() => [...document.fonts].some((face) => face.family.replaceAll('"', "") === "Switzer" && face.status === "loaded"), null, { timeout: 15_000 });
   await page.evaluate(async () => {
     await document.fonts.ready;

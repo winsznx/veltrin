@@ -127,7 +127,8 @@ it also fails if an app page's tab bar leaves the screen's bottom edge, lets its
 inset, lets the page show through it, or still covers the page's last line once scrolled to the end.
 The API answers from responses recorded from the live API in `scripts/phone-widths/fixtures.json`,
 so it needs no network beyond the font, and CI runs it on every push to main and every pull request.
-`pnpm record:widths` records them again when a page asks for something new.
+`pnpm record:widths` records them again when a page asks for something new. A second pass at 320 px holds every API answer back
+and measures what each page shows while it loads.
 
 The web build draws one share image a page with Chrome, Chromium or Edge, found in its usual place on
 macOS, Linux or Windows. Set `CHROME_PATH` to use another. With none it still builds, says so in one line,

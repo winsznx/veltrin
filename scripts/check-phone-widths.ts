@@ -2,7 +2,8 @@
  * Loads every page of the built web app at six phone widths, 320 to 430 px, and fails when any page is
  * wider than the screen, naming the elements that reach past it. At 390 px, with a home indicator's
  * bottom inset, it also checks each app page's tab bar: on the bottom edge, its tabs clear of the inset,
- * opaque, and the page's last line scrolling clear of it. The API answers from the fixtures in
+ * opaque, and the page's last line scrolling clear of it. A second pass at 320 px holds every API answer
+ * back and checks what each page shows while it loads. The API answers from the fixtures in
  * scripts/phone-widths/, recorded from the live API, and every host but the font's is refused, so the
  * check runs the same in CI as on a laptop.
  *
@@ -10,13 +11,15 @@
  */
 import { readFileSync } from "node:fs";
 import type { Route } from "playwright-core";
-import { cachedFont, launchChrome, measure, phoneContext, restoreSession, settle } from "./phone-widths/browser.ts";
+import { cachedFont, launchChrome, measure, phoneContext, restoreSession, settle, settleLoading } from "./phone-widths/browser.ts";
 import { FONT_HOSTS, LOCAL_API, PHONE_WIDTHS, ROUTER, fixtureKey, phonePages, readFixtures, storedSession, unchecked } from "./phone-widths/pages.ts";
 import { serveDist } from "./phone-widths/serve.ts";
 import { HOME_INDICATOR, clearance, measureTabBar, setBottomInset, tabBarProblems } from "./phone-widths/tab-bar.ts";
 
 /** The width the tab bar is checked at, an iPhone's. */
 const TAB_WIDTH = 390;
+/** The width loading states are checked at. A placeholder of a fixed width overflows here first. */
+const LOADING_WIDTH = 320;
 
 const fixtures = readFixtures();
 const pages = phonePages(fixtures.ids);
@@ -31,6 +34,7 @@ const failures: string[] = [];
 const fits = new Map<number, number>();
 const barFailures: string[] = [];
 let barPages = 0;
+let loadingFits = 0;
 const gaps: { gap: number; page: string }[] = [];
 
 async function answer(route: Route): Promise<void> {
@@ -76,9 +80,27 @@ async function check(width: number): Promise<void> {
   }
 }
 
+async function checkLoading(): Promise<void> {
+  for (const page of pages) {
+    const context = await phoneContext(browser, LOADING_WIDTH);
+    try {
+      await context.route("**/*", (route) => (new URL(route.request().url()).origin === LOCAL_API ? undefined : answer(route)));
+      const tab = await context.newPage();
+      const stored = storedSession(page.viewer, fixtures.owner);
+      if (stored) await restoreSession(tab, stored);
+      await settleLoading(tab, `${origin}${page.url}`);
+      const { scrollWidth, offenders } = await measure(tab);
+      if (scrollWidth > LOADING_WIDTH) failures.push([`${page.url} while it loads at ${LOADING_WIDTH} px is ${scrollWidth} px wide:`, ...offenders.map((line) => `  ${line}`)].join("\n"));
+      else loadingFits += 1;
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 const started = Date.now();
 try {
-  await Promise.all(PHONE_WIDTHS.map(check));
+  await Promise.all([...PHONE_WIDTHS.map(check), checkLoading()]);
 } finally {
   await browser.close();
   server.close();
@@ -86,6 +108,7 @@ try {
 
 console.log(`${pages.length} pages at ${PHONE_WIDTHS.join(", ")} px, API answers recorded ${fixtures.recordedAt}, in ${Math.round((Date.now() - started) / 1000)} s`);
 for (const width of PHONE_WIDTHS) console.log(`  ${width} px: ${fits.get(width) ?? 0} of ${pages.length} pages fit`);
+console.log(`  ${LOADING_WIDTH} px with no API answer yet: ${loadingFits} of ${pages.length} pages fit`);
 const [tightest] = gaps.toSorted((a, b) => a.gap - b.gap);
 console.log(
   `  ${TAB_WIDTH} px with a ${HOME_INDICATOR} px bottom inset: the tab bar fits on ${barPages - barFailures.length} of ${barPages} app pages${tightest ? `, and the closest last line ends ${tightest.gap} px above it, on ${tightest.page}` : ""}`,
