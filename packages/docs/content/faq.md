@@ -90,7 +90,7 @@ Not what's on chain. Payments, deposits and your vault live on Stellar and the E
 
 ## Has Veltrin been audited?
 
-No. It runs on testnets only and hasn't had a third-party audit. No one outside the team has run a payment through it yet either. See [Security](/docs/security) and [Limits](/docs/limits).
+No. It runs on testnets only and hasn't had a third-party audit. See [Security](/docs/security) and [Limits](/docs/limits).
 
 ## How do I check any of this myself?
 

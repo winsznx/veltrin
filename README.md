@@ -19,7 +19,7 @@ Why Stellar: borrowing from Blend and burning USDC through Circle's CCTP happen 
 - Check it with no network: `pnpm --filter @veltrin/domain test` runs 67 tests of the payment planner, position maths and price checks from a bare clone, with nothing installed but Node 22.18 or newer and pnpm.
 - When it was written: all code here was written from 20 Dec 2026, inside the event. The first commit is `eca6b2b`, at 11:52 UTC that day.
 
-It runs on testnets only, and nobody outside the team has used it yet. [What's unfinished or mocked](#whats-unfinished-or-mocked) has the rest.
+It runs on testnets only. [What's unfinished or mocked](#whats-unfinished-or-mocked) has the rest.
 
 Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar when Circle's forwarder delivers them, income is split by the rule 17 seconds after its transfer is recorded, and 5 crash and race runs paid nothing twice. [Run records](#run-records) has every run.
 
@@ -752,11 +752,6 @@ This build has fixed limits, and the web app's `/limits` page lists most of them
   rule on the Scheduled page.
 - No third party has audited any of Veltrin's contracts. The newest is the vault policy.
 - Invoices only: no carts, products or refunds.
-
-### Outside user
-
-No freelancer outside the team has run a payment through Veltrin yet. There is no outside test to
-report.
 
 ## Where the code came from
 
