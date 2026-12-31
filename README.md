@@ -21,7 +21,7 @@ Why Stellar: borrowing from Blend and burning USDC through Circle's CCTP happen 
 
 It runs on testnets only, and nobody outside the team has used it yet. [What's unfinished or mocked](#whats-unfinished-or-mocked) has the rest.
 
-Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar, income is split by the rule 17 seconds after it is sent, and 5 crash and race runs paid nothing twice. [Run records](#run-records) has every run.
+Measured on testnet: payouts mint on Base and Arbitrum Sepolia 7 to 13 seconds after the burn on Stellar when Circle's forwarder delivers them, income is split by the rule 17 seconds after its transfer is recorded, and 5 crash and race runs paid nothing twice. [Run records](#run-records) has every run.
 
 ## Ask the live API
 
