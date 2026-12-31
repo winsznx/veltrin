@@ -1,0 +1,215 @@
+{
+  "gate": "passkey-loop-c8738cdd856c",
+  "network": "testnet",
+  "recordedAt": "2026-12-31T12:00:19.001Z",
+  "commit": "7cd2944b4e577f11f61be81bc3c271a52caa6fc3",
+  "uncommittedChanges": false,
+  "meaning": "A passkey account made on the deployed veltrin.xyz/start paid 1 USDC to Base Sepolia from credit against the 20 testnet XLM Veltrin sent it, then a 2 USDC invoice paid from Base was split by the owner's rule: half to the debt, a fifth to the reserve and the rest to the owner. The owner signed the payment once and signed nothing while the income landed. Every call went through Veltrin's fee relay. Veltrin's own test keys play both sides: the demo payer pays the invoice, and the recipient on Base is a key derived from the project's own. The passkey was held by Chrome's WebAuthn authenticator, in a headless browser driven by the gate.",
+  "app": "https://veltrin.xyz",
+  "api": "https://api.veltrin.xyz",
+  "smartAccount": {
+    "address": "CB4DRQ7JGXVDDGBZEIZWW3J7NBUA27HDYIC5DHJNWPFGTGWUOYB6L2YJ",
+    "deployed": "d7426a05ba94ecdefaa1b70f22b126ff9b267ceccc51a26550e5629600c38556"
+  },
+  "vault": {
+    "address": "CCGFBVCGB3PODWMQ6UQ2HYFZPJGO4KKBXBO6EIESKBZQRQLSZL2NELSX",
+    "pool": "CB5IEISP2ALGPS6D7DU2IW2DFUVWSGFCMLL7RL4XNFFSCM7OTKTOAPNM",
+    "deploy": "a0de5a6d10edfd4aaf41b1f24d1d28a0eb758858124767f97086eb79b92510e9"
+  },
+  "starter": {
+    "amount": "20",
+    "unit": "XLM",
+    "tx": "a56f194e116c278d98a27e94abbb9580d6a5cca78a6ba1df460dcebbdafda082"
+  },
+  "deposit": {
+    "hash": "a159e29497366a8c79976e66a83864a6d6604a596dee068ec931c21deb656149",
+    "asset": "XLM",
+    "amount": "200000000"
+  },
+  "rule": {
+    "hash": "0c8a7769e877cc8643be25015b1a567bb5935f60592c894c4165dfcddc91c5e1",
+    "repayBps": 5000,
+    "reserveBps": 2000,
+    "maxRepay": "500000000"
+  },
+  "before": {
+    "debt": "0",
+    "cash": "0",
+    "collateralShares": "200000000",
+    "debtShares": "0"
+  },
+  "payment": {
+    "hash": "842e7b9fc284d2e903301f1a9be5859d81b0aae056bb5d615a056079a9e1e9cd",
+    "passkeySignatures": 1,
+    "transfer": "d8a8c702-b871-4de4-8c40-4cdd8358dbc8",
+    "destination": "Base Sepolia",
+    "recipient": "0xBcbf67138Ea52CDd06E80F9403dE60B512C28C96",
+    "sent": "1.054430",
+    "delivered": "1.000000",
+    "fee": "0.054430",
+    "mint": {
+      "hash": "0x9f15deb3da005c0e0a0297dc888c931ea9518646e09c98537debd1b1bf85230c",
+      "block": "78981795"
+    },
+    "receivedOnBase": "1000000"
+  },
+  "afterPayment": {
+    "debt": "10544301",
+    "cash": "0",
+    "collateralShares": "200000000",
+    "debtShares": "10543932"
+  },
+  "income": {
+    "invoice": "5fb6dd1e-a97c-43de-981a-04d54f9bba11",
+    "opened": "f36ef79cfdab1b71f258be9d0ba5e67c3c1e9c28e764a78f9e7707b45effb4b0",
+    "amount": "2.00",
+    "paidBy": "Veltrin's demo payer, from Base Sepolia",
+    "transfer": "511356b1-ef27-4fac-86f9-189d8a143bc4",
+    "burn": {
+      "chain": "Base Sepolia",
+      "hash": "0xec2c9c59dab303f7a74cbe83fc67ee8f4558824460fefd6733401c86ca071615",
+      "url": "https://sepolia.basescan.org/tx/0xec2c9c59dab303f7a74cbe83fc67ee8f4558824460fefd6733401c86ca071615"
+    },
+    "mint": {
+      "chain": "Stellar testnet",
+      "hash": "c1cef3df428955673736373c6d12238ef3895f9a580a23f2946e1ca88194db35",
+      "url": "https://stellar.expert/explorer/testnet/tx/c1cef3df428955673736373c6d12238ef3895f9a580a23f2946e1ca88194db35"
+    },
+    "allocation": {
+      "chain": "Stellar testnet",
+      "hash": "7323cd6f9e2b175a6120c45eae237bb813a73853b88e975869fa5ab038eed83b",
+      "url": "https://stellar.expert/explorer/testnet/tx/7323cd6f9e2b175a6120c45eae237bb813a73853b88e975869fa5ab038eed83b",
+      "split": {
+        "kept": "0",
+        "repaid": "10001310",
+        "received": "20002620",
+        "released": "6000786",
+        "reserved": "4000524"
+      }
+    }
+  },
+  "afterIncome": {
+    "debt": "542991",
+    "cash": "0",
+    "collateralShares": "200000000",
+    "debtShares": "542972"
+  },
+  "shownOnHome": {
+    "borrowedBefore": "0.00",
+    "borrowedAfterPayment": "1.06",
+    "borrowedAfterIncome": "0.06"
+  },
+  "unit": "XLM and USDC in Stellar's seven decimals, except the API's and the form's amounts, which are in whole USDC or XLM. Debt and collateral shares are the pool's own units",
+  "relayed": [
+    {
+      "path": "/relay",
+      "hash": "d7426a05ba94ecdefaa1b70f22b126ff9b267ceccc51a26550e5629600c38556",
+      "status": "SUCCESS",
+      "ledger": 6538877
+    },
+    {
+      "path": "/relay",
+      "hash": "a0de5a6d10edfd4aaf41b1f24d1d28a0eb758858124767f97086eb79b92510e9",
+      "status": "SUCCESS",
+      "ledger": 6538882
+    },
+    {
+      "path": "/relay",
+      "hash": "782bcf9f9bd19beed3441d3434e8c5a31264327417dca25eeba737b8677d3d43",
+      "status": "SUCCESS",
+      "ledger": 6538889
+    },
+    {
+      "path": "/relay",
+      "hash": "a159e29497366a8c79976e66a83864a6d6604a596dee068ec931c21deb656149",
+      "status": "SUCCESS",
+      "ledger": 6538894
+    },
+    {
+      "path": "/relay",
+      "hash": "0c8a7769e877cc8643be25015b1a567bb5935f60592c894c4165dfcddc91c5e1",
+      "status": "SUCCESS",
+      "ledger": 6538896
+    },
+    {
+      "path": "/relay",
+      "hash": "f36ef79cfdab1b71f258be9d0ba5e67c3c1e9c28e764a78f9e7707b45effb4b0",
+      "status": "SUCCESS",
+      "ledger": 6538899
+    }
+  ],
+  "unwound": {
+    "feeKey": {
+      "address": "GBH2DVZB4I26P3RGHOQDUYUIKL34XQAZX4L5BKOANY2CB3BQXCQTWCEB",
+      "funded": "709e3dd217973ce0d2ee3628db91fe2d520c08df1c4b773ed4ca8e3c4b85f39d"
+    },
+    "emptied": {
+      "rule": {
+        "id": 2,
+        "added": {
+          "hash": "731338d65e4b7042efb8e4237a7cb5c109e0ee433d28f402afaf8327437cf680",
+          "status": "SUCCESS",
+          "ledger": 6538932,
+          "feeStroops": "584633",
+          "instructions": 3783069,
+          "confirmMs": 4798
+        }
+      },
+      "returned": {
+        "xlm": "200000000",
+        "usdc": "6001786",
+        "to": "GCSIPDYQEEZ5FH6O4LZQ3IALHIWWBYLG2JAMAMNZJNCWE4KUWY55M7TT"
+      },
+      "steps": {
+        "toppedUp": "4e4fa98064bc2c0b163e33aeb213e3e6da8e482c094f3846c4cf5f75789279b0",
+        "repaid": {
+          "hash": "54a7a91a4e6ce648d4738525c0a39be7389f1a325fa221ad1ff998da3614486e",
+          "status": "SUCCESS",
+          "ledger": 6538937,
+          "feeStroops": "217354",
+          "instructions": 6684566,
+          "confirmMs": 5685
+        },
+        "collateral": {
+          "hash": "23d185d74efc163858e93e2e9a19d5248f3e604a4643f284908541f60297d412",
+          "status": "SUCCESS",
+          "ledger": 6538939,
+          "feeStroops": "18460",
+          "instructions": 5168292,
+          "confirmMs": 2195
+        },
+        "cash": {
+          "hash": "200ba341177802b573a6a5fd57a5a13c0c6612e768b6c3a3bd0a4ca5fcf7c296",
+          "status": "SUCCESS",
+          "ledger": 6538941,
+          "feeStroops": "11032",
+          "instructions": 3335606,
+          "confirmMs": 4954
+        },
+        "xlmReturned": {
+          "hash": "4b83c7ec969ea75fb4411b8bc8e9a55013744374da87bb1258468b4f55df9a84",
+          "status": "SUCCESS",
+          "ledger": 6538947,
+          "feeStroops": "11130",
+          "instructions": 2527351,
+          "confirmMs": 5071
+        },
+        "usdcReturned": {
+          "hash": "eb50eb897ce3c98f0412c64d4a0cf0658ef61622b73782889683dee23b15fc06",
+          "status": "SUCCESS",
+          "ledger": 6538950,
+          "feeStroops": "11353",
+          "instructions": 2553894,
+          "confirmMs": 6020
+        }
+      },
+      "vaultAfter": {
+        "debt": "0",
+        "cash": "0",
+        "collateralShares": "0",
+        "debtShares": "0"
+      }
+    },
+    "feeKeyMergedBack": "307a4f0ca576238de40b74e7ff218ca74d3ce3ef81da1edd6f8a03aea9607ef4"
+  }
+}
