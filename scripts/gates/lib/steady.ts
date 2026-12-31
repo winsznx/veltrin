@@ -46,6 +46,12 @@ export function isTransient(error: unknown): boolean {
   return error instanceof TypeError || error instanceof SyntaxError;
 }
 
+/** The connection was never made, so nothing reached the server and even a write can be sent again. */
+export function isUnsent(error: unknown): boolean {
+  const cause = error instanceof TypeError ? error.cause : undefined;
+  return cause instanceof Error && "code" in cause && ["UND_ERR_CONNECT_TIMEOUT", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"].includes(String(cause.code));
+}
+
 export async function postJson(url: string, body: JsonRpcRequest): Promise<JsonRpcResponse> {
   const response = await fetch(url, {
     method: "POST",

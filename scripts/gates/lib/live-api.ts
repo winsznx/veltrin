@@ -7,6 +7,7 @@ import { STELLAR } from "@veltrin/chains/network";
 import { server } from "@veltrin/chains/stellar";
 import { assert } from "@veltrin/chains/util";
 import { retried } from "./policy-run.ts";
+import { isTransient, isUnsent, retrying } from "./steady.ts";
 import { signAccountEntry, type Ed25519Signer } from "./smart-account.ts";
 
 export const LIVE_API = process.env.VELTRIN_API || "https://api.veltrin.xyz";
@@ -23,15 +24,21 @@ export interface Relayed {
   payer: string;
 }
 
+/** A read is asked again through any network failure, a write only while no connection was made. */
 export async function liveApi<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${LIVE_API}${path}`, {
-    method,
-    headers: body === undefined ? {} : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  const ask = async (): Promise<{ ok: boolean; status: number; text: string }> => {
+    const response = await fetch(`${LIVE_API}${path}`, {
+      method,
+      headers: body === undefined ? {} : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+    return { ok: response.ok, status: response.status, text: await response.text() };
+  };
+  const { ok, status, text } = await retrying(`${method} ${path}`, ask, method === "GET" ? isTransient : isUnsent, {
+    log: ({ call, detail }) => console.error(`${call}: ${detail}`),
   });
-  const text = await response.text();
-  assert(response.ok, `${method} ${path} answered ${response.status}: ${text}`);
+  assert(ok, `${method} ${path} answered ${status}: ${text}`);
   return JSON.parse(text) as T;
 }
 

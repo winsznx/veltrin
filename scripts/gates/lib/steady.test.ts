@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Keypair, Networks, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { retrying, steadyRelay, TransientHttpError, type JsonRpcRequest, type JsonRpcResponse, type NetworkEvent } from "./steady.ts";
+import { isUnsent, retrying, steadyRelay, TransientHttpError, type JsonRpcRequest, type JsonRpcResponse, type NetworkEvent } from "./steady.ts";
 
 const PRIMARY = "https://primary.test";
 const FALLBACK = "https://fallback.test";
@@ -202,4 +202,26 @@ test("a transaction the node rejects on the first send is passed back as rejecte
   // #then the rejection stands and nothing is retried
   assert.deepEqual(answer, rejected);
   assert.equal(posts.length, 1);
+});
+
+test("a connection that was never made counts as unsent", () => {
+  // #given the error fetch throws when it can't connect in time
+  const error = new TypeError("fetch failed", { cause: Object.assign(new Error("Connect Timeout Error"), { code: "UND_ERR_CONNECT_TIMEOUT" }) });
+
+  // #when a write asks whether it can go again
+  const unsent = isUnsent(error);
+
+  // #then it can
+  assert.equal(unsent, true);
+});
+
+test("a connection that dropped after it was made doesn't count as unsent", () => {
+  // #given the error fetch throws when the server closes an open connection
+  const error = new TypeError("fetch failed", { cause: Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }) });
+
+  // #when a write asks whether it can go again
+  const unsent = isUnsent(error);
+
+  // #then it can't, because the server may have acted on it
+  assert.equal(unsent, false);
 });
