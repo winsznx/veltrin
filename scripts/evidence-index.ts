@@ -48,6 +48,7 @@ const SOURCES: [RegExp, string][] = [
   [/^payments\/withdraw-collateral-[0-9a-f]{12}\.json$/, "scripts/gates/withdraw-collateral.ts"],
   [/^payments\/stellar-transfer-[0-9a-f]{12}\.json$/, "scripts/gates/stellar-transfer.ts"],
   [/^passkeys\/passkey-owner-[0-9a-f]{12}\.json$/, "scripts/gates/passkey-owner.ts"],
+  [/^passkeys\/passkey-loop-[0-9a-f]{12}\.json$/, "scripts/gates/passkey-loop.ts"],
   [/^passkeys\/passkey-starter-[0-9a-f]{12}\.json$/, "scripts/gates/passkey-starter.ts"],
   [/^policy\/vault-policy-[0-9a-f]{12}\.json$/, "scripts/gates/vault-policy.ts"],
   [/^policy\/vault-policy-repay-[0-9a-f]{12}\.json$/, "scripts/gates/vault-policy-repay.ts"],
