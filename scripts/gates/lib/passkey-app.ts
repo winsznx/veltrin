@@ -23,6 +23,8 @@ export const MINUTE = 60 * SECOND;
 export const SIGNED_MS = 2 * MINUTE;
 export const CIRCLE_MS = 30 * MINUTE;
 const STARTER_MS = 3 * MINUTE;
+/** The app is a few hundred kilobytes, which a slow connection can take a minute over. */
+export const LOAD_MS = 2 * MINUTE;
 
 export interface StatusView {
   feePayer: { account: string; balanceXlm: string; starter?: { perAccountXlm: string; perDayXlm: string; floorXlm: string } } | null;
@@ -128,6 +130,7 @@ export interface Device {
 
 export async function openDevice(browser: Browser, relayed: Relayed[], options: BrowserContextOptions = { viewport: { width: 1440, height: 900 } }): Promise<Device> {
   const context = await browser.newContext(options);
+  context.setDefaultNavigationTimeout(LOAD_MS);
   const page = await context.newPage();
   page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
   page.on("response", (response) => {

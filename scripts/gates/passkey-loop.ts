@@ -29,6 +29,7 @@ import {
   checkRelayed,
   CIRCLE_MS,
   enabledButton,
+  LOAD_MS,
   MINUTE,
   openDevice,
   passkeySignatures,
@@ -141,6 +142,7 @@ async function loop(relayed: Relayed[], keys: ReturnType<typeof keepRunKeys>) {
     const session = await page.evaluate(() => localStorage.getItem("veltrin.session"));
     assert(session !== null, "the app stored no session");
     const home = await (await homeWindow!.newContext(SCREEN)).newPage();
+    home.setDefaultNavigationTimeout(LOAD_MS);
     await home.addInitScript((stored) => localStorage.setItem("veltrin.session", stored), session);
     await Promise.all([page, home].map((window) => window.goto(`${APP}/app`, { waitUntil: "networkidle" })));
     const borrowed = home.locator(".home-credit .home-figure b");
@@ -210,6 +212,7 @@ async function loop(relayed: Relayed[], keys: ReturnType<typeof keepRunKeys>) {
     const ownerRelayed = relayed.length;
     const signaturesBeforeIncome = await passkeySignatures(cdp, authenticatorId);
     const payer = await (await payerWindow!.newContext(SCREEN)).newPage();
+    payer.setDefaultNavigationTimeout(LOAD_MS);
     await payer.goto(`${APP}/checkout/${opened.result}`, { waitUntil: "networkidle" });
     const payerScreen = await openScreen(payer, "payer", directory, SCALE);
     payerScreen.mark("checkout");
