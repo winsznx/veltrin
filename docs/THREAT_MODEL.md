@@ -254,7 +254,7 @@ and signs. A run claims its
 due date when it's sent, so two quotes for one run can't both pay. The claim is released only once
 the run's transaction can no longer land: refused by the network, or found expired or failed by
 the worker. A missed run is skipped after
-three days and never caught up. To stop a schedule, the owner stops signing its runs. A schedule
+three days and never caught up. To stop a schedule, the owner signs a cancellation. A schedule
 on a vault a smart account owns pays without the owner, under the policy below.
 
 ## The vault policy's scheduler
