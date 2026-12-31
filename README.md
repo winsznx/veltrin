@@ -245,7 +245,7 @@ These runs used the earlier demo vault, `CBQNWCZUMKQTEG4NAI2LH6UOJEH73AIKHF5GG6W
 | 10 XLM withdrawn through the API | The Credit screen's request, built and relayed by the deployed API. Pledged XLM went from 2,000.00 to 1,990.00 and health from 46.84 to 46.61 | [run](evidence/payments/withdraw-collateral-c8738cdd856c.json) |
 | The vault's refusals | Six errors and a stranger's `withdraw_cash`, each a failed transaction that left the vault unchanged | [run](evidence/refusals/vault-c8738cdd856c.json) |
 
-The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, so that vault's activity lists them. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so its activity lists them too, each marked as made outside the app.
+The invoices, the 25 USDC payment and the withdrawal went through `api.veltrin.xyz`, and that vault's activity lists the payment and the invoices' income. It doesn't list withdrawals. The payouts to Arbitrum and Polygon PoS Amoy, the mix and the refusals were sent to the vault without the deployed API. The worker reads them from the chain, so its activity lists them too, each marked as made outside the app.
 
 ### The first demo vault, on Blend v2, since retired
 
@@ -469,9 +469,9 @@ failed transaction can't be built from one.
   for the owner's signed transactions
 - `apps/web`: the landing and the app, in React with Vite
 - `scripts/gates`: the scripts behind the evidence. Copy `.env.example` to `.env`, fill in funded
-  testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`. Each gate starts its own
-  API and worker against testnet, so its transactions are on chain and in `evidence/` but not in
-  the live API's history. With `VELTRIN_API=https://api.veltrin.xyz` the payment gates go through
+  testnet keys, and run one with `pnpm gate scripts/gates/settlement.ts`. The payment and
+  settlement gates start their own API and worker against testnet. The live API still lists their
+  payouts on a vault it follows, marked as made outside the app. With `VELTRIN_API=https://api.veltrin.xyz` the payment gates go through
   that API instead, as the web app does, which is how the demo vault's history was made.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): both payment sequences and the transfer state
   machine. [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): what each party could do and what stops it
