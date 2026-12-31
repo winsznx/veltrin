@@ -717,10 +717,10 @@ The app's home, Credit page and payment review say why credit is paused, and pay
 
 ### Limits
 
-This build has fixed limits, and the web app's `/limits` page lists the same ones.
+This build has fixed limits, and the web app's `/limits` page lists most of them, with a few more on liquidation and the fee relay.
 
 - Stellar testnet, with Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia and Polygon PoS Amoy. No real money moves.
-- Payouts go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, and income comes from the same four.
+- Payouts go to Base Sepolia, Arbitrum Sepolia, Ethereum Sepolia or Polygon PoS Amoy, and income comes from the same four, or as a direct USDC transfer on Stellar.
 - One collateral asset, XLM, held in one Blend pool and sold on Soroswap. Credit is in USDC.
 - New vaults use one Blend v2.1 pool, deployed by Blend's official v2.1 factory and backed by
   Blend's official testnet backstop.
@@ -736,8 +736,9 @@ This build has fixed limits, and the web app's `/limits` page lists the same one
   Pimlico refuses it on Ethereum Sepolia
   ([errors](evidence/chains/ethereum-sepolia-income-gasless-refused-c8738cdd856c.json)), so payouts
   there rely on Circle's forwarder.
-- Requests that write are limited to a burst of 6, then 12 a minute per client. Reads are limited
-  to a burst of 60, then 120 a minute.
+- Requests that write are limited to a burst of 6, then 12 a minute per client, and the fee relay and
+  starter XLM to a burst of 4, then 6 a minute. Reads are limited to a burst of 60, then 120 a minute,
+  and the MCP server to 30, then 60.
 - Owners sign with a Stellar wallet, or with a passkey for a smart account. The fee relay pays a
   passkey account's fees, at most 1 XLM a call and 100 XLM a day in all. There are no API keys or
   webhooks.
