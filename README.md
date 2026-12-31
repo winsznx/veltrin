@@ -216,7 +216,7 @@ What ran on testnet, with a link to each run's evidence file. The newest vault c
 
 ### The demo vault
 
-The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds on a Mac with Apple silicon, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, on 28 and 29 Dec 2026.
+The demo vault is `CAIETK7VGYYGYMBHSNQSU7QOMXSO3IF2CLANBPIDBZYJWYF4VRSFUE7X`. It runs vault code `c8738cdd`, which is what this tree builds on a Mac with Apple silicon, on the Blend pool that Blend's official v2.1 factory deployed and Blend's official testnet backstop backs ([deploy record](evidence/deploy/vault-c8738cdd856c-CAIETK7V.json)). These runs used it, or a fresh vault on the same pool, from 28 to 30 Dec 2026.
 
 | Run | Result | Evidence |
 |---|---|---|
@@ -259,7 +259,7 @@ These runs used the demo vault before that, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z
 | An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
 | A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 11.4 seconds after the refusal landed, and the worker followed the payout to its mint: 1.000000 arrived, with a 0.052733 fee, 17.3 seconds after | [run](evidence/activity/outside-app-c8738cdd856c.json) |
 
-The schedule went through the deployed API. Its first try hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, and the earlier vault's activity still shows both 1 USDC runs to Base.
+The schedule went through the deployed API. Its first try hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, and the activity of that vault, `CDAXBRMA`, still shows both 1 USDC runs to Base.
 
 ## What was measured
 
@@ -432,8 +432,8 @@ about a day, and answering a rate limit from Circle.
 ## What the vault refuses
 
 Each contract error has a test that hits it, and the ones a call can reach without changing the
-vault were sent to testnet as real transactions against the demo vault, wasm `c8738cdd`. Each
-failed with `invokeHostFunctionTrapped` and left the vault's cash, reserve and rule unchanged
+vault were sent to testnet as real transactions against the earlier demo vault, `CBQNWCZU`, wasm
+`c8738cdd`. Each failed with `invokeHostFunctionTrapped` and left the vault's cash, reserve and rule unchanged
 ([run](evidence/refusals/vault-c8738cdd856c.json)). The same calls failed the same way against the
 selling vault, wasm `15cc1aa8` ([run](evidence/refusals/vault-15cc1aa8b5f4.json)).
 
@@ -532,9 +532,9 @@ check holds the build to those. CI runs it on both. [`evidence/deploy/`](evidenc
 the wasm hashes, the commit and CLI they were built with, and the upload and deploy transactions.
 
 The evidence index, [`evidence/README.md`](evidence/README.md), names the vault code each file ran
-against and the Blend pool its vaults used. Files named `-c8738cdd856c` ran against today's code,
-on the demo vault `CBQNWCZU` on the self-deployed Blend v2.1 pool or, before 28 Dec 2026, on
-`CDAXBRMA` on Blend v2. Runs redone on the official v2.1 pool keep the self-deployed pool's
+against and the Blend pool its vaults used. Files named `-c8738cdd856c` ran against today's code: the
+newest on the demo vault `CAIETK7V`, or a fresh vault, on the official Blend v2.1 pool, others on the
+earlier demo vault `CBQNWCZU` on the self-deployed one, and those up to 28 Dec 2026 on `CDAXBRMA` on Blend v2. Runs redone on the official v2.1 pool keep the self-deployed pool's
 version under [`evidence/v2.1-self-deployed/`](evidence/v2.1-self-deployed).
 Files that name `CBE4MCWS` ran against `15cc1aa8`, which counts what an invoice address reports
 having swept rather than its own balance change and publishes no events for the owner's changes. Files that name
