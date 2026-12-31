@@ -19,7 +19,7 @@ import { RouteLoop } from "../../ui/route-loop.tsx";
 import { ErrorState, Loading, Skeleton } from "../../ui/states.tsx";
 import { Pill } from "../../ui/status.tsx";
 import { VaultAddressNote } from "../../ui/vault-address-note.tsx";
-import { headline, lede } from "./overview-words.ts";
+import { creditHint, headline, lede } from "./overview-words.ts";
 import { upNext } from "./up-next.ts";
 
 const BASIS_POINTS = 10_000;
@@ -70,11 +70,7 @@ function Stats({ position }: { position: Position }): ReactNode {
           )}
         </dd>
         <p>
-          {position.creditBlockers.length > 0
-            ? "The notice above says why"
-            : position.health
-              ? `Health ${money(position.health)}, floor ${money(position.minHealth)}`
-              : "Add collateral to open credit"}
+          {creditHint(position)}
         </p>
       </div>
       <div className="stat">

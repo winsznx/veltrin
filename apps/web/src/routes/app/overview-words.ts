@@ -17,3 +17,10 @@ export function lede(position: Position): string {
   if (!position.rule) return `${spend} Set a rule to split the income that comes back.`;
   return `${spend} Income that comes back splits by your rule.`;
 }
+
+/** The line under Available credit. A vault with no debt has no health yet, even with credit open. */
+export function creditHint(position: Position): string {
+  if (position.creditBlockers.length > 0) return "The notice above says why";
+  if (position.health) return `Health ${money(position.health)}, floor ${money(position.minHealth)}`;
+  return isPositive(position.credit) ? `Keeps health at ${money(position.minHealth)} or more` : "Add collateral to open credit";
+}
