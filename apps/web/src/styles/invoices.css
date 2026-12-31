@@ -60,6 +60,8 @@ a.pay-row:hover { background: var(--sunk); }
 
 /* Checkout */
 .checkout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 40px; align-items: start; padding-top: 24px; }
+/* The payment card is 440px at most, too narrow for four chains in a row. */
+.checkout .segmented:has(.chain) { width: 100%; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .checkout-head .label { font-size: 14px; font-weight: 600; color: var(--signal-ink); display: inline-flex; align-items: center; gap: 6px; }
 .checkout-head h1 { font-size: 48px; line-height: 1.03; letter-spacing: var(--track-display); word-spacing: var(--word); margin-top: 10px; font-variant-numeric: tabular-nums; }
 .checkout-head p { font-size: 17px; color: var(--ink-2); margin-top: 14px; max-width: 560px; }
