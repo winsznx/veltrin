@@ -71,7 +71,7 @@
 .info .status-list { list-style: none; margin: 0; padding: 4px 20px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
 .info .status-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px 0; border-top: 1px solid var(--rule); }
 .info .status-row:first-child { border-top: 0; }
-.info .status-row > div { display: grid; gap: 4px; min-width: 0; }
+.info .status-row > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 .info .status-row b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .info .status-row span:not(.status-icon) { font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .info .status-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--sunk); display: grid; place-items: center; color: var(--ink-2); }
