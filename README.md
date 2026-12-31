@@ -289,7 +289,8 @@ pool's price, and why it can't be used if it can't. Borrowing is off unless the 
 `allowBorrow`. Health is computed with the pool's own rounding. The v2.1 pool's oracle is Veltrin's deployment of
 Blend's oracle-aggregator over Reflector, so Reflector is the pool's own price, and the API compares it
 with one other feed, RedStone, before it builds a payment from credit. The vault makes no such check, so a
-borrow the owner signs straight to the vault skips it. New credit is refused when RedStone's price is stale or more than 200 basis
+borrow the owner signs straight to the vault skips it. New credit is refused when the pool's own price
+is missing or over 15 minutes old, when RedStone's price is stale or more than 200 basis
 points from the pool's, and when RedStone has no fresh price at all. RedStone counts as fresh for
 its published heartbeat plus an hour, 25 hours for XLM and 13 for USDC. The retired v2 pool, priced by its operator's mock oracle,
 was checked against both Reflector and RedStone.
@@ -386,7 +387,7 @@ activity that `/demo` renders lists both and shows the payout delivered
 
 ## How a transfer survives a crash
 
-For each Stellar transaction it sends, the worker saves the hash first. After a crash, the next
+For each Stellar transaction in a transfer, the worker saves the hash before sending it. After a crash, the next
 worker looks that hash up and carries on. Its own EVM mint isn't saved first: the
 next worker finds it through Circle's attestation. If Circle never reports a mint, that transfer waits with no deadline. It never burns twice, because a burn is signed once: by
 the owner, or for a passkey account's schedule by the scheduler key, whose rule allows one payment a
@@ -403,7 +404,7 @@ Sepolia, a payout asked the forwarder but allowed it no fee, so it had no reason
 worker waited out the two minutes and minted it itself, 121 seconds after the payout was recorded
 ([run](evidence/chains/arbitrum-sepolia-late-mint-c8738cdd856c.json)). The run on Base Sepolia had
 Circle's forwarding off, so the worker minted with no wait ([run](evidence/settlement/out-own-relay-crash.json)). The app's `/limits` page and [Limits](#limits) give its status on each chain. A worker also polls
-every invoice address once a minute and allocates any USDC that no transfer is following. In the same
+every invoice address once a minute and allocates 0.10 USDC or more that no transfer is following. In the same
 minute it reads the burns Circle's messenger logged on all four chains, and follows any of 0.10 USDC or
 more into an invoice that nobody reported, so a payer who closes the page still pays.
 
