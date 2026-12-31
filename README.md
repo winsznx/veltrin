@@ -256,7 +256,7 @@ These runs used the demo vault before that, `CDAXBRMAOBEREJSJUOASSXHKBHQAB25246Z
 | Payout to Ethereum Sepolia, paid by selling XLM | Sold 6.9974992 XLM for 3.1277085 USDC. 3.000000 arrived, attested 7.9 seconds after the burn and minted 11.2 seconds later | [run](evidence/chains/ethereum-sepolia-payout-c8738cdd856c.json) |
 | A weekly 1 USDC schedule, cash only | The run due 25 Dec was quoted from the schedule and paid, and 1.000000 arrived on Base. A run before the owner confirmed, a stranger's confirmation and a second quote for the run were refused | [run](evidence/payments/scheduled-run-c8738cdd856c.json) |
 | Income from Ethereum Sepolia, gas paid in ETH | The payer approved and burned 1 USDC as two plain transactions, the way a browser wallet pays, for 0.000000061 ETH of gas. Circle attested 20.8 seconds after the burn, the keeper minted on Stellar 5.6 seconds later, and 0.9999 USDC split 0.49995 repaid, 0.19998 reserved and 0.29997 to the owner | [run](evidence/chains/ethereum-sepolia-income-c8738cdd856c.json) |
-| An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it 81 seconds later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
+| An invoice paid by a straight USDC transfer on Stellar | An account on Stellar sent 1 USDC to the invoice's address and reported nothing. The production worker swept it five ledgers later, split 0.50 repaid, 0.20 reserved and 0.30 to the owner, and the API called the invoice paid 81 seconds after the transfer | [run](evidence/payments/stellar-transfer-c8738cdd856c.json) |
 | A payout and a refusal outside the app | The owner signed a 1 USDC payout to Base straight to the vault, and a stranger's `withdraw_cash` was refused. The deployed API listed both, marked as made outside the app, 11.4 seconds after the refusal landed, and the worker followed the payout to its mint: 1.000000 arrived, with a 0.052733 fee, 17.3 seconds after | [run](evidence/activity/outside-app-c8738cdd856c.json) |
 
 The schedule went through the deployed API. Its first try hit the API's rate limit after its payment had gone out, which left a second weekly schedule with one paid run. The owner cancelled it, `17c3ff5d`, through `POST /schedules/:id/cancel`, and the activity of that vault, `CDAXBRMA`, still shows both 1 USDC runs to Base.
@@ -268,7 +268,7 @@ Every row links to the recorded hashes, amounts and timings.
 | Step | Result | Evidence |
 |---|---|---|
 | The vault owns its Blend collateral and debt | Passed | [G0.2](evidence/gate-zero/G0.2.json) |
-| Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint. 1.000000 USDC sent, 0.947365 arrived, after Circle's forwarding fee of 0.052635 | [G0.3](evidence/gate-zero/G0.3.json) |
+| Vault to Base Sepolia, three payouts | 11 to 13 seconds from burn to mint. 1.000000 USDC sent, about 0.94736 arrived, after Circle's forwarding fee of about 0.05264 | [G0.3](evidence/gate-zero/G0.3.json) |
 | Base Sepolia to an invoice address | 9 seconds from burn to receipt with fast finality | [G0.4](evidence/gate-zero/G0.4-fast.json) |
 | The same route at standard finality | 17 minutes 49 seconds, with no Circle fee | [G0.4](evidence/gate-zero/G0.4-standard.json) |
 | A W address payment carries its ID in the event | Passed | [G0.5](evidence/gate-zero/G0.5.json) |
