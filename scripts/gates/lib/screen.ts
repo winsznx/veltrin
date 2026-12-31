@@ -51,6 +51,9 @@ export async function openScreen(page: Page, name: string, directory: string | n
   const note = (entry: Omit<Entry, "at">): number => log.push({ at: Date.now() / 1_000, ...entry });
   const recording = directory === null ? null : await startRecording(page, `${directory}/${name}`, scale);
 
+  // Closing any debugging session on the page switches off its virtual authenticator, so this one stays open.
+  const stills = directory === null ? null : await page.context().newCDPSession(page);
+
   const pointAt = async (control: Locator, label: string): Promise<{ x: number; y: number }> => {
     await control.scrollIntoViewIfNeeded();
     const box = await control.boundingBox();
@@ -76,12 +79,10 @@ export async function openScreen(page: Page, name: string, directory: string | n
       await field.pressSequentially(text, { delay: KEY_MS });
     },
     async still(label) {
-      if (directory === null) return;
-      const cdp = await page.context().newCDPSession(page);
+      if (stills === null) return;
       note({ kind: "still", label });
       const clip = await page.evaluate(() => ({ x: scrollX, y: scrollY, width: innerWidth, height: innerHeight }));
-      const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: STILL_SCALE } });
-      await cdp.detach();
+      const { data } = await stills.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: STILL_SCALE } });
       writeFileSync(`${directory}/${name}/${label}.png`, Buffer.from(data, "base64"));
     },
     async stop() {
