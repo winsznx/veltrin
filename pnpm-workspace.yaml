@@ -22,7 +22,8 @@ auditConfig:
     - GHSA-mjw6-4jj6-33hc
     - GHSA-848j-6mx2-7j84
 
-# LOBSTR's package is GPL-3.0, which can't ship in this Apache-2.0 repository. Stellar Wallets Kit brings it in for a
-# module the app doesn't load, so it's left out of the install as well.
+# LOBSTR's package is GPL-3.0 and xBull's is AGPL-3.0, which can't ship in this Apache-2.0 repository. Stellar Wallets
+# Kit brings them in for modules the app doesn't load, so they're left out of the install as well.
 overrides:
+  "@creit.tech/xbull-wallet-connect": "-"
   "@lobstrco/signer-extension-api": "-"

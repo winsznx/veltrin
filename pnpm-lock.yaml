@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@creit.tech/xbull-wallet-connect': '-'
   '@lobstrco/signer-extension-api': '-'
 
 importers:
@@ -240,10 +241,6 @@ packages:
 
   '@creit.tech/stellar-wallets-kit@2.8.0':
     resolution: {integrity: sha512-+9Z3lU9JDHKWLlKVPulh84eYQGjd1oS72gjrA8c2tubcDozsoCFVfkOZr+ZjWddf1pZL6JsDpuVz/wlEzecyNA==}
-
-  '@creit.tech/xbull-wallet-connect@0.4.0':
-    resolution: {integrity: sha512-LrCUIqUz50SkZ4mv2hTqSmwews8CNRYVoZ9+VjLsK/1U8PByzXTxv1vZyenj6avRTG86ifpoeihz7D3D5YIDrQ==}
-    engines: {node: '>=16'}
 
   '@exodus/bytes@1.16.0':
     resolution: {integrity: sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==}
@@ -2481,12 +2478,6 @@ packages:
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
-  tweetnacl-util@0.15.1:
-    resolution: {integrity: sha512-RKJBIj8lySrShN4w6i/BonWp2Z/uxwC3h4y7xsRrpP59ZboCd0GpEVsOnMDYLMmKBpYhb5TgHzZXy7wTfYFBRw==}
-
-  tweetnacl@1.0.3:
-    resolution: {integrity: sha512-6rt+RN7aOi1nGMyC4Xa5DdYiukl2UWCbcJft7YhxReBGQD7OAM8Pbxw6YMo4r2diNEA8FEmu32YOn9rhaiE5yw==}
-
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -2839,7 +2830,6 @@ snapshots:
   '@creit.tech/stellar-wallets-kit@2.8.0(@types/react@19.3.4)(bufferutil@4.3.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@7.1.2)(utf-8-validate@6.2.0)(zod@4.6.7)':
     dependencies:
       '@albedo-link/intent': 0.12.0
-      '@creit.tech/xbull-wallet-connect': 0.4.0
       '@hot-wallet/sdk': 1.0.11(bufferutil@4.3.0)(near-api-js@5.1.1)(typescript@7.1.2)(utf-8-validate@6.2.0)
       '@ledgerhq/hw-app-str': 7.2.8
       '@ledgerhq/hw-transport': 6.31.12
@@ -2898,12 +2888,6 @@ snapshots:
       - use-sync-external-store
       - utf-8-validate
       - zod
-
-  '@creit.tech/xbull-wallet-connect@0.4.0':
-    dependencies:
-      rxjs: 7.8.2
-      tweetnacl: 1.0.3
-      tweetnacl-util: 0.15.1
 
   '@exodus/bytes@1.16.0(@noble/hashes@2.5.1)':
     optionalDependencies:
@@ -5924,10 +5908,6 @@ snapshots:
   tslib@1.14.1: {}
 
   tslib@2.9.1: {}
-
-  tweetnacl-util@0.15.1: {}
-
-  tweetnacl@1.0.3: {}
 
   typescript@7.1.2:
     optionalDependencies:

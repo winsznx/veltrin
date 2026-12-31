@@ -102,7 +102,7 @@ export function Connect(): ReactNode {
       <section className="public-head">
         <p className="label">Wallets</p>
         <h1>Connect a Stellar wallet.</h1>
-        <p>Veltrin lists 13 of the 19 wallets Stellar Wallets Kit has and looks for them in this browser. LOBSTR is left out because its package is GPL-3.0, which can't ship in Veltrin's Apache-2.0 app, MetaMask because it signs only on Stellar's mainnet, and HOT Wallet, Ledger, Trezor and WalletConnect because they need setup this build doesn't have. A wallet marked not tested may well work. It just hasn't been run through Veltrin's checks yet.</p>
+        <p>Veltrin lists 12 of the 19 wallets Stellar Wallets Kit has and looks for them in this browser. LOBSTR and xBull are left out because their packages are GPL-3.0 and AGPL-3.0, which can't ship in Veltrin's Apache-2.0 app, MetaMask because it signs only on Stellar's mainnet, and HOT Wallet, Ledger, Trezor and WalletConnect because they need setup this build doesn't have. A wallet marked not tested may well work. It just hasn't been run through Veltrin's checks yet.</p>
         <div className="entry-head-actions">
           <button type="button" className="btn btn-signal btn-lg" onClick={() => setPicker(true)}>
             <WalletIcon className="i" aria-hidden="true" />

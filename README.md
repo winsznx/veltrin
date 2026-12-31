@@ -152,9 +152,12 @@ The app works read-only with no wallet. The owner signs each vault change in Var
 Freighter) or another Stellar wallet: the app builds the transaction through the API, the wallet
 signs it, and the API checks the signer before it sends it.
 
-LOBSTR isn't in the wallet list. Its extension package, `@lobstrco/signer-extension-api`, is GPL-3.0, and
-Veltrin's web app is Apache-2.0, so the app doesn't load Stellar Wallets Kit's LOBSTR module and the
-install leaves the package out. Passkeys and 13 other wallets cover signing.
+LOBSTR and xBull aren't in the wallet list. LOBSTR's extension package, `@lobstrco/signer-extension-api`, is
+GPL-3.0. xBull's, `@creit.tech/xbull-wallet-connect`, states no licence on npm, and
+[its repository](https://github.com/Creit-Tech/xbull-wallet-connect) is AGPL-3.0. Veltrin's web app is
+Apache-2.0, so the app doesn't load Stellar Wallets Kit's modules for either and the install leaves both
+packages out. Passkeys and 12 other wallets cover signing, and every package in the web build is MIT,
+Apache-2.0 or ISC.
 
 Or the owner signs with a passkey. `/start` makes the passkey and a smart account through
 Stellar's smart-account-kit, creates the vault and adds a recovery key, an Ed25519 key made in the

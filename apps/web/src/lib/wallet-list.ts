@@ -1,5 +1,5 @@
 /** Wallets that run on their own site as well, which the kit always calls available, installed or not. */
-const ON_THE_WEB = new Set(["albedo", "ghostsig", "xbull"]);
+const ON_THE_WEB = new Set(["albedo", "ghostsig"]);
 
 /** Wallets Veltrin has signed with on the deployed app, keyed by the kit's id, with the record of each run. */
 export const TESTED_WALLETS: Partial<Record<string, string>> = { varial: "payments/schedule-wallet-consent-c8738cdd856c.json" };

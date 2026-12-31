@@ -169,13 +169,12 @@ SOFTWARE.
 
 ## Every package in the web build
 
-The web app's JavaScript holds code from the packages below, found by reading the modules in the build on 30 Dec 2026. Each keeps its own copyright, and the texts of the licences follow. The Apache License 2.0 is the text in this repository's [LICENSE](LICENSE).
+The web app's JavaScript holds code from the packages below, found by reading the modules in the build on 31 Dec 2026. Each keeps its own copyright, and the texts of the licences follow. The Apache License 2.0 is the text in this repository's [LICENSE](LICENSE).
 
 | Package | Version | Licence | Copyright |
 |---|---|---|---|
 | [@albedo-link/intent](https://www.npmjs.com/package/@albedo-link/intent/v/0.12.0) | 0.12.0 | MIT | Copyright (c) 2019 StellarExpert Team |
 | [@creit.tech/stellar-wallets-kit](https://www.npmjs.com/package/@creit.tech/stellar-wallets-kit/v/2.8.0) | 2.8.0 | MIT | No notice in the package |
-| [@creit.tech/xbull-wallet-connect](https://www.npmjs.com/package/@creit.tech/xbull-wallet-connect/v/0.4.0) | 0.4.0 | not stated in the package | No notice in the package |
 | [@exodus/bytes](https://www.npmjs.com/package/@exodus/bytes/v/1.16.0) | 1.16.0 | MIT | Copyright (c) 2024-2025 Exodus Movement |
 | [@noble/ed25519](https://www.npmjs.com/package/@noble/ed25519/v/3.3.0) | 3.3.0 | MIT | Copyright (c) 2019 Paul Miller (https://paulmillr.com) |
 | [@noble/hashes](https://www.npmjs.com/package/@noble/hashes/v/1.8.0) | 1.8.0 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
@@ -207,14 +206,10 @@ The web app's JavaScript holds code from the packages below, found by reading th
 | [react-dom](https://www.npmjs.com/package/react-dom/v/19.3.1) | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | [react-router](https://www.npmjs.com/package/react-router/v/8.5.5) | 8.5.5 | MIT | Copyright (c) React Training LLC 2015-2019; Copyright (c) Remix Software Inc. 2020-2021; Copyright (c) Shopify Inc. 2022-2023 |
 | [react](https://www.npmjs.com/package/react/v/19.3.1) | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
-| [rxjs](https://www.npmjs.com/package/rxjs/v/7.8.2) | 7.8.2 | Apache-2.0 | Copyright (c) 2015-2018 Google, Inc., Netflix, Inc., Microsoft Corp. and contributors |
 | [scheduler](https://www.npmjs.com/package/scheduler/v/0.28.0) | 0.28.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | [smart-account-kit-bindings](https://www.npmjs.com/package/smart-account-kit-bindings/v/0.6.0) | 0.6.0 | MIT | No notice in the package |
 | [smart-account-kit](https://www.npmjs.com/package/smart-account-kit/v/0.11.1) | 0.11.1 | Apache-2.0 | Copyright 2025 Tyler van der Hoeven |
 | [style-vendorizer](https://www.npmjs.com/package/style-vendorizer/v/2.2.3) | 2.2.3 | MIT | Copyright (c) 2020-2022 Kristóf Poduszló |
-| [tslib](https://www.npmjs.com/package/tslib/v/2.9.1) | 2.9.1 | 0BSD | Copyright (c) Microsoft Corporation. |
-| [tweetnacl-util](https://www.npmjs.com/package/tweetnacl-util/v/0.15.1) | 0.15.1 | Unlicense | No notice in the package |
-| [tweetnacl](https://www.npmjs.com/package/tweetnacl/v/1.0.3) | 1.0.3 | Unlicense | No notice in the package |
 | [uint8array-extras](https://www.npmjs.com/package/uint8array-extras/v/1.6.0) | 1.6.0 | MIT | Copyright (c) Sindre Sorhus (https://sindresorhus.com) |
 | [viem](https://www.npmjs.com/package/viem/v/2.58.16) | 2.58.16 | MIT | Copyright (c) 2023-present weth, LLC |
 
@@ -255,8 +250,6 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
-
-tslib's 0BSD licence asks for no notice, and tweetnacl and tweetnacl-util are in the public domain under the Unlicense.
 
 ## The API and the worker
 

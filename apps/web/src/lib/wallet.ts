@@ -40,8 +40,8 @@ export async function connectWallet(id: string): Promise<string> {
 }
 
 /**
- * Signs for testnet only. A wallet that says it's on another network is asked to switch. Albedo, Hana, OneKey,
- * Rabet and xBull never say, so for them the API's check that the signature is for testnet is what refuses it.
+ * Signs for testnet only. A wallet that says it's on another network is asked to switch. Albedo, Hana, OneKey
+ * and Rabet never say, so for them the API's check that the signature is for testnet is what refuses it.
  */
 export async function signTransaction(walletId: string, transaction: string, address: string): Promise<string> {
   const stellar = await kit();
